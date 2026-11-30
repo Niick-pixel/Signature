@@ -121,3 +121,25 @@ test('presets: every firm in its sizes, eval and funded, scaled', () => {
   assert.ok(P.PRESETS.filter((p) => p.firm === 'Apex Trader Funding').some((p) => p.rules.start_balance === 25000));
   assert.ok(P.PRESETS.every((p) => p.rules.start_balance > 0 && p.rules.max_drawdown > 0));
 });
+
+test('the Path demo evaluation: the active Demo eval first; every unlabelled Demo trade from its start counts against a real preset', () => {
+  const lucid = P.PRESETS.find((p) => p.firm === 'Lucid Trading' && p.plan === '25K LucidFlex evaluation')!;
+  assert.deepEqual([lucid.rules.profit_target, lucid.rules.max_drawdown, lucid.rules.consistency, lucid.rules.max_contracts, lucid.rules.trail_lock], [1250, 1000, 0.4, 2, 100]);
+  const apex = P.PRESETS.find((p) => p.firm === 'Apex Trader Funding' && p.plan === '50K EOD evaluation')!;
+  assert.deepEqual([apex.rules.profit_target, apex.rules.max_drawdown, apex.rules.daily_loss, apex.rules.max_contracts, apex.rules.consistency], [3000, 2000, 1000, 6, null]);
+  const demo = (x: Record<string, unknown>) => ({ account: acct({ journal_account: 'Demo', label: '', ...lucid.rules, ...x }) as P.PropAccount });
+  const old = demo({ id: 'old', status: 'failed', started_on: '2026-11-01' });
+  const set = demo({ id: 'set', status: 'archived', started_on: '2026-11-25' });
+  const now = demo({ id: 'now', status: 'active', started_on: '2026-11-20' });
+  assert.equal(P.demoEvalOf([old, set, now])?.account.id, 'now', 'the active one, an archived one never');
+  assert.equal(P.demoEvalOf([old])?.account.id, 'old', 'a failed one still shows until a new one starts');
+  assert.equal(P.demoEvalOf([{ account: acct() as P.PropAccount }]), null, 'an Eval account is not the demo');
+  const trades = [t('2026-11-19T09:40', 300, { account: 'Demo' }), t('2026-11-20T09:40', 400, { account: 'Demo', account_label: null }),
+    t('2026-11-21T09:40', 600, { account: 'Demo', account_label: 'anything' }), t('2026-11-21T10:40', 900, { account: 'Live' })];
+  const own = P.tradesFor(now.account, trades, [now.account]);
+  assert.equal(own.length, 2, 'Demo trades from its first day, any label; not Live, not before');
+  const s = P.propStanding(now.account, own, [], '2026-11-21');
+  assert.equal(s.balance, 26000);
+  assert.equal(s.consistencyRatio, 0.6, 'best day $600 of $1,000');
+  assert.equal(s.targetReached, false, 'target missed: $250 more, and the 40% rule wants $1,500');
+});

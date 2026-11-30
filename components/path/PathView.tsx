@@ -11,6 +11,7 @@ import { navigate } from '@/lib/nav';
 import { Input } from '@/components/ui/Field';
 import { CommitmentSheet } from './CommitmentSheet';
 import { PathEditor } from './PathEditor';
+import { DemoEvalTracker } from './DemoEvalTracker';
 import { brokenBy, budgetUse, type EvalPurchase, type HeldCommitment, type PathEvent, type StepView } from '@/lib/path';
 import { localDay } from '@/lib/day';
 
@@ -41,6 +42,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
   const [editing, setEditing] = useState(startEditing);
   const merged = useMergedHeader();
   const active = steps.find((s) => s.status === 'active') ?? null;
+  const wide = wideSteps(steps);
   const breaks = events.filter((e) => e.kind !== 'step_done');
 
   if (editing) {
@@ -79,10 +81,11 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
       {/* What to do next, under the title bar when the title moved up into it. */}
       {merged && active && <p className="max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }} data-path-next>Next: {active.nextAction}</p>}
 
-      {/* Wide windows: the steps in two columns, read left to right — the whole path on one screen. */}
-      <ol className="grid items-start gap-3 xl:grid-cols-2">
+      {/* Wide windows: two columns, each row as tall as its taller card. The active step takes the whole row (its
+          tracker beside it), and a step that would be left alone in a row takes it too — no holes in the grid. */}
+      <ol className="grid items-stretch gap-3 xl:grid-cols-2">
         {steps.map((s, i) => (
-          <StepCard key={s.id} step={s} index={i + 1} total={steps.length} purchases={purchases} steps={steps}
+          <StepCard key={s.id} step={s} index={i + 1} total={steps.length} purchases={purchases} steps={steps} wide={wide[i]}
             onChanged={() => router.refresh()} />
         ))}
       </ol>
@@ -157,14 +160,31 @@ function StatusChip({ status, at }: { status: StepView['status']; at: string | n
   );
 }
 
-function StepCard({ step, index, total, purchases, steps, onChanged }: {
-  step: StepView; index: number; total: number; purchases: EvalPurchase[]; steps: StepView[]; onChanged: () => void;
+/** The step that is the demo evaluation: the built-in one, or any step named for a demo eval. */
+const isDemoEvalStep = (s: StepView) => s.id === 'demo-eval' || (/demo/i.test(s.title) && /eval/i.test(s.title));
+
+/** Which steps take a whole row on wide windows: the active one, and one that would otherwise sit alone. */
+export function wideSteps(steps: ReadonlyArray<Pick<StepView, 'status'>>): boolean[] {
+  const out: boolean[] = [];
+  let col = 0;
+  steps.forEach((s, i) => {
+    const next = steps[i + 1];
+    const wide = s.status === 'active' || (col === 0 && (!next || next.status === 'active'));
+    out.push(wide);
+    col = wide ? 0 : (col + 1) % 2;
+  });
+  return out;
+}
+
+function StepCard({ step, index, total, purchases, steps, onChanged, wide = false }: {
+  step: StepView; index: number; total: number; purchases: EvalPurchase[]; steps: StepView[]; onChanged: () => void; wide?: boolean;
 }) {
   const isActive = step.status === 'active';
   const locked = step.status === 'locked';
+  const tracker = isDemoEvalStep(step) && step.status !== 'locked';
   return (
-    <li data-path-step={step.status}
-      className={`glass rounded-[calc(22px*var(--rk))] p-5 ${isActive ? 'signature-path-active' : ''}`}
+    <li data-path-step={step.status} data-wide={wide || undefined}
+      className={`glass rounded-[calc(22px*var(--rk))] p-5 ${wide ? 'xl:col-span-2' : ''} ${isActive ? 'signature-path-active' : ''}`}
       style={{ opacity: locked ? 0.62 : 1, borderColor: isActive ? 'rgb(var(--accent) / 0.5)' : undefined }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
@@ -180,7 +200,9 @@ function StepCard({ step, index, total, purchases, steps, onChanged }: {
         <StatusChip status={step.status} at={step.completed_at} />
       </div>
 
-      <div className="mt-4 space-y-2.5 pl-10">
+      {/* A wide step with the demo tracker: the checklist on the left, the evaluation beside it. */}
+      <div className={`mt-4 pl-10 ${wide && tracker ? 'xl:grid xl:grid-cols-2 xl:items-start xl:gap-6' : ''}`}>
+      <div className="space-y-2.5">
         {step.progress.map((p) => (
           p.criterion.kind === 'manual'
             ? <ManualRow key={p.criterion.id} step={step} p={p} onChanged={onChanged} />
@@ -205,6 +227,10 @@ function StepCard({ step, index, total, purchases, steps, onChanged }: {
         )}
 
         {step.budget && <BudgetBlock step={step} steps={steps} purchases={purchases} onChanged={onChanged} />}
+      </div>
+
+        {/* The demo evaluation, run on a firm's real rules from the Demo trades (the step that is about it). */}
+        {tracker && <div className={wide ? 'mt-3 xl:mt-0' : 'mt-3'}><DemoEvalTracker active={isActive} /></div>}
       </div>
       <span className="sr-only">Step {index} of {total}</span>
     </li>

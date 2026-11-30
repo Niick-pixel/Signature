@@ -65,28 +65,64 @@ interface FirmSpec {
   firm: string; evalName: string; fundedName: string; sizes: Record<number, SizeRow>;
   eval: Partial<PropRules>; funded: Partial<PropRules>; activation?: number | null; note?: string;
 }
+const UNCHECKED = 'Typical starting values, not checked against the firm — open its rules page and correct every number on the Rules tab.';
 const FIRMS: FirmSpec[] = [
-  { firm: 'Apex Trader Funding', evalName: 'evaluation', fundedName: 'performance account',
-    sizes: { 25000: [1500, 1500, null, 4, 147], 50000: [3000, 2500, null, 10, 167], 100000: [6000, 3000, null, 14, 207], 150000: [9000, 5000, null, 17, 297] },
-    eval: { drawdown_type: 'intraday_trailing', trail_lock: 100 },
-    funded: { drawdown_type: 'intraday_trailing', trail_lock: 100, consistency: 0.3, qualify_amount: 50, payout_days: 8, payout_min: 500, payout_split: 0.9 }, activation: 85 },
+  // Lucid Trading, checked against Lucid's pricing page and help center (Nov 2026). Every plan shares the targets and the
+  // max loss; the drawdown is end of day and stops at the start + $100. A daily loss limit is an option at checkout.
+  { firm: 'Lucid Trading', evalName: 'LucidFlex evaluation', fundedName: 'LucidFlex funded',
+    sizes: { 25000: [1250, 1000, null, 2, 100], 50000: [3000, 2000, null, 4, 130], 100000: [6000, 3000, null, 6, 225], 150000: [9000, 4500, null, 10, 340] },
+    eval: { trail_lock: 100, consistency: 0.4 },
+    funded: { trail_lock: 100, qualify_amount: 150, payout_days: 5, payout_min: 500, payout_split: 0.9 },
+    note: 'Best day ≤ 40% of the profit (50% with the checkout add-on — change it on the Rules tab). The optional daily loss limit is $600 / $1,200 / $1,800 / $2,700.' },
+  { firm: 'Lucid Trading', evalName: 'LucidPro evaluation', fundedName: 'LucidPro funded',
+    sizes: { 25000: [1250, 1000, null, 2, null], 50000: [3000, 2000, null, 4, null], 100000: [6000, 3000, null, 6, null], 150000: [9000, 4500, null, 10, null] },
+    eval: { trail_lock: 100 },
+    funded: { trail_lock: 100, consistency: 0.4, payout_min: 500, payout_split: 0.9 },
+    note: 'No consistency rule and no minimum days in the evaluation; funded payouts need a best day ≤ 40% of the cycle. The optional daily loss limit is $600 / $1,200 / $1,800 / $2,700.' },
+  { firm: 'Lucid Trading', evalName: 'LucidDaily evaluation', fundedName: 'LucidDaily funded',
+    sizes: { 25000: [1250, 1000, null, 2, null], 50000: [3000, 2000, null, 4, null], 100000: [6000, 3000, null, 6, null], 150000: [9000, 4500, null, 10, null] },
+    eval: { trail_lock: 100, consistency: 0.4 },
+    funded: { drawdown_type: 'intraday_trailing', trail_lock: 100, payout_min: 500, payout_split: 0.9 },
+    note: 'End-of-day or intraday drawdown is chosen at purchase (change it on the Rules tab); consistency 40% or 50%. No news trading.' },
+  // Apex Trader Funding, checked against Apex's help center (Nov 2026): no consistency rule in the evaluations, 30 days to pass.
+  { firm: 'Apex Trader Funding', evalName: 'EOD evaluation', fundedName: 'EOD performance account',
+    sizes: { 25000: [1500, 1000, 500, 4, null], 50000: [3000, 2000, 1000, 6, null], 100000: [6000, 3000, 1500, 8, null], 150000: [9000, 4000, 2000, 12, null] },
+    eval: { drawdown_type: 'eod_trailing' },
+    funded: { drawdown_type: 'eod_trailing', trail_lock: 100, consistency: 0.5, payout_days: 5, payout_split: 1 },
+    note: 'The daily loss limit pauses the session; it does not fail the account. 30 calendar days to reach the target.' },
+  { firm: 'Apex Trader Funding', evalName: 'intraday evaluation', fundedName: 'intraday performance account',
+    sizes: { 25000: [1500, 1000, null, 4, null], 50000: [3000, 2000, null, 6, null], 100000: [6000, 3000, null, 8, null], 150000: [9000, 4000, null, 12, null] },
+    eval: { drawdown_type: 'intraday_trailing' },
+    funded: { drawdown_type: 'intraday_trailing', trail_lock: 100, consistency: 0.5, payout_days: 5, payout_split: 1 },
+    note: 'The drawdown trails the peak in real time, open profit included — the journal sees closed trades only, so it reads a little kinder than Apex. 30 calendar days to reach the target.' },
   { firm: 'Topstep', evalName: 'Trading Combine', fundedName: 'Express Funded',
     sizes: { 50000: [3000, 2000, 1000, 5, 49], 100000: [6000, 3000, 2000, 10, 99], 150000: [9000, 4500, 3000, 15, 149] },
     eval: { trail_lock: 0, consistency: 0.5, min_days: 2 },
-    funded: { trail_lock: 0, qualify_amount: 150, payout_days: 5, payout_split: 0.9 }, activation: 149 },
-  { firm: 'Lucid Trading', evalName: 'LucidFlex evaluation', fundedName: 'LucidFlex funded',
-    sizes: { 25000: [1250, 1000, null, 2, 100], 50000: [3000, 2000, null, 4, 130], 100000: [6000, 3000, null, 6, 225], 150000: [9000, 4500, null, 10, 340] },
-    eval: { trail_lock: 100, consistency: 0.5, min_days: 2 },
-    funded: { trail_lock: 100, qualify_amount: 150, payout_days: 5, payout_min: 500, payout_split: 0.9 } },
+    funded: { trail_lock: 0, qualify_amount: 150, payout_days: 5, payout_split: 0.9 }, activation: 149, note: UNCHECKED },
   { firm: 'Take Profit Trader', evalName: 'test', fundedName: 'PRO account',
     sizes: { 25000: [1500, 1500, null, 3, 150], 50000: [3000, 2000, null, 6, 170], 75000: [4500, 2500, null, 9, 245], 100000: [6000, 3000, null, 12, 330], 150000: [9000, 4500, null, 15, 360] },
-    eval: { consistency: 0.5, min_days: 5 }, funded: { payout_split: 0.8 }, activation: 130 },
+    eval: { consistency: 0.5, min_days: 5 }, funded: { payout_split: 0.8 }, activation: 130, note: UNCHECKED },
   { firm: 'Tradeify', evalName: 'Growth evaluation', fundedName: 'funded',
     sizes: { 50000: [3000, 2000, 1250, 4, 99], 100000: [6000, 3500, 2500, 8, 179], 150000: [9000, 5000, 3750, 12, 249] },
-    eval: { trail_lock: 100, min_days: 1 }, funded: { trail_lock: 100, payout_split: 0.9 } },
+    eval: { trail_lock: 100, min_days: 1 }, funded: { trail_lock: 100, payout_split: 0.9 }, note: UNCHECKED },
   { firm: 'My Funded Futures', evalName: 'Core evaluation', fundedName: 'funded',
     sizes: { 50000: [3000, 2000, null, 3, 77], 100000: [6000, 3000, null, 6, 150], 150000: [9000, 4500, null, 9, 220] },
-    eval: { trail_lock: 100, consistency: 0.5, min_days: 2 }, funded: { trail_lock: 100, payout_split: 0.9 } },
+    eval: { trail_lock: 100, consistency: 0.5, min_days: 2 }, funded: { trail_lock: 100, payout_split: 0.9 }, note: UNCHECKED },
+  { firm: 'Bulenox', evalName: 'qualification', fundedName: 'master account',
+    sizes: { 25000: [1500, 1500, null, 3, null], 50000: [3000, 2500, null, 7, null], 100000: [6000, 3000, null, 12, null], 150000: [9000, 4500, null, 15, null] },
+    eval: { drawdown_type: 'intraday_trailing', trail_lock: 100 }, funded: { drawdown_type: 'intraday_trailing', trail_lock: 100, consistency: 0.4, payout_split: 0.9 }, note: UNCHECKED },
+  { firm: 'Alpha Futures', evalName: 'Standard evaluation', fundedName: 'qualified',
+    sizes: { 50000: [3000, 2000, null, 5, null], 100000: [6000, 4000, null, 10, null], 150000: [9000, 6000, null, 15, null] },
+    eval: { trail_lock: 100, consistency: 0.5, min_days: 2 }, funded: { trail_lock: 100, payout_split: 0.9 }, note: UNCHECKED },
+  { firm: 'FundedNext Futures', evalName: 'challenge', fundedName: 'funded',
+    sizes: { 25000: [1250, 1000, null, 3, null], 50000: [3000, 2000, null, 5, null], 100000: [6000, 3000, null, 10, null] },
+    eval: { trail_lock: 100, consistency: 0.4 }, funded: { trail_lock: 100, payout_split: 0.8 }, note: UNCHECKED },
+  { firm: 'Earn2Trade', evalName: 'Gauntlet Mini', fundedName: 'LiveSim funded',
+    sizes: { 50000: [3000, 2000, 1100, 6, null], 100000: [6000, 3500, 2200, 12, null], 150000: [9000, 4500, 3300, 15, null] },
+    eval: { min_days: 10, consistency: 0.3 }, funded: { payout_split: 0.8 }, note: UNCHECKED },
+  { firm: 'Phidias', evalName: 'static evaluation', fundedName: 'funded',
+    sizes: { 50000: [4000, 2500, null, 10, null], 100000: [6000, 3000, null, 14, null], 150000: [9000, 4500, null, 17, null] },
+    eval: { drawdown_type: 'static' }, funded: { drawdown_type: 'static', payout_split: 0.8 }, note: UNCHECKED },
   { firm: 'Upcomers', evalName: 'evaluation (fill in from the firm)', fundedName: 'funded (fill in)',
     sizes: { 25000: [1500, 1500, null, 3, null], 50000: [3000, 2000, null, 5, null], 100000: [6000, 3000, null, 10, null], 150000: [9000, 4500, null, 15, null] },
     eval: {}, funded: {}, note: 'No rules built in for this firm — check its rules page and edit every field.' },
@@ -148,6 +184,16 @@ export function tradesFor(a: Pick<PropAccount, 'id' | 'label' | 'journal_account
     const d = sessionDay(t.date, boundary);
     return d >= a.started_on && (!a.ended_on || d <= a.ended_on);
   }).sort((x, y) => x.date.localeCompare(y.date));
+}
+
+/**
+ * The Path's demo evaluation: the newest evaluation on the Demo journal account that is not set aside (the
+ * active one first). With no label it reads every Demo trade from its first day (tradesFor).
+ */
+export function demoEvalOf<T extends { account: Pick<PropAccount, 'journal_account' | 'phase' | 'status' | 'started_on'> }>(rows: readonly T[]): T | null {
+  const demo = rows.filter((r) => r.account.journal_account === 'Demo' && r.account.phase === 'eval' && r.account.status !== 'archived')
+    .sort((a, b) => (a.account.status === 'active' ? 0 : 1) - (b.account.status === 'active' ? 0 : 1) || b.account.started_on.localeCompare(a.account.started_on));
+  return demo[0] ?? null;
 }
 
 /* ───────────────────────── where it stands ───────────────────────── */

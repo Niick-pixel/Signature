@@ -334,7 +334,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   studyTab: true,
   nav: 'side',
   railLabels: false,
-  pageWidth: 'full',
+  pageWidth: 'centred',
   studyGoal: 20,
   studyMin: 120,
   studyMax: 180,
@@ -453,7 +453,7 @@ export function applyPreferences(prefs: Preferences): void {
   // The side rail (components/shell/SideRail): the page moves over by its width (globals.css).
   root.dataset.rail = prefs.nav === 'side' ? (prefs.railLabels ? 'labels' : 'icons') : 'off';
   // Full width (the default) or the centred column (globals.css, the page widths).
-  root.dataset.width = prefs.pageWidth === 'centred' ? 'centred' : 'full';
+  root.dataset.width = prefs.pageWidth === 'full' ? 'full' : 'centred';
   // Your own accent over the theme's (the variable is "r g b").
   const rgb = hexToRgb(prefs.accent);
   if (rgb) root.style.setProperty('--accent', rgb); else root.style.removeProperty('--accent');

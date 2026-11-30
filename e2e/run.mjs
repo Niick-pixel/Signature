@@ -147,8 +147,8 @@ for (const nav of ['side', 'top']) {
   });
 }
 
-await check('Full width (the default): every screen runs to the window edges beside the rail, the same 24px gutters', async () => {
-  const { page } = await open({ width: 1920, height: 1000 }, { nav: 'side', railLabels: false });
+await check('Full width (a setting; Centred is the default): every screen runs to the window edges beside the rail, the same 24px gutters', async () => {
+  const { page } = await open({ width: 1920, height: 1000 }, { nav: 'side', railLabels: false, pageWidth: 'full' });
   const bad = [];
   for (const u of ['/dashboard', '/calendar', '/path', '/prop', '/review', '/executions']) {
     await page.goto(`${BASE}${u}`); await page.waitForTimeout(600);
