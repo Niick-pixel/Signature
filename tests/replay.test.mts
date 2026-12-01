@@ -19,8 +19,8 @@ const { createTrade, getTrade } = await import('../db/trades');
 const { parseTradeInput } = await import('../lib/validate');
 const { applyRules } = await import('../db/rules');
 
-const ctx = (x: Partial<import('../lib/replay').ReplayContext> = {}) => ({ ...R.emptyContext(), h4: 'Bull' as const, h1Agrees: true, overnight: 'Lows run' as const, news: 'Data at 8:30 ET' as const, open: 'Discount' as const, ...x });
-const sc = (x: Partial<import('../lib/replay').ReplayScenario> = {}) => ({ ...R.emptyScenario(), zones: ['PDL'], confirm: ['Sweep + iFVG close'], targets: ['PDH/PDL'], rr: '2+' as const, kills: ['Not triggered by 10:30'] as R.ReplayScenario['kills'], ...x });
+const ctx = (x: Partial<import('../lib/replay').ReplayContext> = {}) => ({ ...R.emptyContext(), h4: 'Bull' as const, h1Agrees: true, overnight: 'Lows run' as const, news: ['Data at 8:30 ET'] as R.ReplayContext['news'], open: 'Discount' as const, drawSide: 'Above' as const, drawLevel: 'PDH/PDL' as const, ...x });
+const sc = (x: Partial<import('../lib/replay').ReplayScenario> = {}) => ({ ...R.emptyScenario(), zones: ['PDL'], confirm: ['Sweep + iFVG close'], targets: ['PDH/PDL'], rr: '2+' as const, kills: ['Opposing HTF gap forms'] as R.ReplayScenario['kills'], ...x });
 
 test('day bias: the 4H direction when the 1H agrees; otherwise no bias', () => {
   assert.equal(R.dayBias({ h4: 'Bull', h1Agrees: true }), 'Long');
@@ -250,14 +250,15 @@ test('a scenario tapped on the plan fills Step 1: scenario, direction, target an
   }
 });
 
-test('first targets: up to three per scenario; a day planned with one target (the old shape) still reads', () => {
+test('first targets: an older plan keeps up to three as stored (it cannot be re-locked as is); a day planned with one target (the old shape) still reads', () => {
   const c = ctx();
   const s = R.parseScenarios({ a: { ...sc(), targets: ['PDH/PDL', 'PWH/PWL', 'Session H/L', 'EQH/EQL'] }, b: { ...sc({ zones: ['PDH'] }), targets: undefined, target: 'Session H/L' } }, c);
   assert.deepEqual(s.a.targets, ['PDH/PDL', 'PWH/PWL', 'Session H/L'], 'three at most');
   assert.deepEqual(s.b.targets, ['Session H/L'], 'the old single target, as a list');
   assert.deepEqual(R.withTargets({ dir: 'Long', zones: ['PDL'], target: 'PDH/PDL' }).targets, ['PDH/PDL'], 'read from the database as stored');
-  assert.match(R.scenarioLine(s.a), /PDH\/PDL \/ PWH\/PWL \/ Session H\/L/);
-  assert.ok(!R.lockMissing(c, { a: s.a, b: s.b }).some((m) => /first target/.test(m)));
+  assert.match(R.scenarioLine(s.a), /PDH \/ PWH \/ Session high/, 'read for its direction');
+  assert.ok(R.lockMissing(c, { a: s.a, b: s.b }).includes('A: first target'), 'one first target to lock now');
+  assert.ok(!R.lockMissing(c, { a: { ...s.a, targets: ['PDH/PDL'] }, b: s.b }).includes('A: first target'));
   assert.ok(R.lockMissing(c, { a: { ...s.a, targets: [] }, b: s.b }).includes('A: first target'));
 });
 
@@ -269,15 +270,143 @@ test('the morning plan tapped: its scenario, direction, first target type and pl
 });
 
 test('kill switches are a list (a day planned with one reads in), no HTF FVG zones offered, rough R no longer asked', () => {
-  const ctx = R.parseContext({ h4: 'Bull', h1Agrees: true, taken: [], news: 'None', open: 'Discount' });
+  const ctx = R.parseContext({ h4: 'Bull', h1Agrees: true, taken: [], news: 'None', open: 'Discount', drawSide: 'Unclear' });
   const old = R.parseScenarios({ a: { zones: ['PDL', 'HTF FVG 15m'], targets: ['PDH/PDL'], rr: '2+', kill: 'Never reaches the zone' }, b: {} }, ctx);
   assert.deepEqual(old.a.kills, ['Never reaches the zone'], 'one kill switch, read in as a list');
   assert.deepEqual(old.a.zones, ['PDL', 'HTF FVG 15m'], 'an old HTF zone is kept on the old day');
   assert.equal(old.a.rr, '2+', 'and its rough R');
   assert.ok(!R.zoneOptions('Long', 'None').some((z) => z.startsWith('HTF FVG')), 'no HTF FVG zone offered');
-  const s = { a: { ...R.emptyScenario(), zones: ['PDL'], targets: ['PDH/PDL'], kills: ['Never reaches the zone', 'Sweep but no inversion'] as R.ReplayScenario['kills'] },
+  const s = { a: { ...R.emptyScenario(), zones: ['PDL'], targets: ['PDH/PDL'], kills: ['Never reaches the zone', 'Sweep but no inversion', '1H closes against the bias'] as R.ReplayScenario['kills'] },
     b: { ...R.emptyScenario(), zones: ['PDH'], targets: ['Session H/L'], kills: ['Opposing HTF gap forms'] as R.ReplayScenario['kills'] } };
   assert.deepEqual(R.lockMissing(ctx, s), [], 'locks without a rough R');
-  assert.match(R.scenarioLine(R.parseScenarios(s, ctx).a), /kill: Never reaches the zone \/ Sweep but no inversion/);
-  assert.deepEqual(R.lockMissing(ctx, { ...s, b: { ...s.b, kills: [] } }), ['B: kill switch']);
+  assert.match(R.scenarioLine(R.parseScenarios(s, ctx).a), /kill: Never reaches the zone \/ Sweep but no inversion \/ 1H closes against the bias/);
+  assert.deepEqual(R.lockMissing(ctx, { ...s, b: { ...s.b, kills: [] } }), ['B: kill switch (today, or Standing only)']);
+});
+
+/* ───────── Plan builder v3 ───────── */
+const ctx3 = (x: Partial<import('../lib/replay').ReplayContext> = {}) => ({ ...R.emptyContext(), h4: 'Bull' as const, h1Agrees: true, taken: [] as string[], overnight: 'Neither' as const, news: ['None'] as import('../lib/replay').ReplayContext['news'], open: 'Discount' as const, drawSide: 'Above' as const, drawLevel: 'PDH/PDL' as const, ...x });
+
+test('one first target, an optional runner, never the same level', () => {
+  let sc: import('../lib/replay').ReplayScenario = { ...R.emptyScenario(), dir: 'Long' };
+  sc = { ...sc, ...R.firstTargetPatch(sc, 'PDH/PDL') };
+  assert.deepEqual(sc.targets, ['PDH/PDL']);
+  sc = { ...sc, ...R.firstTargetPatch(sc, 'PWH/PWL') };
+  assert.deepEqual(sc.targets, ['PWH/PWL'], 'single-select: the new pick replaces the old');
+  sc = { ...sc, ...R.runnerPatch(sc, 'Major swing H/L') };
+  assert.equal(sc.runner, 'Major swing H/L');
+  sc = { ...sc, ...R.runnerPatch(sc, 'PWH/PWL') };
+  assert.deepEqual([sc.runner, sc.targets], ['PWH/PWL', []], 'the first target tapped in Runner moves out of First target');
+  sc = { ...sc, ...R.firstTargetPatch(sc, 'PWH/PWL') };
+  assert.deepEqual([sc.targets, sc.runner], [['PWH/PWL'], null], 'and the other way round');
+  const s = { a: { ...sc, zones: ['PDL'], kills: ['Opposing HTF gap forms'] as never }, b: { ...R.emptyScenario(), zones: ['PDH'], targets: ['PDH/PDL', 'Session H/L'], standingOnly: true } };
+  assert.ok(R.lockMissing(ctx3(), s).includes('B: first target'), 'two first targets do not lock');
+});
+
+test('no R anywhere in a new plan: not asked, not required, not in the summary line', () => {
+  const s = { a: { ...R.emptyScenario(), zones: ['PDL'], targets: ['PDH/PDL'], kills: ['Opposing HTF gap forms'] as never }, b: { ...R.emptyScenario(), zones: ['PDH'], targets: ['PDH/PDL'], standingOnly: true } };
+  assert.deepEqual(R.lockMissing(ctx3(), s), []);
+  assert.ok(!/R\b|rough/i.test(R.summaryLine({ ...s.a, dir: 'Long' }).replace(/runner/, '')));
+  assert.equal(R.emptyScenario().rr, null);
+});
+
+test('the draw: its side\'s levels only, without any taken before the open', () => {
+  assert.deepEqual(R.drawLevelOptions('Above', []), ['PDH/PDL', 'PWH/PWL', 'Session H/L', 'EQH/EQL', 'Major swing H/L', 'HTF FVG']);
+  assert.ok(!R.drawLevelOptions('Above', ['PDH']).includes('PDH/PDL'), 'PDH taken: not a draw above');
+  assert.ok(R.drawLevelOptions('Below', ['PDH']).includes('PDH/PDL'), 'but PDL is still a draw below');
+  assert.ok(!R.drawLevelOptions('Above', ['Asia high', 'London high']).includes('Session H/L'));
+  assert.deepEqual(R.drawLevelOptions('Unclear', []), []);
+  assert.equal(R.drawLabel('Major swing H/L', 'Below'), 'Major swing low');
+  assert.ok(R.lockMissing(ctx3({ drawSide: null, drawLevel: null }), R.emptyScenarios()).includes('draw side'));
+  assert.ok(R.lockMissing(ctx3({ drawLevel: null }), R.emptyScenarios()).includes('draw level'));
+  assert.ok(!R.lockMissing(ctx3({ drawSide: 'Unclear', drawLevel: null }), R.emptyScenarios()).includes('draw level'), 'Unclear needs no level');
+});
+
+test('the Read strip: each flag on its own rule, and nothing on a clean day', () => {
+  const f = (x: Partial<import('../lib/replay').ReplayContext>) => R.readFlags(ctx3(x), '2026-11-25');
+  assert.deepEqual(f({}), [], 'a clean day: no conflicts');
+  assert.ok(f({ open: 'Premium' }).includes('Long from premium: A needs a discount retrace first'));
+  assert.ok(f({ h4: 'Bear', open: 'Discount', drawSide: 'Below' }).includes('Short from discount: A needs a premium retrace first'));
+  for (const lvl of ['PDH', 'London high', 'Asia high', 'PWH']) assert.ok(f({ taken: [lvl] }).includes('Buyside already run pre-open: is the draw above still there?'), lvl);
+  for (const lvl of ['PDL', 'London low', 'Asia low', 'PWL']) assert.ok(f({ h4: 'Bear', open: 'Premium', drawSide: 'Below', taken: [lvl] }).includes('Sellside already run pre-open: is the draw below still there?'), lvl);
+  assert.ok(f({ drawSide: 'Below' }).includes('Draw disagrees with bias'));
+  assert.ok(f({ drawSide: 'Unclear', drawLevel: null }).includes('No clear draw'));
+  assert.ok(f({ overnight: 'Both' }).includes('Both sides run overnight: chop risk, C more likely'));
+  assert.ok(f({ news: ['Data at 10:00 ET'] }).includes('Data at 09:00 inside the window'), 'shown on the trader\'s clock (UTC−6 in tests)');
+  assert.ok(f({ news: ['Data at 8:30 ET'] }).includes('Data at 07:30 before the open'));
+  assert.ok(f({ news: ['Afternoon FOMC or speaker'] }).includes('Afternoon event: flat before it'));
+  assert.deepEqual(R.readFlags(ctx3({ news: ['Data at 10:00 ET'] }), '2026-11-25', { news: false }), [], 'a replay day: news is plain context');
+  assert.deepEqual(f({ h4: 'Bull', h1Agrees: false, open: 'Premium', taken: ['PDH'] }), [], 'no bias: the bias flags stay quiet');
+});
+
+test('news: several releases, None alone, the red folder ticked and held, the blackout window', () => {
+  assert.deepEqual(R.nextNews(null, ['Data at 8:30 ET', 'Data at 10:00 ET']), ['Data at 8:30 ET', 'Data at 10:00 ET']);
+  assert.deepEqual(R.nextNews(['Data at 8:30 ET'], ['Data at 8:30 ET', 'None']), ['None'], 'None clears the others');
+  assert.deepEqual(R.nextNews(['None'], ['None', 'Data at 10:00 ET']), ['Data at 10:00 ET'], 'a release clears None');
+  assert.equal(R.nextNews(['None'], []), null);
+  assert.deepEqual(R.newsInWindow(['Data at 8:30 ET', 'Data at 10:00 ET']).map((x) => x.item), ['Data at 10:00 ET'], 'only the open to the cutoff');
+  assert.deepEqual(R.newsBlackouts(['Data at 10:00 ET']), [{ from: '09:55', to: '10:05' }], 'five minutes before to the close of the release\'s 5m candle');
+  assert.deepEqual(R.newsBlackouts(['Data at 8:30 ET', 'Afternoon FOMC or speaker']), []);
+  assert.deepEqual(R.blackoutLines(R.newsBlackouts(['Data at 10:00 ET']), '2026-11-25'), ['No entries 08:55–09:05']);
+  assert.ok(R.inBlackout([{ from: '09:55', to: '10:05' }], 600) && R.inBlackout([{ from: '09:55', to: '10:05' }], 595), 'an entry inside is warned');
+  assert.ok(!R.inBlackout([{ from: '09:55', to: '10:05' }], 605) && !R.inBlackout([{ from: '09:55', to: '10:05' }], 594));
+  // The red folder: ticked by the news, and a tap cannot let it go while the release is in the window.
+  let sc = R.withNewsKill({ ...R.emptyScenario() }, true);
+  assert.deepEqual(sc.kills, [R.AUTO_NEWS_KILL]);
+  sc = R.withNewsKill({ ...sc, ...R.killsPatch(sc, [], true) }, true);
+  assert.ok(sc.kills.includes(R.AUTO_NEWS_KILL), 'un-ticking does not hold while the news chip is on');
+  assert.deepEqual(R.withNewsKill(sc, false).kills, [], 'let go with the news');
+});
+
+test('kill switches: the standing rules are never asked; one today chip or Standing only', () => {
+  assert.equal(R.STANDING_KILLS.length, 7);
+  assert.ok(R.STANDING_KILLS.every((k) => !(R.TODAY_KILLS as readonly string[]).includes(k)));
+  const base = { a: { ...R.emptyScenario(), zones: ['PDL'], targets: ['PDH/PDL'] }, b: { ...R.emptyScenario(), zones: ['PDH'], targets: ['PDH/PDL'] } };
+  assert.ok(R.lockMissing(ctx3(), base).includes('A: kill switch (today, or Standing only)'));
+  let a = { ...base.a, ...R.killsPatch(base.a, [R.STANDING_ONLY]) };
+  assert.equal(a.standingOnly, true);
+  assert.ok(!R.lockMissing(ctx3(), { ...base, a }).includes('A: kill switch (today, or Standing only)'));
+  a = { ...a, ...R.killsPatch(a, [R.STANDING_ONLY, 'Opposing HTF gap forms']) };
+  assert.deepEqual([a.standingOnly, a.kills], [false, ['Opposing HTF gap forms']], 'a today chip lets go of Standing only');
+  a = { ...a, ...R.killsPatch(a, ['Opposing HTF gap forms', R.STANDING_ONLY]) };
+  assert.deepEqual([a.standingOnly, a.kills], [true, []], 'and Standing only lets go of the today chips');
+  const old = { ...R.emptyScenario(), kills: ['Never reaches the zone', 'Opposing HTF gap forms'] as never };
+  assert.deepEqual({ ...old, ...R.killsPatch(old, []) }.kills, ['Never reaches the zone'], 'an older plan\'s standing kill switch stays as stored');
+});
+
+test('chips read for their direction; the stored values do not change', () => {
+  assert.equal(R.dirLabel('PWH/PWL', 'Long'), 'PWH');
+  assert.equal(R.dirLabel('ITH/ITL', 'Short'), 'ITL');
+  assert.equal(R.dirLabel('Major swing H/L', 'Long'), 'Major swing high');
+  assert.equal(R.dirLabel('Session H/L', 'Short'), 'Session low');
+  assert.equal(R.dirLabel('PDH/PDL', null), 'PDH/PDL', 'no direction yet: the pair');
+  assert.ok(R.zoneOptions('Long', null, null).every((z) => !/\//.test(z)), 'a long waits at lows: no combined zone labels');
+  assert.equal(R.summaryLine({ dir: 'Long', zones: ['London low', 'ITL'], targets: ['ITH/ITL'], runner: 'Major swing H/L' }), 'Long · London low / ITL → ITH · runner Major swing high');
+  assert.deepEqual(R.hiddenTaken('zones', 'Short', ['Asia high', 'London high', 'PDH', 'PDL']), ['Asia high', 'London high', 'PDH']);
+  assert.deepEqual(R.hiddenTaken('targets', 'Long', ['PDL', 'PWH']), ['PWH']);
+});
+
+test('"Copy yesterday\'s scenarios": never the context; copied groups are not done until tapped', () => {
+  const yesterday = { scenarios: { a: { ...R.emptyScenario(), dir: 'Long' as const, zones: ['PDL'], targets: ['PDH/PDL'], runner: 'PWH/PWL', kills: ['Opposing HTF gap forms', R.AUTO_NEWS_KILL] as never },
+    b: { ...R.emptyScenario(), dir: 'Short' as const, zones: ['PDH'], targets: ['PDH/PDL'], standingOnly: true } } };
+  const s = R.copyScenarios(yesterday);
+  assert.deepEqual([s.a.zones, s.a.targets, s.a.runner, s.a.kills, s.b.standingOnly], [['PDL'], ['PDH/PDL'], 'PWH/PWL', ['Opposing HTF gap forms'], true], 'the news red folder is not copied: it follows today\'s news');
+  assert.equal(s.a.dir, null, 'the direction comes from today\'s bias');
+  // copyScenarios returns scenarios only: there is nothing of the context to copy.
+  assert.ok(!('context' in s));
+  const ids = R.copiedGroups(s);
+  assert.deepEqual(ids, ['a-zones', 'a-target', 'a-runner', 'a-kill', 'b-zones', 'b-target', 'b-kill']);
+  assert.deepEqual(R.copiedMissing(['a-target']), ['A: confirm the copied first target']);
+  assert.deepEqual(R.copyScenarios({ scenarios: { a: { ...R.emptyScenario(), targets: ['PDH/PDL', 'PWH/PWL'] }, b: R.emptyScenario() } }).a.targets, [], 'an older multi-target plan copies no first target');
+});
+
+test('older plans read in untouched: several first targets kept and flagged, one news choice read as a list', () => {
+  const ctx = R.parseContext({ h4: 'Bull', h1Agrees: true, taken: [], news: 'Data at 8:30 ET', open: 'Discount' });
+  assert.deepEqual(ctx.news, ['Data at 8:30 ET'], 'a stored single choice is a list of one');
+  assert.equal(ctx.drawSide, null, 'no draw on an older day');
+  const s = R.parseScenarios({ a: { zones: ['PDL'], targets: ['PDH/PDL', 'PWH/PWL', 'Session H/L'], kills: ['Never reaches the zone'] }, b: {} }, ctx);
+  assert.deepEqual(s.a.targets, ['PDH/PDL', 'PWH/PWL', 'Session H/L'], 'kept as stored, not guessed into one');
+  assert.ok(R.isLegacyMultiTarget(s.a) && !R.isLegacyMultiTarget({ targets: ['PDH/PDL'] }));
+  assert.deepEqual(s.a.kills, ['Never reaches the zone']);
+  const saved = R.parseContext({ ...ctx, read: ['No clear draw'], blackout: [{ from: '09:55', to: '10:05' }], openRef: 'overnight', drawSide: 'Unclear' });
+  assert.deepEqual([saved.read, saved.blackout, saved.openRef, saved.drawSide], [['No clear draw'], [{ from: '09:55', to: '10:05' }], 'overnight', 'Unclear'], 'the Read strip, the blackout and the reference are kept on the plan');
 });

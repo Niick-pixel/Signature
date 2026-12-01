@@ -479,6 +479,12 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               title="Session plan"
               hint="The plan half of the check-in: the same plan builder as the backtest — the context, Scenario A and B, C — for today's live session. Taps only. Press P to go straight to it."
             >
+              {/* What Premium / EQ / Discount means in both plan builders; stored on each plan. */}
+              <div className="mb-3" data-open-ref-setting>
+                <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Open location reference range</span>
+                <Segmented value={prefs.openRef} onChange={(openRef) => update({ openRef })} options={['pd', 'overnight', '4h'] as const}
+                  labelFor={(v) => (v === 'pd' ? "Previous day's range" : v === 'overnight' ? 'Overnight range' : '4H dealing range')} compact />
+              </div>
               <label className="block">
                 <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Order-book heatmap link</span>
                 <input

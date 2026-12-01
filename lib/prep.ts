@@ -1,6 +1,6 @@
 import { localizeNy } from './localTime';
 import { TARGET_TYPES } from './domain';
-import { dayBias, parseContext, parseScenarios, type ReplayContext, type ReplayScenarios } from './replay';
+import { dayBias, newsList, parseContext, parseScenarios, type ReplayContext, type ReplayScenarios } from './replay';
 
 /**
  * The morning prep: the second half of the check-in, done on the chart before
@@ -460,7 +460,8 @@ export function planToAnswers(plan: SessionPlan): Record<string, Answer> {
   const bias = dayBias(c);
   const out: Record<string, Answer> = { 'htf.bias': bias === 'Long' ? 'Bullish' : bias === 'Short' ? 'Bearish' : 'Neutral', 'plans.cutoffAt': '10:30' };
   if (c.taken) out[TAKEN_KEY_] = [...c.taken];
-  if (c.news) out['session.news'] = NEWS_OF[c.news];
+  // Several releases: the one that matters most to the session — inside the killzone, then before the open.
+  if (c.news?.length) { const read = newsList(c.news).map((n) => NEWS_OF[n]); out['session.news'] = read.find((x) => x === 'Inside the killzone') ?? read.find((x) => x === 'Before the open') ?? 'None today'; }
   if (c.open) out['location.zone'] = OPEN_OF[c.open];
   for (const k of ['a', 'b'] as const) {
     const sc = s[k];

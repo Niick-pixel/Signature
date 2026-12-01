@@ -11,9 +11,12 @@ import { Button } from '@/components/ui/Button';
 import { InfoBox } from '@/components/ui/InfoBox';
 import { localDay } from '@/lib/day';
 import { navigate } from '@/lib/nav';
+import { usePreferences } from '@/components/shell/PreferencesProvider';
 import {
-  DAY_OUTCOMES, DAY_OUTCOME_LABEL, H4, KILLS, MAJOR_SWING_HELP, MAX_TARGETS, MAX_ZONES, NEWS, NOTHING_TAKEN, OPEN_LOCATIONS, SCENARIO_C, TAKEN_LEVELS, TOOK, TOOK_LABEL,
-  CONFIRM_RULE, PLAN_PREFILL, confirmText, copyPlan, dayBias, emptyContext, emptyScenarios, lockMissing, noBiasCap, playedOf, scenarioLine, targetLeft, targetOptions,
+  AUTO_NEWS_KILL, STANDING_ONLY, DAY_OUTCOMES, DAY_OUTCOME_LABEL, DRAW_SIDES, H4, MAJOR_SWING_HELP, MAX_ZONES, NEWS, NOTHING_TAKEN, OPEN_LOCATIONS, OPEN_REF_LABEL, SCENARIO_C,
+  STANDING_KILLS, TAKEN_LEVELS, TODAY_KILLS, TOOK, TOOK_LABEL,
+  CONFIRM_RULE, PLAN_PREFILL, blackoutLines, copiedGroups, copiedMissing, firstTargetPatch, killChips, killsPatch, nextNews, runnerPatch, withNewsKill, confirmText, copyPlan, copyScenarios, dayBias, dirLabel, drawLabel, drawLevelOptions, emptyContext, emptyScenarios,
+  hiddenTaken, isLegacyMultiTarget, lockMissing, newsBlackouts, newsInWindow, newsList, noBiasCap, playedOf, readFlags, summaryLine, targetLeft, targetOptions,
   overnightOf, tidyScenarios, tookFromTrades, weekdayOf, withDirections, zoneOptions,
   type DayOutcome, type ReplayContext, type ReplayDay, type ReplayScenario, type ReplayScenarios, type Took,
 } from '@/lib/replay';
@@ -53,21 +56,41 @@ const fmtDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(unde
  * multi-select twin. The lit group — the one the number keys pick in — gets
  * a soft accent ring and shows its 1–n key range.
  */
-function Chips<T extends string>({ id, label, options, value, onChange, multi = false, max, focused, onFocus, labelFor, tone, hint, required, className = '', titleFor }: {
+function Chips<T extends string>({ id, label, options, value, onChange, multi = false, max, focused, onFocus, labelFor, tone, hint, required, className = '', titleFor, copied = false, note, locked, aside }: {
   id: string; label: string; options: readonly T[]; value: T | T[] | null; onChange: (v: T | T[] | null) => void;
   multi?: boolean; max?: number; focused: boolean; onFocus: () => void; labelFor?: (v: T) => string;
   tone?: (v: T) => string | undefined; hint?: string; required?: boolean; className?: string; titleFor?: (v: T) => string | undefined;
+  /** Copied from yesterday and not yet confirmed: dimmed, tagged, and counted as not done until the group is tapped. */
+  copied?: boolean;
+  /** A small grey line under the chips ("Hidden: taken pre-open — PDH"). */
+  note?: ReactNode;
+  /** Options picked by the plan itself (the red folder on a news morning): shown on, tagged, never let go by a tap. */
+  locked?: { options: readonly T[]; tag: string };
+  /** Small grey text beside the title ("vs PD range"). */
+  aside?: ReactNode;
 }) {
   const picked = multi ? (value as T[] | null) ?? [] : value != null ? [value as T] : [];
-  const keys = <span className="rounded-[5px] border px-1 py-px text-[9.5px] font-medium tabular-nums" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)', opacity: focused ? 1 : 0 }}>1–{Math.min(9, options.length)}</span>;
+  // The key badge only on the group in focus: the keys act there and nowhere else.
+  const n = Math.min(9, options.length);
+  const keys = <span className={`rounded-[5px] border px-1 py-px text-[9.5px] font-medium tabular-nums ${focused ? '' : 'invisible'}`} title={`Keys 1–${n} select chips`} style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }}>1–{n}</span>;
+  const lockedSet = new Set<string>(locked?.options ?? []);
+  const badge = <span className="flex items-center gap-1.5">
+    {note && <span className="max-w-[16rem] truncate text-[10px] font-normal normal-case tracking-normal" style={{ color: 'var(--text-faint)' }} title={typeof note === 'string' ? note : undefined} data-hidden-note>{note}</span>}
+    {aside && <span className="text-[10px] normal-case tracking-normal" style={{ color: 'var(--text-faint)' }} data-aside>{aside}</span>}
+    {copied && <span className="rounded-full px-1.5 text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.12)' }} data-copied-tag>copied</span>}
+    {locked && locked.options.length > 0 && <span className="rounded-full px-1.5 text-[9.5px] font-semibold" style={{ color: 'rgb(var(--amber))', background: 'rgb(var(--amber) / 0.14)' }} data-auto-tag>{locked.tag}</span>}
+    {keys}
+  </span>;
+  const label2 = (o: T) => labelFor?.(o) ?? o;
   return (
     // The group in focus lights its options, not a frame around the question (globals.css, [data-replay-group][data-focused]).
-    <div data-replay-group={id} data-focused={focused ? '' : undefined} onMouseDown={onFocus} className={`rounded-[calc(18px*var(--rk))] p-1 ${className}`}>
-      <Field quiet group label={multi ? `${label}${max ? ` · up to ${max}` : ' · any'}` : label} hint={hint} required={required && !picked.length} badge={keys}>
+    <div data-replay-group={id} data-focused={focused ? '' : undefined} data-copied={copied || undefined} onMouseDown={onFocus} className={`rounded-[calc(18px*var(--rk))] p-1 ${className}`}
+      style={copied ? { opacity: 0.55 } : undefined}>
+      <Field quiet group label={multi ? `${label}${max ? ` · up to ${max}` : ' · any'}` : label} hint={hint} required={(required && !picked.length) || copied} badge={badge}>
         {multi ? (
-          <MultiSegmented value={picked} onChange={(v) => onChange(v)} options={options} max={max} labelFor={labelFor} accentFor={tone} titleFor={titleFor} />
+          <MultiSegmented strong value={picked} onChange={(v) => onChange([...new Set([...v, ...picked.filter((x) => lockedSet.has(x))])] as T[])} options={options} max={max} labelFor={label2} accentFor={tone} titleFor={titleFor} />
         ) : (
-          <Segmented value={(value as T | null) ?? ('' as T)} onChange={(v) => onChange(value === v ? null : v)} options={options} labelFor={labelFor} titleFor={titleFor ? (v) => titleFor(v) ?? '' : undefined} accentFor={tone ? (v) => tone(v) ?? 'var(--accent)' : undefined} />
+          <Segmented strong value={(value as T | null) ?? ('' as T)} onChange={(v) => onChange(value === v ? null : v)} options={options} labelFor={label2} titleFor={titleFor ? (v) => titleFor(v) ?? '' : undefined} accentFor={tone ? (v) => tone(v) ?? 'var(--accent)' : undefined} />
         )}
       </Field>
     </div>
@@ -120,6 +143,7 @@ export function ReplayBuilder(props: BuilderProps) {
 }
 
 function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session }: BuilderProps) {
+  const { prefs } = usePreferences();
   const sessionStart = session?.start ?? null;
   const start = useMemo(() => (sessionStart ? { context: sessionStart.context, scenarios: sessionStart.scenarios }
     : amend ? copyPlan({ context: amend.amended_context ?? amend.context, scenarios: amend.amended_scenarios ?? amend.scenarios }) : null), [sessionStart, amend]);
@@ -130,9 +154,17 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
   const [focus, setFocus] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Groups copied from yesterday and not yet confirmed by a tap: dimmed, and not done.
+  const [copied, setCopied] = useState<Set<string>>(() => new Set());
+  const [standingOpen, setStandingOpen] = useState<{ a: boolean; b: boolean }>({ a: false, b: false });
+  const confirm = (id: string) => setCopied((c) => { if (!c.has(id)) return c; const n = new Set(c); n.delete(id); return n; });
 
+  // A morning with a release inside the trade window ticks the red folder by itself, in both scenarios (never on a replay day).
+  const autoNews = Boolean(session) && newsInWindow(context.news).length > 0;
+  const withAuto = (sc: ReplayScenario): ReplayScenario => (!session ? sc : withNewsKill(sc, autoNews));
   // Kept in step with the context: what was taken, the direction and the news decide what can be picked.
-  const s = tidyScenarios(context, withDirections(context, raw));
+  const s0 = tidyScenarios(context, withDirections(context, raw));
+  const s: ReplayScenarios = { a: withAuto(s0.a), b: withAuto(s0.b) };
   const taken = context.taken;
   const takenValue = taken == null ? [] : taken.length ? taken : [NOTHING_TAKEN];
   const setTaken = (v: string[]) => {
@@ -140,40 +172,69 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
     const next = fresh.includes(NOTHING_TAKEN) ? [] : v.filter((x) => x !== NOTHING_TAKEN);
     setContext((c) => ({ ...c, taken: v.length ? next : null, overnight: v.length ? overnightOf(next) : null }));
   };
+  // News: several releases; "None" stands alone and clears the others.
+  const newsValue = context.news ?? [];
+  const setNews = (v: string[]) => setContext((c) => ({ ...c, news: nextNews(c.news, v) }));
+  const drawLevels = drawLevelOptions(context.drawSide ?? null, taken);
+  const drawLevel = context.drawLevel && drawLevels.includes(context.drawLevel) ? context.drawLevel : null;
   const swingTitle = (o: string) => (/Major swing/.test(o) ? MAJOR_SWING_HELP : undefined);
   const bias = dayBias(context);
-  const missing = useMemo(() => [...(/^\d{4}-\d{2}-\d{2}$/.test(date) ? [] : ['the replay date']), ...lockMissing(context, raw)], [date, context, raw]);
+  const openRef = prefs.openRef;
+  const flags = readFlags(context, date, { news: Boolean(session) });
+  const blackout = session ? newsBlackouts(context.news) : [];
+  const missing = useMemo(() => [
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(date) ? [] : ['the replay date']), ...lockMissing({ ...context, drawLevel }, s),
+    ...copiedMissing(copied),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [date, context, raw, copied, drawLevel, autoNews]);
   const setA = (p: Partial<ReplayScenario>) => setRaw((r) => ({ ...r, a: { ...r.a, ...p } }));
   const setB = (p: Partial<ReplayScenario>) => setRaw((r) => ({ ...r, b: { ...r.b, ...p } }));
   const setC = (p: Partial<ReplayContext>) => setContext((c) => ({ ...c, ...p }));
+
+  // A scenario's answers, as its chips set them: one first target, a runner that is never the first target, and
+  // kill switches split into today's taps and "Standing only".
+  const pickFirst = (sc: ReplayScenario, set: (p: Partial<ReplayScenario>) => void, v: string | null) => set(firstTargetPatch(sc, v));
+  const pickRunner = (sc: ReplayScenario, set: (p: Partial<ReplayScenario>) => void, v: string | null) => set(runnerPatch(sc, v));
+  const killValue = killChips;
+  const pickKills = (sc: ReplayScenario, set: (p: Partial<ReplayScenario>) => void, v: string[]) => set(killsPatch(sc, v, autoNews));
 
   // The groups in order, for the keyboard: each one's options and how to pick by index.
   type G = { id: string; options: readonly string[]; pick: (o: string) => void };
   const groups: G[] = useMemo(() => {
     const scen = (k: 'a' | 'b', sc: ReplayScenario, set: (p: Partial<ReplayScenario>) => void): G[] => [
       ...(k === 'a' && !bias ? [{ id: 'a-dir', options: ['Long', 'Short'], pick: (o: string) => set({ dir: sc.dir === o ? null : o as 'Long' }) }] : []),
-      { id: `${k}-zones`, options: zoneOptions(sc.dir, context.news, context.taken), pick: (o) => set({ zones: sc.zones.includes(o) ? sc.zones.filter((z) => z !== o) : [...sc.zones, o].slice(-MAX_ZONES) }) },
-      { id: `${k}-target`, options: targetOptions(context.news, sc.dir, context.taken), pick: (o) => set({ targets: sc.targets.includes(o) ? sc.targets.filter((t) => t !== o) : [...sc.targets, o].slice(-MAX_TARGETS) }) },
-      { id: `${k}-kill`, options: KILLS, pick: (o) => set({ kills: (sc.kills as string[]).includes(o) ? sc.kills.filter((x) => x !== o) : [...sc.kills, o as ReplayScenario['kills'][number]] }) },
+      { id: `${k}-zones`, options: zoneOptions(sc.dir, context.news, context.taken), pick: (o) => { confirm(`${k}-zones`); set({ zones: sc.zones.includes(o) ? sc.zones.filter((z) => z !== o) : [...sc.zones, o].slice(-MAX_ZONES) }); } },
+      { id: `${k}-target`, options: targetOptions(context.news, sc.dir, context.taken), pick: (o) => { confirm(`${k}-target`); pickFirst(sc, set, sc.targets[0] === o ? null : o); } },
+      { id: `${k}-runner`, options: targetOptions(context.news, sc.dir, context.taken), pick: (o) => { confirm(`${k}-runner`); pickRunner(sc, set, sc.runner === o ? null : o); } },
+      { id: `${k}-kill`, options: [...TODAY_KILLS, STANDING_ONLY], pick: (o) => { confirm(`${k}-kill`); const v = killValue(sc); pickKills(sc, set, v.includes(o) ? v.filter((x) => x !== o) : [...v, o]); } },
     ];
     return [
       { id: 'h4', options: H4, pick: (o) => setC({ h4: context.h4 === o ? null : o as ReplayContext['h4'], ...(o === 'None' ? { h1Agrees: null } : {}) }) },
       ...(context.h4 && context.h4 !== 'None' ? [{ id: 'h1', options: ['Yes', 'No'], pick: (o: string) => setC({ h1Agrees: o === 'Yes' }) }] : []),
       { id: 'taken', options: [...TAKEN_LEVELS, NOTHING_TAKEN], pick: (o) => setTaken(takenValue.includes(o) ? takenValue.filter((x) => x !== o) : [...takenValue, o]) },
-      { id: 'news', options: NEWS, pick: (o) => setC({ news: context.news === o ? null : o as ReplayContext['news'] }) },
+      { id: 'news', options: NEWS, pick: (o) => setNews(newsValue.includes(o as never) ? newsValue.filter((x) => x !== o) : [...newsValue, o]) },
       { id: 'open', options: OPEN_LOCATIONS, pick: (o) => setC({ open: context.open === o ? null : o as ReplayContext['open'] }) },
+      { id: 'draw-side', options: DRAW_SIDES, pick: (o) => setC({ drawSide: context.drawSide === o ? null : o as ReplayContext['drawSide'] }) },
+      ...(drawLevels.length ? [{ id: 'draw-level', options: drawLevels, pick: (o: string) => setC({ drawLevel: drawLevel === o ? null : o as ReplayContext['drawLevel'] }) }] : []),
       ...scen('a', s.a, setA), ...scen('b', s.b, setB),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [context, s, bias]);
+  }, [context, raw, bias, autoNews, copied]);
   const fid = groups[Math.min(focus, groups.length - 1)]?.id;
-  const focusOn = (id: string) => setFocus(Math.max(0, groups.findIndex((g) => g.id === id)));
+  const focusOn = (id: string) => { confirm(id); setFocus(Math.max(0, groups.findIndex((g) => g.id === id))); };
+
+  /** What is saved: the plan, the reference the open location was read against, the Read strip and the blackout as shown. */
+  const toSave = (): { context: ReplayContext; scenarios: ReplayScenarios } => ({
+    context: { ...context, drawLevel, openRef, read: flags, blackout },
+    scenarios: s,
+  });
 
   const lock = useCallback(async () => {
     if (missing.length) { setError(`Still to tap: ${missing.join(', ')}.`); return; }
     setSaving(true); setError(null);
+    const plan = toSave();
     if (session) {
-      const err = await session.onSave({ context, scenarios: s });
+      const err = await session.onSave(plan);
       setSaving(false);
       if (err) setError(err);
       return;
@@ -188,7 +249,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
     }
     const res = await fetch('/api/replay', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(amend ? { action: 'amend', id: amend.id, context, scenarios: s } : { action: 'lock', replay_date: date, instrument: instrument ?? last?.instrument ?? 'NQ', context, scenarios: s }),
+      body: JSON.stringify(amend ? { action: 'amend', id: amend.id, ...plan } : { action: 'lock', replay_date: date, instrument: instrument ?? last?.instrument ?? 'NQ', ...plan }),
     }).catch(() => null);
     const body = res ? await res.json().catch(() => null) : null;
     setSaving(false);
@@ -196,7 +257,8 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
     changed();
     onLocked?.(body as ReplayDay);
     onClose();
-  }, [missing, amend, context, s, date, instrument, last, onLocked, onClose, start, session]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missing, amend, context, raw, date, instrument, last, onLocked, onClose, start, session, openRef, autoNews]);
 
   useEffect(() => {
     if (!open) return;
@@ -220,20 +282,30 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open, groups, focus, lock]);
 
+  /** "Copy yesterday's scenarios": the scenarios only, each copied group dimmed until it is tapped once. */
+  const copyFrom = (d: Pick<ReplayDay, 'scenarios'> | null) => {
+    const next = copyScenarios(d);
+    setRaw((r) => ({ a: { ...next.a, dir: r.a.dir }, b: { ...next.b, dir: r.b.dir } }));
+    setCopied(new Set(copiedGroups(next)));
+  };
+
   const scenarioCol = (k: 'a' | 'b', sc: ReplayScenario, set: (p: Partial<ReplayScenario>) => void) => {
+    const targetOpts = targetOptions(context.news, sc.dir, context.taken);
+    const targetLabel = (o: string) => { const l = dirLabel(o, sc.dir); const left = targetLeft(o, sc.dir, context.taken); return left ? `${l} · ${left}` : l; };
+    const hiddenZ = hiddenTaken('zones', sc.dir, context.taken);
+    const hiddenT = hiddenTaken('targets', sc.dir, context.taken);
+    const hidden = (xs: string[]) => (xs.length ? `Hidden: taken pre-open · ${xs.join(', ')}` : undefined);
+    const legacy = isLegacyMultiTarget(sc);
     return (
-      // Six rows on a subgrid shared by A and B: each question sits beside its twin, so a scenario
-      // with fewer zones (some taken) leaves a little room in that row, not an empty block at the bottom.
-      <div className="row-span-4 grid grid-rows-subgrid gap-y-1 rounded-[calc(18px*var(--rk))] border px-3 py-2.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-replay-scenario={k}>
+      // Rows on a subgrid shared by A and B: each question sits beside its twin.
+      <div className="row-span-5 grid grid-rows-subgrid gap-y-1 rounded-[calc(18px*var(--rk))] border px-3 py-2" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-replay-scenario={k}>
         <div>
-        <div className="flex items-baseline justify-between px-1">
-          <span className="text-[14px] font-semibold">Scenario {k.toUpperCase()}</span>
-          <span className="text-[11.5px]" style={{ color: sc.dir ? `rgb(${dirTone(sc.dir)})` : 'var(--text-faint)' }}>
-            {sc.dir ?? 'direction —'}{k === 'a' ? (bias ? ' · with the bias' : ' · no bias: tap it') : ' · the other way'}{!bias && ' · max B'}
-          </span>
+        <div className="flex items-baseline justify-between gap-3 px-1">
+          <span className="shrink-0 text-[14px] font-semibold">Scenario {k.toUpperCase()}{!bias && <span className="ml-1.5 text-[11px] font-normal" style={faint}>max B</span>}</span>
+          {/* The scenario at a glance, live: the same line as the New trade plan strip and the dashboard. */}
+          <span className="min-w-0 truncate text-[11.5px] font-medium" style={{ color: sc.dir ? `rgb(${dirTone(sc.dir)})` : 'var(--text-faint)' }} data-summary-line={k} title={summaryLine(sc)}>{summaryLine(sc)}</span>
         </div>
-        {/* The direction row is always there, so the window never grows when the 1H disagrees: a biased day shows
-            A with the bias (derived), a day without one asks for A; B always reads the other way of A. */}
+        {/* The direction row is always there, so the window never grows when the 1H disagrees. */}
         {k === 'a' && !bias ? (
           <Chips id="a-dir" label="Direction" options={['Long', 'Short'] as const} value={sc.dir} onChange={(v) => set({ dir: v as 'Long' | null })}
             focused={fid === 'a-dir'} onFocus={() => focusOn('a-dir')} tone={dirTone} required />
@@ -243,7 +315,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
               <div className="glass flex rounded-[calc(16px*var(--rk))] p-1" title={k === 'a' ? 'Set by the day bias: 4H and 1H agree.' : 'Always the other way of A.'}>
                 {sc.dir ? (['Long', 'Short'] as const).map((d) => (
                   <span key={d} className="flex-1 rounded-[calc(12px*var(--rk))] px-3 py-2 text-center text-[12.5px] font-medium"
-                    style={d === sc.dir ? { background: `rgb(${dirTone(d)} / 0.14)`, color: `rgb(${dirTone(d)})`, boxShadow: `inset 0 0 0 1px rgb(${dirTone(d)} / 0.35)` } : { color: 'var(--text-faint)' }}>{d}</span>
+                    style={d === sc.dir ? { background: `rgb(${dirTone(d)} / 0.28)`, color: `rgb(${dirTone(d)})`, boxShadow: `inset 0 0 0 1px rgb(${dirTone(d)} / 0.6)` } : { color: 'var(--text-faint)' }}>{d}</span>
                 )) : <span className="flex-1 px-3 py-2 text-center text-[12px]" style={dim}>Pick A&rsquo;s direction first</span>}
               </div>
             </Field>
@@ -251,16 +323,40 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
         )}
         </div>
         <Chips id={`${k}-zones`} label="Trigger zone" options={zoneOptions(sc.dir, context.news, context.taken)} value={sc.zones} multi max={MAX_ZONES}
-          onChange={(v) => set({ zones: v as string[] })} focused={fid === `${k}-zones`} onFocus={() => focusOn(`${k}-zones`)} required titleFor={swingTitle}
-          hint={`The high side for a short, the low side for a long; a level taken before the open is not offered. The data wick appears on a news day. Major swing: ${MAJOR_SWING_HELP}`} />
-        <Chips id={`${k}-target`} label="First target" options={targetOptions(context.news, sc.dir, context.taken)} value={sc.targets} multi max={MAX_TARGETS} onChange={(v) => set({ targets: v as string[] })}
-          labelFor={(o) => { const left = targetLeft(o, sc.dir, context.taken); return left ? `${o} · ${left}` : o; }}
-          focused={fid === `${k}-target`} onFocus={() => focusOn(`${k}-target`)} required titleFor={swingTitle}
-          hint="A target already run before the open is not offered: a long aims above, a short below." />
-        {/* No rough R: the rules already require 1.5R or more, and the trade form asks for the planned R. */}
-        <Chips id={`${k}-kill`} label="Kill switch" options={KILLS} value={sc.kills} multi onChange={(v) => set({ kills: v as ReplayScenario['kills'] })} labelFor={(o) => localizeNy(o, date)}
-          focused={fid === `${k}-kill`} onFocus={() => focusOn(`${k}-kill`)} required
-          hint="Every reason this scenario is off for the day — tap as many as apply." />
+          onChange={(v) => { confirm(`${k}-zones`); set({ zones: v as string[] }); }} focused={fid === `${k}-zones`} onFocus={() => focusOn(`${k}-zones`)} required titleFor={swingTitle}
+          copied={copied.has(`${k}-zones`)} note={hidden(hiddenZ)}
+          hint={`A long waits at a low, a short at a high; a level taken before the open is not offered. The data wick appears on a news day. Major swing: ${MAJOR_SWING_HELP}`} />
+        <div>
+          <Chips id={`${k}-target`} label={legacy ? 'First target · older plan held several' : 'First target'} options={targetOpts} value={sc.targets.length === 1 ? sc.targets[0] : null}
+            onChange={(v) => { confirm(`${k}-target`); pickFirst(sc, set, v as string | null); }} labelFor={targetLabel}
+            focused={fid === `${k}-target`} onFocus={() => focusOn(`${k}-target`)} required titleFor={swingTitle} copied={copied.has(`${k}-target`)} note={hidden(hiddenT)}
+            hint="One level: the one that says the plan worked. A far draw goes in Runner. A target run before the open is not offered." />
+        </div>
+        <Chips id={`${k}-runner`} label="Runner · optional" options={targetOpts} value={sc.runner ?? null}
+          onChange={(v) => { confirm(`${k}-runner`); pickRunner(sc, set, v as string | null); }} labelFor={targetLabel}
+          focused={fid === `${k}-runner`} onFocus={() => focusOn(`${k}-runner`)} titleFor={swingTitle} copied={copied.has(`${k}-runner`)}
+          hint="Where a far draw goes (a major swing 500+ points away). Never the first target: tapping it here takes it out of First target." />
+        <div>
+          {/* The standing rules hold every day and are never tapped: one collapsed line. Today's are tapped, or "Standing only". */}
+          <Chips id={`${k}-kill`} label="Kill switch · today" options={[...TODAY_KILLS, STANDING_ONLY] as string[]} value={killValue(sc)} multi
+            onChange={(v) => { confirm(`${k}-kill`); pickKills(sc, set, v as string[]); }}
+            focused={fid === `${k}-kill`} onFocus={() => focusOn(`${k}-kill`)} required={!sc.standingOnly} copied={copied.has(`${k}-kill`)}
+            locked={autoNews ? { options: [AUTO_NEWS_KILL], tag: 'auto · news' } : undefined}
+            aside={<span className="relative">
+              <button type="button" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.preventDefault(); setStandingOpen((o) => ({ ...o, [k]: !o[k] })); }}
+                className="inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-medium hover:bg-[var(--glass-fill-strong)]" style={dim} data-standing={k} aria-expanded={standingOpen[k]}
+                title={STANDING_KILLS.map((x) => localizeNy(x, date)).join('\n')}>
+                Always on: {STANDING_KILLS.length} rules <span aria-hidden>{standingOpen[k] ? '▴' : '▾'}</span>
+              </button>
+              {standingOpen[k] && (
+                <span className="absolute right-0 top-full z-30 mt-1 block w-[19rem] rounded-[calc(12px*var(--rk))] border p-2 text-left shadow-xl" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)' }} data-standing-list={k}>
+                  <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>Standing · every day, never tapped</span>
+                  {STANDING_KILLS.map((x) => <span key={x} className="block py-px text-[11.5px] leading-snug" style={{ color: 'var(--text)' }}>· {localizeNy(x, date)}</span>)}
+                </span>
+              )}
+            </span>}
+            hint="What can call this scenario off today. None beyond the standing rules? Tap Standing only." />
+        </div>
       </div>
     );
   };
@@ -281,7 +377,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
           </div>
           {session ? (
             <div className="flex items-end gap-2">
-              {session.last && <Button onClick={() => { const p = copyPlan(session.last!); setContext(p.context); setRaw(p.scenarios); }} data-copy-last>Copy yesterday’s plan</Button>}
+              {session.last && <Button onClick={() => copyFrom(session.last)} data-copy-last title="The scenarios only: the context is read fresh every day.">Copy yesterday’s scenarios</Button>}
             </div>
           ) : (
           <div className="flex items-end gap-2">
@@ -290,7 +386,6 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} data-replay-date
                   title={amend ? 'A wrong date can be put right: the day and its trades move, the plan is not amended.' : 'Today by default. Every trade on this replay day takes it; each trade can still be re-dated on Step 2.'} />
               </Field>
-              {/* Where the date came from. */}
               {!amend && (
                 <p className="mt-0.5 px-1 text-[10.5px] leading-tight" style={faint} data-replay-date-note>
                   {date === localDay() ? 'Today’s date — change it for the chart’s day.' : 'The day you set.'}
@@ -298,14 +393,14 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
               )}
             </div>
             {!amend && last && (
-              <Button onClick={() => { const p = copyPlan(last); setContext(p.context); setRaw(p.scenarios); }} data-copy-last>Copy last day</Button>
+              <Button onClick={() => copyFrom(last)} data-copy-last title="The scenarios only: the context is read fresh every day.">Copy last day’s scenarios</Button>
             )}
           </div>
           )}
         </div>
 
         {/* Context. */}
-        <div className="grid gap-x-4 gap-y-2 rounded-[calc(18px*var(--rk))] border p-3 md:grid-cols-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
+        <div className="grid gap-x-4 gap-y-1 rounded-[calc(18px*var(--rk))] border px-3 py-2.5 md:grid-cols-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
           <Chips id="h4" label="4H direction" options={H4} value={context.h4} onChange={(v) => setC({ h4: v as ReplayContext['h4'], ...(v === 'None' ? { h1Agrees: null } : {}) })}
             focused={fid === 'h4'} onFocus={() => focusOn('h4')} tone={(o) => (o === 'Bull' ? WIN : o === 'Bear' ? LOSS : undefined)} required />
           {context.h4 && context.h4 !== 'None' ? (
@@ -320,22 +415,50 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
               </Field>
             </div>
           )}
-          <InfoBox label="Day bias · derived" hint="The 4H direction when the 1H agrees; otherwise no bias, and both scenarios are capped at B."
+          <InfoBox label="Day bias · overnight · derived" hint="Bias: the 4H direction when the 1H agrees; otherwise no bias, and both scenarios are capped at B. Overnight: from the levels taken — highs, lows, both or neither."
             tone={bias ? dirTone(bias) : undefined} data-day-bias={bias ?? 'none'}>
-            <span className="text-[12.5px] font-semibold" style={{ color: bias ? `rgb(${dirTone(bias)})` : 'var(--text-dim)' }}>{bias ?? 'No bias — both scenarios max B'}</span>
+            <span className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] font-semibold">
+              <span style={{ color: bias ? `rgb(${dirTone(bias)})` : 'var(--text-dim)' }}>{bias ?? 'No bias — max B'}</span>
+              <span className="text-[12px] font-medium" style={{ color: context.overnight ? 'rgb(var(--accent))' : 'var(--text-faint)' }} data-overnight={context.overnight ?? ''}>
+                · {context.overnight ?? 'overnight follows what was taken'}
+              </span>
+            </span>
           </InfoBox>
           <Chips id="taken" label="Taken before the open" options={[...TAKEN_LEVELS, NOTHING_TAKEN]} value={takenValue} multi onChange={(v) => setTaken(v as string[])}
             focused={fid === 'taken'} onFocus={() => focusOn('taken')} required={taken == null} className="md:col-span-2"
-            hint="Each level run before the open leaves the trigger zones and the targets. Overnight follows from it." />
-          <InfoBox label="Overnight · derived" hint="From the levels taken: highs, lows, both or neither." accent={Boolean(context.overnight)} data-overnight={context.overnight ?? ''}>
-            <span className="text-[12.5px] font-semibold" style={{ color: context.overnight ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
-              {context.overnight ?? 'Follows what was taken'}
-            </span>
-          </InfoBox>
-          <Chips id="news" label="News" options={NEWS} value={context.news} onChange={(v) => setC({ news: v as ReplayContext['news'] })} labelFor={(o) => localizeNy(o, date)}
-            focused={fid === 'news'} onFocus={() => focusOn('news')} required hint="On a news day the data wick becomes a trigger zone and a target." className="md:col-span-2" />
+            hint="Each level run before the open leaves the trigger zones, the targets and the draw. Overnight follows from it." />
+          {/* The Read: what the context says against itself. Warnings only — never a grade, never a cap. */}
+          <div className="p-1" data-read-strip={flags.length + blackout.length}>
+            <Field quiet label="Read" hint="Where today's context disagrees with itself. Warnings only: nothing is graded or capped by it. Kept with the plan when it is saved.">
+              <div className="flex min-h-[2.5rem] flex-wrap content-center items-center gap-1 rounded-[calc(10px*var(--rk))] border px-2 py-1" style={{ borderColor: flags.length + blackout.length ? 'rgb(var(--amber) / 0.4)' : 'var(--glass-stroke)' }}>
+                {flags.length + blackout.length === 0 ? <span className="px-1 text-[11.5px]" style={faint} data-read-none>No conflicts</span> : null}
+                {flags.map((f) => <span key={f} className="rounded-full border px-1.5 text-[10.5px] leading-[1.5]" style={{ borderColor: 'rgb(var(--amber) / 0.5)', background: 'rgb(var(--amber) / 0.1)', color: 'rgb(var(--amber))' }} title={f} data-read-flag>{f.split(': ')[0]}</span>)}
+                {blackoutLines(blackout, date).map((l) => <span key={l} className="rounded-full border px-1.5 text-[10.5px] font-semibold leading-[1.5]" style={{ borderColor: `rgb(${LOSS} / 0.5)`, background: `rgb(${LOSS} / 0.08)`, color: `rgb(${LOSS})` }} data-blackout>{l}</span>)}
+              </div>
+            </Field>
+          </div>
+          <Chips id="news" label="News" options={NEWS} value={newsValue} multi onChange={(v) => setNews(v as string[])} labelFor={(o) => localizeNy(o, date)}
+            focused={fid === 'news'} onFocus={() => focusOn('news')} required className="md:col-span-2"
+            hint={session ? 'Every release today. One inside the trade window (the open to the cutoff) ticks the red folder and blacks out entries around it. None stands alone.' : 'Every release that day. None stands alone. The data wick becomes a trigger zone and a target.'} />
           <Chips id="open" label="Open location" options={OPEN_LOCATIONS} value={context.open} onChange={(v) => setC({ open: v as ReplayContext['open'] })}
-            focused={fid === 'open'} onFocus={() => focusOn('open')} required />
+            focused={fid === 'open'} onFocus={() => focusOn('open')} required aside={OPEN_REF_LABEL[openRef].short}
+            hint={`Premium, EQ or Discount against ${OPEN_REF_LABEL[openRef].long} (Settings → Session plan).`} />
+          <Chips id="draw-side" label="Draw on liquidity" options={DRAW_SIDES} value={context.drawSide ?? null} onChange={(v) => setC({ drawSide: v as ReplayContext['drawSide'], drawLevel: null })}
+            focused={fid === 'draw-side'} onFocus={() => focusOn('draw-side')} required hint="Where price is drawn today: above, below, or unclear." />
+          {context.drawSide === 'Above' || context.drawSide === 'Below' ? (
+            <Chips id="draw-level" label={`The draw · ${context.drawSide === 'Above' ? 'highs' : 'lows'}`} options={drawLevels} value={drawLevel}
+              onChange={(v) => setC({ drawLevel: v as ReplayContext['drawLevel'] })} labelFor={(o) => drawLabel(o, context.drawSide ?? null)} titleFor={swingTitle}
+              focused={fid === 'draw-level'} onFocus={() => focusOn('draw-level')} required className="md:col-span-2"
+              note={(() => { const h = hiddenTaken('targets', context.drawSide === 'Above' ? 'Long' : 'Short', taken); return h.length ? `Hidden: taken pre-open · ${h.join(', ')}` : undefined; })()} />
+          ) : (
+            <div className="p-1 md:col-span-2" data-placeholder-row>
+              <Field quiet label="The draw">
+                <div className="glass flex rounded-[calc(16px*var(--rk))] p-1">
+                  <span className="flex-1 px-3 py-2 text-center text-[12px]" style={dim}>{context.drawSide === 'Unclear' ? 'No clear draw today' : 'Pick a side first'}</span>
+                </div>
+              </Field>
+            </div>
+          )}
         </div>
 
         {/* A, B and C. */}
@@ -543,12 +666,15 @@ export function PlanBody({ context: c, scenarios: s, onPick, day }: { context: R
             {sc.dir ?? '—'}{k === 'a' ? (bias ? ' · with the bias' : '') : ' · the other way'}{!bias && ' · max B'}
           </span>
         </div>
-        {row('Trigger zone', sc.zones.join(' + ') || null)}
+        {/* The scenario at a glance: the same line as the builder, the plan strip and the dashboard. */}
+        <p className="mb-1 text-[12px] font-medium" style={{ color: sc.dir ? `rgb(${dirTone(sc.dir)})` : 'var(--text-dim)' }} data-plan-summary={k}>{summaryLine(sc)}</p>
+        {row('Trigger zone', sc.zones.map((z) => dirLabel(z, sc.dir === 'Long' ? 'Short' : sc.dir === 'Short' ? 'Long' : null)).join(' + ') || null)}
         {row('Confirmation', confirmText(sc.confirm))}
-        {row(sc.targets.length > 1 ? 'First targets' : 'First target', sc.targets.join(' / ') || null)}
+        {row(isLegacyMultiTarget(sc) ? 'First targets · older plan' : 'First target', sc.targets.map((t) => dirLabel(t, sc.dir)).join(' / ') || null)}
+        {sc.runner && row('Runner', dirLabel(sc.runner, sc.dir))}
         {/* Rough R is no longer asked; a day planned with one still shows it. */}
         {sc.rr && row('Rough R', <span style={sc.rr === '<1.5' ? { color: `rgb(${LOSS})` } : undefined}>{sc.rr}R</span>)}
-        {row(sc.kills.length > 1 ? 'Kill switches' : 'Kill switch', sc.kills.map((k) => localizeNy(k, day)).join(' · ') || null)}
+        {row(sc.kills.length > 1 ? 'Kill switches' : 'Kill switch', sc.kills.map((k) => localizeNy(k, day)).join(' · ') || (sc.standingOnly ? 'Standing rules only' : null))}
       </Wrap>
     );
   };
@@ -575,9 +701,17 @@ export function PlanBody({ context: c, scenarios: s, onPick, day }: { context: R
         <div>
           {row('Taken before the open', c.taken ? (c.taken.join(', ') || 'Nothing') : null)}
           {row('Overnight', c.overnight)}
-          {row('News · open in', `${c.news ? localizeNy(c.news, day) : '—'} · ${c.open ?? '—'}`)}
+          {row('News · open in', `${c.news ? (newsList(c.news).map((n) => localizeNy(n, day)).join(', ') || 'None') : '—'} · ${c.open ?? '—'}${c.openRef ? ` (${OPEN_REF_LABEL[c.openRef].short})` : ''}`)}
+          {c.drawSide && row('Draw', `${c.drawSide}${c.drawLevel ? ` · ${drawLabel(c.drawLevel, c.drawSide)}` : ''}`)}
         </div>
       </div>
+      {/* What the Read strip said when the plan was saved, and the blackout: older plans had neither. */}
+      {(c.read?.length || c.blackout?.length) ? (
+        <div className="flex flex-wrap gap-1.5" data-plan-view-read>
+          {(c.read ?? []).map((f) => <span key={f} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: 'rgb(var(--amber) / 0.5)', background: 'rgb(var(--amber) / 0.1)', color: 'rgb(var(--amber))' }}>{f}</span>)}
+          {blackoutLines(c.blackout, day).map((l) => <span key={l} className="rounded-full border px-2 py-0.5 text-[11px] font-semibold" style={{ borderColor: `rgb(${LOSS} / 0.5)`, color: `rgb(${LOSS})` }} data-plan-view-blackout>{l}</span>)}
+        </div>
+      ) : c.read ? <p className="text-[11px]" style={faint}>Read: no conflicts</p> : null}
       <div className="grid gap-3 sm:grid-cols-2">{card('a')}{card('b')}</div>
       <p className="rounded-[calc(14px*var(--rk))] border px-3 py-2 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', ...dim }}>
         <b style={{ color: 'var(--text)' }}>Scenario C</b> — {localizeNy(SCENARIO_C, day)}
@@ -596,8 +730,10 @@ export type PlanCard = { k: 'a' | 'b'; dir: string | null; line: string | null; 
  * under it never moves. A and B side by side when there is a plan; when there
  * is none, a warning in the same space saying so — and what that means.
  */
-export function PlanStrip({ cards, direction, title, empty, action }: {
+export function PlanStrip({ cards, direction, title, empty, action, warning }: {
   cards: PlanCard[] | null; direction: 'Long' | 'Short' | null;
+  /** A warning said in the strip itself (no extra height): "Entry inside the news blackout". */
+  warning?: string | null;
   /** What the plan is: "Day 2 · Wed Mar 4", "This morning's prep". */
   title: string;
   /** No plan: what that means for this trade. */
@@ -626,6 +762,7 @@ export function PlanStrip({ cards, direction, title, empty, action }: {
               <b className="text-[11.5px]" style={{ color: c.dir ? `rgb(${dirTone(c.dir)})` : 'var(--text)' }}>{c.k.toUpperCase()}</b>
               {c.dir && <span style={{ color: `rgb(${dirTone(c.dir)})` }}> · {c.dir}</span>}
               {c.capped && ' · max B'} · {title}
+              {warning && c.k === 'a' && <b className="ml-1" style={{ color: `rgb(${LOSS})` }} data-blackout-warning> · {warning}</b>}
             </span>
             <span className="block truncate" style={dim} title={c.line ?? undefined}>{c.line ?? 'Not written.'}</span>
           </div>
@@ -635,11 +772,14 @@ export function PlanStrip({ cards, direction, title, empty, action }: {
   );
 }
 
+/** The summary line without its leading direction (the card already says it). */
+export const stripDir = (line: string) => line.replace(/^(Long|Short|direction —) · /, '');
+
 /** A replay day's A and B, as plan cards. */
 export const replayCards = (day: ReplayDay): PlanCard[] => {
   // The locked original, as everywhere else (planOf); an amendment only flags the day.
   const s = day.scenarios;
   const capped = noBiasCap(day.context);
   // The card already says the direction; the line starts at the zones.
-  return (['a', 'b'] as const).map((k) => ({ k, dir: s[k].dir, line: scenarioLine(s[k])?.replace(/^(Long|Short) · /, '') ?? null, capped }));
+  return (['a', 'b'] as const).map((k) => ({ k, dir: s[k].dir, line: stripDir(summaryLine(s[k])), capped }));
 };

@@ -5,6 +5,10 @@ import { motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { QuoteOfDay } from '@/components/personal/QuoteOfDay';
 import { openTrade } from '@/components/trade/openTrade';
+import { blackoutLines, summaryLine } from '@/lib/replay';
+import type { SessionPlan } from '@/lib/prep';
+import { OPEN_DAY_PLAN } from '@/components/prep/DayPlanWindow';
+import { openCheckIn } from '@/components/shell/MorningCheckIn';
 import { openGoals } from '@/components/goals/GoalsSheet';
 import { navigate } from '@/lib/nav';
 import { localDay } from '@/lib/day';
@@ -43,6 +47,7 @@ export function DashRow({ slots, builtIn, d, money }: {
       case 'month': return <MonthCard d={d} money={money} />;
       case 'news': return <NewsCard />;
       case 'quote': return <QuoteCard />;
+      case 'plan': return <TodayPlanCard />;
       default: return null;
     }
   };
@@ -216,6 +221,43 @@ function ProcessCard() {
           </div>
         </div>
       </div>
+    </Card>
+  );
+}
+
+/**
+ * Today's plan, read-only, once the session plan is saved: the Read badges as saved, the news blackout and A and B
+ * as one summary line each. No plan yet: one tap to the check-in's Plan tab.
+ */
+function TodayPlanCard() {
+  const [plan, setPlan] = useState<SessionPlan | null | undefined>(undefined);
+  const live = useLiveTick();
+  useEffect(() => {
+    void getJson<{ prep: { data: { plan?: SessionPlan | null } } | null }>(`/api/prep?day=${localDay()}`).then((j) => setPlan(j?.prep?.data.plan ?? null));
+  }, [live]);
+  if (plan === undefined) return null;
+  const tone = (d: string | null) => (d === 'Long' ? 'rgb(var(--outcome-win))' : d === 'Short' ? 'rgb(var(--outcome-loss))' : 'var(--text-dim)');
+  return (
+    <Card title="Today's plan" grow onTitle={() => window.dispatchEvent(new Event(OPEN_DAY_PLAN))}>
+      {!plan ? (
+        <button type="button" onClick={() => openCheckIn('chart')} className="text-left text-[12px]" style={faint} data-dash-plan="none">
+          No session plan yet. <span className="underline underline-offset-2" style={{ color: 'rgb(var(--accent))' }}>Plan the session</span>
+        </button>
+      ) : (
+        <div className="flex h-full flex-col gap-2" data-dash-plan>
+          {(['a', 'b'] as const).map((k) => (
+            <div key={k} className="text-[12px] leading-snug" data-dash-plan-line={k}>
+              <b className="mr-1" style={{ color: tone(plan.scenarios[k].dir) }}>{k.toUpperCase()}</b>
+              <span style={{ color: tone(plan.scenarios[k].dir) }}>{summaryLine(plan.scenarios[k])}</span>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-1" data-dash-plan-read>
+            {blackoutLines(plan.context.blackout, localDay()).map((l) => <span key={l} className="rounded-[6px] border px-1.5 py-px text-[10.5px] font-semibold leading-snug" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.5)', color: 'rgb(var(--outcome-loss))' }} data-dash-blackout>{l}</span>)}
+            {(plan.context.read ?? []).map((f) => <span key={f} className="rounded-[6px] border px-1.5 py-px text-[10.5px] leading-snug" style={{ borderColor: 'rgb(var(--amber) / 0.5)', background: 'rgb(var(--amber) / 0.08)', color: 'rgb(var(--amber))' }} title={f} data-dash-read>{f.split(': ')[0]}</span>)}
+            {plan.context.read && !plan.context.read.length && !(plan.context.blackout ?? []).length && <span className="text-[10.5px]" style={faint}>No conflicts</span>}
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

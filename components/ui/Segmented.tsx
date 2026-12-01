@@ -16,6 +16,8 @@ interface SegmentedProps<T extends string> {
   titleFor?: (option: T) => string;
   /** One row whatever the width, smaller type — for a narrow column of short answers. */
   compact?: boolean;
+  /** A stronger fill on the picked option (the plan builders), so a pick reads at a glance. */
+  strong?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ interface SegmentedProps<T extends string> {
  * of all, which you know before you start writing anything down.
  */
 export function Segmented<T extends string>({
-  value, onChange, options, accentFor, labelFor, titleFor, compact = false,
+  value, onChange, options, accentFor, labelFor, titleFor, compact = false, strong = false,
 }: SegmentedProps<T>) {
   // One highlight per control, gliding to whichever option is picked rather
   // than one fading out while another fades in.
@@ -56,14 +58,14 @@ export function Segmented<T extends string>({
                 className="absolute inset-0 rounded-[calc(12px*var(--rk))] border"
                 initial={false}
                 animate={{
-                  background: `rgb(${accent} / 0.16)`,
-                  borderColor: `rgb(${accent} / 0.5)`,
+                  background: `rgb(${accent} / ${strong ? 0.3 : 0.16})`,
+                  borderColor: `rgb(${accent} / ${strong ? 0.85 : 0.5})`,
                   boxShadow: `0 0 18px rgb(${accent} / 0.22)`,
                 }}
                 transition={springSoft}
               />
             )}
-            <span className="relative">{labelFor?.(option) ?? option}</span>
+            <span className={`relative ${strong && active ? 'font-semibold' : ''}`}>{labelFor?.(option) ?? option}</span>
           </motion.button>
         );
       })}

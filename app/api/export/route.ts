@@ -194,7 +194,8 @@ export async function GET(request?: Request) {
     // 28: Step 1's one edit — when, and what it said before (049).
     // 29: the daily question's answers and the time in the app (051, raw tables).
     // 33: replay plans keep a list of kill switches (scenario.kills; one-kill days read in), no rough R asked.
-    version: 33,
+    // 34: plan v3 — one first target + an optional runner, the draw (side, level), news as a list, the open reference, the stored Read badges and the news blackout; "Standing only".
+    version: 34,
     exported_at: now.toISOString(),
     count: trades.length,
     trades,

@@ -62,3 +62,14 @@ test('plan analytics: matched days, kill switches respected or traded through, f
   assert.deepEqual(p.byBias.map((g) => [g.label, g.days]), [['Bias long', 2], ['No bias', 1]]);
   assert.deepEqual(p.byOvernight.map((g) => [g.label, g.days]), [['Highs run', 1], ['Lows run', 2]]);
 });
+
+test('plan analytics: an older plan with several first targets is reported apart, never counted as one', async () => {
+  const { planAnalytics } = await import('../lib/replayStats');
+  const R = await import('../lib/replay');
+  const day = { id: 'd', closed_at: 'x', amended_at: null, outcome: 'A', context: { ...R.emptyContext(), h4: 'Bull', h1Agrees: true },
+    scenarios: { a: { ...R.emptyScenario(), dir: 'Long', targets: ['PDH/PDL', 'PWH/PWL'] }, b: R.emptyScenario() } } as never;
+  const t = { id: 't', replay_day_id: 'd', plan_scenario: 'A', outcome: 'Win', partial_win: false, r_multiple: 2, target_hit: true } as never;
+  const p = planAnalytics([day], [t]);
+  assert.deepEqual(p.targets, [], 'not in the first-target table');
+  assert.deepEqual(p.legacyMultiTarget, { scenarios: 1, trades: 1, reached: 1 });
+});

@@ -329,14 +329,19 @@ await check('the morning plan is the backtest builder: taps only, saved to the p
   const tap = (id, o) => grp(id).locator(`[data-option="${o}"]`).first().click();
   await tap('h4', 'Bear'); await tap('h1', 'Yes');
   await grp('taken').locator('[data-option]').last().click();
-  await tap('news', 'None'); await tap('open', 'Premium');
+  await tap('news', 'None'); await tap('open', 'Premium'); await tap('draw-side', 'Below');
+  await grp('draw-level').locator('[data-option]').first().click();
+  // No R anywhere in the builder: no rough R chips, no R field (the rules already set 1.5R or more).
+  expect(await page.locator('[data-replay-builder="session"] input').count() === 0 && !/Rough R/i.test(await page.locator('[data-replay-builder="session"]').innerText()), 'no R field, no Rough R');
+  expect(await page.locator('[data-read-strip]').count() === 1, 'the read strip');
   for (const k of ['a', 'b']) {
     await grp(`${k}-zones`).locator('[data-option]').first().click();
     await grp(`${k}-target`).locator('[data-option]').first().click();
-    // The kill switch takes several; no rough R is asked (the rules already set 1.5R or more).
-    await grp(`${k}-kill`).locator('[data-option]').nth(0).click();
-    await grp(`${k}-kill`).locator('[data-option]').nth(1).click();
+    // Today's kill switches take several; the seven standing ones are always on.
+    await grp(`${k}-kill`).locator('[data-option="Takes the other side\'s liquidity first"]').click();
+    await grp(`${k}-kill`).locator('[data-option="1H closes against the bias"]').click();
   }
+  expect(await page.locator('[data-summary-line]').first().innerText().then((t) => /Short/.test(t)), 'the scenario line reads the direction');
   const foot = await page.locator('[data-builder-footer]').innerText();
   expect(/Ready to lock/.test(foot), `every question answered: ${foot}`);
   await page.click('[data-lock-play]');
@@ -433,10 +438,10 @@ await check('Dashboard: the pointer resting on the daily curve while the data sh
 /** A locked replay day (a biased Long day), so backtests open straight on Step 1. */
 const lockDay = () => fetch(`${BASE}/api/replay`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
   action: 'lock', replay_date: '2026-03-03', instrument: 'NQ',
-  context: { h4: 'Bull', h1Agrees: true, overnight: 'Lows run', news: 'Data at 8:30 ET', open: 'Discount' },
+  context: { h4: 'Bull', h1Agrees: true, overnight: 'Lows run', news: ['Data at 8:30 ET'], open: 'Discount', drawSide: 'Above', drawLevel: 'PDH/PDL' },
   scenarios: {
-    a: { zones: ['PDL'], confirm: ['Sweep + iFVG close'], target: 'PDH/PDL', rr: '2+', kill: 'Not triggered by 10:30' },
-    b: { zones: ['PDH'], confirm: ['CISD'], target: 'Session H/L', rr: '1.5–2', kill: '5m closes through the zone' },
+    a: { zones: ['PDL'], confirm: ['Sweep + iFVG close'], target: 'PDH/PDL', rr: '2+', kills: ['Opposing HTF gap forms'] },
+    b: { zones: ['PDH'], confirm: ['CISD'], target: 'Session H/L', rr: '1.5–2', standingOnly: true },
   },
 }) });
 await lockDay();
@@ -765,8 +770,20 @@ await check('Replay plan: Next replay day closes the day with one question, and 
   await page.waitForSelector('[data-replay-builder="plan"]');
   expect(await page.inputValue('[data-replay-date]') === await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }), 'the replay date starts on today, the calendar date');
   await page.click('[data-copy-last]');
-  // Copy keeps the plan, never yesterday's taken levels: asked again, and each one taken leaves the zones and targets.
-  expect(/taken before the open/.test(await page.locator('[data-builder-footer]').innerText()), 'taken is asked again');
+  // Copy keeps the scenarios only, never the day's read (4H, 1H, taken, news, open, draw): each is asked again.
+  const foot0 = await page.locator('[data-builder-footer]').innerText();
+  expect(/taken before the open/.test(foot0) && /4H/.test(foot0) && /news/i.test(foot0) && /draw/i.test(foot0), `the context is asked again: ${foot0}`);
+  // Copied groups are dimmed, tagged and not done until tapped once.
+  const copiedN = await page.locator('[data-replay-builder="plan"] [data-copied]').count();
+  expect(copiedN >= 4 && await page.locator('[data-copied-tag]').count() === copiedN, `copied groups dimmed and not done: ${copiedN}`);
+  const g = (id) => page.locator(`[data-replay-builder="plan"] [data-replay-group="${id}"]`);
+  await g('h4').locator('[data-option="Bull"]').click(); await g('h1').locator('[data-option="Yes"]').click();
+  // Backtest plans: no news detector — no blackout, no auto red folder.
+  await g('news').locator('[data-option="Data at 8:30 ET"]').click();
+  expect(await page.locator('[data-replay-builder="plan"] [data-blackout]').count() === 0 && await page.locator('[data-replay-builder="plan"] [data-auto-tag]').count() === 0, 'no blackout or auto tick on a replay plan');
+  await g('open').locator('[data-option="Discount"]').click();
+  await g('draw-side').locator('[data-option="Above"]').click();
+  await g('draw-level').locator('[data-option]').first().click();
   const aDir = await page.locator('[data-replay-scenario="a"]').getAttribute('data-replay-scenario');
   const side = (await page.locator('[data-day-bias]').getAttribute('data-day-bias')) === 'Short' ? 'high' : 'low';
   const lvl = `Asia ${side}`;
@@ -778,6 +795,14 @@ await check('Replay plan: Next replay day closes the day with one question, and 
   await page.locator('[data-replay-scenario="a"] [data-replay-group="a-zones"] [data-option^="PW"]').click();
   expect(await page.locator('[data-replay-group="a-rr"]').count() === 0, 'no rough R asked');
   expect(await page.locator('[data-replay-scenario="a"] [data-replay-group="a-zones"] [data-option^="HTF FVG"]').count() === 0, 'no HTF FVG trigger zones');
+  expect(await page.locator('[data-replay-builder="plan"] input:not([data-replay-date])').count() === 0 && !/Rough R/i.test(await page.locator('[data-replay-builder="plan"]').innerText()), 'no R field, no Rough R');
+  // Tap each copied group once (a copied first target may have been taken: pick it again).
+  for (let i = 0; i < 12 && await page.locator('[data-replay-builder="plan"] [data-copied]').count(); i++) {
+    await page.locator('[data-replay-builder="plan"] [data-copied]').first().click({ position: { x: 6, y: 6 } });
+  }
+  for (const k of ['a', 'b']) if (await g(`${k}-target`).locator('[aria-checked="true"], [aria-pressed="true"]').count() === 0) await g(`${k}-target`).locator('[data-option]').first().click();
+  const foot1 = await page.locator('[data-builder-footer]').innerText();
+  expect(/Ready to lock/.test(foot1), `every question answered: ${foot1}`);
   await page.keyboard.press('Enter');
   await page.waitForSelector('[data-replay-builder]', { state: 'detached' });
   await page.waitForSelector('[data-replay-day="2"]');

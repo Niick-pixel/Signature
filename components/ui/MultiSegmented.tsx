@@ -8,7 +8,7 @@ import { press, spring, springSoft } from '@/lib/motion';
  * lit pill, on every option picked. `max` keeps the newest picks.
  */
 export function MultiSegmented<T extends string>({
-  value, onChange, options, max, accentFor, labelFor, titleFor,
+  value, onChange, options, max, accentFor, labelFor, titleFor, strong = false,
 }: {
   value: readonly T[];
   onChange: (value: T[]) => void;
@@ -17,6 +17,8 @@ export function MultiSegmented<T extends string>({
   accentFor?: (option: T) => string | undefined;
   labelFor?: (option: T) => string;
   titleFor?: (option: T) => string | undefined;
+  /** A stronger fill on the picked options (the plan builders). */
+  strong?: boolean;
 }) {
   const tap = (o: T) => {
     if (value.includes(o)) { onChange(value.filter((x) => x !== o)); return; }
@@ -44,10 +46,10 @@ export function MultiSegmented<T extends string>({
           >
             {active && (
               <motion.span aria-hidden className="absolute inset-0 rounded-[calc(12px*var(--rk))] border" initial={{ opacity: 0 }}
-                animate={{ opacity: 1, background: `rgb(${accent} / 0.16)`, borderColor: `rgb(${accent} / 0.5)`, boxShadow: `0 0 18px rgb(${accent} / 0.22)` }}
+                animate={{ opacity: 1, background: `rgb(${accent} / ${strong ? 0.3 : 0.16})`, borderColor: `rgb(${accent} / ${strong ? 0.85 : 0.5})`, boxShadow: `0 0 18px rgb(${accent} / 0.22)` }}
                 transition={springSoft} />
             )}
-            <span className="relative">{labelFor?.(option) ?? option}</span>
+            <span className={`relative ${strong && active ? 'font-semibold' : ''}`}>{labelFor?.(option) ?? option}</span>
           </motion.button>
         );
       })}

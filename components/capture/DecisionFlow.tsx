@@ -20,7 +20,10 @@ import { SessionTally } from './SessionTally';
 import { PathBanner } from '@/components/path/PathBanner';
 import { TRADE_SAVED } from '@/components/review/SavedNotice';
 import { CAPTURE_OUTSIDE } from './CaptureSheet';
-import { PlanStrip, ReplayBuilder, ReplayDayControl, replayCards, useReplay, type PlanCard } from '@/components/replay/ReplayPlan';
+import { PlanStrip, ReplayBuilder, ReplayDayControl, replayCards, stripDir, useReplay, type PlanCard } from '@/components/replay/ReplayPlan';
+import { inBlackout, summaryLine } from '@/lib/replay';
+import { nyMinuteAt, localToNy } from '@/lib/localTime';
+import type { SessionPlan } from '@/lib/prep';
 import { scenarioLine as prepLine } from '@/lib/prep';
 import { PLAN_ACCOUNTS, PLAN_PREFILL, noBiasCap, planPrefill, prepPrefill, replayTradeDate, type PlanPrefillEvent, type PlanSource } from '@/lib/replay';
 import { closeCapture } from '@/lib/nav';
@@ -204,16 +207,22 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
 
   // Demo and Live: the morning plan's scenario for this direction, pre-selected. Backtests: always chosen by hand.
   const [plans, setPlans] = useState<{ aDir: string | null; bDir: string | null; aLine: string | null; bLine: string | null } | null>(null);
+  // The morning plan's news blackout (New York times): an entry decided inside it is warned about, never stopped.
+  const [blackout, setBlackout] = useState<Array<{ from: string; to: string }>>([]);
   const [prepAnswers, setPrepAnswers] = useState<Record<string, unknown> | null>(null);
   useEffect(() => {
     if (backtest) return;
     const d = new Date(); const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     let live = true;
-    void fetch(`/api/prep?day=${day}`).then((r) => (r.ok ? r.json() : null)).then((j: { prep: { data: { answers: Record<string, unknown> } } | null } | null) => {
+    void fetch(`/api/prep?day=${day}`).then((r) => (r.ok ? r.json() : null)).then((j: { prep: { data: { answers: Record<string, unknown>; plan?: SessionPlan | null } } | null } | null) => {
       if (!live) return;
       const a = j?.prep?.data.answers;
+      const plan = j?.prep?.data.plan ?? null;
       const s = (k: string) => (typeof a?.[k] === 'string' ? a[k] as string : null);
-      setPlans(a ? { aDir: s('plans.aDir'), bDir: s('plans.bDir'), aLine: prepLine(a as never, 'a'), bLine: prepLine(a as never, 'b') } : null);
+      // A plan from the builder reads in its own line (the summary line); an older prep, from its answers.
+      setPlans(a ? { aDir: s('plans.aDir'), bDir: s('plans.bDir'),
+        aLine: plan ? stripDir(summaryLine(plan.scenarios.a)) : prepLine(a as never, 'a'), bLine: plan ? stripDir(summaryLine(plan.scenarios.b)) : prepLine(a as never, 'b') } : null);
+      setBlackout(plan?.context.blackout ?? []);
       setPrepAnswers(a ?? {});
     }).catch(() => {});
     return () => { live = false; };
@@ -479,7 +488,7 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
                 style={{ borderColor: 'rgb(var(--accent) / 0.45)', background: 'rgb(var(--accent) / 0.1)', color: 'rgb(var(--accent))' }}>Plan this day</button>} />
           ) : (
             <PlanStrip cards={plans && (plans.aDir || plans.bDir || plans.aLine || plans.bLine) ? morningCards(plans) : null} direction={direction}
-              title="this morning’s prep"
+              title="this morning’s prep" warning={inBlackout(blackout, nyMinuteAt()) ? 'Entry inside the news blackout' : null}
               empty={<>no session plan today — pick the scenario by hand, or Unplanned (max B).</>} />
           )}
           {/* The chart box takes only the room the window has left, and the chart is drawn inside it:
@@ -750,6 +759,16 @@ function OutcomeStep({ trade, onNext, onBack }: { trade: Trade; onNext?: () => v
   const taken = decision === 'take';
   // When and where, put right here (Step 1 is a rush): the account it was really on, and when it really happened.
   const [account, setAccount] = useState<Account>(trade.account);
+  // That day's plan blackout (morning plans only): the "When" set inside it is warned about, never refused.
+  const [stepBlackout, setStepBlackout] = useState<Array<{ from: string; to: string }>>([]);
+  const whenDay = trade.date.slice(0, 10);
+  useEffect(() => {
+    if (trade.account === BACKTEST) return;
+    let live = true;
+    void fetch(`/api/prep?day=${whenDay}`).then((r) => (r.ok ? r.json() : null))
+      .then((j: { prep: { data: { plan?: SessionPlan | null } } | null } | null) => { if (live) setStepBlackout(j?.prep?.data.plan?.context.blackout ?? []); }).catch(() => {});
+    return () => { live = false; };
+  }, [whenDay, trade.account]);
   const [when, setWhen] = useState(trade.undated ? '' : trade.date.slice(0, 16));
   const whenOk = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when);
   const backtest = account === BACKTEST;
@@ -980,6 +999,8 @@ function OutcomeStep({ trade, onNext, onBack }: { trade: Trade; onNext?: () => v
               title="Set the date to today; the time stays.">Today</button>
           )}
         </label>
+        {account !== BACKTEST && whenOk && inBlackout(stepBlackout, (() => { const [h, m] = localToNy(when.slice(11, 16), when.slice(0, 10)).split(':').map(Number); return h * 60 + m; })())
+          && <span className="rounded-full border px-2 py-0.5 text-[11px] font-semibold" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.5)', color: 'rgb(var(--outcome-loss))' }} data-blackout-warning>Entry inside the news blackout</span>}
       </>} />
 
       {/* Three equal columns: the locked decision, how it ended, the words. The tags run below them, then Save. */}

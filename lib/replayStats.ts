@@ -1,5 +1,5 @@
 import { isBacktest } from './domain';
-import { DAY_OUTCOMES, DAY_OUTCOME_LABEL, dayBias, overnightOf, playedOf, type DayOutcome, type ReplayDay } from './replay';
+import { DAY_OUTCOMES, DAY_OUTCOME_LABEL, dayBias, isLegacyMultiTarget, overnightOf, playedOf, type DayOutcome, type ReplayDay } from './replay';
 import type { Trade } from './types';
 
 /*
@@ -40,6 +40,8 @@ export interface PlanAnalytics {
   kills: Array<{ label: string; killed: number; stayedOut: number; tradedThrough: number; throughR: number | null }>;
   /** Each scenario's first target: trades taken on it when it played, and how many reached it. */
   targets: Array<{ label: string; trades: number; reached: number }>;
+  /** Plans saved with several first targets (before one became the rule): reported on their own, never guessed into one. */
+  legacyMultiTarget: { scenarios: number; trades: number; reached: number };
   /** By the day's bias (4H with the 1H agreeing, or none), and by what ran overnight. */
   byBias: DayGroup[];
   byOvernight: DayGroup[];
@@ -100,6 +102,7 @@ export function planAnalytics(days: readonly ReplayDay[], trades: readonly Trade
 
   const kills = new Map<string, { killed: number; stayedOut: number; through: number[] }>();
   const targets = new Map<string, { trades: number; reached: number }>();
+  const legacy = { scenarios: 0, trades: 0, reached: 0 };
   for (const d of days) {
     const played = playedOf(d.outcome);
     for (const k of ['A', 'B'] as const) {
@@ -113,6 +116,9 @@ export function planAnalytics(days: readonly ReplayDay[], trades: readonly Trade
           if (onIt.length) row.through.push(...onIt.map((t) => t.r_multiple as number)); else row.stayedOut += 1;
           kills.set(kill, row);
         }
+      } else if (isLegacyMultiTarget(sc) && onIt.length) {
+        legacy.scenarios += 1; legacy.trades += onIt.length;
+        legacy.reached += onIt.filter((t) => t.target_hit ?? (t.outcome === 'Win' && t.partial_win !== true)).length;
       } else if (sc.targets[0] && onIt.length) {
         const row = targets.get(sc.targets[0]) ?? { trades: 0, reached: 0 };
         row.trades += onIt.length;
@@ -130,6 +136,7 @@ export function planAnalytics(days: readonly ReplayDay[], trades: readonly Trade
     kills: [...kills].map(([label, r]) => ({ label, killed: r.killed, stayedOut: r.stayedOut, tradedThrough: r.through.length,
       throughR: r.through.length ? r.through.reduce((a, b) => a + b, 0) / r.through.length : null })).sort((a, b) => b.killed - a.killed),
     targets: [...targets].map(([label, r]) => ({ label, ...r })).sort((a, b) => b.trades - a.trades),
+    legacyMultiTarget: legacy,
     byBias: by(['Bias long', 'Bias short', 'No bias'], biasOf),
     byOvernight: by(['Highs run', 'Lows run', 'Both', 'Neither'], nightOf),
   };

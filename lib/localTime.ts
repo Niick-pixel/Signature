@@ -59,6 +59,12 @@ export function localizeNy(text: string, day?: string): string {
     .replace(/\b(\d{1,2}):(\d{2})\b(\s*(?:ET|NY|New York(?: time)?)\b)?/g, (_m, h: string, mm: string) => nyToLocal(Number(h) * 60 + Number(mm), day));
 }
 
+/** New York minutes past midnight at an instant (now by default): for rules kept in New York time, like a news blackout. */
+export function nyMinuteAt(at: number = Date.now()): number {
+  const p = Object.fromEntries(NY_PARTS.formatToParts(new Date(at)).map((x) => [x.type, x.value]));
+  return (Number(p.hour) % 24) * 60 + Number(p.minute);
+}
+
 /** The cash open (9:30 New York) on the trader's clock that day, "HH:MM". */
 export const localOpen = (day?: string) => nyToLocal(570, day);
 

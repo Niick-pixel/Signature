@@ -38,6 +38,27 @@ export const KILLS = [
   'Triggered before the market open',
   'Target hit before the trigger', 'Sweep but no inversion', '1H closes against the bias', 'Red folder inside the killzone', 'Other scenario triggers first',
 ] as const;
+/**
+ * Kill switches, split. STANDING: true every day, never tapped — shown collapsed as "Always on". TODAY: tapped for
+ * the day (at least one, or "Standing only"). The red folder is ticked by itself on a morning with a release in the
+ * window (AUTO_NEWS_KILL). Older plans keep whatever they stored.
+ */
+export const STANDING_KILLS = ['Never reaches the zone', 'Not triggered by 10:30', 'Triggered before the market open', 'Target hit before the trigger',
+  'Sweep but no inversion', '5m closes through the zone', 'Other scenario triggers first'] as const;
+export const TODAY_KILLS = ["Takes the other side's liquidity first", 'Opposing HTF gap forms', '1H closes against the bias', 'Red folder inside the killzone'] as const;
+export const AUTO_NEWS_KILL = 'Red folder inside the killzone';
+/** The chip that says no kill switch today beyond the standing rules (stored as standingOnly, never as a kill switch). */
+export const STANDING_ONLY = 'Standing only';
+/** Today's draw on liquidity: the side, then the level on it (pair values, read for the side). */
+export const DRAW_SIDES = ['Above', 'Below', 'Unclear'] as const;
+export const DRAW_LEVELS = ['PDH/PDL', 'PWH/PWL', 'Session H/L', 'EQH/EQL', 'Major swing H/L', 'HTF FVG'] as const;
+/** What Premium / EQ / Discount is measured against (Settings → Trades). */
+export const OPEN_REFS = ['pd', 'overnight', '4h'] as const;
+export const OPEN_REF_LABEL: Record<(typeof OPEN_REFS)[number], { short: string; long: string }> = {
+  pd: { short: 'vs PD range', long: "the previous day's range" },
+  overnight: { short: 'vs overnight range', long: 'the overnight range' },
+  '4h': { short: 'vs 4H dealing range', long: 'the 4H dealing range' },
+};
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const;
 export const DAY_OUTCOMES = ['A', 'B', 'C', 'unplanned', 'both'] as const;
 export const DAY_OUTCOME_LABEL: Record<DayOutcome, string> = {
@@ -60,8 +81,21 @@ export interface ReplayContext {
   overnight: (typeof OVERNIGHT)[number] | null;
   /** The levels run before the open; [] = nothing taken; null = not answered (a day planned before it was asked). */
   taken: string[] | null;
-  news: (typeof NEWS)[number] | null;
+  /**
+   * The day's news, any number of releases (["None"] = none; null = not answered). A day planned when news
+   * was one choice reads in as a list of one.
+   */
+  news: Array<(typeof NEWS)[number]> | null;
   open: (typeof OPEN_LOCATIONS)[number] | null;
+  /** Today's draw on liquidity: the side, then the level on it (a pair value, read for the side). Absent on older days. */
+  drawSide?: (typeof DRAW_SIDES)[number] | null;
+  drawLevel?: (typeof DRAW_LEVELS)[number] | null;
+  /** What Premium / EQ / Discount was measured against when the plan was saved (Settings). */
+  openRef?: (typeof OPEN_REFS)[number] | null;
+  /** The Read strip's badges as shown when the plan was saved — warnings only, for Stats, never for a grade. */
+  read?: string[];
+  /** No-entry windows from the news, New York "HH:MM" (morning plans only). */
+  blackout?: Array<{ from: string; to: string }>;
 }
 export interface ReplayScenario {
   dir: Dir | null;
@@ -71,8 +105,12 @@ export interface ReplayScenario {
   targets: string[];
   /** Rough R: no longer asked (the rules already require 1.5R or more); a day planned before keeps its answer. */
   rr: (typeof RR_BANDS)[number] | null;
-  /** Kill switches, any number (a day planned before held one, `kill`, read in by parseScenario). */
+  /** Kill switches, any number (a day planned before held one, `kill`, read in by parseScenario). New plans tap only today's (TODAY_KILLS). */
   kills: (typeof KILLS)[number][];
+  /** The runner: a far draw past the first target, optional, never the first target itself. */
+  runner?: string | null;
+  /** No kill switch for today beyond the standing rules (STANDING_KILLS) — tapped on purpose. */
+  standingOnly?: boolean;
 }
 export interface ReplayScenarios { a: ReplayScenario; b: ReplayScenario }
 
@@ -83,8 +121,8 @@ export interface ReplayDay {
   outcome: DayOutcome | null; took_a: Took | null; took_b: Took | null; closed_at: string | null; ends_sitting: boolean; created_at: string;
 }
 
-export const emptyContext = (): ReplayContext => ({ h4: null, h1Agrees: null, overnight: null, taken: null, news: null, open: null });
-export const emptyScenario = (): ReplayScenario => ({ dir: null, zones: [], confirm: [], targets: [], rr: null, kills: [] });
+export const emptyContext = (): ReplayContext => ({ h4: null, h1Agrees: null, overnight: null, taken: null, news: null, open: null, drawSide: null, drawLevel: null });
+export const emptyScenario = (): ReplayScenario => ({ dir: null, zones: [], confirm: [], targets: [], rr: null, kills: [], runner: null, standingOnly: false });
 /** A stored scenario of either age: one planned before targets were a list held `target` (a string). */
 export function withTargets(sc: unknown): ReplayScenario {
   const raw = (sc && typeof sc === 'object' ? sc : {}) as Partial<ReplayScenario> & { target?: unknown };
@@ -131,7 +169,7 @@ const HTF_FVGS = ['HTF FVG 5m', 'HTF FVG 15m', 'HTF FVG 1H', 'HTF FVG 4H'] as co
  * side for a long (both while the direction is unknown); the data wick only
  * on a news day.
  */
-export function zoneOptions(dir: Dir | null, news: ReplayContext['news'], taken: readonly string[] | null = null): string[] {
+export function zoneOptions(dir: Dir | null, news: ReplayContext['news'] | string | null, taken: readonly string[] | null = null): string[] {
   const t = new Set(taken ?? []);
   const sided = SIDED.flatMap(([both, hi, lo]) => {
     if (dir === 'Short') return t.has(hi) ? [] : [hi];
@@ -142,7 +180,12 @@ export function zoneOptions(dir: Dir | null, news: ReplayContext['news'], taken:
   // "HTF origin", read at the decision — a plan does not need it to say where to wait. Old days keep theirs.
   return [...sided, ...(hasNews(news) ? ['Data wick'] : [])];
 }
-export const hasNews = (news: ReplayContext['news']): boolean => news != null && news !== 'None';
+/** The releases a day's news holds ("None" and an unanswered day hold none). Takes a stored single value too. */
+export function newsList(news: ReplayContext['news'] | string | null | undefined): Array<(typeof NEWS)[number]> {
+  const xs = Array.isArray(news) ? news : typeof news === 'string' ? [news] : [];
+  return xs.filter((x): x is (typeof NEWS)[number] => (NEWS as readonly string[]).includes(x) && x !== 'None');
+}
+export const hasNews = (news: ReplayContext['news'] | string | null | undefined): boolean => newsList(news).length > 0;
 /** The levels each pair target stands for, [high side, low side]: what "taken" can rule out. */
 const TARGET_LEVELS: Record<string, [string[], string[]]> = {
   'PDH/PDL': [['PDH'], ['PDL']], 'PWH/PWL': [['PWH'], ['PWL']], 'Session H/L': [['Asia high', 'London high'], ['Asia low', 'London low']],
@@ -152,7 +195,7 @@ const TARGET_LEVELS: Record<string, [string[], string[]]> = {
  * before the open is gone — a long aims above, a short below, so it is the
  * side the scenario aims at that has to be untaken (every level of it).
  */
-export function targetOptions(news: ReplayContext['news'], dir: Dir | null = null, taken: readonly string[] | null = null): string[] {
+export function targetOptions(news: ReplayContext['news'] | string | null, dir: Dir | null = null, taken: readonly string[] | null = null): string[] {
   const t = new Set(taken ?? []);
   const gone = (o: string) => {
     const sides = TARGET_LEVELS[o];
@@ -201,25 +244,49 @@ export function lockMissing(c: ReplayContext, raw: ReplayScenarios): string[] {
   if (!c.h4) out.push('4H direction');
   if (c.h4 && c.h4 !== 'None' && c.h1Agrees == null) out.push('1H agrees');
   if (c.taken == null && !c.overnight) out.push('taken before the open');
-  if (!c.news) out.push('news');
+  if (!c.news?.length) out.push('news');
   if (!c.open) out.push('open location');
+  if (!c.drawSide) out.push('draw side');
+  else if (c.drawSide !== 'Unclear' && !c.drawLevel && drawLevelOptions(c.drawSide, c.taken).length) out.push('draw level');
   for (const [k, sc] of [['A', s.a], ['B', s.b]] as const) {
     if (!sc.dir) out.push(`${k}: direction`);
     if (!sc.zones.length) out.push(`${k}: trigger zone`);
-    if (!sc.targets.length) out.push(`${k}: first target`);
-    if (!sc.kills.length) out.push(`${k}: kill switch`);
+    if (sc.targets.length !== 1) out.push(`${k}: first target`);
+    if (!sc.standingOnly && !sc.kills.some((x) => (TODAY_KILLS as readonly string[]).includes(x))) out.push(`${k}: kill switch (today, or Standing only)`);
   }
   return out;
 }
 
 /** One line per scenario, for the plan strip and the exports. */
 export function scenarioLine(s: ReplayScenario): string {
-  const route = `${s.zones.join(' + ') || 'no zone'}${s.targets.length ? ` → ${s.targets.join(' / ')}` : ''}`;
-  return [s.dir ?? '—', route, s.rr ? `${s.rr}R` : null, s.kills.length ? `kill: ${s.kills.map((k) => localizeNy(k)).join(' / ')}` : null].filter(Boolean).join(' · ');
+  const route = `${s.zones.join(' + ') || 'no zone'}${s.targets.length ? ` → ${s.targets.map((t) => dirLabel(t, s.dir)).join(' / ')}` : ''}${s.runner ? ` · runner ${dirLabel(s.runner, s.dir)}` : ''}`;
+  return [s.dir ?? '—', route, s.rr ? `${s.rr}R` : null, s.kills.length ? `kill: ${s.kills.map((k) => localizeNy(k)).join(' / ')}` : s.standingOnly ? 'standing rules only' : null].filter(Boolean).join(' · ');
+}
+
+/**
+ * The scenario at a glance, read for its direction — the line on top of each scenario card, in the New trade
+ * plan strip and on the dashboard: "Long · London low / ITL → ITH · runner Major swing high".
+ */
+export function summaryLine(s: Pick<ReplayScenario, 'dir' | 'zones' | 'targets' | 'runner'>): string {
+  const zones = s.zones.map((z) => dirLabel(z, s.dir === 'Long' ? 'Short' : s.dir === 'Short' ? 'Long' : null)).join(' / ') || '—';
+  const first = s.targets.length > 1 ? s.targets.map((t) => dirLabel(t, s.dir)).join(' / ') : s.targets[0] ? dirLabel(s.targets[0], s.dir) : '—';
+  return [s.dir ?? 'direction —', `${zones} → ${first}`, s.runner ? `runner ${dirLabel(s.runner, s.dir)}` : null].filter(Boolean).join(' · ');
 }
 
 /** The plan a day is read by: always the locked original — an amendment is shown beside it, never instead. */
 export const planOf = (d: Pick<ReplayDay, 'context' | 'scenarios'>) => ({ context: d.context, scenarios: d.scenarios });
+
+/**
+ * "Copy yesterday's scenarios": the two scenarios only. The context — 4H, 1H, taken before the open, news, open
+ * location, the draw — is read fresh every day and never copied.
+ */
+export function copyScenarios(d: Pick<ReplayDay, 'scenarios'> | null): ReplayScenarios {
+  if (!d) return emptyScenarios();
+  const one = (sc: ReplayScenario): ReplayScenario => ({ ...emptyScenario(), zones: [...sc.zones], confirm: [...sc.confirm],
+    targets: sc.targets.length === 1 ? [...sc.targets] : [], runner: sc.runner ?? null,
+    kills: sc.kills.filter((k) => (TODAY_KILLS as readonly string[]).includes(k) && k !== AUTO_NEWS_KILL), standingOnly: Boolean(sc.standingOnly) });
+  return { a: one(d.scenarios.a), b: one(d.scenarios.b) };
+}
 
 /** "Copy last day": the plan without its date, lock, amendment, outcome or taken levels. */
 export function copyPlan(d: Pick<ReplayDay, 'context' | 'scenarios'> | null): { context: ReplayContext; scenarios: ReplayScenarios } {
@@ -255,6 +322,130 @@ export function tookFromTrades(trades: ReadonlyArray<{ plan_scenario?: string | 
 /** Which scenarios a day's outcome says played. */
 export const playedOf = (o: DayOutcome | null): Array<'A' | 'B'> => (o === 'A' ? ['A'] : o === 'B' ? ['B'] : o === 'both' ? ['A', 'B'] : []);
 
+/* ───────────────────────── reading a plan for its direction ───────────────────────── */
+
+/** A pair value's label for a direction's target (a long aims at highs, a short at lows); a zone is read with the other side. */
+const PAIR_LABEL: Record<string, [string, string]> = {
+  'PDH/PDL': ['PDH', 'PDL'], 'PWH/PWL': ['PWH', 'PWL'], 'Session H/L': ['Session high', 'Session low'], 'EQH/EQL': ['EQH', 'EQL'],
+  'ITH/ITL': ['ITH', 'ITL'], 'Major swing H/L': ['Major swing high', 'Major swing low'], 'HTF FVG': ['HTF FVG above', 'HTF FVG below'],
+  'Asia H/L': ['Asia high', 'Asia low'], 'London H/L': ['London high', 'London low'],
+};
+/** The label a target chip shows for its scenario's direction ("PWH/PWL" → "PWH" for a long). The stored value is unchanged. */
+export function dirLabel(value: string, dir: Dir | null | undefined): string {
+  const p = PAIR_LABEL[value];
+  return p && dir ? (dir === 'Long' ? p[0] : p[1]) : value;
+}
+/** A draw level read for its side: Above → the high, Below → the low. */
+export const drawLabel = (level: string, side: ReplayContext['drawSide']) => dirLabel(level, side === 'Above' ? 'Long' : side === 'Below' ? 'Short' : null);
+/** The draw's levels on a side, without any already run before the open (as the trigger zones and targets). */
+export function drawLevelOptions(side: ReplayContext['drawSide'], taken: readonly string[] | null): string[] {
+  if (side !== 'Above' && side !== 'Below') return [];
+  const t = new Set(taken ?? []);
+  return DRAW_LEVELS.filter((o) => { const sides = TARGET_LEVELS[o]; return !sides || !(side === 'Above' ? sides[0] : sides[1]).every((x) => t.has(x)); });
+}
+/** The levels a group hides because they were run before the open — said under the group, so they are gone on purpose. */
+export function hiddenTaken(kind: 'zones' | 'targets', dir: Dir | null, taken: readonly string[] | null): string[] {
+  const t = taken ?? [];
+  const HIGH = ['Asia high', 'London high', 'PDH', 'PWH']; const LOW = ['Asia low', 'London low', 'PDL', 'PWL'];
+  // A long waits below (lows) and aims above (highs); a short the reverse. Unknown direction: both.
+  const side = kind === 'zones' ? (dir === 'Long' ? LOW : dir === 'Short' ? HIGH : [...HIGH, ...LOW]) : (dir === 'Long' ? HIGH : dir === 'Short' ? LOW : [...HIGH, ...LOW]);
+  return side.filter((x) => t.includes(x));
+}
+/** A plan saved when a scenario could hold up to three first targets, and held more than one: read apart, never guessed. */
+export const isLegacyMultiTarget = (sc: Pick<ReplayScenario, 'targets'>) => sc.targets.length > 1;
+
+/* ───────────────────────── what a tap does (the builders' chips, kept here so they are tested) ───────────────────────── */
+
+/** First target: one level. Picking the runner's level takes it out of Runner. */
+export const firstTargetPatch = (sc: Pick<ReplayScenario, 'runner'>, v: string | null): Partial<ReplayScenario> =>
+  ({ targets: v ? [v] : [], runner: v && sc.runner === v ? null : sc.runner ?? null });
+/** Runner: optional, one level, never the first target — picking the first target's level here moves it out of First target. */
+export const runnerPatch = (sc: Pick<ReplayScenario, 'targets'>, v: string | null): Partial<ReplayScenario> =>
+  ({ runner: v, targets: v && sc.targets.length === 1 && sc.targets[0] === v ? [] : [...sc.targets] });
+/** The kill-switch chips' value: today's taps, and "Standing only". */
+export const killChips = (sc: Pick<ReplayScenario, 'kills' | 'standingOnly'>): string[] =>
+  [...sc.kills.filter((k) => (TODAY_KILLS as readonly string[]).includes(k)), ...(sc.standingOnly ? [STANDING_ONLY] : [])];
+/**
+ * A tap on the kill switches. "Standing only" and today's chips exclude each other (the red folder ticked by the
+ * news stays). An older plan's other kill switches stay as stored.
+ */
+export function killsPatch(sc: Pick<ReplayScenario, 'kills' | 'standingOnly'>, v: string[], autoNews = false): Partial<ReplayScenario> {
+  const before = killChips(sc);
+  const fresh = v.filter((x) => !before.includes(x));
+  const standingOnly = fresh.includes(STANDING_ONLY) ? true : fresh.length ? false : v.includes(STANDING_ONLY);
+  const today = standingOnly ? v.filter((x) => x === AUTO_NEWS_KILL && autoNews) : v.filter((x) => x !== STANDING_ONLY);
+  return { kills: [...sc.kills.filter((k) => !(TODAY_KILLS as readonly string[]).includes(k)), ...today] as ReplayScenario['kills'], standingOnly };
+}
+/** The red folder, ticked and locked while a release is in the window (morning plans); let go when none is. */
+export const withNewsKill = (sc: ReplayScenario, autoNews: boolean): ReplayScenario => ({
+  ...sc, kills: autoNews ? (sc.kills.includes(AUTO_NEWS_KILL) ? sc.kills : [...sc.kills, AUTO_NEWS_KILL]) : sc.kills.filter((k) => k !== AUTO_NEWS_KILL),
+  standingOnly: autoNews ? false : sc.standingOnly,
+});
+/** News chips: several releases; "None" stands alone and clears the others, and a release clears "None". */
+export function nextNews(prev: ReplayContext['news'], v: string[]): ReplayContext['news'] {
+  const fresh = v.filter((x) => !(prev ?? []).includes(x as never));
+  const next = fresh.includes('None') ? ['None'] : v.filter((x) => x !== 'None');
+  return next.length ? next as ReplayContext['news'] : null;
+}
+/** After "Copy yesterday's scenarios": the groups copied, each dimmed and not done until tapped once. */
+export const copiedGroups = (s: ReplayScenarios): string[] => (['a', 'b'] as const).flatMap((k) => [
+  ...(s[k].zones.length ? [`${k}-zones`] : []), ...(s[k].targets.length ? [`${k}-target`] : []),
+  ...(s[k].runner ? [`${k}-runner`] : []), ...(s[k].kills.length || s[k].standingOnly ? [`${k}-kill`] : []),
+]);
+const COPIED_NAME: Record<string, string> = { zones: 'trigger zone', target: 'first target', runner: 'runner', kill: 'kill switch' };
+/** What "Still to tap" adds for copied groups not yet confirmed. */
+export const copiedMissing = (ids: Iterable<string>): string[] => [...ids].map((id) => `${id[0].toUpperCase()}: confirm the copied ${COPIED_NAME[id.slice(2)] ?? id.slice(2)}`);
+
+/* ───────────────────────── news: the window, the blackout, the Read strip ───────────────────────── */
+
+/** The releases' New York times, in minutes past midnight. FOMC or a speaker is the afternoon: outside the window. */
+const NEWS_AT: Partial<Record<(typeof NEWS)[number], number>> = { 'Data at 8:30 ET': 510, 'Data at 10:00 ET': 600 };
+/** The trade window, New York minutes: the cash open to the "Not triggered by" cutoff (10:30 New York). */
+export const TRADE_WINDOW = { from: 570, to: 630 } as const;
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+/** The releases inside the trade window, with their New York minute. */
+export function newsInWindow(news: ReplayContext['news']): Array<{ item: (typeof NEWS)[number]; at: number }> {
+  return newsList(news).flatMap((item) => { const at = NEWS_AT[item]; return at != null && at >= TRADE_WINDOW.from && at <= TRADE_WINDOW.to ? [{ item, at }] : []; });
+}
+/** No entries from five minutes before each release in the window until its 5m candle closes. New York "HH:MM". */
+export function newsBlackouts(news: ReplayContext['news']): Array<{ from: string; to: string }> {
+  return newsInWindow(news).map(({ at }) => ({ from: hhmm(at - 5), to: hhmm(Math.floor(at / 5) * 5 + 5) }));
+}
+/** Is a New York minute inside one of the plan's blackouts? (the trade form's warning). */
+export function inBlackout(blackout: ReadonlyArray<{ from: string; to: string }> | undefined, nyMinute: number): boolean {
+  const m = (x: string) => { const [h, mm] = x.split(':').map(Number); return h * 60 + mm; };
+  return (blackout ?? []).some((b) => nyMinute >= m(b.from) && nyMinute < m(b.to));
+}
+
+/**
+ * The Read strip: what the context says against itself — amber warnings, derived, never tapped, never part of a
+ * grade or a cap. `news` off (the backtest builder): the news is plain context there, no badge.
+ */
+export function readFlags(c: ReplayContext, day?: string, opts: { news?: boolean } = {}): string[] {
+  const bias = dayBias(c);
+  const taken = c.taken ?? [];
+  const out: string[] = [];
+  if (bias === 'Long' && c.open === 'Premium') out.push('Long from premium: A needs a discount retrace first');
+  if (bias === 'Short' && c.open === 'Discount') out.push('Short from discount: A needs a premium retrace first');
+  if (bias === 'Long' && ['PDH', 'London high', 'Asia high', 'PWH'].some((x) => taken.includes(x))) out.push('Buyside already run pre-open: is the draw above still there?');
+  if (bias === 'Short' && ['PDL', 'London low', 'Asia low', 'PWL'].some((x) => taken.includes(x))) out.push('Sellside already run pre-open: is the draw below still there?');
+  if (bias && ((c.drawSide === 'Above' && bias === 'Short') || (c.drawSide === 'Below' && bias === 'Long'))) out.push('Draw disagrees with bias');
+  if (c.drawSide === 'Unclear') out.push('No clear draw');
+  if (c.overnight === 'Both') out.push('Both sides run overnight: chop risk, C more likely');
+  if (opts.news !== false) {
+    for (const { at } of newsInWindow(c.news)) out.push(`Data at ${nyToLocal(at, day)} inside the window`);
+    for (const item of newsList(c.news)) {
+      const at = NEWS_AT[item];
+      if (at != null && at < TRADE_WINDOW.from) out.push(`Data at ${nyToLocal(at, day)} before the open`);
+    }
+    if (newsList(c.news).includes('Afternoon FOMC or speaker')) out.push('Afternoon event: flat before it');
+  }
+  return out;
+}
+/** The blackout as the Read strip says it, on the trader's clock: "No entries 08:55–09:05". */
+export const blackoutLines = (b: ReadonlyArray<{ from: string; to: string }> | undefined, day?: string) =>
+  (b ?? []).map((x) => `No entries ${nyToLocal(x.from, day)}–${nyToLocal(x.to, day)}`);
+
 /* ───────────────────────── parsing (the API's input) ───────────────────────── */
 
 const pick = <T extends string>(v: unknown, list: readonly T[]): T | null => (typeof v === 'string' && (list as readonly string[]).includes(v) ? v as T : null);
@@ -268,7 +459,17 @@ export function parseContext(v: unknown): ReplayContext {
     h4: pick(o.h4, H4), h1Agrees: typeof o.h1Agrees === 'boolean' ? o.h1Agrees : null,
     // Answered with the taken levels: overnight follows them. An older day keeps the overnight it was given.
     overnight: taken ? overnightOf(taken) : pick(o.overnight, OVERNIGHT), taken,
-    news: pick(o.news, NEWS), open: pick(o.open, OPEN_LOCATIONS),
+    // News: a list now; a day planned when it was one choice reads in as a list of one. "None" stands alone.
+    news: (() => {
+      const xs = Array.isArray(o.news) ? o.news : typeof o.news === 'string' ? [o.news] : null;
+      if (!xs) return null;
+      const ok = [...new Set(xs.filter((x): x is (typeof NEWS)[number] => typeof x === 'string' && (NEWS as readonly string[]).includes(x)))];
+      return ok.includes('None') && ok.length > 1 ? ok.filter((x) => x !== 'None') : ok.length ? ok : null;
+    })(),
+    open: pick(o.open, OPEN_LOCATIONS),
+    drawSide: pick(o.drawSide, DRAW_SIDES), drawLevel: pick(o.drawLevel, DRAW_LEVELS), openRef: pick(o.openRef, OPEN_REFS),
+    ...(Array.isArray(o.read) ? { read: o.read.filter((x): x is string => typeof x === 'string').slice(0, 20) } : {}),
+    ...(Array.isArray(o.blackout) ? { blackout: (o.blackout as Array<Record<string, unknown>>).filter((b) => b && typeof b.from === 'string' && typeof b.to === 'string').map((b) => ({ from: b.from as string, to: b.to as string })).slice(0, 6) } : {}),
   };
 }
 function parseScenario(v: unknown): ReplayScenario {
@@ -279,6 +480,8 @@ function parseScenario(v: unknown): ReplayScenario {
     targets: list(Array.isArray(o.targets) ? o.targets : typeof o.target === 'string' ? [o.target] : [], ALL_TARGETS, MAX_TARGETS),
     rr: pick(o.rr, RR_BANDS),
     kills: list(Array.isArray(o.kills) ? o.kills : typeof o.kill === 'string' ? [o.kill] : [], KILLS) as ReplayScenario['kills'],
+    runner: (() => { const r = typeof o.runner === 'string' && ALL_TARGETS.includes(o.runner) ? o.runner : null; return r; })(),
+    standingOnly: o.standingOnly === true,
   };
 }
 export function parseScenarios(v: unknown, context: ReplayContext): ReplayScenarios {
@@ -290,7 +493,7 @@ export function parseScenarios(v: unknown, context: ReplayContext): ReplayScenar
 export function replayDayLines(d: ReplayDay): { heading: string; lines: string[] } {
   const bias = dayBias(d.context);
   const plan = (c: ReplayContext, s: ReplayScenarios) => [
-    `- **Context:** 4H ${c.h4 ?? '—'}${c.h4 && c.h4 !== 'None' ? `, 1H ${c.h1Agrees ? 'agrees' : 'does not agree'}` : ''} → bias ${dayBias(c) ?? 'none (both scenarios max B)'} · overnight ${c.overnight ?? '—'}${c.taken ? ` (taken: ${c.taken.join(', ') || 'nothing'})` : ''} · news ${c.news ?? '—'} · open in ${c.open ?? '—'}`,
+    `- **Context:** 4H ${c.h4 ?? '—'}${c.h4 && c.h4 !== 'None' ? `, 1H ${c.h1Agrees ? 'agrees' : 'does not agree'}` : ''} → bias ${dayBias(c) ?? 'none (both scenarios max B)'} · overnight ${c.overnight ?? '—'}${c.taken ? ` (taken: ${c.taken.join(', ') || 'nothing'})` : ''} · news ${c.news ? (newsList(c.news).join(', ') || 'none') : '—'} · open in ${c.open ?? '—'}${c.drawSide ? ` · draw ${c.drawSide}${c.drawLevel ? ` ${drawLabel(c.drawLevel, c.drawSide)}` : ''}` : ''}`,
     `- **Scenario A:** ${scenarioLine(s.a)} · confirm: ${confirmText(s.a.confirm)}`,
     `- **Scenario B:** ${scenarioLine(s.b)} · confirm: ${confirmText(s.b.confirm)}`,
     `- **Scenario C:** ${SCENARIO_C}`,

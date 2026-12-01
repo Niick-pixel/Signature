@@ -702,7 +702,8 @@ add({
     if (!rows.length) return REPLAY_EMPTY;
     return { kind: 'bars', horizontal: true, claim: { n: rows.reduce((a, r) => a + r.trades, 0), level: null },
       items: rows.map((t) => ({ label: t.label, value: t.trades ? t.reached / t.trades : 0, display: `${t.reached} of ${t.trades} · ${P(t.reached / t.trades)}`, tone: 'accent' as Tone })),
-      caption: `Share reached · too early under ${MIN_N} trades each` };
+      // Plans that held several first targets are counted apart: any of three "working" would flatter the hit rate.
+      caption: `Share reached · too early under ${MIN_N} trades each${v.replayPlans.plan.legacyMultiTarget.scenarios ? ` · apart: ${v.replayPlans.plan.legacyMultiTarget.scenarios} older plan${v.replayPlans.plan.legacyMultiTarget.scenarios === 1 ? '' : 's'} with several first targets (${v.replayPlans.plan.legacyMultiTarget.reached} of ${v.replayPlans.plan.legacyMultiTarget.trades} trades reached one)` : ''}` };
   },
 });
 

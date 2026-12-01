@@ -60,6 +60,8 @@ export interface Preferences {
   /** The Dashboard's other filters: a period ending today, sessions, directions (empty: all). */
   /** The journal's one filter, shared by the Dashboard, Stats and the Calendar (components/filters/JournalFilters). */
   dashFilters: { period: 'all' | 'week' | 'month' | '30' | '90' | 'year'; sessions: string[]; dirs: string[]; pregraded: boolean };
+  /** What Premium / EQ / Discount is read against in the plan builders (stored on each plan). */
+  openRef: 'pd' | 'overnight' | '4h';
   /** Lead with dollars or with R. */
   dashUnit: 'money' | 'r';
   /** Each Dashboard block, on or off. */
@@ -107,6 +109,7 @@ export interface Preferences {
   propTabMoved: boolean;
   /** The process heatmap was added to the Dashboard's bottom row once (2026-11). */
   processRowAdded: boolean;
+  planCardAdded: boolean;
   /** Which day a trade counts on for firm rules: its calendar date, or the futures session (6pm New York). */
   propDayBoundary: 'calendar' | 'cme';
   /** Warn when this share (%) of the drawdown or daily limit is all that is left. */
@@ -208,11 +211,12 @@ export const DASH_FIXED_BLOCKS = ['hero', 'tiles', 'chart', 'week'] as const;
  * order, each narrow or wide. A card with nothing to show (no prop accounts)
  * steps aside and the others widen — no gaps.
  */
-export const DASH_CARDS = ['score', 'recent', 'prop', 'process', 'study', 'goals', 'fix', 'month', 'news', 'quote'] as const;
+export const DASH_CARDS = ['plan', 'score', 'recent', 'prop', 'process', 'study', 'goals', 'fix', 'month', 'news', 'quote'] as const;
 export type DashCard = (typeof DASH_CARDS)[number];
-export const DASH_ROW_MAX = 4;
+export const DASH_ROW_MAX = 5;
 export interface DashSlot { id: DashCard; size: 1 | 2 }
 export const DASH_CARD_INFO: Record<DashCard, { label: string; hint: string }> = {
+  plan: { label: "Today's plan", hint: 'The session plan once saved: the Read badges, the news blackout and A and B in one line each. Read-only.' },
   score: { label: 'Discipline score', hint: 'The score and its axes.' },
   recent: { label: 'Recent trades', hint: 'The last five, click to open.' },
   prop: { label: 'Prop accounts', hint: 'Room left on each active account. Hidden when you have none.' },
@@ -224,7 +228,9 @@ export const DASH_CARD_INFO: Record<DashCard, { label: string; hint: string }> =
   news: { label: "Today's news", hint: 'High and medium releases today, in your currencies.' },
   quote: { label: "Today's line", hint: 'The quote of the day, as a card.' },
 };
-export const DEFAULT_DASH_ROW: DashSlot[] = [{ id: 'score', size: 2 }, { id: 'process', size: 2 }, { id: 'recent', size: 2 }, { id: 'prop', size: 1 }];
+export const DEFAULT_DASH_ROW: DashSlot[] = [{ id: 'plan', size: 1 }, { id: 'score', size: 2 }, { id: 'process', size: 2 }, { id: 'recent', size: 2 }, { id: 'prop', size: 1 }];
+/** Once: Today's plan joins a saved row, first, when it is not there yet. */
+export const withPlanCard = (row: DashSlot[]): DashSlot[] => (row.some((x) => x.id === 'plan') ? row : [{ id: 'plan' as const, size: 1 as const }, ...row].slice(0, DASH_ROW_MAX));
 
 /** Once: the process heatmap joins a saved row after the score, when there is room and it is not there yet. */
 export function withProcess(row: DashSlot[]): DashSlot[] {
@@ -295,6 +301,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dashUnit: 'money',
   dashAccounts: [],
   dashFilters: { period: 'all', sessions: [], dirs: [], pregraded: false },
+  openRef: 'pd',
   dashBlocks: { hero: true, tiles: true, chart: true, week: true, score: true, recent: true, prop: true },
   dashRow: DEFAULT_DASH_ROW,
   scoreAxes: { rules: true, honesty: true, consistency: true, profitFactor: true, avgR: true, winRate: true },
@@ -318,6 +325,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   propTab: false,
   propTabMoved: true,
   processRowAdded: true,
+  planCardAdded: true,
   propDayBoundary: 'cme',
   propWarnPct: 25,
   propShowEnded: false,
@@ -405,7 +413,8 @@ export function readPreferences(): Preferences {
       ...(saved.propTabMoved ? {} : { propTab: false, propTabMoved: true }),
       // One level deeper for the on/off maps, so a block added later is on, not undefined.
       dashBlocks: { ...DEFAULT_PREFERENCES.dashBlocks, ...(saved.dashBlocks ?? {}) },
-      dashRow: saved.processRowAdded ? parseDashRow(saved.dashRow, saved.dashBlocks) : withProcess(parseDashRow(saved.dashRow, saved.dashBlocks)),
+      dashRow: ((row: DashSlot[]) => (saved.planCardAdded ? row : withPlanCard(row)))(saved.processRowAdded ? parseDashRow(saved.dashRow, saved.dashBlocks) : withProcess(parseDashRow(saved.dashRow, saved.dashBlocks))),
+      planCardAdded: true,
       processRowAdded: true,
       scoreAxes: { ...DEFAULT_PREFERENCES.scoreAxes, ...(saved.scoreAxes ?? {}) },
       timedDecision: { ...DEFAULT_PREFERENCES.timedDecision, ...(saved.timedDecision ?? {}) },
@@ -415,6 +424,7 @@ export function readPreferences(): Preferences {
       // The first version's sources: classic → quotes, both → traders and tips.
       quoteSource: (({ classic: 'quotes', both: 'traders' } as Record<string, QuoteSource>)[saved.quoteSource as string] ?? saved.quoteSource ?? DEFAULT_PREFERENCES.quoteSource) as QuoteSource,
       dashFilters: { ...DEFAULT_PREFERENCES.dashFilters, ...(saved.dashFilters ?? {}) },
+      openRef: (['pd', 'overnight', '4h'] as const).includes(saved.openRef as 'pd') ? saved.openRef as Preferences['openRef'] : DEFAULT_PREFERENCES.openRef,
       dashAccounts: Array.isArray(saved.dashAccounts) ? saved.dashAccounts.filter((x) => typeof x === 'string') : [],
       looks: Array.isArray(saved.looks) ? saved.looks.filter((l) => l && typeof l.id === 'string') : [],
       customQuotes: Array.isArray(saved.customQuotes) ? saved.customQuotes.filter((x) => typeof x === 'string') : [],
