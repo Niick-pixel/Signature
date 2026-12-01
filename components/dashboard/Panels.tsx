@@ -379,13 +379,15 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
             <div className="mt-1 flex justify-between text-[9px] tabular-nums" style={faint}><span>0</span><span>50</span><span>100</span></div>
           </div>
         </div>
+        {/* One fixed height for every axis: hovering never resizes the card or moves the dashboard. */}
         {focus && (
+          <div className="mt-2 h-[6.6rem] overflow-hidden" data-dash-raise-box>
           <AnimatePresence mode="wait" initial={false}>
             <motion.button key={focus.key} type="button" data-dash-raise={focus.key} data-dash-pinned={pinned ?? ''}
               onClick={() => setPinned((p) => (p === focus.key ? null : focus.key))} title={tip(focus.key)}
               initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.1 } }} transition={springSoft}
               whileHover={{ y: -1 }} whileTap={{ scale: 0.985 }}
-              className="mt-2 block w-full rounded-[calc(12px*var(--rk))] px-2.5 py-1.5 text-left text-[11px] leading-snug"
+              className="block h-full w-full overflow-hidden rounded-[calc(12px*var(--rk))] px-2.5 py-1.5 text-left text-[11px] leading-snug"
               style={{ background: pinned === focus.key ? 'rgb(var(--accent) / 0.08)' : 'var(--glass-fill)', border: `1px solid ${pinned === focus.key ? 'rgb(var(--accent) / 0.45)' : 'var(--glass-stroke)'}` }}>
               <div className="mb-0.5 flex items-baseline justify-between gap-2 font-semibold">
                 <span>{hot || pinned ? focus.label : <>Lowest: {focus.label}</>} <span className="tabular-nums" style={{ color: 'var(--text-dim)' }}>{d.axes[focus.key] ?? '—'}</span></span>
@@ -393,10 +395,11 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
                   {pinned === focus.key ? 'Pinned' : 'Tap to pin'}
                 </span>
               </div>
-              <div style={{ color: 'var(--text-dim)' }}>{focus.hint}</div>
-              <div className="mt-0.5" style={{ color: 'var(--text)' }}><span style={{ color: 'rgb(var(--accent))' }}>Raise it: </span>{RAISE[focus.key]}</div>
+              <div className="line-clamp-2" style={{ color: 'var(--text-dim)' }}>{focus.hint}</div>
+              <div className="mt-0.5 line-clamp-2" style={{ color: 'var(--text)' }}><span style={{ color: 'rgb(var(--accent))' }}>Raise it: </span>{RAISE[focus.key]}</div>
             </motion.button>
           </AnimatePresence>
+          </div>
         )}
       </div>
     </div>

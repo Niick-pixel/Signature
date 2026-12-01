@@ -7,20 +7,21 @@ import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 
 /**
  * The Calendar's header and its filter: the journal's one filter (the same rows as the Dashboard and Stats),
- * carried into the URL the page is drawn from. The money adds up one account at a time, so picking an account
- * replaces the last; with none picked, All or Real only. Period is greyed: the calendar moves a month at a time.
+ * carried into the URL the page is drawn from. One account, or several added up day by day (each keeps its
+ * own balance); with none picked, All or Real only. Period is greyed: the calendar moves a month at a time.
  */
 export function CalendarFilters({ accounts, title, sub }: { accounts: FilterAccount[]; title: string; sub: string }) {
   const params = useSearchParams();
   // A link that opened the calendar on an account (a day's "back to the calendar", a backtest link) wins once.
-  const adopting = useAdoptFromUrl(accounts, { account: params.get('account'), label: params.get('label'), session: params.get('session'), dir: params.get('dir'), pregraded: params.get('pregraded') });
+  const adopting = useAdoptFromUrl(accounts, { accts: params.get('accts'), account: params.get('account'), label: params.get('label'), session: params.get('session'), dir: params.get('dir'), pregraded: params.get('pregraded') });
   const jf = useJournalFilter(accounts);
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const path = usePathname();
   const want: Record<string, string | undefined> = {
-    account: jf.chosen.length ? jf.chosen[0].split('|')[0] : jf.world === 'real' ? 'real' : 'All',
-    label: jf.chosen.length && jf.chosen[0].includes('|') ? jf.chosen[0].split('|')[1] : undefined,
+    account: jf.chosen.length > 1 ? undefined : jf.chosen.length ? jf.chosen[0].split('|')[0] : jf.world === 'real' ? 'real' : 'All',
+    accts: jf.chosen.length > 1 ? jf.chosen.join(',') : undefined,
+    label: jf.chosen.length === 1 && jf.chosen[0].includes('|') ? jf.chosen[0].split('|')[1] : undefined,
     session: jf.f.sessions.length ? jf.f.sessions.join(',') : undefined,
     dir: jf.f.dirs.length ? jf.f.dirs.join(',') : undefined,
     pregraded: jf.f.pregraded ? '1' : undefined,
@@ -49,7 +50,7 @@ export function CalendarFilters({ accounts, title, sub }: { accounts: FilterAcco
             {chip}
           </header>
         } />
-      <JournalFilterPanel filter={jf} accounts={accounts} open={open} single unsupported={{ period: 'The calendar moves a month at a time — use Previous and Next.' }} />
+      <JournalFilterPanel filter={jf} accounts={accounts} open={open} unsupported={{ period: 'The calendar moves a month at a time — use Previous and Next.' }} />
     </>
   );
 }

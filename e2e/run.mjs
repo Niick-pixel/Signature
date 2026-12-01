@@ -1058,6 +1058,51 @@ await check('One filter: the Dashboard, Stats and the Calendar show the same row
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Calendar: several accounts are added up (a Demo trade shows beside the backtests), each listed with its month', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', dashAccounts: [], dashFilters: { period: 'all', sessions: [], dirs: [], pregraded: false } });
+  await page.goto(`${BASE}/calendar`); await page.waitForSelector('[data-filter-chip]');
+  await page.locator('[data-filter-chip]:visible').first().click(); await page.waitForSelector('[data-filter-panel]');
+  const pills = page.locator('[data-filter-row="Accounts"] button').filter({ hasNotText: /^(All|Real only|Missed)$/ });
+  expect(await pills.count() >= 2, `two accounts to pick: ${await pills.count()}`);
+  await pills.nth(0).click(); await pills.nth(1).click();
+  await page.waitForURL(/accts=/, { timeout: 6000 }).catch(() => {});
+  expect(/accts=/.test(page.url()), `both accounts carried: ${page.url()}`);
+  await page.waitForSelector('[data-several-accounts]');
+  expect(await page.locator('[data-several-row]').count() === 2, 'one row per account');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Stats: a chart answers the mouse — a card with the figures beside the cursor, and a click pins the point', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  await page.goto(`${BASE}/stats`); await page.waitForSelector('[data-tile]');
+  const chart = page.locator('[data-tile] [data-chart="line"], [data-tile] [data-chart="bars"], [data-tile] [data-chart="bars-h"], [data-tile] [data-chart="heat"]').first();
+  expect(await chart.count() === 1, 'a chart on the board');
+  const box = await chart.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.move(box.x + box.width * 0.52, box.y + box.height * 0.5);
+  expect(await page.waitForSelector('[data-chart-tip]', { timeout: 3000 }).then(() => true, () => false), 'the tooltip card appears');
+  await page.mouse.click(box.x + box.width * 0.52, box.y + box.height * 0.5);
+  await page.mouse.move(box.x + box.width * 0.53, box.y + box.height * 0.5);
+  expect(/pinned/i.test(await page.locator('[data-chart-tip]').innerText().catch(() => '')), 'a click pins it');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Dashboard: hovering the discipline axes never resizes the card', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  await page.goto(`${BASE}/dashboard`); await page.waitForSelector('[data-dash-axis]');
+  const box = page.locator('[data-dash-raise-box]');
+  const hs = new Set();
+  for (const el of await page.locator('[data-dash-axis] text').all()) {
+    const b = await el.boundingBox(); if (!b) continue;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(300); hs.add(Math.round((await box.boundingBox()).height));
+  }
+  expect(hs.size === 1, `one height: ${[...hs]}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

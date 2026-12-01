@@ -5,9 +5,9 @@ import { motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { QuoteOfDay } from '@/components/personal/QuoteOfDay';
 import { openTrade } from '@/components/trade/openTrade';
-import { blackoutLines, summaryLine } from '@/lib/replay';
+import { blackoutLines, dirLabel } from '@/lib/replay';
 import type { SessionPlan } from '@/lib/prep';
-import { OPEN_DAY_PLAN } from '@/components/prep/DayPlanWindow';
+import { OPEN_DAY_PLAN, lastRealAccount, tradeTodayScenario } from '@/components/prep/DayPlanWindow';
 import { openCheckIn } from '@/components/shell/MorningCheckIn';
 import { openGoals } from '@/components/goals/GoalsSheet';
 import { navigate } from '@/lib/nav';
@@ -236,7 +236,7 @@ function TodayPlanCard() {
     void getJson<{ prep: { data: { plan?: SessionPlan | null } } | null }>(`/api/prep?day=${localDay()}`).then((j) => setPlan(j?.prep?.data.plan ?? null));
   }, [live]);
   if (plan === undefined) return null;
-  const tone = (d: string | null) => (d === 'Long' ? 'rgb(var(--outcome-win))' : d === 'Short' ? 'rgb(var(--outcome-loss))' : 'var(--text-dim)');
+  const account = lastRealAccount();
   return (
     <Card title="Today's plan" grow onTitle={() => window.dispatchEvent(new Event(OPEN_DAY_PLAN))}>
       {!plan ? (
@@ -245,13 +245,9 @@ function TodayPlanCard() {
         </button>
       ) : (
         <div className="flex h-full flex-col gap-2" data-dash-plan>
-          {(['a', 'b'] as const).map((k) => (
-            <div key={k} className="text-[12px] leading-snug" data-dash-plan-line={k}>
-              <b className="mr-1" style={{ color: tone(plan.scenarios[k].dir) }}>{k.toUpperCase()}</b>
-              <span style={{ color: tone(plan.scenarios[k].dir) }}>{summaryLine(plan.scenarios[k])}</span>
-            </div>
-          ))}
-          <div className="flex flex-wrap gap-1" data-dash-plan-read>
+          {/* A and B in full, each a button: tap to open New trade with the scenario filled in. */}
+          {(['a', 'b'] as const).map((k) => <PlanScenarioButton key={k} k={k} sc={plan.scenarios[k]} account={account} />)}
+          <div className="mt-auto flex flex-wrap gap-1" data-dash-plan-read>
             {blackoutLines(plan.context.blackout, localDay()).map((l) => <span key={l} className="rounded-[6px] border px-1.5 py-px text-[10.5px] font-semibold leading-snug" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.5)', color: 'rgb(var(--outcome-loss))' }} data-dash-blackout>{l}</span>)}
             {(plan.context.read ?? []).map((f) => <span key={f} className="rounded-[6px] border px-1.5 py-px text-[10.5px] leading-snug" style={{ borderColor: 'rgb(var(--amber) / 0.5)', background: 'rgb(var(--amber) / 0.08)', color: 'rgb(var(--amber))' }} title={f} data-dash-read>{f.split(': ')[0]}</span>)}
             {plan.context.read && !plan.context.read.length && !(plan.context.blackout ?? []).length && <span className="text-[10.5px]" style={faint}>No conflicts</span>}
@@ -259,6 +255,33 @@ function TodayPlanCard() {
         </div>
       )}
     </Card>
+  );
+}
+
+/** One scenario of today's plan, in full, as a button: New trade opens on it, filled in. */
+function PlanScenarioButton({ k, sc, account }: { k: 'a' | 'b'; sc: SessionPlan['scenarios']['a']; account: string }) {
+  const tone = sc.dir === 'Long' ? 'var(--outcome-win)' : sc.dir === 'Short' ? 'var(--outcome-loss)' : 'var(--accent)';
+  const written = Boolean(sc.dir || sc.zones.length);
+  const opp = sc.dir === 'Long' ? 'Short' : sc.dir === 'Short' ? 'Long' : null;
+  const row = (label: string, value: string) => (
+    <div className="text-[11.5px] leading-snug"><span className="mr-1 text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={faint}>{label}</span><span>{value}</span></div>
+  );
+  return (
+    <button type="button" disabled={!written} onClick={() => tradeTodayScenario(k)} data-dash-plan-line={k} data-dash-plan-pick={k}
+      title={written ? `New trade on Scenario ${k.toUpperCase()}, on ${account}: direction, target and planned R filled in.` : 'Not written'}
+      className="group w-full rounded-[calc(12px*var(--rk))] border px-2.5 py-2 text-left transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px disabled:opacity-60"
+      style={{ borderColor: `rgb(${tone} / 0.3)`, background: `rgb(${tone} / 0.05)` }}
+      onMouseEnter={(e) => { if (written) e.currentTarget.style.boxShadow = `0 8px 20px -12px rgb(${tone} / 0.6)`; }}
+      onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; }}>
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <span className="text-[12.5px] font-semibold" style={{ color: `rgb(${tone})` }}>{k.toUpperCase()} · {sc.dir ?? '—'}</span>
+        {written && <span className="text-[10.5px] font-medium opacity-70 transition-opacity group-hover:opacity-100" style={{ color: 'rgb(var(--accent))' }}>Trade it ▸</span>}
+      </div>
+      {row('Zone', sc.zones.map((z) => dirLabel(z, opp)).join(' / ') || '—')}
+      {row('Target', sc.targets.map((t) => dirLabel(t, sc.dir)).join(' / ') || '—')}
+      {sc.runner ? row('Runner', dirLabel(sc.runner, sc.dir)) : null}
+      {row('Kill', sc.kills.length ? sc.kills.join(' · ') : sc.standingOnly ? 'Standing rules only' : '—')}
+    </button>
   );
 }
 

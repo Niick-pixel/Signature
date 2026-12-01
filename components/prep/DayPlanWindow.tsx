@@ -24,6 +24,14 @@ const lastReal = (): PlanAccount => {
   try { const v = window.localStorage.getItem(LAST_ACCOUNT_KEY); if (v && (PLAN_ACCOUNTS as readonly string[]).includes(v)) return v as PlanAccount; } catch { /* fresh */ }
   return 'Demo';
 };
+/** Trade a scenario of today's plan: New trade opens (or the open one fills) on the last real account used. */
+export function tradeTodayScenario(k: 'a' | 'b', account: PlanAccount = lastReal()) {
+  try { window.localStorage.setItem(LAST_ACCOUNT_KEY, account); } catch { /* fine */ }
+  const ev = new CustomEvent(PLAN_PREFILL, { detail: { k, taken: false, source: 'prep' as const, account } });
+  window.dispatchEvent(ev);
+  if (!ev.detail.taken) navigate(`/new?plan=${k}&from=prep&account=${encodeURIComponent(account)}`);
+}
+export const lastRealAccount = () => lastReal();
 const WIN = 'var(--outcome-win)'; const LOSS = 'var(--outcome-loss)';
 const dirTone = (d: unknown) => (d === 'Long' ? WIN : d === 'Short' ? LOSS : null);
 
@@ -50,13 +58,7 @@ export function DayPlanWindow({ onEdit }: { onEdit: (tab: 'morning' | 'chart') =
     return () => window.removeEventListener(OPEN_DAY_PLAN, on);
   }, []);
   const close = useCallback(() => setOpen(false), []);
-  const pick = (k: 'a' | 'b') => {
-    try { window.localStorage.setItem(LAST_ACCOUNT_KEY, account); } catch { /* fine */ }
-    setOpen(false);
-    const ev = new CustomEvent(PLAN_PREFILL, { detail: { k, taken: false, source: 'prep' as const, account } });
-    window.dispatchEvent(ev);
-    if (!ev.detail.taken) navigate(`/new?plan=${k}&from=prep&account=${encodeURIComponent(account)}`);
-  };
+  const pick = (k: 'a' | 'b') => { setOpen(false); tradeTodayScenario(k, account); };
   const a = answers ?? {};
   const has = (k: 'a' | 'b') => typeof a[`plans.${k}Dir`] === 'string' || zonesOf(a, k).length > 0;
   const any = has('a') || has('b');

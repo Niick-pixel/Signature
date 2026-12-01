@@ -22,11 +22,15 @@ export default async function DayPage(
 ) {
   const asked = (await searchParams).day;
   // From the Backtest calendar: that day's backtests, and only those.
-  const backtests = isBacktest((await searchParams).account as string | undefined);
+  const sp = await searchParams;
+  const backtests = isBacktest(sp.account as string | undefined);
+  // From a calendar of several accounts: exactly those accounts' trades that day (dated backtests included).
+  const picked = typeof sp.accts === 'string' ? sp.accts.split(',').map((k) => k.split('|')[0]).filter(Boolean) : [];
   const day = typeof asked === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : localDay();
   // Otherwise never a backtest: a day page is a day traded.
   const onDay = listTrades()
-    .filter((t) => (backtests ? isBacktest(t.account) && !t.undated : !isBacktest(t.account)) && t.date.slice(0, 10) === day)
+    .filter((t) => (picked.length ? picked.includes(t.account) && !(isBacktest(t.account) && t.undated)
+      : backtests ? isBacktest(t.account) && !t.undated : !isBacktest(t.account)) && t.date.slice(0, 10) === day)
     .sort((a, b) => a.date.localeCompare(b.date));
 
   return (

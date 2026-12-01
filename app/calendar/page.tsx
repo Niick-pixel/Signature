@@ -5,11 +5,11 @@ import { listTrades } from '@/db/trades';
 import { listCashEvents } from '@/db/cash';
 import { journalDays } from '@/db/journal';
 import { listDailyReviews } from '@/db/reviews';
-import { ACCOUNT_VALUES, MONEY_ACCOUNTS, isBacktest, isDated, isHypothetical, isReal, type Account } from '@/lib/domain';
+import { ACCOUNT_VALUES, MONEY_ACCOUNTS, isBacktest, isDated, isHypothetical, isReal, isTaken, type Account } from '@/lib/domain';
 import { adherenceOf } from '@/lib/adherence';
 import { balanceFor } from '@/lib/balance';
 import { accountsInUse, forAccount } from '@/lib/stats';
-import { cellsByDay, monthGrid, summarise, type DayCell } from '@/lib/calendar';
+import { cellsByDay, dayKey, monthGrid, summarise, type DayCell } from '@/lib/calendar';
 import { TitleBar } from '@/components/shell/TitleBar';
 import { CalendarFilters } from '@/components/money/CalendarFilters';
 import { filterAccounts } from '@/lib/dashboard';
@@ -91,9 +91,14 @@ export default async function CalendarPage(
   // On its own, Backtest has a calendar like any account — each backtest on
   // the day it was logged (the form's default) — but never in All, and never
   // an undated one, which has no day.
-  const backtest = account !== 'All' && isBacktest(account);
   // The journal's filter (components/money/CalendarFilters): a label under the account, sessions, directions, pre-graded.
   const one = (k: string) => (typeof params[k] === 'string' ? params[k] as string : '');
+  // Several accounts picked (accts=Backtest,Demo|eval 2,Live): their days added together, each backtest on its replay day.
+  const several = one('accts').split(',').filter(Boolean)
+    .map((k) => ({ key: k, account: k.split('|')[0] as Account, label: (k.split('|')[1] ?? '').trim().toLowerCase() }))
+    .filter((x) => (ACCOUNT_VALUES as readonly string[]).includes(x.account));
+  const multi = several.length > 1 ? several : null;
+  const backtest = !multi && account !== 'All' && isBacktest(account);
   const label = one('label').trim().toLowerCase();
   const sessions = one('session').split(',').filter(Boolean);
   const dirs = one('dir').split(',').filter(Boolean);
@@ -102,7 +107,10 @@ export default async function CalendarPage(
     && (!label || (t.account_label ?? '').trim().toLowerCase() === label)
     && (!sessions.length || sessions.includes(t.session ?? '')) && (!dirs.length || dirs.includes(t.direction))
     && (!pregraded || !t.graded_post_hoc);
-  const scoped = (backtest ? forAccount(all, account).filter(isDated) : forAccount(all, account)).filter(keep);
+  const inPicked = (t: (typeof all)[number]) => multi!.some((m) => m.account === t.account && (!m.label || (t.account_label ?? '').trim().toLowerCase() === m.label))
+    && (!isBacktest(t.account) || isDated(t));
+  const scoped = multi ? all.filter(inPicked).filter(keep)
+    : (backtest ? forAccount(all, account).filter(isDated) : forAccount(all, account)).filter(keep);
   const balance = balanceFor(all, events, account);
   const visibleEvents = account === 'All' ? events : events.filter((e) => e.account === account);
 
@@ -139,7 +147,7 @@ export default async function CalendarPage(
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
   };
   // Month links keep the filter (account, label, session, direction, grading).
-  const carried = Object.fromEntries(['account', 'label', 'session', 'dir', 'pregraded'].map((k) => [k, one(k)]).filter(([, v]) => v));
+  const carried = Object.fromEntries(['account', 'accts', 'label', 'session', 'dir', 'pregraded'].map((k) => [k, one(k)]).filter(([, v]) => v));
   const href = (m: string) => `/calendar?${new URLSearchParams({ ...carried, month: m })}`;
   const today = localDay();
 
@@ -159,7 +167,7 @@ export default async function CalendarPage(
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-6 pt-4">
           <CalendarFilters accounts={filterOptions} title="Calendar"
-            sub={`${MONTHS[month]} ${year} · ${account === 'All' ? (realOnly ? 'Real accounts' : 'All accounts (mixed)') : account}${label ? ` · ${one('label')}` : ''}`} />
+            sub={`${MONTHS[month]} ${year} · ${multi ? multi.map((m) => m.key.replace('|', ' · ')).join(' + ') : account === 'All' ? (realOnly ? 'Real accounts' : 'All accounts (mixed)') : account}${label && !multi ? ` · ${one('label')}` : ''}`} />
 
           <div className="space-y-4">
             {/* Wide: the month on the left, the money and the month's figures in a column beside it — no margins, no scroll for the grid. */}
@@ -180,12 +188,19 @@ export default async function CalendarPage(
               </div>
 
               <Calendar grid={grid} cells={cells} today={today} scale={scale} written={written}
-                dayQuery={backtest ? `&account=${encodeURIComponent(account)}` : ''} />
+                dayQuery={multi ? `&accts=${encodeURIComponent(multi.map((m) => m.key).join(','))}` : backtest ? `&account=${encodeURIComponent(account)}` : ''} />
             </Panel>
 
               </div>
               <div className="min-w-0 space-y-5">
-            {account !== 'All' && isHypothetical(account) ? (
+            {multi ? (
+              <SeveralCard rows={multi.map((m) => {
+                const ts = scoped.filter((t) => t.account === m.account && (!m.label || (t.account_label ?? '').trim().toLowerCase() === m.label)
+                  && !t.deleted_at && isTaken(t.outcome) && grid.includes(dayKey(t.date)));
+                return { key: m.key, n: ts.length, r: ts.reduce((a, t) => a + (t.r_multiple ?? 0), 0),
+                  usd: ts.some((t) => t.pnl_dollars != null) ? ts.reduce((a, t) => a + (t.pnl_dollars ?? 0), 0) : null, backtest: isBacktest(m.account) };
+              })} month={MONTHS[month]} />
+            ) : account !== 'All' && isHypothetical(account) ? (
               <>
                 <HypotheticalNote />
                 <MissedCard trades={scoped} />
@@ -233,7 +248,7 @@ export default async function CalendarPage(
             {/* Full width under the month: three questions side by side, so the page does not run on down a narrow column. */}
             <Panel
               title="Your mornings, against your trading"
-              note={`Every daily review you have written, not only this month's — a pattern needs more mornings than one month holds. The trades are ${account === 'All' ? 'every account' : `the ${account} account`}'s on those days. A bucket with fewer than five mornings is faded: that is an anecdote, not a pattern.`}
+              note={`Every daily review you have written, not only this month's — a pattern needs more mornings than one month holds. The trades are ${multi ? multi.map((m) => m.key.replace('|', ' · ')).join(', ') : account === 'All' ? 'every account' : `the ${account} account`}'s on those days. A bucket with fewer than five mornings is faded: that is an anecdote, not a pattern.`}
             >
               <Mornings data={mornings} />
             </Panel>
@@ -250,5 +265,26 @@ function NavLink({ href, label }: { href: string; label: string }) {
     <Link href={href} className="bar-ctl" data-bar="action">
       {label}
     </Link>
+  );
+}
+
+/** Several accounts at once: each one's month beside the others. Backtest R is replayed, never added to real money. */
+function SeveralCard({ rows, month }: { rows: Array<{ key: string; n: number; r: number; usd: number | null; backtest: boolean }>; month: string }) {
+  const tone = (v: number) => (v > 0 ? 'rgb(var(--outcome-win))' : v < 0 ? 'rgb(var(--outcome-loss))' : 'var(--text-dim)');
+  return (
+    <div className="glass rounded-[calc(22px*var(--rk))] p-5" data-several-accounts>
+      <div className="text-[11px] font-medium uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{month} · {rows.length} accounts together</div>
+      <ul className="mt-3 space-y-2">
+        {rows.map((x) => (
+          <li key={x.key} className="flex items-baseline justify-between gap-3 border-b pb-2 text-[13px] last:border-0" style={{ borderColor: 'var(--glass-stroke)' }} data-several-row={x.key}>
+            <span className="min-w-0 truncate font-medium">{x.key.replace('|', ' · ')}{x.backtest && <span className="ml-1.5 text-[11px] font-normal" style={{ color: 'var(--text-faint)' }}>replayed</span>}</span>
+            <span className="shrink-0 tabular-nums" style={{ color: 'var(--text-dim)' }}>{x.n} trade{x.n === 1 ? '' : 's'}</span>
+            <span className="w-16 shrink-0 text-right font-semibold tabular-nums" style={{ color: tone(x.r) }}>{x.r > 0 ? '+' : ''}{x.r.toFixed(1)}R</span>
+            <span className="w-20 shrink-0 text-right tabular-nums" style={{ color: x.usd == null ? 'var(--text-faint)' : tone(x.usd) }}>{x.usd == null ? '—' : usd(x.usd)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11.5px] leading-snug" style={{ color: 'var(--text-faint)' }}>The squares add these accounts up day by day. Balances stay per account: pick one to see its money.</p>
+    </div>
   );
 }
