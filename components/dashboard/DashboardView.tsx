@@ -4,20 +4,20 @@ import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/Ti
 import { ReplayDayControl } from '@/components/replay/ReplayPlan';
 import { Reveal } from '@/components/ui/Motion';
 import { BarButton } from '@/components/ui/BarButton';
-import { ActiveFilters, FilterChip, FilterPanel, FilterPill, FilterRow } from '@/components/ui/FilterBar';
+import { JournalFilterChip, JournalFilterPanel, useJournalFilter } from '@/components/filters/JournalFilters';
 import { useEffect, useState } from 'react';
 import { QuoteOfDay } from '@/components/personal/QuoteOfDay';
 import { Card } from './Card';
 import { useLiveTick } from '@/lib/useLive';
 import { DashRow, DashRowEditor } from './DashRow';
 import { PropMini } from '@/components/prop/PropMini';
+import { navigate } from '@/lib/nav';
 import { motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
 import { springSoft } from '@/lib/motion';
-import { DIRECTIONS, SESSIONS } from '@/lib/domain';
 import { openTrade } from '@/components/trade/openTrade';
-import { DASH_PERIODS, type DashboardData, type DashWorld } from '@/lib/dashboard';
+import { type DashboardData, type DashWorld } from '@/lib/dashboard';
 import { DailyCurve, NetPnl, Score, Tiles, rr, tone, usd } from './Panels';
 
 /*
@@ -25,21 +25,19 @@ import { DailyCurve, NetPnl, Score, Tiles, rr, tone, usd } from './Panels';
   and the score's axes come from Settings → Dashboard.
 */
 
-const WORLD_LABEL: Record<DashWorld, string> = { real: 'Real accounts', backtest: 'Backtests', all: 'Real and backtests' };
 
 export interface AccountOption { key: string; label: string; n: number }
 
 export function DashboardView({ data, today, accounts = [] }: { data: Record<DashWorld, DashboardData>; today: string; accounts?: AccountOption[] }) {
   const { prefs, update } = usePreferences();
-  const chosen = prefs.dashAccounts.filter((k) => accounts.some((a) => a.key === k));
-  const f = prefs.dashFilters;
-  const filtered = chosen.length > 0 || f.period !== 'all' || f.sessions.length > 0 || f.dirs.length > 0;
-  const nFilters = (chosen.length ? 1 : 0) + (f.period !== 'all' ? 1 : 0) + (f.sessions.length ? 1 : 0) + (f.dirs.length ? 1 : 0);
+  // The journal's one filter (components/filters/JournalFilters): the same rows on Stats and the Calendar.
+  const jf = useJournalFilter(accounts);
+  const { chosen, f, filtered } = jf;
   const [open, setOpen] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [picked, setPicked] = useState<DashboardData | null>(null);
   // Filtered views are worked out on the server (app/api/dashboard); the three unfiltered worlds come with the page.
-  const query = `accounts=${encodeURIComponent(chosen.join(','))}&world=${prefs.dashWorld}&period=${f.period}&session=${encodeURIComponent(f.sessions.join(','))}&dir=${encodeURIComponent(f.dirs.join(','))}&today=${today}`;
+  const query = `accounts=${encodeURIComponent(chosen.join(','))}&world=${prefs.dashWorld}&period=${f.period}&session=${encodeURIComponent(f.sessions.join(','))}&dir=${encodeURIComponent(f.dirs.join(','))}&pregraded=${f.pregraded ? 1 : 0}&today=${today}`;
   // A filtered view is fetched here, so it reloads on changes itself (the unfiltered ones come with the refreshed page).
   const live = useLiveTick({ focus: false });
   useEffect(() => {
@@ -50,28 +48,16 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, live]);
   const d = (filtered && picked) ? picked : data[prefs.dashWorld] ?? data.real;
-  const setF = (patch: Partial<typeof f>) => update({ dashFilters: { ...f, ...patch } });
-  const clearAll = () => update({ dashAccounts: [], dashFilters: { period: 'all', sessions: [], dirs: [] } });
-  // What is filtered, each a token that lets go of itself.
-  const active = [
-    ...chosen.map((k) => ({ id: `acc:${k}`, label: accounts.find((a) => a.key === k)?.label ?? k, onRemove: () => update({ dashAccounts: chosen.filter((x) => x !== k) }) })),
-    ...(f.period !== 'all' ? [{ id: 'period', label: DASH_PERIODS.find(([k]) => k === f.period)?.[1] ?? f.period, onRemove: () => setF({ period: 'all' }) }] : []),
-    ...f.sessions.map((x) => ({ id: `s:${x}`, label: x, onRemove: () => setF({ sessions: f.sessions.filter((y) => y !== x) }) })),
-    ...f.dirs.map((x) => ({ id: `d:${x}`, label: `${x}s`, onRemove: () => setF({ dirs: f.dirs.filter((y) => y !== x) }) })),
-  ];
-  const flip = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const money = prefs.dashUnit === 'money' && d.total.money != null;
   const merged = useMergedHeader();
   const b = prefs.dashBlocks;
-  const toggle = (k: string) => update({ dashAccounts: chosen.includes(k) ? chosen.filter((x) => x !== k) : [...chosen, k] });
-  const scope = [chosen.length ? chosen.map((k) => accounts.find((a) => a.key === k)?.label ?? k).join(', ') : WORLD_LABEL[prefs.dashWorld],
-    f.period !== 'all' ? DASH_PERIODS.find(([k]) => k === f.period)?.[1] : null, f.sessions.length ? f.sessions.join(', ') : null, f.dirs.length ? f.dirs.join(', ') : null].filter(Boolean).join(' · ');
+  const scope = jf.scope;
   return (
     <div className="mx-auto flex w-full max-w-[var(--page-wide)] flex-col px-6 pb-6 pt-4 xl:h-full" data-dashboard>
       <InTitleBar
         merged={<MergedHeader title="Dashboard" data="dashboard" sub={<>{new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · {scope}</>}>
           <div className="flex items-center gap-1.5" data-dash-accounts>
-          <FilterChip open={open} count={nFilters} onClick={() => setOpen((o) => !o)} title="Accounts, period, session, direction" />
+          <JournalFilterChip filter={jf} open={open} onToggle={() => setOpen((o) => !o)} />
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="toggle" on={prefs.hidePnl} onClick={() => update({ hidePnl: !prefs.hidePnl })} title="Blur every money figure — hover one to peek" data-dash-action="hide-pnl">Hide P&amp;L</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
@@ -89,7 +75,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           {prefs.quoteOnDashboard && <QuoteOfDay inline className="mt-0.5 max-w-[44rem]" />}
         </div>
         <div className="flex flex-wrap items-center gap-1.5" data-dash-accounts>
-          <FilterChip open={open} count={nFilters} onClick={() => setOpen((o) => !o)} title="Accounts, period, session, direction" />
+          <JournalFilterChip filter={jf} open={open} onToggle={() => setOpen((o) => !o)} />
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="toggle" on={prefs.hidePnl} onClick={() => update({ hidePnl: !prefs.hidePnl })} title="Blur every money figure — hover one to peek" data-dash-action="hide-pnl">Hide P&amp;L</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
@@ -106,31 +92,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
         </div>
       </Reveal>
 
-      <ActiveFilters open={open} items={active} />
-      <FilterPanel open={open} count={nFilters} onClear={clearAll}>
-        <div className="contents" data-dash-filters>
-          <FilterRow label="Accounts">
-            {/* "All" used to mean the world picked in Settings (Real accounts by default), so a
-                backtest vanished under it. Now it is every account; "Real" is the old default. */}
-            <FilterPill on={!chosen.length && prefs.dashWorld === 'all'} onClick={() => update({ dashAccounts: [], dashWorld: 'all' })} title="Every account, real and backtest. Missed setups are picked on their own.">All</FilterPill>
-            <FilterPill on={!chosen.length && prefs.dashWorld === 'real'} onClick={() => update({ dashAccounts: [], dashWorld: 'real' })} title="Live, Demo, Eval and Funded — no backtests">Real only</FilterPill>
-            {accounts.filter((a) => !a.key.includes('|') || chosen.includes(a.key) || accounts.filter((x) => x.key.startsWith(`${a.key.split('|')[0]}|`)).length > 1).map((a) => (
-              <FilterPill key={a.key} on={chosen.includes(a.key)} onClick={() => toggle(a.key)} title={a.key === 'Missed' ? `${a.n} missed setup${a.n === 1 ? '' : 's'}, counted by what they would have made` : `${a.n} trade${a.n === 1 ? '' : 's'}`}>{a.label}</FilterPill>
-            ))}
-          </FilterRow>
-          <FilterRow label="Period">
-            {DASH_PERIODS.map(([k, l]) => <FilterPill key={k} on={f.period === k} onClick={() => setF({ period: k })}>{l}</FilterPill>)}
-          </FilterRow>
-          <FilterRow label="Session">
-            <FilterPill on={!f.sessions.length} onClick={() => setF({ sessions: [] })}>Any</FilterPill>
-            {SESSIONS.map((x) => <FilterPill key={x} on={f.sessions.includes(x)} onClick={() => setF({ sessions: flip(f.sessions, x) })}>{x}</FilterPill>)}
-          </FilterRow>
-          <FilterRow label="Direction">
-            <FilterPill on={!f.dirs.length} onClick={() => setF({ dirs: [] })}>Both</FilterPill>
-            {DIRECTIONS.map((x) => <FilterPill key={x} on={f.dirs.includes(x)} onClick={() => setF({ dirs: flip(f.dirs, x) })}>{x}</FilterPill>)}
-          </FilterRow>
-        </div>
-      </FilterPanel>
+      <JournalFilterPanel filter={jf} accounts={accounts} open={open} />
 
       {d.total.trades === 0 ? (
         <div className="glass rounded-[calc(24px*var(--rk))] p-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }}>
@@ -154,7 +116,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           <DashRow slots={prefs.dashRow} d={d} money={money} builtIn={{
             score: <Card title="Discipline score" note="Hover or tap an axis"><Score d={d} enabled={prefs.scoreAxes} /></Card>,
             recent: <Card title="Recent trades"><Recent d={d} money={money} openIn={prefs.openTradeIn} /></Card>,
-            prop: <PropMini frame={(list) => <Card title="Prop accounts">{list}</Card>} empty={null} />,
+            prop: <PropMini detail frame={(list) => <Card title="Prop accounts" grow onTitle={() => navigate('/prop')}>{list}</Card>} empty={null} />,
           }} />
         </div>
       )}

@@ -4,13 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { BoardPage, WidgetState } from '@/db/statsBoard';
-import type { BoardLayout, SizeKey, Source, Tile as TileT, WidgetCfg } from '@/lib/dashboard/types';
+import type { BoardLayout, SizeKey, Tile as TileT, WidgetCfg } from '@/lib/dashboard/types';
 import { SIZES } from '@/lib/dashboard/types';
 import {
   addWidget, fitRows, moveTile, nudge, removeTile, removeWidget, reorderStack, resizeTile, rowsUsed, snapSize, stackOnto, stepSize,
   setTile, tileSizes, unstack, updateWidget, type Result,
 } from '@/lib/dashboard/layout';
-import { PERIODS } from '@/lib/statsScope';
 import { THEMES } from '@/lib/themes';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -18,7 +17,7 @@ import { Tile, triple } from './Tile';
 import { useBoardEditor } from './useBoardEditor';
 import { InTitleBar, useMergedHeader } from '@/components/shell/TitleSlot';
 import { Overlay } from '@/components/ui/Overlay';
-import { ActiveFilters, FilterChip, FilterPanel, FilterPill, FilterRow } from '@/components/ui/FilterBar';
+import { JournalFilterChip, JournalFilterPanel, useAdoptFromUrl, useJournalFilter } from '@/components/filters/JournalFilters';
 import { WidgetBody } from './renderers';
 import { BarButton, BarLink } from '@/components/ui/BarButton';
 import { BoardSettingsPanel, Gallery, Menu, WidgetSettings } from './EditPanels';
@@ -36,11 +35,6 @@ import { BoardSettingsPanel, Gallery, Menu, WidgetSettings } from './EditPanels'
  * removes it; Ctrl+Z / Ctrl+Shift+Z undo and redo. Every change is saved.
  */
 
-const SOURCES: Array<{ v: Source; label: string; title: string }> = [
-  { v: 'real', label: 'Real', title: 'Live, demo and eval trades' },
-  { v: 'backtest', label: 'Backtest', title: 'Replay trades only' },
-  { v: 'all', label: 'All', title: 'Real and replay together (every number then says "mixed")' },
-];
 const MIN_ROW = 56;
 /** In the app's column, the tallest a row grows (an S tile then stays about as tall as it is wide). */
 const MAX_ROW = 150;
@@ -246,11 +240,6 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
     for (const [k, v] of Object.entries(q)) { if (v == null || v === '') p.delete(k); else p.set(k, v); }
     return `/stats?${p.toString()}`;
   };
-  const setSource = async (v: Source) => {
-    await ed.boardAction({ action: 'source', board: board.id, source: v });
-    router.push(href({ src: undefined }), { scroll: false });
-    router.refresh();
-  };
   const go = (id: string, edit = false) => { router.push(`/stats?${new URLSearchParams({ ...filters, board: id, ...(edit ? { edit: '1' } : {}) })}`, { scroll: false }); router.refresh(); };
   const ids = page.boards.map((b) => b.id);
   const moveBoard = (dir: -1 | 1) => {
@@ -332,16 +321,29 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
               <BarButton kind="window" on={panel === 'board'} onClick={() => setPanel(panel === 'board' ? null : 'board')} data-open-board-settings>Board</BarButton>
               <BarButton kind="primary" onClick={() => { setEditing(false); setPanel(null); setSelected(null); router.refresh(); }} data-done>Done</BarButton>
   </>);
-  // The page's filters, as everywhere else: a chip here, the rows in a panel under the header (components/ui/FilterBar).
-  const setPeriod = (v: string) => router.push(href({ period: v === 'all' ? undefined : v }), { scroll: false });
-  const setPregraded = (on: boolean) => router.push(href({ pregraded: on ? '1' : undefined }), { scroll: false });
-  const nFilters = ((filters.period ?? 'all') !== 'all' ? 1 : 0) + (filters.pregraded ? 1 : 0);
-  const activeFilters = [
-    ...((filters.period ?? 'all') !== 'all' ? [{ id: 'period', label: PERIODS.find((p) => p.key === filters.period)?.label ?? String(filters.period), onRemove: () => setPeriod('all') }] : []),
-    ...(filters.pregraded ? [{ id: 'pregraded', label: 'Pre-graded only', onRemove: () => setPregraded(false) }] : []),
-  ];
+  // The journal's one filter (components/filters/JournalFilters), the same rows as the Dashboard and the Calendar.
+  // It is saved once for every page; here it is carried into the URL the board's widgets are read from.
+  // A link that carries filters (a dashboard widget, a deep dive) wins once, then the saved filter drives the URL.
+  const adopting = useAdoptFromUrl(page.accounts, { accts: filters.accts, src: page.source !== board.settings.source ? page.source : null, period: filters.period, session: filters.session, dir: filters.dir, pregraded: filters.pregraded });
+  const jf = useJournalFilter(page.accounts);
+  const wantQuery: Record<string, string | undefined> = {
+    src: jf.world === board.settings.source ? undefined : jf.world,
+    accts: jf.chosen.length ? jf.chosen.join(',') : undefined,
+    period: jf.f.period === 'all' ? undefined : jf.f.period === '30' ? '30d' : jf.f.period === '90' ? '90d' : jf.f.period,
+    session: jf.f.sessions.length ? jf.f.sessions.join(',') : undefined,
+    dir: jf.f.dirs.length ? jf.f.dirs.join(',') : undefined,
+    pregraded: jf.f.pregraded ? '1' : undefined,
+  };
+  const wantKey = JSON.stringify(wantQuery);
+  useEffect(() => {
+    if (adopting()) return;
+    const have: Record<string, string | undefined> = { src: page.source === board.settings.source ? undefined : page.source };
+    for (const k of ['accts', 'period', 'session', 'dir', 'pregraded']) have[k] = filters[k] || undefined;
+    if (Object.keys(wantQuery).some((k) => (wantQuery[k] ?? '') !== (have[k] ?? ''))) router.replace(href(wantQuery), { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantKey, board.id]);
   const sourceAndPeriod = (<>
-              <FilterChip open={filtersOpen} count={nFilters} onClick={() => setFiltersOpen((o) => !o)} title="Which trades, the period, pre-graded only" />
+              <JournalFilterChip filter={jf} open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} />
   </>);
   const editButton = (<>
               <BarButton kind="action" onClick={() => setEditing(true)} disabled={board.readOnly} title={board.readOnly ? 'Saved by a newer version of Signature' : 'Move, resize, stack, restyle and add widgets'}
@@ -393,22 +395,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         } />
       {!editing && (
         <div className={`w-full px-6 ${col}`}>
-          <ActiveFilters open={filtersOpen} items={activeFilters} />
-          <FilterPanel open={filtersOpen} count={nFilters} onClear={() => router.push(href({ period: undefined, pregraded: undefined }), { scroll: false })}>
-            <FilterRow label="Trades" hint="Which trades the whole board reads; saved with the board.">
-              {SOURCES.map((o) => (
-                <FilterPill key={o.v} on={page.source === o.v} title={o.title} onClick={() => void setSource(o.v)}
-                  disabled={(o.v === 'real' && !page.has.real) || (o.v === 'backtest' && !page.has.backtest)}>{o.label}</FilterPill>
-              ))}
-            </FilterRow>
-            <FilterRow label="Period">
-              {PERIODS.map((p) => <FilterPill key={p.key} on={(filters.period ?? 'all') === p.key} onClick={() => setPeriod(p.key)}>{p.label}</FilterPill>)}
-            </FilterRow>
-            <FilterRow label="Grading" hint="Pre-graded: graded before the outcome was known.">
-              <FilterPill on={!filters.pregraded} onClick={() => setPregraded(false)}>Every trade</FilterPill>
-              <FilterPill on={!!filters.pregraded} onClick={() => setPregraded(true)} title="Only trades graded before the outcome was known">Pre-graded only</FilterPill>
-            </FilterRow>
-          </FilterPanel>
+          <JournalFilterPanel filter={jf} accounts={page.accounts} open={filtersOpen} />
         </div>
       )}
       {board.dropped.length > 0 && <p className="px-6 pb-1 text-[11.5px]" style={{ color: 'rgb(var(--amber))' }}>Removed from this board because they no longer exist: {board.dropped.join(', ')}.</p>}

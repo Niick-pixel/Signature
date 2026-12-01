@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { QuoteOfDay } from '@/components/personal/QuoteOfDay';
+import { openTrade } from '@/components/trade/openTrade';
 import { openGoals } from '@/components/goals/GoalsSheet';
 import { navigate } from '@/lib/nav';
 import { localDay } from '@/lib/day';
@@ -41,7 +42,7 @@ export function DashRow({ slots, builtIn, d, money }: {
       case 'fix': return <FixCard />;
       case 'month': return <MonthCard d={d} money={money} />;
       case 'news': return <NewsCard />;
-      case 'quote': return <Card title="Today's line"><QuoteOfDay className="text-left" /></Card>;
+      case 'quote': return <QuoteCard />;
       default: return null;
     }
   };
@@ -139,6 +140,11 @@ function ProcessCard() {
   };
   const month = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short' });
   const t = r.today;
+  // Ring by ring over the last 28 days: done where it applied.
+  const recent = r.days.filter((x) => x.tradingDay && x.day <= today && x.day > addDays(today, -28));
+  const closedDays = recent.filter((x) => x.closed).length;
+  const rates = RINGS.map((g) => { const on = recent.filter((x) => x.rings[g.id] !== 'na'); return { g, done: on.filter((x) => x.rings[g.id] === 'done').length, of: on.length }; });
+  const weakest = rates.filter((x) => x.of >= 3).sort((a, b) => a.done / a.of - b.done / b.of)[0] ?? null;
   return (
     <Card title="Process" note={`streak ${r.streak.current} · best ${r.streak.best}`} onTitle={() => navigate('/consistency')}>
       <div data-dash-process>
@@ -170,6 +176,26 @@ function ProcessCard() {
           {[0, 20, 38, 62, 100].map((m) => <span key={m} className="size-[9px] rounded-[2px]" style={{ background: m ? `color-mix(in srgb, rgb(var(--accent)) ${m}%, transparent)` : 'var(--glass-stroke)' }} />)}
           All rings
         </div>
+        {/* The last four weeks, ring by ring: which habit holds and which one slips. */}
+        <div className="mt-2 border-t pt-2" style={{ borderColor: 'var(--glass-stroke)' }} data-dash-ring-rates>
+          <div className="mb-1 flex items-baseline justify-between text-[10px]" style={faint}>
+            <span className="uppercase tracking-[0.08em]">Last 4 weeks</span>
+            <span className="tabular-nums">{closedDays} of {recent.length} trading day{recent.length === 1 ? '' : 's'} closed</span>
+          </div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+            {rates.map(({ g, done, of }) => (
+              <div key={g.id} title={g.hint} data-ring-rate={g.id}>
+                <div className="flex items-baseline justify-between text-[10.5px]">
+                  <span style={{ color: weakest?.g.id === g.id ? 'rgb(var(--grade-b))' : 'var(--text-dim)' }}>{g.label}{weakest?.g.id === g.id ? ' · slips most' : ''}</span>
+                  <span className="tabular-nums" style={faint}>{of ? `${done}/${of}` : '—'}</span>
+                </div>
+                <div className="mt-0.5 h-[3px] overflow-hidden rounded-full" style={{ background: 'var(--glass-stroke)' }}>
+                  <div className="h-full rounded-full" style={{ width: `${of ? (done / of) * 100 : 0}%`, background: 'rgb(var(--accent))' }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
         <div className="mt-2 flex items-center justify-between gap-3 border-t pt-2" style={{ borderColor: 'var(--glass-stroke)' }} data-dash-today-rings>
           <div className="shrink-0">
             <span className="text-[10px] uppercase tracking-[0.08em]" style={faint}>Today</span>
@@ -189,6 +215,46 @@ function ProcessCard() {
             })}
           </div>
         </div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Today's line: the quote, then what it is for — the drill you are running and the last lesson you wrote,
+ * so the card says something about you, not only about Paul Tudor Jones.
+ */
+function QuoteCard() {
+  const { prefs } = usePreferences();
+  const [drill, setDrill] = useState<{ title: string; drill: string; active: boolean } | null>(null);
+  const [lesson, setLesson] = useState<{ tradeId: string; date: string | null; setup: string; r: number | null; lesson: string } | null>(null);
+  useEffect(() => {
+    void getJson<{ title: string; drill: string; active: boolean }>('/api/flaws').then((d) => setDrill(d && d.drill ? d : null));
+    void getJson<{ lessons: Array<{ tradeId: string; date: string | null; setup: string; r: number | null; lesson: string }> }>('/api/study/lessons').then((d) => setLesson(d?.lessons?.[0] ?? null));
+  }, []);
+  const label = (t: string) => <div className="text-[9.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>{t}</div>;
+  return (
+    <Card title="Today's line" grow>
+      <div className="flex h-full flex-col gap-2.5" data-dash-quote-card>
+        <QuoteOfDay className="text-left" />
+        {drill && (
+          <button type="button" onClick={() => navigate('/study')} className="rounded-[calc(12px*var(--rk))] border px-3 py-2 text-left hover:border-[rgb(var(--accent)/0.4)]"
+            style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-dash-drill>
+            {label(drill.active ? 'The drill you are running' : 'The last drill')}
+            <div className="mt-0.5 text-[11px] font-medium" style={{ color: 'var(--text-dim)' }}>{drill.title}</div>
+            <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-snug">“{drill.drill}”</p>
+          </button>
+        )}
+        {lesson && (
+          <button type="button" onClick={() => openTrade(lesson.tradeId, prefs.openTradeIn)} className="rounded-[calc(12px*var(--rk))] border px-3 py-2 text-left hover:border-[rgb(var(--accent)/0.4)]"
+            style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-dash-lesson>
+            {label('Your last lesson')}
+            <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-snug">{lesson.lesson}</p>
+            <div className="mt-0.5 text-[10px] tabular-nums" style={faint}>
+              {lesson.date ? new Date(`${lesson.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'undated'} · {lesson.setup}{lesson.r != null ? ` · ${lesson.r > 0 ? '+' : ''}${lesson.r.toFixed(2)}R` : ''}
+            </div>
+          </button>
+        )}
       </div>
     </Card>
   );

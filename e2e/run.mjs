@@ -36,7 +36,7 @@ const failures = [];
 let passed = 0;
 const only = process.env.E2E_ONLY;
 async function check(name, fn) {
-  if (only && !name.includes(only)) return;
+  if (only && !only.split('|').some((o) => name.includes(o))) return;
   try { await fn(); passed += 1; console.log(`ok   ${name}`); }
   catch (e) { failures.push(name); console.log(`FAIL ${name}\n     ${String(e.message ?? e).split('\n')[0]}`); }
 }
@@ -342,7 +342,8 @@ await check('the morning plan is the backtest builder: taps only, saved to the p
   await page.click('[data-lock-play]');
   // The next step without leaving: the plan read back, A and B a tap from a trade.
   await page.waitForSelector('[data-day-plan] [data-plan-pick="a"]', { timeout: 8000 });
-  expect(await page.locator('[data-replay-builder]').count() === 0, 'the check-in closed');
+  // The check-in's exit animation may still be running when Today's plan appears: wait for it to go.
+  expect(await page.waitForSelector('[data-replay-builder]', { state: 'detached', timeout: 5000 }).then(() => true, () => false), 'the check-in closed');
   const day = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
   const prep = await page.evaluate(async (day) => (await (await fetch(`/api/prep?day=${day}`)).json()).prep, day);
   expect(prep.data.plan?.scenarios.a.kills.length === 2, `two kill switches kept: ${JSON.stringify(prep.data.plan?.scenarios.a.kills)}`);
@@ -1007,6 +1008,27 @@ await check('Step 2: closing a new trade without saving discards it (to the Tras
   await page.waitForSelector('[data-outcome-step]', { state: 'detached', timeout: 8000 });
   const gone = await page.evaluate(async (id) => (await fetch(`/api/trades/${id}`)).json().catch(() => null), t.id);
   expect(!gone || gone.deleted_at, `discarded to the Trash: ${JSON.stringify(gone)?.slice(0, 80)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('One filter: the Dashboard, Stats and the Calendar show the same rows, and a filter set on one is on the next', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', dashAccounts: [], dashFilters: { period: 'all', sessions: [], dirs: [], pregraded: false } });
+  const rows = async () => page.locator('[data-filter-panel] [data-filter-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-filter-row')));
+  const seen = {};
+  for (const url of ['/dashboard', '/stats', '/calendar']) {
+    await page.goto(`${BASE}${url}`); await page.waitForSelector('[data-filter-chip]');
+    await page.locator('[data-filter-chip]:visible').first().click(); await page.waitForSelector('[data-filter-panel]');
+    seen[url] = (await rows()).join(',');
+    // Saved preferences are written a moment after a change; a full page load (goto) reads them from storage.
+    if (url === '/dashboard') await page.locator('[data-filter-row="Session"] button', { hasText: /^London$/ }).click();
+    await page.waitForTimeout(1200);
+    seen[`${url} prefs`] = `${page.url()} ${await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('signature:preferences') || '{}').dashFilters?.sessions))}`;
+  }
+  expect(seen['/dashboard'] === 'Accounts,Period,Session,Direction,Grading' && seen['/stats'] === seen['/dashboard'] && seen['/calendar'] === seen['/dashboard'], JSON.stringify(seen));
+  await page.waitForURL(/session=London/, { timeout: 5000 }).catch(() => {});
+  expect(/session=London/.test(page.url()), `the Calendar carries the Dashboard's filter: ${page.url()} ${JSON.stringify(seen)} ${await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('signature:preferences') || '{}').dashFilters))}`);
+  expect(await page.locator('[data-filter-off="period"]').count() === 1, 'Period is greyed on the Calendar, with the reason');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

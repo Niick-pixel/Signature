@@ -58,7 +58,8 @@ export interface Preferences {
   /** Chosen accounts (account, or account|label). Empty: the world above decides. */
   dashAccounts: string[];
   /** The Dashboard's other filters: a period ending today, sessions, directions (empty: all). */
-  dashFilters: { period: 'all' | 'week' | 'month' | '30' | '90' | 'year'; sessions: string[]; dirs: string[] };
+  /** The journal's one filter, shared by the Dashboard, Stats and the Calendar (components/filters/JournalFilters). */
+  dashFilters: { period: 'all' | 'week' | 'month' | '30' | '90' | 'year'; sessions: string[]; dirs: string[]; pregraded: boolean };
   /** Lead with dollars or with R. */
   dashUnit: 'money' | 'r';
   /** Each Dashboard block, on or off. */
@@ -293,7 +294,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dashWorld: 'all',
   dashUnit: 'money',
   dashAccounts: [],
-  dashFilters: { period: 'all', sessions: [], dirs: [] },
+  dashFilters: { period: 'all', sessions: [], dirs: [], pregraded: false },
   dashBlocks: { hero: true, tiles: true, chart: true, week: true, score: true, recent: true, prop: true },
   dashRow: DEFAULT_DASH_ROW,
   scoreAxes: { rules: true, honesty: true, consistency: true, profitFactor: true, avgR: true, winRate: true },

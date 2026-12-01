@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   const eras = fieldEras(counted);
   const list = (k: string) => (q.get(k) ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   const period = (['all', 'week', 'month', '30', '90', 'year'] as const).find((p) => p === q.get('period')) ?? 'all';
-  const filter = dashFilter({ period, sessions: list('session'), dirs: list('dir') } satisfies DashFilters, today);
+  const filter = dashFilter({ period, sessions: list('session'), dirs: list('dir'), pregraded: q.get('pregraded') === '1' } satisfies DashFilters, today);
   const world = (['real', 'backtest', 'all'] as const).find((w) => w === q.get('world')) ?? 'real' as DashWorld;
   const inScope = (t: (typeof trades)[number]) => (keys.size ? inAccounts(t, keys) : inWorld(t, world)) && filter(t);
   const last = trades.filter(inScope).sort((a, b) => a.date.localeCompare(b.date)).slice(-20);

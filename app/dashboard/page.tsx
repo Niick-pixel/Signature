@@ -4,7 +4,7 @@ import { reviewInputs } from '@/db/review';
 import { listTrades } from '@/db/trades';
 import { brokenFor, dayBreaksByTrade, fieldEras } from '@/lib/review';
 import { countsInStats, isHypothetical } from '@/lib/domain';
-import { accountKey, accountKeyLabel, dashboardData, inWorld, type DashWorld } from '@/lib/dashboard';
+import { dashboardData, filterAccounts, inWorld, type DashWorld } from '@/lib/dashboard';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,13 +26,7 @@ export default async function DashboardPage() {
   };
   const data = Object.fromEntries((['real', 'backtest', 'all'] as const).map((w) => [w, dashboardData(trades, w, today, kept(w))]));
   // The accounts to filter by: each account, and each label under it, with how many trades.
-  const counts = new Map<string, number>();
-  // Missed setups are a filter of their own (counted by their would-be R), never inside All.
-  for (const t of trades.filter((x) => inWorld(x, 'all') || (isHypothetical(x.account) && !x.deleted_at && (x.would_be_r ?? x.r_multiple) != null))) {
-    counts.set(t.account, (counts.get(t.account) ?? 0) + 1);
-    if (t.account_label?.trim()) counts.set(accountKey(t), (counts.get(accountKey(t)) ?? 0) + 1);
-  }
-  const accounts = [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([key, n]) => ({ key, label: accountKeyLabel(key), n }));
+  const accounts = filterAccounts(trades);
   return (
     <div className="flex h-dvh flex-col">
       <TitleBar />

@@ -29,7 +29,7 @@ export function Mornings({ data }: { data: Conditions }) {
   }
 
   return (
-    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-3">
       {data.factors.map((f) => <Factor key={f.key} factor={f} />)}
     </div>
   );
@@ -40,9 +40,9 @@ function Factor({ factor }: { factor: ConditionFactor }) {
   const max = Math.max(0.0001, ...factor.rows.map((row) => Math.abs(row.stats.avgR ?? 0)));
 
   return (
-    <div data-factor={factor.key} className="flex flex-col rounded-[calc(18px*var(--rk))] border p-4"
+    <div data-factor={factor.key} className="flex flex-col rounded-[calc(18px*var(--rk))] border px-4 py-3"
       style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
-      <div className="mb-3 flex items-baseline justify-between gap-2">
+      <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="text-[13px] font-semibold">{factor.title}</h3>
         <span className="text-[10px]" style={{ color: 'var(--text-faint)' }}>
           {factor.answered} {factor.key === 'checkin' ? 'traded day' : 'morning'}{factor.answered === 1 ? '' : 's'}
@@ -50,11 +50,11 @@ function Factor({ factor }: { factor: ConditionFactor }) {
         </span>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2">
         {factor.rows.map((row) => <Row key={row.label} row={row} max={max} />)}
       </div>
 
-      <p className="mt-auto pt-4 text-[11px] leading-snug"
+      <p className="mt-auto pt-2.5 text-[11px] leading-snug"
         style={{ color: factor.finding ? 'var(--text)' : 'var(--text-faint)' }}>
         {factor.finding
           ?? `Needs ${MIN_DAYS} traded mornings at each end before it will say anything.`}

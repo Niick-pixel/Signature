@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import {
   DEFAULT_PREFERENCES, applyPreferences, readPreferences, stepTextScale, writePreferences,
@@ -25,6 +25,11 @@ export function usePreferences() {
 
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
   const [prefs, setPrefs] = useState<Preferences>(DEFAULT_PREFERENCES);
+  const loaded = useRef(false);
+  // The latest preferences, for an update called through a closure from an earlier render (an effect's []):
+  // it must merge into what is current, never into the defaults it was created with.
+  const latest = useRef(prefs);
+  useEffect(() => { latest.current = prefs; }, [prefs]);
 
   // Everything rendered after this point arrived by navigation, not with the
   // page — see CountUp, which only counts figures that arrive.
@@ -32,6 +37,8 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const stored = readPreferences();
+    loaded.current = true;
+    latest.current = stored;
     setPrefs(stored);
     applyPreferences(stored);
 
@@ -54,7 +61,11 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const update = (patch: Partial<Preferences>) => {
-    const next = { ...prefs, ...patch };
+    // Before the stored preferences are read (a child's first effect runs before this provider's), start from what
+    // is stored, not from the defaults — else an early update would write the defaults over every saved choice.
+    const base = loaded.current ? latest.current : readPreferences();
+    const next = { ...base, ...patch };
+    latest.current = next;
     setPrefs(next);
     writePreferences(next);
   };

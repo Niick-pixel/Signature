@@ -17,6 +17,7 @@ import type { Trade } from './types';
  */
 export const PERIODS = [
   { key: 'all', label: 'All time' },
+  { key: 'week', label: 'This week' },
   { key: 'month', label: 'This month' },
   { key: '30d', label: '30 days' },
   { key: '90d', label: '90 days' },
@@ -80,6 +81,7 @@ export function parseStatsScope(params: Params, available: Account[], remembered
 export function periodStart(period: PeriodKey, now = new Date()): string | null {
   const back = (days: number) => { const d = new Date(now); d.setDate(d.getDate() - days + 1); return localDay(d); };
   switch (period) {
+    case 'week': { const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDay(d); }
     case 'month': return `${localDay(now).slice(0, 7)}-01`;
     case '30d': return back(30);
     case '90d': return back(90);

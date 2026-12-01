@@ -27,14 +27,26 @@ export function inAccounts(t: Trade, keys: ReadonlySet<string>): boolean {
   return inWorld(t, 'all') && (keys.has(accountKey(t)) || keys.has(t.account));
 }
 
+/** The accounts the journal's filter offers: each account, and each label under it, with how many trades. Missed only by name. */
+export function filterAccounts(trades: readonly Trade[]): Array<{ key: string; label: string; n: number }> {
+  const counts = new Map<string, number>();
+  for (const t of trades.filter((x) => inWorld(x, 'all') || (isHypothetical(x.account) && !x.deleted_at && (x.would_be_r ?? x.r_multiple) != null))) {
+    counts.set(t.account, (counts.get(t.account) ?? 0) + 1);
+    if (t.account_label?.trim()) counts.set(accountKey(t), (counts.get(accountKey(t)) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([key, n]) => ({ key, label: accountKeyLabel(key), n }));
+}
+
 /** The Dashboard's filters beyond accounts: a period ending today, sessions, directions. */
-export interface DashFilters { period: 'all' | 'week' | 'month' | '30' | '90' | 'year'; sessions: string[]; dirs: string[] }
+export interface DashFilters { period: 'all' | 'week' | 'month' | '30' | '90' | 'year'; sessions: string[]; dirs: string[]; pregraded?: boolean }
 export const DASH_PERIODS: Array<[DashFilters['period'], string]> = [['all', 'All time'], ['week', 'This week'], ['month', 'This month'], ['30', '30 days'], ['90', '90 days'], ['year', 'This year']];
 export function dashFilter(f: Partial<DashFilters>, today: string): (t: Trade) => boolean {
   const monday = (() => { const d = new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
   const from = f.period === 'week' ? monday : f.period === 'month' ? `${today.slice(0, 7)}-01` : f.period === 'year' ? `${today.slice(0, 4)}-01-01`
     : f.period === '30' ? addDays(today, -29) : f.period === '90' ? addDays(today, -89) : null;
-  return (t) => (!from || dayOf(t) >= from) && (!f.sessions?.length || f.sessions.includes(t.session ?? '')) && (!f.dirs?.length || f.dirs.includes(t.direction));
+  // Pre-graded: graded before the outcome was known (lib/stats preGradedOnly).
+  return (t) => (!from || dayOf(t) >= from) && (!f.sessions?.length || f.sessions.includes(t.session ?? '')) && (!f.dirs?.length || f.dirs.includes(t.direction))
+    && (!f.pregraded || !t.graded_post_hoc);
 }
 
 /** The day a trade counts on: its date, or for an undated backtest the day it was logged. */

@@ -5,14 +5,14 @@ import { listTrades } from '@/db/trades';
 import { listCashEvents } from '@/db/cash';
 import { journalDays } from '@/db/journal';
 import { listDailyReviews } from '@/db/reviews';
-import { ACCOUNT_VALUES, MONEY_ACCOUNTS, isBacktest, isDated, isHypothetical, type Account } from '@/lib/domain';
+import { ACCOUNT_VALUES, MONEY_ACCOUNTS, isBacktest, isDated, isHypothetical, isReal, type Account } from '@/lib/domain';
 import { adherenceOf } from '@/lib/adherence';
 import { balanceFor } from '@/lib/balance';
 import { accountsInUse, forAccount } from '@/lib/stats';
 import { cellsByDay, monthGrid, summarise, type DayCell } from '@/lib/calendar';
 import { TitleBar } from '@/components/shell/TitleBar';
-import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
-import { AccountSwitcher } from '@/components/stats/AccountSwitcher';
+import { CalendarFilters } from '@/components/money/CalendarFilters';
+import { filterAccounts } from '@/lib/dashboard';
 import { Panel, Stat } from '@/components/stats/Bars';
 import { BalanceCard } from '@/components/money/BalanceCard';
 import { HypotheticalNote, MissedCard } from '@/components/money/MissedCard';
@@ -61,6 +61,8 @@ export default async function CalendarPage(
     .filter((a) => !traded.some((t) => t.account === a))
     .map((account) => ({ account, count: 0 }));
   const accounts = [...traded, ...funded];
+  // The journal's filter offers the same accounts as the Dashboard and Stats, and any account with money but no trades.
+  const filterOptions = [...filterAccounts(all), ...funded.map((f) => ({ key: f.account, label: f.account, n: 0 }))];
 
   /*
     Opens on a real account rather than on 'All'.
@@ -79,7 +81,9 @@ export default async function CalendarPage(
     ?? events[0]?.account
     ?? accounts[0]?.account
     ?? 'Live';
-  const account: Account | 'All' = asked === 'All'
+  // "real" (the filter's Real only, no account picked): every real account together, as All without the backtests.
+  const realOnly = asked === 'real';
+  const account: Account | 'All' = asked === 'All' || realOnly
     ? 'All'
     : asked && (ACCOUNT_VALUES as readonly string[]).includes(asked)
       ? (asked as Account)
@@ -88,7 +92,17 @@ export default async function CalendarPage(
   // the day it was logged (the form's default) — but never in All, and never
   // an undated one, which has no day.
   const backtest = account !== 'All' && isBacktest(account);
-  const scoped = backtest ? forAccount(all, account).filter(isDated) : forAccount(all, account);
+  // The journal's filter (components/money/CalendarFilters): a label under the account, sessions, directions, pre-graded.
+  const one = (k: string) => (typeof params[k] === 'string' ? params[k] as string : '');
+  const label = one('label').trim().toLowerCase();
+  const sessions = one('session').split(',').filter(Boolean);
+  const dirs = one('dir').split(',').filter(Boolean);
+  const pregraded = one('pregraded') === '1';
+  const keep = (t: (typeof all)[number]) => (!realOnly || isReal(t.account))
+    && (!label || (t.account_label ?? '').trim().toLowerCase() === label)
+    && (!sessions.length || sessions.includes(t.session ?? '')) && (!dirs.length || dirs.includes(t.direction))
+    && (!pregraded || !t.graded_post_hoc);
+  const scoped = (backtest ? forAccount(all, account).filter(isDated) : forAccount(all, account)).filter(keep);
   const balance = balanceFor(all, events, account);
   const visibleEvents = account === 'All' ? events : events.filter((e) => e.account === account);
 
@@ -124,8 +138,9 @@ export default async function CalendarPage(
     const d = new Date(Date.UTC(year, month + by, 1));
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
   };
-  const href = (m: string) =>
-    `/calendar?${new URLSearchParams({ ...(account === 'All' ? {} : { account }), month: m })}`;
+  // Month links keep the filter (account, label, session, direction, grading).
+  const carried = Object.fromEntries(['account', 'label', 'session', 'dir', 'pregraded'].map((k) => [k, one(k)]).filter(([, v]) => v));
+  const href = (m: string) => `/calendar?${new URLSearchParams({ ...carried, month: m })}`;
   const today = localDay();
 
   // A day counts as written on if it has a journal page or a daily review.
@@ -142,19 +157,13 @@ export default async function CalendarPage(
     <div className="flex h-dvh flex-col">
       <TitleBar />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-20 pt-4">
-          <InTitleBar
-            merged={<MergedHeader title="Calendar" data="calendar" sub={`${MONTHS[month]} ${year}`}><AccountSwitcher available={accounts} current={account} /></MergedHeader>}
-            inline={
-              <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-[22px] font-semibold tracking-tight">Calendar</h1>
-                <AccountSwitcher available={accounts} current={account} />
-              </header>
-            } />
+        <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-6 pt-4">
+          <CalendarFilters accounts={filterOptions} title="Calendar"
+            sub={`${MONTHS[month]} ${year} · ${account === 'All' ? (realOnly ? 'Real accounts' : 'All accounts (mixed)') : account}${label ? ` · ${one('label')}` : ''}`} />
 
-          <div className="space-y-5">
+          <div className="space-y-4">
             {/* Wide: the month on the left, the money and the month's figures in a column beside it — no margins, no scroll for the grid. */}
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)] xl:items-start">
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,25rem)] xl:items-start">
               <div className="min-w-0">
             <Panel
               title={`${MONTHS[month]} ${year}`}
@@ -218,14 +227,16 @@ export default async function CalendarPage(
               />
             </div>
 
+              </div>
+            </div>
+
+            {/* Full width under the month: three questions side by side, so the page does not run on down a narrow column. */}
             <Panel
               title="Your mornings, against your trading"
               note={`Every daily review you have written, not only this month's — a pattern needs more mornings than one month holds. The trades are ${account === 'All' ? 'every account' : `the ${account} account`}'s on those days. A bucket with fewer than five mornings is faded: that is an anecdote, not a pattern.`}
             >
               <Mornings data={mornings} />
             </Panel>
-              </div>
-            </div>
 
           </div>
         </div>

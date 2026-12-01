@@ -15,6 +15,7 @@ import { sourceOf } from '../lib/edge/fields';
 import { pickFront, type Attention } from '../lib/dashboard/attention';
 import { localDay } from '../lib/day';
 import { busiestSource } from '../lib/statsScope';
+import { filterAccounts } from '../lib/dashboard';
 
 /**
  * Everything the Stats board needs, built on the server: the boards, the one
@@ -45,6 +46,8 @@ export interface BoardPage {
   rotate: Record<string, { index: number; reason: string | null }>;
   /** Real / backtest trades that exist at all, for the source toggle. */
   has: { real: boolean; backtest: boolean };
+  /** The accounts the journal's filter offers (lib/dashboard filterAccounts). */
+  accounts: Array<{ key: string; label: string; n: number }>;
 }
 
 const GHOST: Record<Kind, TooEarly['ghost']> = { kpi: 'number', line: 'line', bars: 'bars', heat: 'bars', text: 'text', list: 'list', rings: 'rings', flaw: 'text', drill: 'text', custom: 'line', none: 'text' };
@@ -53,7 +56,7 @@ const early = (def: WidgetMeta, tooEarly: Omit<TooEarly, 'ghost'>): ViewModel =>
 /** The filters from the URL every widget shares; the board's own keys (board, src) and the account are set per scope. */
 function sharedFilters(params: StatsParams): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const k of ['period', 'session', 'dir', 'rubric', 'from', 'to', 'pregraded', 'quick', 'win', 'prior', 'btw', 'similar']) {
+  for (const k of ['period', 'session', 'dir', 'rubric', 'from', 'to', 'pregraded', 'quick', 'win', 'prior', 'btw', 'similar', 'accts']) {
     const v = one(params[k]); if (v) out[k] = v;
   }
   return out;
@@ -70,7 +73,9 @@ function makeViews(filters: Record<string, string>) {
     const key = `${s}|${period ?? ''}|${lastN ?? ''}|${family}`;
     if (views.has(key)) return views.get(key)!;
     if (views.size >= MAX_SCOPES) return null;
-    const account = s === 'real' ? realAccounts.join(',') : s === 'backtest' ? BACKTEST : 'All';
+    // Accounts picked by name in the journal's filter (?accts=Live,Eval|Apex-1) win over the source; a label reads as its account.
+    const picked = filters.accts ? [...new Set(filters.accts.split(',').map((k) => k.split('|')[0]).filter((a) => (accounts as string[]).includes(a)))].join(',') : '';
+    const account = picked || (s === 'real' ? realAccounts.join(',') : s === 'backtest' ? BACKTEST : 'All');
     if (!account || (s === 'backtest' && !has.backtest)) { views.set(key, null); return null; }
     const p: StatsParams = { ...filters, account, ...(period ? { period } : {}), ...(lastN ? { last: String(lastN) } : {}), ...(family !== 'all' ? { family } : {}) };
     let deck: Deck | null = null; let deckAll: Deck | null = null;
@@ -167,5 +172,5 @@ export function boardPage(params: StatsParams): BoardPage {
   }]));
   const openDef = registry.get(one(params.open) ?? '');
   const open = openDef ? { widget: openDef.id, state: widgetState(openDef, {}, boardScope, viewFor, has) } : null;
-  return { boards: boards.map((b) => ({ id: b.id, name: b.name })), board, source, filters, widgets, states, rotate, open, has };
+  return { boards: boards.map((b) => ({ id: b.id, name: b.name })), board, source, filters, widgets, states, rotate, open, has, accounts: filterAccounts(listTrades()) };
 }
