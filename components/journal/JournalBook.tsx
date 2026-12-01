@@ -307,13 +307,19 @@ export function JournalBook({ initial, tradesByDay, openPage = null }: {
 
           <DayStrip key="strip" trades={onThisDay} />
 
-          <RichText
-            key="body"
-            value={open.body}
-            onChange={(body) => patch(open.id, { body })}
-            onAddImage={() => fileRef.current?.click()}
-            placeholder="Write."
-          />
+          {/* The writing takes the page; beside it, what to write about and the page in numbers. */}
+          <div key="body" className="flex min-h-0 flex-col gap-5 lg:flex-1 lg:flex-row">
+            <div className="flex min-h-0 min-w-0 flex-col lg:flex-1">
+              <RichText
+                value={open.body}
+                onChange={(body) => patch(open.id, { body })}
+                onAddImage={() => fileRef.current?.click()}
+                placeholder="Write."
+              />
+            </div>
+            <PageSide page={open} trades={onThisDay.length}
+              onInsert={(html) => patch(open.id, { body: `${open.body}${html}` })} />
+          </div>
 
           <input
             key="file"
@@ -334,7 +340,8 @@ export function JournalBook({ initial, tradesByDay, openPage = null }: {
       <Overlay
         open={picking}
         onClose={() => setPicking(false)}
-        className="w-[min(32rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)]
+        surface="color-mix(in srgb, var(--bg-raised) 97%, transparent)"
+        className="w-[min(56rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)]
           overflow-y-auto rounded-[calc(24px*var(--rk))] p-6"
       >
         <h2 className="text-[17px] font-semibold">Start a page</h2>
@@ -342,22 +349,31 @@ export function JournalBook({ initial, tradesByDay, openPage = null }: {
           A shape to write into, or nothing at all. Every one of these is editable down
           to a blank page.
         </p>
-        <div className="mt-5 space-y-2">
-          {TEMPLATES.map((t) => (
-            <motion.button
-              key={t.key}
-              type="button"
-              onClick={() => void startPage(t.key)}
-              whileTap={press}
-              transition={spring}
-              className="block w-full rounded-[calc(14px*var(--rk))] border px-4 py-3 text-left"
-              style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}
-            >
-              <span className="block text-[13px] font-medium">{t.label}</span>
-              <span className="mt-0.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>
-                {t.hint}
-              </span>
-            </motion.button>
+        <div className="mt-4 space-y-4" data-template-groups>
+          {[...new Set(TEMPLATES.map((t) => t.group))].map((g) => (
+            <section key={g}>
+              <h3 className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{g}</h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {TEMPLATES.filter((t) => t.group === g).map((t) => (
+                  <motion.button
+                    key={t.key}
+                    type="button"
+                    onClick={() => void startPage(t.key)}
+                    whileTap={press}
+                    whileHover={{ y: -1 }}
+                    transition={spring}
+                    data-template={t.key}
+                    className="block w-full rounded-[calc(14px*var(--rk))] border px-3.5 py-2.5 text-left transition-colors hover:border-[rgb(var(--accent)/0.5)]"
+                    style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}
+                  >
+                    <span className="block text-[13px] font-medium">{t.label}</span>
+                    <span className="mt-0.5 block text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }}>
+                      {t.hint}
+                    </span>
+                  </motion.button>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
         <div className="mt-5 flex justify-end">
@@ -365,5 +381,87 @@ export function JournalBook({ initial, tradesByDay, openPage = null }: {
         </div>
       </Overlay>
     </div>
+  );
+}
+
+/* ─────────────── beside the page: what to write about, and the page in numbers ─────────────── */
+
+const PROMPTS: Record<string, string[]> = {
+  'The market': [
+    'What was the higher-timeframe story?', 'Where was the liquidity, and was it taken?', 'Did the news change anything?',
+    'Was the open in premium or discount?',
+  ],
+  'My trading': [
+    'Did I follow my plan to the letter?', 'Which rule was hardest to keep today?', 'What did I hesitate on, and why?',
+    'Where did I enter early or late?', 'Would I take this trade again, exactly the same?',
+  ],
+  'The mind': [
+    'How did I feel before the first trade?', 'What did I tell myself after a loss?', 'When did I want to do something I should not?',
+    'What am I proud of today, money aside?',
+  ],
+  'Going forward': [
+    'One thing to keep doing', 'One thing to stop doing', 'What I will practise next session', 'A question to answer with data',
+  ],
+};
+const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
+
+function PageSide({ page, trades, onInsert }: { page: JournalPage; trades: number; onInsert: (html: string) => void }) {
+  const [group, setGroup] = useState<string>(Object.keys(PROMPTS)[0]);
+  const words = page.plain.trim() ? page.plain.trim().split(/\s+/).length : 0;
+  const used = new Set([...page.body.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]));
+  const stamp = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const label = 'text-[10px] font-semibold uppercase tracking-[0.08em]';
+  return (
+    <aside className="flex shrink-0 flex-col gap-4 lg:w-[17rem] lg:overflow-y-auto lg:border-l lg:pl-5" style={{ borderColor: 'var(--glass-stroke)' }} data-page-side>
+      <div>
+        <div className={label} style={{ color: 'var(--text-faint)' }}>Write about</div>
+        <div className="mt-2 flex flex-wrap gap-1" role="tablist">
+          {Object.keys(PROMPTS).map((g) => (
+            <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setGroup(g)}
+              className="rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
+              style={group === g ? { borderColor: 'rgb(var(--accent) / 0.6)', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.1)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
+              {g}
+            </button>
+          ))}
+        </div>
+        <ul className="mt-2 space-y-1" data-page-prompts>
+          {PROMPTS[group].map((q) => (
+            <li key={q}>
+              <button type="button" disabled={used.has(esc(q))} onClick={() => onInsert(`<h3>${esc(q)}</h3><p><br></p>`)}
+                title="Add it to the page as a heading" data-page-prompt
+                className="group flex w-full items-start gap-2 rounded-[calc(10px*var(--rk))] px-2 py-1.5 text-left text-[12.5px] leading-snug transition-colors hover:bg-[var(--glass-fill-strong)] disabled:opacity-45">
+                <span className="mt-px text-[11px]" style={{ color: 'rgb(var(--accent))' }}>{used.has(esc(q)) ? '✓' : '+'}</span>
+                <span>{q}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div>
+        <div className={label} style={{ color: 'var(--text-faint)' }}>Add</div>
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          {[
+            ['Time stamp', `<p><b>${stamp}</b> — </p>`],
+            ['Checklist', '<p>☐ </p><p>☐ </p><p>☐ </p>'],
+            ['Lesson', '<blockquote>Lesson: </blockquote><p><br></p>'],
+            ['Divider', '<hr><p><br></p>'],
+          ].map(([l, html]) => (
+            <button key={l} type="button" onClick={() => onInsert(html)}
+              className="rounded-[calc(10px*var(--rk))] border px-2 py-1.5 text-[11.5px] font-medium transition-colors hover:border-[rgb(var(--accent)/0.5)]"
+              style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-auto grid grid-cols-3 gap-1.5 text-center" data-page-numbers>
+        {[[words, 'words'], [Math.max(words ? 1 : 0, Math.round(words / 200)), 'min read'], [trades, trades === 1 ? 'trade' : 'trades']].map(([n, l]) => (
+          <div key={String(l)} className="rounded-[calc(10px*var(--rk))] py-1.5" style={{ background: 'var(--glass-fill)' }}>
+            <div className="text-[15px] font-semibold tabular-nums">{n}</div>
+            <div className="text-[10px]" style={{ color: 'var(--text-faint)' }}>{l}</div>
+          </div>
+        ))}
+      </div>
+    </aside>
   );
 }

@@ -1103,6 +1103,23 @@ await check('Dashboard: hovering the discipline axes never resizes the card', as
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Journal: the page uses the width — writing beside a Write about panel; templates grouped; a prompt adds a heading', async () => {
+  const { page, errors } = await open({ width: 1937, height: 1117 }, { nav: 'side' });
+  await page.goto(`${BASE}/journal`);
+  await page.locator('text=New page').first().click();
+  await page.waitForSelector('[data-template-groups]');
+  expect(await page.locator('[data-template]').count() >= 15, `many templates: ${await page.locator('[data-template]').count()}`);
+  await page.click('[data-template="session"]');
+  await page.waitForSelector('[data-page-side]');
+  const [art, side, ed] = await Promise.all(['article', '[data-page-side]', '.signature-page'].map((q) => page.locator(q).first().boundingBox()));
+  expect(art.x + art.width - (side.x + side.width) < 60 && ed.width > art.width * 0.55, `no empty right side: article ${Math.round(art.width)}, editor ${Math.round(ed.width)}, side ends ${Math.round(art.x + art.width - side.x - side.width)} from the edge`);
+  await page.locator('[data-page-prompt]').first().click();
+  expect(await page.locator('.signature-page h3').count() === 4, 'a prompt added a heading');
+  expect(await page.locator('[data-journal-toolbar] [aria-label="Undo (Ctrl+Z)"]').count() === 1, 'undo in the toolbar');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

@@ -801,7 +801,7 @@ header nav[data-tabs]::-webkit-scrollbar { display: none; }
 .signature-page {
   font-size: 17px;
   line-height: 1.7;
-  max-width: 44rem;
+  max-width: none;
 }
 .signature-page:empty::before {
   content: attr(data-placeholder);
