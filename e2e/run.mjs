@@ -171,7 +171,7 @@ await check('Centred (Settings → Page width): every screen sits in one of the 
     await page.goto(`${BASE}${u}`); await page.waitForTimeout(600);
     const r = await page.evaluate(() => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const want = { wide: 88 * rem, read: 64 * rem, form: (innerWidth >= 96 * rem ? 132 : 96) * rem };
+      const want = { wide: 104 * rem, read: 72 * rem, form: (innerWidth >= 96 * rem ? 132 : 96) * rem };
       const cols = [...document.querySelectorAll('div')].filter((el) => {
         const mw = parseFloat(getComputedStyle(el).maxWidth);
         return (mw === want.wide || mw === want.read || (location.pathname === '/new' && mw === want.form)) && el.getBoundingClientRect().width > 0 && !el.closest('[role=dialog]');

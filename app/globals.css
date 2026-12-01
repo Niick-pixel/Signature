@@ -1089,8 +1089,9 @@ html[data-platform='win32'] [data-wco-pad] { padding-right: 152px; }
   with the same 24px gutters. Wide for boards, tables and charts; reading
   for forms, lists and single columns.
 */
-:root { --page-wide: 88rem; --page-read: 64rem; --page-form: 96rem; }
-/* Full width (Settings → Appearance → Page width, the default): every page runs to the window's edges, the
+/* Centred (the default): 104rem keeps four dashboard cards and a side panel from squeezing on a 1080p screen. */
+:root { --page-wide: 104rem; --page-read: 72rem; --page-form: 96rem; }
+/* Full width (Settings → Appearance → Page width): every page runs to the window's edges, the
    same 24px gutters; the layouts below spread their columns instead of leaving margins. */
 html:not([data-width='centred']) { --page-wide: 100%; --page-read: 100%; }
 /* What sits above and below the Journal's two panels: the title bar and the page's own header row, or (side rail) the bar alone. */

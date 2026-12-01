@@ -143,3 +143,11 @@ test('the Path demo evaluation: the active Demo eval first; every unlabelled Dem
   assert.equal(s.consistencyRatio, 0.6, 'best day $600 of $1,000');
   assert.equal(s.targetReached, false, 'target missed: $250 more, and the 40% rule wants $1,500');
 });
+
+test('a demo evaluation reads as one: practice on Demo, never "Eval" or a funded account', () => {
+  assert.equal(P.phaseLabel({ journal_account: 'Demo', phase: 'eval' }), 'Demo eval');
+  assert.equal(P.phaseLabel({ journal_account: 'Demo', phase: 'eval' }, true), 'Demo evaluation');
+  assert.equal(P.phaseLabel({ journal_account: 'Eval', phase: 'eval' }), 'Eval');
+  assert.equal(P.phaseLabel({ journal_account: 'Funded', phase: 'funded' }), 'Funded');
+  assert.ok(P.isDemoEval({ journal_account: 'Demo', phase: 'eval' }) && !P.isDemoEval({ journal_account: 'Eval', phase: 'eval' }));
+});

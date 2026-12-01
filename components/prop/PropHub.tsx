@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
 import { CloseX } from '@/components/review/CloseX';
-import { PRESETS, sizeLabel, type Preset } from '@/lib/prop';
+import { PRESETS, phaseLabel, phaseTone, sizeLabel, type Preset } from '@/lib/prop';
 import { localDay } from '@/lib/day';
 import { navigate } from '@/lib/nav';
 import { springSoft, exitQuick } from '@/lib/motion';
@@ -102,7 +102,7 @@ export function AccountCard({ row: { account: a, standing: s } }: { row: HubRow 
           <div className="truncate text-[11px]" style={{ color: 'var(--text-faint)' }}>{a.plan}{a.label ? ` · ${a.label}` : ''}</div>
         </div>
         <div className="flex shrink-0 gap-1">
-          <Chip color={a.phase === 'funded' ? 'rgb(var(--outcome-win))' : undefined}>{a.phase === 'funded' ? 'Funded' : 'Eval'}</Chip>
+          <Chip color={phaseTone(a)}>{phaseLabel(a)}</Chip>
           {a.status !== 'active' && <Chip color={a.status === 'failed' ? 'rgb(var(--outcome-loss))' : undefined}>{STATUS_LABEL[a.status]}</Chip>}
         </div>
       </div>

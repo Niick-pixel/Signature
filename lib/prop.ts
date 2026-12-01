@@ -46,6 +46,18 @@ export interface PropAccount extends PropRules {
 
 export interface PropPayout { id: string; account_id: string; date: string; amount: number; received: number | null; status: 'requested' | 'paid' | 'denied'; note: string | null; created_at: string }
 
+/** A practice evaluation on the Demo journal account (the Path's demo eval): nothing bought, nothing to fund. */
+export const isDemoEval = (a: Pick<PropAccount, 'journal_account' | 'phase'>) => a.journal_account === 'Demo' && a.phase === 'eval';
+/** What an account is, in a word or two: "Demo eval", "Eval", "Funded" (long: "Demo evaluation", "Evaluation", "Funded"). */
+export function phaseLabel(a: Pick<PropAccount, 'journal_account' | 'phase'>, long = false): string {
+  if (a.phase === 'funded') return 'Funded';
+  if (isDemoEval(a)) return long ? 'Demo evaluation' : 'Demo eval';
+  return long ? 'Evaluation' : 'Eval';
+}
+/** Its chip colour: funded green, a demo the backtest blue (practice), a paid evaluation plain. */
+export const phaseTone = (a: Pick<PropAccount, 'journal_account' | 'phase'>): string | undefined =>
+  a.phase === 'funded' ? 'rgb(var(--outcome-win))' : isDemoEval(a) ? 'rgb(var(--series-a))' : undefined;
+
 /* ───────────────────────── presets ───────────────────────── */
 
 export interface Preset { firm: string; plan: string; phase: Phase; rules: PropRules; note?: string }

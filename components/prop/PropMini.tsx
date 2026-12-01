@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Bar, STATE_COLOR, usd, usePropFetch, type HubRow } from './shared';
+import { phaseLabel, phaseTone } from '@/lib/prop';
 
 /**
  * Active prop accounts, one line each: room to the floor, and what is left
@@ -21,7 +22,8 @@ export function PropMini({ empty, frame = (l) => l }: { empty?: React.ReactNode;
           <li key={a.id}>
             <Link href={`/prop/${a.id}`} className="block hover:opacity-80">
               <div className="flex items-baseline justify-between gap-2 text-[12px]">
-                <span className="min-w-0 truncate font-medium">{a.label || a.firm}<span className="font-normal" style={{ color: 'var(--text-faint)' }}> · {a.phase === 'funded' ? 'funded' : 'eval'}</span></span>
+                {/* The name gives way, never what it is: "demo eval" stays readable in a narrow card. */}
+                <span className="flex min-w-0 items-baseline gap-1 font-medium"><span className="truncate">{a.label || a.firm}</span><span className="shrink-0 font-normal" style={{ color: phaseTone(a) ?? 'var(--text-faint)' }}>· {phaseLabel(a).toLowerCase()}</span></span>
                 <span className="shrink-0 tabular-nums" style={{ color: STATE_COLOR[dd.state] }} data-money="">{s.breachedOn ? 'breached' : `${usd(s.room)} room`}</span>
               </div>
               <div className="mt-1"><Bar value={dd.progress ?? 0} color={STATE_COLOR[dd.state]} height={4} /></div>

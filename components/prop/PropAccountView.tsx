@@ -9,7 +9,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { openTrade } from '@/components/trade/openTrade';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { PURCHASE_KINDS, PURCHASE_KIND_LABEL, type EvalPurchase, type PurchaseKind } from '@/lib/path';
-import { DRAWDOWN_LABEL, readRules, type PropAccount, type PropPayout, type PropStanding } from '@/lib/prop';
+import { DRAWDOWN_LABEL, isDemoEval, phaseLabel, phaseTone, readRules, type PropAccount, type PropPayout, type PropStanding } from '@/lib/prop';
 import { localDay } from '@/lib/day';
 import { parsePlan, simulate, sizeFor, todayRoom } from '@/lib/propPlan';
 import { navigate } from '@/lib/nav';
@@ -45,7 +45,7 @@ export function PropAccountView({ id }: { id: string }) {
         <div className="min-w-0">
           <h1 data-inline-header className="truncate text-[24px] font-semibold tracking-tight">{a.firm} <span style={{ color: 'var(--text-faint)' }}>· {a.plan}</span></h1>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <Chip color={a.phase === 'funded' ? 'rgb(var(--outcome-win))' : undefined}>{a.phase === 'funded' ? 'Funded' : 'Evaluation'}</Chip>
+            <Chip color={phaseTone(a)}>{phaseLabel(a, true)}</Chip>
             <Chip>{a.journal_account}{a.label ? ` · ${a.label}` : ' · any label'}</Chip>
             <Chip color={a.status === 'failed' ? 'rgb(var(--outcome-loss))' : a.status === 'passed' ? 'rgb(var(--outcome-win))' : undefined}>{STATUS_LABEL[a.status]}</Chip>
             <Chip>Since {a.started_on}{a.ended_on ? ` · ended ${a.ended_on}` : ''}</Chip>
@@ -155,7 +155,9 @@ function Overview({ data, reload }: { data: AccountData; reload: () => void }) {
         </Card>
         {a.status === 'active' ? (
           <div className="flex flex-wrap gap-2">
-            {a.phase === 'eval' && <PillButton onClick={toFunded}>Passed → funded</PillButton>}
+            {/* A demo evaluation is practice: passing it ticks the Path's step, it never becomes a funded account. */}
+            {a.phase === 'eval' && !isDemoEval(a) && <PillButton onClick={toFunded}>Passed → funded</PillButton>}
+            {isDemoEval(a) && <PillButton kind="window" onClick={() => navigate('/path')}>The Path&rsquo;s demo eval step</PillButton>}
             <PillButton onClick={() => setStatus('failed')}>Mark failed</PillButton>
             <PillButton onClick={() => setStatus('archived')}>Archive</PillButton>
             <button type="button" onClick={remove} data-prop-delete className="rounded-full px-3 py-1.5 text-[12px] font-medium" style={{ color: 'rgb(var(--outcome-loss))' }}>Delete</button>
