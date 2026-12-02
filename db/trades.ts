@@ -63,7 +63,7 @@ const NULLABLE_BOOL_COLUMNS = [
   'singular_gap',
   // Rubric 4 (trial): never checked must not read back as "not confirmed".
   'sweep_futures_confirmed',
-  // Rubric v2 (046): asked only on a decided trade.
+  // Signature Grade (046): asked only on a decided trade.
   'grade_override',
   'target_hit', 'target_fresh', 'opposite_taken',
   'target_check_passed', 'below_min_confidence', 'written_before_outcome',
@@ -86,7 +86,7 @@ function hydrate(row: Row, dismissed: Record<string, string | null> = {}): Trade
   trade.live_score = r.checklist_score as number;
   trade.live_letter = r.grade_letter as Trade['grade_letter'];
   trade.live_trigger = Boolean(r.trigger_fired);
-  // Rubric v2 (5): the old boxes are empty, so the live checklist grade means nothing — the stored one, or none.
+  // Signature Grade (5): the old boxes are empty, so the live checklist grade means nothing — the stored one, or none.
   const v2 = r.rubric_version === RUBRIC_V2;
   trade.checklist_score = (v2 ? (r.score_at_entry ?? 0) : (r.score_at_entry ?? r.checklist_score)) as number;
   trade.grade_letter = (v2 ? (r.letter_at_entry ?? null) : (r.letter_at_entry ?? r.grade_letter)) as Trade['grade_letter'];
@@ -111,7 +111,7 @@ function hydrate(row: Row, dismissed: Record<string, string | null> = {}): Trade
     catch { return null; }
   })();
   trade.trigger_fired = Boolean(r.trigger_fired_at_entry ?? r.trigger_fired);
-  // Rubric v2 (046): the rows scored after the clock ran out.
+  // Signature Grade (046): the rows scored after the clock ran out.
   trade.late_rows = (() => {
     if (typeof r.late_rows !== 'string') return null;
     try { const v: unknown = JSON.parse(r.late_rows); return Array.isArray(v) ? v.filter((x): x is RowKey => typeof x === 'string' && x.startsWith('row_')) : null; }
@@ -223,7 +223,7 @@ const WRITABLE = [
   'partial_win',
   // Which of the morning's plans it was (045).
   'plan_scenario',
-  // Rubric v2: the decision (046). Locked by a trigger once decided_at is set.
+  // Signature Grade: the decision (046). Locked by a trigger once decided_at is set.
   'row_sweep', 'row_inversion', 'row_path', 'row_target', 'leg_location', 'decision', 'decided_at',
   'decision_seconds', 'decision_limit', 'grade_override', 'late_rows', 'outcome_at', 'would_be_mfe_r',
   // The HTF origin (047), locked with Step 1 (the gate reuses singular_gap).
@@ -238,7 +238,7 @@ const WRITABLE = [
  * while the trade is Planned and locked with it after.
  */
 function frozen(input: TradeInput, version: number): Record<string, SQLInputValue> {
-  // Rubric v2 (4 rows): the rows and the facts, not the old boxes. An unfinished
+  // Signature Grade (4 rows): the rows and the facts, not the old boxes. An unfinished
   // grade (a miss with rows left empty) stores no letter rather than a wrong one.
   if (version === RUBRIC_V2) {
     // A replay day with no bias caps both of its scenarios at B (lib/replay noBiasCap).
@@ -503,7 +503,7 @@ export function updateTrade(id: string, input: TradeInput): Trade | null {
 export function editStep1(id: string, patch: Step1Answers): Trade {
   const before = getTrade(id);
   if (!before) throw new Error('No such trade.');
-  if (before.rubric_version !== RUBRIC_V2 || !before.decided_at) throw new Error('Only a decided Rubric v2 trade has a Step 1 to edit.');
+  if (before.rubric_version !== RUBRIC_V2 || !before.decided_at) throw new Error('Only a decided Signature Grade trade has a Step 1 to edit.');
   if (before.step1_edited_at) throw new Error('Step 1 was already edited once.');
   const next = { ...(before as unknown as TradeInput), ...patch } as TradeInput;
   const original: Step1Original = { answers: step1Answers(before as unknown as Record<string, unknown>), letter: before.grade_letter ?? null, score: before.grade_letter ? before.checklist_score : null };

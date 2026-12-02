@@ -25,7 +25,7 @@ export type AdherenceInput = {
   target_type?: string;
   /** Taken below the minimum confidence (026): a rule broken. Null on every older trade. */
   below_min_confidence?: boolean | null;
-  /** Rubric v2 (046). */
+  /** Signature Grade (046). */
   decision?: string | null;
   grade_override?: boolean | null;
   risk_percent?: number | null;
@@ -73,7 +73,7 @@ export type Adherence = 'followed' | 'broken' | 'unscored';
  * model. The tags never decide it (see above).
  */
 export function adherenceOf(t: AdherenceInput): Adherence {
-  // Rubric v2 (046): computed from the override, the "me" tags and risk (lib/decision). Day rules are the review's.
+  // Signature Grade (046): computed from the override, the "me" tags and risk (lib/decision). Day rules are the review's.
   if (rubricFamily(t) === 'v2') {
     if (!t.decision || t.decision !== 'take') return 'unscored';
     return rulesFollowedV2({ grade_override: t.grade_override, mistake_tags: t.mistake_tags, risk_percent: t.risk_percent },

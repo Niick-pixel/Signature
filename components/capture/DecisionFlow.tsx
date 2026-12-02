@@ -342,6 +342,15 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
     void save(choice);
   }, [saving, ready, owedText, grade, save]);
 
+  // Missed: the setup came and went without you — any account, any time, not only when the clock runs out.
+  // It still has a side; the rows are optional (scored what you saw), and Step 2 asks what it would have done.
+  const logMissed = useCallback(() => {
+    if (saving || done.current) return;
+    // Out of time, Missed is the clock's verdict and needs nothing more; before that, a miss still has a side.
+    if (!direction && !expired) { setError('A missed trade still has a side: pick Long or Short (L / S), then M.'); setFlashing(false); requestAnimationFrame(() => setFlashing(true)); return; }
+    void save('missed');
+  }, [saving, direction, expired, save]);
+
   // The clock runs out: a soft chime, once. It decides nothing — the clock keeps counting, and
   // Take, Pass or Missed stays your call; the time it took is stored either way.
   const chimed = useRef(false);
@@ -397,12 +406,12 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
       else if (k === 'a' || k === 'b' || k === 'u') setScenario(k === 'a' ? 'A' : k === 'b' ? 'B' : 'none');
       else if (k === 't') { e.preventDefault(); decide('take'); }
       else if (k === 'p') { e.preventDefault(); decide('pass'); }
-      else if (k === 'm' && expired) { e.preventDefault(); void save('missed'); }
+      else if (k === 'm') { e.preventDefault(); logMissed(); }
       else if (k === 'escape') { e.preventDefault(); requestClose(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [asking, focus, score, decide, save, expired, closing, requestClose, setGap, gate, planning, freshAsk, setFocus]);
+  }, [asking, focus, score, decide, save, logMissed, expired, closing, requestClose, setGap, gate, planning, freshAsk, setFocus]);
 
   return (
     <div data-decide-step className="relative flex flex-1 flex-col">
@@ -501,27 +510,34 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
           </div>
           <div className="grid items-start gap-x-6 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="space-y-1.5 md:order-2">
-          <div className="relative">
-            <div className="grid grid-cols-2 gap-2">
-              <DecideButton label="Take" k="T" tone="win" disabled={saving || !ready} onClick={() => decide('take')} data="take" />
-              <DecideButton label="Pass" k="P" tone="dim" disabled={saving || !ready} onClick={() => decide('pass')} data="pass" />
-            </div>
-            <AnimatePresence>
-              {asking && (
-                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={spring}
-                  className="absolute inset-0 z-10 flex flex-col justify-center gap-2 rounded-[calc(16px*var(--rk))] border px-3 py-2"
-                  style={{ background: 'var(--bg-raised)', borderColor: 'rgb(var(--grade-f))' }} data-override role="alertdialog" aria-label={OVERRIDE_PROMPT}>
-                  <p className="text-[12.5px] font-semibold" style={{ color: 'rgb(var(--grade-f))' }}>{OVERRIDE_PROMPT}</p>
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => { setAsking(false); void save('take', true); }} className="flex-1 rounded-full px-3 py-1.5 text-[12px] font-semibold"
-                      style={{ background: 'rgb(var(--grade-f))', color: 'var(--bg-raised)' }} data-override-take>Take anyway <span className="opacity-70">↵</span></button>
-                    <button type="button" onClick={() => setAsking(false)} className="flex-1 rounded-full border px-3 py-1.5 text-[12px]"
-                      style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>Back <span className="opacity-70">Esc</span></button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          {/* Take / Pass, or — when the grade says no trade — the question in the same row, the same height:
+              nothing overlaps, nothing below moves. */}
+          <AnimatePresence mode="wait" initial={false}>
+            {asking ? (
+              <motion.div key="ask" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={spring}
+                className="flex items-stretch gap-2 rounded-[calc(16px*var(--rk))] border p-1 pl-3"
+                style={{ background: 'color-mix(in srgb, rgb(var(--grade-f)) 6%, var(--bg-raised))', borderColor: 'rgb(var(--grade-f) / 0.7)' }}
+                data-override role="alertdialog" aria-label={OVERRIDE_PROMPT}>
+                <p className="flex min-w-0 flex-1 items-center text-[12.5px] font-semibold leading-tight" style={{ color: 'rgb(var(--grade-f))' }}>{OVERRIDE_PROMPT}</p>
+                <button type="button" onClick={() => { setAsking(false); void save('take', true); }}
+                  className="flex shrink-0 items-center justify-center gap-2 rounded-[calc(13px*var(--rk))] px-4 py-2.5 text-[14px] font-semibold"
+                  style={{ background: 'rgb(var(--grade-f))', color: 'var(--bg-raised)' }} data-override-take>
+                  Take anyway<span className="rounded-[5px] border px-1 text-[10px] font-medium opacity-70" style={{ borderColor: 'currentColor' }}>↵</span>
+                </button>
+                <button type="button" onClick={() => setAsking(false)}
+                  className="flex shrink-0 items-center justify-center gap-2 rounded-[calc(13px*var(--rk))] border px-4 py-2.5 text-[14px] font-medium"
+                  style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)', color: 'var(--text)' }} data-override-back>
+                  Back<span className="rounded-[5px] border px-1 text-[10px] font-medium opacity-70" style={{ borderColor: 'currentColor' }}>Esc</span>
+                </button>
+              </motion.div>
+            ) : (
+              <motion.div key="decide" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={spring}
+                className="grid grid-cols-2 gap-2">
+                <DecideButton label="Take" k="T" tone="win" disabled={saving || !ready} onClick={() => decide('take')} data="take" />
+                <DecideButton label="Pass" k="P" tone="dim" disabled={saving || !ready} onClick={() => decide('pass')} data="pass" />
+              </motion.div>
+            )}
+          </AnimatePresence>
           {error && <p className="text-[12px]" style={{ color: 'rgb(var(--grade-f))' }} role="alert">{error}</p>}
           </div>
           <div className="space-y-1.5 md:order-1">
@@ -538,6 +554,9 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
             <p className="text-[11.5px] leading-snug" style={faint} data-owed>
               {owed.length ? <>To decide: <b style={dim}>{owed.join(', ')}</b>.</> : 'Ready to decide.'}
               {optional.length > 0 && <> Not set: {optional.join(', ')}.</>}
+              {' '}<button type="button" onClick={logMissed} disabled={saving} data-log-missed
+                title="The setup came and went without you. Logged with its side; Step 2 asks what it would have done."
+                className="font-medium underline underline-offset-2" style={{ color: 'rgb(var(--accent))' }}>Missed it? Log as missed <span className="no-underline opacity-70">(M)</span></button>
             </p>
           )}
           <p className="text-[10.5px]" style={faint}>{RUBRIC_V2_LABEL} · locks at the decision · Similar setups and expected R come in Step 2.{' '}
@@ -903,7 +922,7 @@ function OutcomeStep({ trade, onNext, onBack }: { trade: Trade; onNext?: () => v
   // What is read, not written, turning over in one box: the replay, the v2 progress, similar setups, your notes.
   const insights = (
     <Rotator slides={[
-      { id: 'progress', label: 'Rubric v2 progress', node: <RubricProgress /> },
+      { id: 'progress', label: 'Signature Grade progress', node: <RubricProgress /> },
       { id: 'similar', label: 'Similar past setups', node: <SimilarCard s={similar} loading={simLoading} /> },
     ]} />
   );
@@ -1292,7 +1311,7 @@ export function DecisionReplay({ trade, compact = false }: { trade: Trade; compa
   );
 }
 
-/** Rubric v2 trades logged toward the first review; from ten, R per trade by rubric total. */
+/** Signature Grade trades logged toward the first review; from ten, R per trade by rubric total. */
 function RubricProgress() {
   const [p, setP] = useState<{ logged: number; firstReview: number; showFrom: number; byTotal: Array<{ total: number; n: number; avgR: number | null }> | null } | null>(null);
   useEffect(() => { void fetch('/api/decision-progress').then((r) => (r.ok ? r.json() : null)).then(setP).catch(() => {}); }, []);
@@ -1301,7 +1320,7 @@ function RubricProgress() {
   return (
     <section className="rounded-[calc(16px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-rubric-progress={p.logged}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>Rubric v2 progress</span>
+        <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>Signature Grade progress</span>
         <span className="text-[11px] tabular-nums" style={dim}><b style={{ color: 'var(--text)' }}>{p.logged}</b> / {p.firstReview} until the first review</span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--glass-stroke)' }}>
@@ -1599,7 +1618,7 @@ function LockedStep1({ trade, onForward, onEdited }: { trade: Trade; onForward: 
                 const was = STEP1_EDITABLE.filter((k) => (original.answers[k] ?? null) !== ((trade as unknown as Record<string, unknown>)[k] ?? null));
                 return was.length ? <> · changed: {was.map((k) => `${STEP1_LABEL[k]} ${fmt(original.answers[k])} → ${fmt((trade as unknown as Record<string, unknown>)[k])}`).join(', ')}</> : null;
               })()}
-              {after && <> · <span style={{ color: 'rgb(var(--amber))' }}>after the outcome — left out of the v2 sample</span></>}
+              {after && <> · <span style={{ color: 'rgb(var(--amber))' }}>after the outcome — left out of the graded sample</span></>}
             </p>
           )}
         </div>
@@ -1655,7 +1674,7 @@ function LockedStep1({ trade, onForward, onEdited }: { trade: Trade; onForward: 
       </div>
       <CloseDialog open={asking} onCancel={() => setAsking(false)}
         title="Edit Step 1 — once?"
-        body={`The rows, the gate and the facts can be changed one time; the grade is given again from them. The decision (${DECISION_LABEL[decision].toLowerCase()}) and its time stay as they were. The original is kept beside the edit and the trade shows as edited.${trade.outcome_at ? ' The outcome is already written, so this trade will leave the Rubric v2 sample: a grade given knowing the result is not a grade before the outcome.' : ''}`}
+        body={`The rows, the gate and the facts can be changed one time; the grade is given again from them. The decision (${DECISION_LABEL[decision].toLowerCase()}) and its time stay as they were. The original is kept beside the edit and the trade shows as edited.${trade.outcome_at ? ' The outcome is already written, so this trade will leave the graded sample: a grade given knowing the result is not a grade before the outcome.' : ''}`}
         actions={[
           { label: 'Edit it', primary: true, data: 'edit', onClick: () => { setAsking(false); setEditing(true); } },
           { label: 'Keep it locked', data: 'keep', onClick: () => setAsking(false) },

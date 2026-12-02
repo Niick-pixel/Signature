@@ -261,7 +261,7 @@ export interface Trade {
   plan_scenario: 'A' | 'B' | 'none' | null;
   /** A win where only part of the position reached the target (044). Null unless the outcome is a win. */
   partial_win: boolean | null;
-  /* --- Rubric v2, the timed decision (046). Null on every older trade. --- */
+  /* --- Signature Grade, the timed decision (046). Null on every older trade. --- */
   /** The four rows, 0 / 1 / 2 each (lib/decision ROWS). */
   row_sweep: number | null;
   row_inversion: number | null;
@@ -284,9 +284,9 @@ export interface Trade {
   outcome_at: string | null;
   /** What a pass or a miss would have reached at best, in R, when known. */
   would_be_mfe_r: number | null;
-  /** Rubric v2 (048): when each row and the gate were last scored, in seconds since Step 1 opened. */
+  /** Signature Grade (048): when each row and the gate were last scored, in seconds since Step 1 opened. */
   row_times: Partial<Record<'singular_gap' | 'row_sweep' | 'row_inversion' | 'row_path' | 'row_target', number>> | null;
-  /** Rubric v2 (048), a pass or a miss: why (lib/decision PASS_REASONS), and the main one. */
+  /** Signature Grade (048), a pass or a miss: why (lib/decision PASS_REASONS), and the main one. */
   pass_reasons: string[] | null;
   pass_main_reason: string | null;
   /** The replay day a backtest was traded on (048). */
@@ -294,7 +294,7 @@ export interface Trade {
   /** Step 1's one edit (049): when it was made, and what Step 1 said before it. */
   step1_edited_at: string | null;
   step1_original: { answers: Record<string, string | number | boolean | null>; letter: string | null; score: number | null } | null;
-  /** Rubric v2 fact (047): the timeframe the reaction started from. Never graded. */
+  /** Signature Grade fact (047): the timeframe the reaction started from. Never graded. */
   htf_origin: 'None' | '5m' | '15m' | '30m' | '1H' | '4H' | null;
   /** Soft delete. Nothing leaves without a second, deliberate act. */
   deleted_at: string | null;
@@ -474,7 +474,7 @@ export interface TradeFilters {
   /** 'live' (default) hides soft-deleted rows; 'trash' shows only those. */
   bin?: 'live' | 'trash' | 'all';
   /**
-   * Rubric v2 (046): a decided trade whose outcome is not written yet is left
+   * Signature Grade (046): a decided trade whose outcome is not written yet is left
    * out of every list by default — it has no result to count. The Trades list,
    * the export and the trade's own page ask for it with `pending: true`.
    */

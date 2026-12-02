@@ -241,7 +241,7 @@ export function findFlaws(i: FlawInputs): Flaw[] {
   }
 
   // A filter that does not filter: one grade for everything, or rows (checklist items, on legacy data) at the top on 90%+ of trades.
-  // The deck reads Rubric v2's spread (db/flaws): the legacy checklist is retired, so a flaw in it can no longer be worked on.
+  // The deck reads Signature Grade's spread (db/flaws): the legacy checklist is retired, so a flaw in it can no longer be worked on.
   const flat = i.spread.items.filter((x) => x.notFiltering);
   if (i.spread.oneGrade || flat.length >= 2) {
     const ids = trades.slice(-RECENT).map((t) => t.id);

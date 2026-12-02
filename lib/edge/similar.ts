@@ -27,11 +27,11 @@ export interface Similar {
   neighbours: Neighbour[];
   /** Pre fields the draft has recorded — few fields, weak match. */
   fieldsUsed: number;
-  /** A Rubric v2 trade: how many v2 matches it has, of the V2_MIN_MATCHES it needs before an expected R is shown. */
+  /** A Signature Grade trade: how many v2 matches it has, of the V2_MIN_MATCHES it needs before an expected R is shown. */
   v2?: { have: number; need: number };
 }
 
-/** A Rubric v2 trade is compared with v2 trades only, and shows nothing until this many match. */
+/** A Signature Grade trade is compared with v2 trades only, and shows nothing until this many match. */
 export const V2_MIN_MATCHES = 10;
 
 /**

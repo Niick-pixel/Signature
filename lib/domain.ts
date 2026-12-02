@@ -406,7 +406,7 @@ export const TAKE_IT_THRESHOLD = 70;
  * forcing a single choice throws two thirds of it away.
  */
 export const MISTAKE_TAGS = [
-  // Rubric v2 (046): what went wrong, me — execution and management only. The
+  // Signature Grade (046): what went wrong, me — execution and management only. The
   // setup's own faults (bias, range side, sweep, target, close, confidence,
   // killzone) are read off Step 1 now; tagging them too made the data
   // contradict itself ("Against HTF bias" and "With HTF bias" on one trade).

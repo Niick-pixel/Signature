@@ -109,7 +109,7 @@ const HOW_IT_ENDED = ['Win', 'Partial win', 'Loss', 'Breakeven', 'Scratched', 'N
 
 export function NewTradeForm(props: FormProps) {
   const [n, setN] = useState(0);
-  // Rubric v2 (046): every new trade, and every trade decided under it, is the two-step flow.
+  // Signature Grade (046): every new trade, and every trade decided under it, is the two-step flow.
   // Older trades keep this form, with their own fields, untouched.
   if (formFor(props.trade) === 'decision') return <DecisionFlow key={n} trade={props.trade} onNext={() => setN((x) => x + 1)} />;
   return <TradeForm key={n} {...props} onNext={() => setN((x) => x + 1)} />;

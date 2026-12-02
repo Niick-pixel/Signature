@@ -1,6 +1,6 @@
 -- Rolls back 052_claims_family.sql: the insights table as 037 made it.
 -- Retired claims go back to open (what they were before 052); claims made on
--- Rubric v2 since are kept, without their family. Run with
+-- Signature Grade since are kept, without their family. Run with
 -- `npm run migrate:rollback 052`, the app closed, after a backup.
 CREATE TABLE insights_037 (
   id            TEXT PRIMARY KEY,

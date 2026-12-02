@@ -334,7 +334,7 @@ add({
     if (!rows.length) return { kind: 'bars', items: [], tooEarly: { text: 'Needs trades graded before the outcome.', ghost: 'bars', ...LOG } };
     return { kind: 'bars', horizontal: true, marker: { value: 0, label: '0R' }, claim: { n: v.quality.cleanN, ci: 80 },
       items: rows.map((r) => ({ label: v.quality.family === 'v2' && r.grade === 'F' ? 'No trade' : r.grade, value: r.shrunk, display: `${R(r.shrunk)} · n ${r.n}`, tone: 'accent', lo: r.lo80, hi: r.hi80 })),
-      caption: v.quality.family === 'v2' ? 'Rubric v2 grade, locked at the decision · shrunk, 80% interval' : 'Graded before the outcome · shrunk, 80% interval' };
+      caption: v.quality.family === 'v2' ? 'Signature Grade grade, locked at the decision · shrunk, 80% interval' : 'Graded before the outcome · shrunk, 80% interval' };
   },
 });
 
@@ -358,8 +358,8 @@ add({
     const sp = v.quality.spread;
     const items = sp.items.filter((i) => i.share != null);
     if (sp.family === 'v2') {
-      // Rubric v2: each row's 0 / 1 / 2 spread; amber where 2/2 on more than 90% of 10+ trades. The gates apart.
-      if (!items.length) return { kind: 'bars', items: [], tooEarly: { text: 'Needs Rubric v2 trades with their rows scored.', ghost: 'bars', ...LOG } };
+      // Signature Grade: each row's 0 / 1 / 2 spread; amber where 2/2 on more than 90% of 10+ trades. The gates apart.
+      if (!items.length) return { kind: 'bars', items: [], tooEarly: { text: 'Needs Signature Grade trades with their rows scored.', ghost: 'bars', ...LOG } };
       const g = sp.gates;
       return { kind: 'bars', horizontal: true, max: 1, marker: { value: 0.9, label: '90%' }, claim: { n: sp.gradeN },
         caption: `${sp.oneGrade ? `Every v2 trade graded ${sp.oneGrade === 'F' ? 'No trade' : sp.oneGrade} · ` : ''}Share scored 2/2 · amber above 90%${g ? ` · gates failed: more than one gap ${g.manyGaps}, planned R < 1.5 ${g.lowR}` : ''}`,
@@ -487,15 +487,15 @@ add({
     data: { rows: packRows(v.lab), family: v.family, each: Object.fromEntries(Object.entries(v.labEach).map(([k, r]) => [k, { ...r, curve: [] }])) } }),
 });
 
-/* ───────────── Rubric v2 (4 rows): its trades only, never on the old scale ───────────── */
+/* ───────────── Signature Grade (4 rows): its trades only, never on the old scale ───────────── */
 
 const V2_EMPTY = (ghost: 'bars' | 'text') => ({ kind: 'text' as const, headline: '', tone: 'neutral' as Tone, tooEarly: { ghost,
-  text: 'No Rubric v2 trades with an outcome yet. Log one: New trade scores the four rows and decides against the clock.', href: '/new', hrefLabel: 'Log a trade' } });
+  text: 'No Signature Grade trades with an outcome yet. Log one: New trade scores the four rows and decides against the clock.', href: '/new', hrefLabel: 'Log a trade' } });
 
 add({
-  id: 'v2-total', title: 'Rubric v2: by total', category: 'chart', kind: 'bars', sizes: ['M', 'L'], defaultSize: 'M', claims: true, minTrades: 0,
+  id: 'v2-total', title: 'Signature Grade: by total', category: 'chart', kind: 'bars', sizes: ['M', 'L'], defaultSize: 'M', claims: true, minTrades: 0,
   settings: { family: 'v2' },
-  help: 'Rubric v2 (4 rows) trades only: R per trade taken at each total out of 8, with how many at that total were passed or missed. 8 is A+, 6–7 A, 5 B, 4 or less no trade. If higher totals do not make more, the rows are not reading the setup.',
+  help: 'Signature Grade (4 rows) trades only: R per trade taken at each total out of 8, with how many at that total were passed or missed. 8 is A+, 6–7 A, 5 B, 4 or less no trade. If higher totals do not make more, the rows are not reading the setup.',
   select: (v) => {
     const d = v.decisions;
     if (!d.n) return V2_EMPTY('bars');
@@ -509,9 +509,9 @@ add({
 });
 
 add({
-  id: 'v2-rows', title: 'Rubric v2: each row', category: 'chart', kind: 'heat', sizes: ['M', 'L'], defaultSize: 'M', claims: true, minTrades: 0,
+  id: 'v2-rows', title: 'Signature Grade: each row', category: 'chart', kind: 'heat', sizes: ['M', 'L'], defaultSize: 'M', claims: true, minTrades: 0,
   settings: { family: 'v2' },
-  help: 'Rubric v2 trades taken: R per trade by the score each row got. A row whose 2s do not beat its 1s is not separating good from weak.',
+  help: 'Signature Grade trades taken: R per trade by the score each row got. A row whose 2s do not beat its 1s is not separating good from weak.',
   select: (v) => {
     const d = v.decisions;
     if (!d.n) return V2_EMPTY('text');
@@ -523,9 +523,9 @@ add({
 });
 
 add({
-  id: 'v2-gap', title: 'Rubric v2: singular gap', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: true, minTrades: 0,
+  id: 'v2-gap', title: 'Signature Grade: singular gap', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: true, minTrades: 0,
   settings: { family: 'v2' },
-  help: 'The gate before the rows: ONE clean, unmistakable FVG, or more than one (No trade). Every Rubric v2 decision that answered it, and R per trade taken. A taken "more than one" was taken against a no-trade grade.',
+  help: 'The gate before the rows: ONE clean, unmistakable FVG, or more than one (No trade). Every Signature Grade decision that answered it, and R per trade taken. A taken "more than one" was taken against a no-trade grade.',
   select: (v) => {
     const d = v.decisions;
     const answered = d.byGap.reduce((s, g) => s + g.count, 0);
@@ -538,9 +538,9 @@ add({
 });
 
 add({
-  id: 'v2-origin', title: 'Rubric v2: by HTF origin', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: true, minTrades: 0,
+  id: 'v2-origin', title: 'Signature Grade: by HTF origin', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: true, minTrades: 0,
   settings: { family: 'v2' },
-  help: 'Where the reaction started (a fact on Step 1, never graded): how many Rubric v2 decisions came from each, and the expectancy of the ones taken.',
+  help: 'Where the reaction started (a fact on Step 1, never graded): how many Signature Grade decisions came from each, and the expectancy of the ones taken.',
   select: (v) => {
     const d = v.decisions;
     const rows = d.byOrigin.filter((o) => o.count > 0);
@@ -553,9 +553,9 @@ add({
 });
 
 add({
-  id: 'v2-mirrors', title: 'Rubric v2: mistakes and their mirrors', category: 'chart', kind: 'bars', sizes: ['L', 'M'], defaultSize: 'L', claims: true, minTrades: 0,
+  id: 'v2-mirrors', title: 'Signature Grade: mistakes and their mirrors', category: 'chart', kind: 'bars', sizes: ['L', 'M'], defaultSize: 'L', claims: true, minTrades: 0,
   settings: { family: 'v2' },
-  help: 'Each "what went wrong — me" tag beside its mirror under "what worked", on Rubric v2 trades taken: R per trade with the mistake, and with the opposite done right. Only pairs seen at least once are shown.',
+  help: 'Each "what went wrong — me" tag beside its mirror under "what worked", on Signature Grade trades taken: R per trade with the mistake, and with the opposite done right. Only pairs seen at least once are shown.',
   select: (v) => {
     const pairs = v.decisions.mirrors.filter((p) => p.me_cell.n || p.worked_cell.n);
     if (!pairs.length) return V2_EMPTY('bars');
@@ -571,7 +571,7 @@ add({
 add({
   id: 'v2-pass-reasons', title: 'Passes and misses: why', category: 'chart', kind: 'bars', sizes: ['M', 'L'], defaultSize: 'M', claims: true, minTrades: 0,
   settings: { family: 'v2' },
-  help: 'Rubric v2 passes and misses by their main reason: how many, and what they would have made (the hypothetical R written on Step 2). Above zero: the reason cost you; below: it saved you.',
+  help: 'Signature Grade passes and misses by their main reason: how many, and what they would have made (the hypothetical R written on Step 2). Above zero: the reason cost you; below: it saved you.',
   select: (v) => {
     const rows = v.decisions.byReason.filter((b) => b.count > 0);
     if (!rows.length) return V2_EMPTY('bars');
@@ -723,9 +723,9 @@ dayGroupWidget('plan-by-bias', 'Plans: by the day\'s bias', 'byBias', 'the day\'
 dayGroupWidget('plan-by-overnight', 'Plans: by what ran overnight', 'byOvernight', 'what ran before the open (highs, lows, both, neither)');
 
 add({
-  id: 'v2-scenario', title: 'Rubric v2: by scenario', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: true, minTrades: 0,
+  id: 'v2-scenario', title: 'Signature Grade: by scenario', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: true, minTrades: 0,
   settings: { family: 'v2' },
-  help: 'Rubric v2 trades taken: R per trade with the bias (A), against it (B) and unplanned. B and unplanned are capped at grade B on the form.',
+  help: 'Signature Grade trades taken: R per trade with the bias (A), against it (B) and unplanned. B and unplanned are capped at grade B on the form.',
   select: (v) => {
     const d = v.decisions;
     if (!d.n) return V2_EMPTY('bars');
@@ -737,7 +737,7 @@ add({
 });
 
 add({
-  id: 'v2-time', title: 'Rubric v2: time to decide', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: false, minTrades: 0,
+  id: 'v2-time', title: 'Signature Grade: time to decide', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: false, minTrades: 0,
   settings: { family: 'v2' },
   help: 'Timed decisions only: how long each took, by quarters of the limit; then the ones decided after the clock chimed (Over time), and the ones you logged as Missed — too slow. The aim is the candle close, inside the time.',
   select: (v) => {
@@ -749,9 +749,9 @@ add({
 });
 
 add({
-  id: 'v2-decisions', title: 'Rubric v2: taken, passed, missed', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: true, minTrades: 0,
+  id: 'v2-decisions', title: 'Signature Grade: taken, passed, missed', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: true, minTrades: 0,
   settings: { family: 'v2' },
-  help: 'Every Rubric v2 decision: what the taken trades made, and what the passes and the misses would have made (their hypothetical R, required on the form). Passes that would have lost are the filter working.',
+  help: 'Every Signature Grade decision: what the taken trades made, and what the passes and the misses would have made (their hypothetical R, required on the form). Passes that would have lost are the filter working.',
   select: (v) => {
     const d = v.decisions;
     if (!d.n) return V2_EMPTY('bars');

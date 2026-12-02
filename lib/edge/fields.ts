@@ -90,7 +90,7 @@ export const FIELDS: FieldDef[] = [
   { key: 'fvg_tf', label: 'FVG timeframe', kind: 'cat', options: TIMEFRAMES, timing: 'pre', objective: true, source: 'trade', predictor: true, get: col('fvg_tf') },
   { key: 'entry_tf', label: 'Entry timeframe', kind: 'cat', options: TIMEFRAMES, timing: 'pre', objective: true, source: 'trade', predictor: true, get: col('entry_tf') },
   { key: 'fvg_quality', label: 'FVG quality', kind: 'cat', options: FVG_QUALITIES, timing: 'pre', objective: false, source: 'trade', predictor: true, get: col('fvg_quality') },
-  // Rubric v2's singular-gap gate (047) is this column: one clean gap, or more than one.
+  // Signature Grade's singular-gap gate (047) is this column: one clean gap, or more than one.
   { key: 'fvg_overlap', label: 'FVG', kind: 'cat', options: ['Clean', 'Overlapping gaps'], timing: 'pre', objective: true, source: 'derived', predictor: true,
     get: (t) => (t.singular_gap == null ? null : t.singular_gap ? 'Clean' : 'Overlapping gaps') },
   { key: 'candle_strength', label: 'Candle strength', kind: 'num', range: [0, 4], timing: 'pre', objective: false, source: 'trade', predictor: false, get: col('candle_strength') },
@@ -105,7 +105,7 @@ export const FIELDS: FieldDef[] = [
   // here — and the integrity banner lists those trades to re-tag.
   { key: 'target_type', label: 'Target', kind: 'cat', options: TARGET_TYPES, timing: 'pre', objective: true, source: 'trade', predictor: true,
     get: (t) => {
-      // A Rubric v2 miss (the clock ran out) may be saved before a target was picked: the column can't be empty, so it
+      // A Signature Grade miss (the clock ran out) may be saved before a target was picked: the column can't be empty, so it
       // reads "Other". That is a default, not an answer — unset at the decision, so null here, never imputed.
       if (rubricFamily(t) === 'v2' && t.decision === 'missed' && t.target_type === 'Other') return null;
       return (TARGET_TYPES as readonly string[]).includes(t.target_type ?? '') ? t.target_type : null;
@@ -118,7 +118,7 @@ export const FIELDS: FieldDef[] = [
     key: i.key, label: i.label, kind: 'bool', timing: 'pre', objective: i.key !== 'chk_htf_bias' && i.key !== 'chk_displacement_fvg',
     source: 'trade', predictor: true, points: i.points, get: tri(i.key as keyof Trade),
   })),
-  // ── pre, Rubric v2 (046–048): set at the decision, before the outcome. Null on every legacy trade, and null on a v2
+  // ── pre, Signature Grade (046–048): set at the decision, before the outcome. Null on every legacy trade, and null on a v2
   // trade where it was left unset at the decision — never imputed (Data checks counts them as "unset at decision").
   // The rows are judgements scored under a clock; the scenario, the leg and the origin are read off the chart.
   ...ROWS.map((r): FieldDef => ({
@@ -176,7 +176,7 @@ export const FIELDS: FieldDef[] = [
 ];
 
 /**
- * The fields Rubric v2 asks at the decision (Step 1): left unset there, they stay null and are counted as
+ * The fields Signature Grade asks at the decision (Step 1): left unset there, they stay null and are counted as
  * "unset at decision" (lib/edge/integrity), never filled in. Confidence is asked too; it is registered above
  * (confidence_at_entry), a judgement and not a predictor until its own calibration pass.
  */

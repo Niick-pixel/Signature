@@ -24,7 +24,7 @@ const RECENT = 20;
 
 /**
  * `world`: backtests read backtests, real accounts read real accounts (missed setups never).
- * `exclude`: the trade being written. `grade`: its locked Rubric v2 grade, if any.
+ * `exclude`: the trade being written. `grade`: its locked Signature Grade grade, if any.
  */
 export function tradeNotes(all: readonly T[], o: { world: 'backtest' | 'real'; exclude?: string | null; grade?: string | null }): TradeNote[] {
   const mine = all.filter((t) => !t.deleted_at && t.id !== o.exclude && !isHypothetical(t.account)
@@ -55,7 +55,7 @@ export function tradeNotes(all: readonly T[], o: { world: 'backtest' | 'real'; e
   }
 
   if (o.grade) {
-    // Rubric v2 grades only: an old checklist A is a different grade.
+    // Signature Grade grades only: an old checklist A is a different grade.
     const same = taken.filter((t) => rubricFamily(t) === 'v2' && t.grade_letter === o.grade);
     const label = o.grade === 'F' ? 'No trade' : o.grade;
     if (same.length < GRADE_NOTE_MIN) {
@@ -73,7 +73,7 @@ export function tradeNotes(all: readonly T[], o: { world: 'backtest' | 'real'; e
 
 /**
  * Step 2's honesty card, from your last 50 trades in this world: graded before the outcome (the Discipline
- * score's Honesty axis), re-graded lower than the grade at entry, and decided within the clock (timed Rubric v2
+ * score's Honesty axis), re-graded lower than the grade at entry, and decided within the clock (timed Signature Grade
  * trades). Each with the count behind it; null where there is nothing to count yet.
  */
 export interface HonestyStats {

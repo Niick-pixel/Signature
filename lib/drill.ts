@@ -33,7 +33,7 @@ export function keptShare(p: Pick<Progress, 'kept' | 'na' | 'since'>, window: nu
 
 /**
  * The fields the engine reads, by group: the Fix your data card counts these.
- * A Rubric v2 trade is asked different questions, so it is measured on what
+ * A Signature Grade trade is asked different questions, so it is measured on what
  * its form asks (`v2`); a group v2 does not ask at all (stop and gap) is not
  * held against it.
  */
@@ -44,7 +44,7 @@ export interface DataGroup {
 }
 export const DATA_GROUPS: ReadonlyArray<DataGroup> = [
   { key: 'setup', label: 'Setup detail', fields: ['liquidity_event', 'entry_method', 'candle_strength', 'planned_rr'],
-    // Rubric v2: the setup facts Step 1 asks beyond its required rows (the old form's
+    // Signature Grade: the setup facts Step 1 asks beyond its required rows (the old form's
     // liquidity event and candle strength do not exist on a v2 trade, and never count).
     v2: () => ['planned_rr', 'entry_method', 'target_type', 'confidence_at_entry', 'htf_origin'] },
   { key: 'outcome', label: 'Outcome detail', fields: ['exit_reason', 'mfe_bucket', 'moved_to_be'],
@@ -53,7 +53,7 @@ export const DATA_GROUPS: ReadonlyArray<DataGroup> = [
 ];
 const filled = (t: Trade, k: keyof Trade) => t[k] != null && (t[k] as unknown) !== '';
 export const fills = (t: Trade, fields: ReadonlyArray<keyof Trade>) => fields.every((k) => filled(t, k));
-/** Whether a trade logs a group: by the old fields, or on a Rubric v2 trade by what its form asks. */
+/** Whether a trade logs a group: by the old fields, or on a Signature Grade trade by what its form asks. */
 export function fillsGroup(t: Trade, g: DataGroup): boolean {
   if (rubricFamily(t) === 'v2') return g.v2 ? g.v2(t).every((k) => filled(t, k)) : true;
   return fills(t, g.fields);

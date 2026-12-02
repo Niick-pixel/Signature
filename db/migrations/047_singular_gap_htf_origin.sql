@@ -1,4 +1,4 @@
--- Rubric v2 follow-up: the singular-gap gate and the HTF origin, both Step 1
+-- Signature Grade follow-up: the singular-gap gate and the HTF origin, both Step 1
 -- answers. Additive: one nullable column and one trigger. Nothing is mapped
 -- or rewritten on older trades.
 --

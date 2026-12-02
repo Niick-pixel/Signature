@@ -61,7 +61,7 @@ const CSV_COLUMNS: Array<keyof Trade> = [
   'drill_key', 'drill_kept',
   // A partial win (044).
   'partial_win', 'plan_scenario',
-  // Rubric v2, the timed decision (046).
+  // Signature Grade, the timed decision (046).
   'row_sweep', 'row_inversion', 'row_path', 'row_target', 'leg_location', 'decision', 'decided_at',
   'decision_seconds', 'decision_limit', 'grade_override', 'late_rows', 'outcome_at', 'would_be_mfe_r',
   // The HTF origin (047); the singular-gap gate is the checklist's singular_gap, already exported.

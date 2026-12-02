@@ -716,6 +716,9 @@ await check('Rubric v2: a pass shows "Why I passed" instead of the tags; a reaso
   await page.waitForSelector('[data-outcome-step]', { state: 'detached', timeout: 5000 });
   const t = await page.evaluate(async () => (await (await fetch('/api/trades')).json()).filter((x) => x.rubric_version === 5 && x.decision === 'pass').pop());
   expect(t && t.pass_main_reason === 'Doubt or fear' && t.pass_reasons.length === 2 && t.mistake_tags.length === 0, JSON.stringify(t && { m: t.pass_main_reason, r: t.pass_reasons }));
+  // The finished record counts in the sample the Path banner shows.
+  const sum = await page.evaluate(async () => (await (await fetch('/api/path?summary=1')).json()));
+  expect(sum.v2 && sum.v2.n >= 1, `the sample counts it: ${JSON.stringify(sum.v2)} · trade ${JSON.stringify(t && { at: t.outcome_at, d: t.decided_at, rg: t.regrade, v: t.rubric_version })}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
@@ -1116,6 +1119,40 @@ await check('Journal: the page uses the width — writing beside a Write about p
   await page.locator('[data-page-prompt]').first().click();
   expect(await page.locator('.signature-page h3').count() === 4, 'a prompt added a heading');
   expect(await page.locator('[data-journal-toolbar] [aria-label="Undo (Ctrl+Z)"]').count() === 1, 'undo in the toolbar');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Step 1: a No trade grade asks "take anyway?" in the Take/Pass row — same height, the buttons side by side, Back returns', async () => {
+  const { page, errors } = await openNewTrade({ decisionSeconds: 90 });
+  for (const k of ['2', '2', '2', '0', 'l', 'a', 'g']) await page.keyboard.press(k);
+  await page.locator('[data-facts] button', { hasText: /^2R$/ }).click();
+  await pickTarget(page);
+  const row = await page.locator('[data-decide-button="take"]').boundingBox();
+  await page.click('[data-decide-button="take"]');
+  await page.waitForSelector('[data-override]');
+  const [box, take, back, msg] = await Promise.all(['[data-override]', '[data-override-take]', '[data-override-back]', '[data-override] p'].map((q) => page.locator(q).boundingBox()));
+  const inside = (b) => b.x >= box.x - 1 && b.x + b.width <= box.x + box.width + 1 && b.y >= box.y - 1 && b.y + b.height <= box.y + box.height + 1;
+  expect(inside(take) && inside(back) && inside(msg), 'everything inside the row');
+  expect(Math.abs(take.y - back.y) < 2 && Math.abs(take.height - back.height) < 2 && take.x + take.width <= back.x, 'the two buttons side by side, one height');
+  expect(msg.x + msg.width <= take.x + 1, 'the question beside them, not under or over');
+  expect(Math.abs(box.height - row.height) < 10, `about the height of Take/Pass: ${Math.round(box.height)} vs ${Math.round(row.height)}`);
+  await page.click('[data-override-back]');
+  expect(await page.waitForSelector('[data-decide-button="take"]', { timeout: 3000 }).then(() => true, () => false), 'Back returns to Take / Pass');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Missed at any time: on an untimed account, M (or the link) logs a missed trade once it has a side; the banner shows it waiting on Step 2', async () => {
+  const { page, errors } = await openNewTrade({ decisionSeconds: 90 });
+  await page.click('[data-log-missed]');
+  expect(/side/.test(await page.locator('[role="alert"]').first().innerText().catch(() => '')), 'asks for the side first');
+  await page.keyboard.press('s'); await page.keyboard.press('m');
+  await page.waitForSelector('[data-outcome-step][data-decision="missed"]', { timeout: 5000 });
+  expect(await page.locator('[data-hypothetical]').count() === 1, 'Step 2 asks what it would have done');
+  const sum = await page.evaluate(async () => (await (await fetch('/api/path?summary=1')).json()));
+  expect(sum.v2 && sum.v2.pending >= 1, `waiting on Step 2: ${JSON.stringify(sum.v2)}`);
+  expect(!/Rubric v2/.test(await page.locator('body').innerText()), 'no "Rubric v2" left on screen');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

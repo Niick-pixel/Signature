@@ -174,7 +174,7 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
     if (res) settleInsight(c.id, { status: res.status, eval_n: res.n, eval_size: res.size, eval_p: res.p });
   }
   const lastLogged = settled.reduce((m, t) => (t.created_at > m ? t.created_at : m), '');
-  // New claims on Rubric v2 views only: an all-trades view pools the rubrics, and legacy data is frozen (nothing new
+  // New claims on Signature Grade views only: an all-trades view pools the rubrics, and legacy data is frozen (nothing new
   // can ever re-check a legacy claim). Each records its family (052).
   if (family === 'v2') for (const c of newClaims(explorerRows, scopeKey, settled.length, lastLogged, claimsBefore, family)) addInsight(c);
   const claims = listInsights() as StoredClaim[];
@@ -243,7 +243,7 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   const prepByDay = new Map(listPreps().map((x) => [x.day, x.data] as const));
   const plans = { scenarios: scenarioSplit(settled, prepByDay), bias: biasSplit(settled, prepByDay) };
 
-  // Rubric v2 (4 rows): its own numbers, never mixed with the checklist's scale (lib/decisionStats).
+  // Signature Grade (4 rows): its own numbers, never mixed with the checklist's scale (lib/decisionStats).
   const decisions = decisionStats(trades);
   // Replay plans (048), backtests only; amended days counted apart (lib/replayStats).
   const replayPlans = replayStats(listReplayDays(), trades);

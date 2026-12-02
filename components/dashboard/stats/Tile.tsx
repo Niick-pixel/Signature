@@ -118,7 +118,7 @@ export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint 
   // Legacy views say what they are: the checklist rubric is retired, its numbers frozen.
   const legacy = st.family?.value === 'legacy' ? (
     <div className="truncate text-[10.5px] font-medium" style={{ color: 'rgb(var(--amber))' }} data-legacy-label
-      title="These trades were graded under the old checklist rubric (rubric 4 or below). It is retired: no new trade is graded under it, and its numbers never mix with Rubric v2's.">
+      title="These trades were graded under the old checklist rubric (rubric 4 or below). It is retired: no new trade is graded under it, and its numbers never mix with Signature Grade's.">
       {legacyLabel(st.family.span)}
     </div>
   ) : null;
@@ -233,10 +233,10 @@ function FamilySwitch({ value, onPick, disabled }: { value: 'v2' | 'legacy'; onP
     <span role="radiogroup" aria-label="Rubric" className="flex rounded-full p-px text-[10px] font-semibold" style={{ background: 'var(--glass-fill)' }} data-family-switch={value}>
       {(['v2', 'legacy'] as const).map((f) => (
         <button key={f} type="button" role="radio" aria-checked={value === f} disabled={disabled} onClick={() => value !== f && onPick(f)} data-family={f}
-          title={f === 'v2' ? 'Rubric v2 trades only' : 'Legacy-rubric trades only (frozen)'}
+          title={f === 'v2' ? 'Signature Grade trades only' : 'Legacy-rubric trades only (frozen)'}
           className="rounded-full px-1.5 py-px transition-colors disabled:cursor-default"
           style={value === f ? { background: 'var(--bg-raised)', color: 'var(--text)', boxShadow: 'var(--shadow-card)' } : { color: 'var(--text-faint)' }}>
-          {f === 'v2' ? 'v2' : 'Legacy'}
+          {f === 'v2' ? 'Signature' : 'Legacy'}
         </button>
       ))}
     </span>

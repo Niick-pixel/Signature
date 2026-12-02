@@ -29,7 +29,7 @@ export interface SettingsSchema {
   scope?: boolean;
   /**
    * Rubric families (lib/decision rubricFamily). Absent: rubric-agnostic, every trade. 'toggle': rubric-dependent,
-   * one family at a time with a v2 | Legacy control (v2 by default, saved in cfg.family). 'v2': about Rubric v2 only.
+   * one family at a time with a v2 | Legacy control (v2 by default, saved in cfg.family). 'v2': about Signature Grade only.
    */
   family?: 'toggle' | 'v2';
   fields?: readonly SettingField[];

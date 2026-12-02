@@ -42,7 +42,7 @@ function verdictOf(r: (typeof TRADE_RULES)[number], t: Trade, cfg: RuleConfig, e
 }
 
 /**
- * Rubric v2 (046): the checklist rules read fields a v2 trade never fills —
+ * Signature Grade (046): the checklist rules read fields a v2 trade never fills —
  * the grade, its gates and caps cover them now. What counts: taking a
  * no-trade grade (the override), every "me" tag, and risk over the limit.
  * Day rules are added by the caller (dayBreaks), and skip backtests there.

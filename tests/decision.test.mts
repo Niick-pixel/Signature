@@ -313,7 +313,7 @@ test('stats: v2 records only, by total, row, scenario, time and decision; passes
 test('exports: a v2 trade names its rubric and carries its rows, decision and time; an old one names its checklist rubric', () => {
   const lines = D.v2Lines({ ...rows(2, 2, 1, 2), singular_gap: true, htf_origin: '1H', direction: 'Long', plan_scenario: 'B', leg_location: 'Discount', planned_rr: '2', rubric_version: 5,
     grade_letter: 'B', decision: 'take', decision_seconds: 18.2, decision_limit: 40, grade_override: false, target_type: 'PDH/PDL', entry_method: 'On inversion close', confidence_at_entry: 4 });
-  assert.match(lines[0], /Rubric v2 \(4 rows\) · singular gap one gap · Sweep 2 · Inversion 2 · Path 1 · Target 2 = 7\/8 → \*\*B\*\* \(Scenario B/);
+  assert.match(lines[0], /Signature Grade \(4 rows\) · singular gap one gap · Sweep 2 · Inversion 2 · Path 1 · Target 2 = 7\/8 → \*\*B\*\* \(Scenario B/);
   assert.match(lines[1], /HTF origin 1H/);
   assert.match(lines[2], /Taken in 18\.2s of 40s/);
   assert.equal(D.rubricName({ rubric_version: 3 }), 'checklist rubric 3');

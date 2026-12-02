@@ -81,7 +81,7 @@ export function TradeNotes({ world, exclude, grade, compact = false, title, stil
 }
 
 /**
- * Step 2's one card for what is read, not written: the decision replay, the Rubric v2 progress, similar
+ * Step 2's one card for what is read, not written: the decision replay, the Signature Grade progress, similar
  * setups and your notes, one at a time, turning over by themselves (paused under the pointer); a dot jumps.
  * Every slide fills the same box, so the form never changes height as they turn.
  */
@@ -137,7 +137,7 @@ export function HonestyCard({ world, exclude }: { world: 'backtest' | 'real'; ex
       color: lowerPct == null ? 'var(--text-faint)' : lowerPct <= 20 ? 'rgb(var(--outcome-win))' : lowerPct <= 40 ? 'rgb(var(--amber))' : 'rgb(var(--outcome-loss))',
       title: 'Of the trades you re-graded, how many came out lower than the grade at entry: the entry grade flattered them.' },
     { k: 'time', label: 'Decided within the clock', value: h.inTime.pct == null ? '—' : `${h.inTime.pct}%`, sub: h.inTime.n ? `of ${h.inTime.n} timed` : 'none timed', color: tone(h.inTime.pct, 90),
-      title: 'Rubric v2 trades with a clock that were decided before it ran out.' },
+      title: 'Signature Grade trades with a clock that were decided before it ran out.' },
   ];
   return (
     <div className="flex min-h-[5.5rem] flex-1 flex-col justify-between rounded-[calc(14px*var(--rk))] border px-3 py-2.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-honesty-card>

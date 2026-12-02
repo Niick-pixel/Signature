@@ -1,5 +1,5 @@
 /**
- * Rubric v2 (4 rows) — the New trade form as a timed decision, then an outcome.
+ * Signature Grade (4 rows) — the New trade form as a timed decision, then an outcome.
  *
  * Why it exists: the old checklist did not filter. 43 of 51 backtests scored
  * exactly 92 (A), because Phase 1 was ticked by default, Phase 3 had already
@@ -9,16 +9,16 @@
  * a clock at the candle close, and a grade that is locked with it.
  *
  * Stored as rubric_version 5 (1–3 are the old checklist, 4 its liquidity
- * trial); shown everywhere as "Rubric v2 (4 rows)". Pure: no React, no DB.
+ * trial); shown everywhere as "Signature Grade (4 rows)". Pure: no React, no DB.
  */
 
 export const RUBRIC_V2 = 5;
-export const RUBRIC_V2_LABEL = 'Rubric v2 (4 rows)';
+export const RUBRIC_V2_LABEL = 'Signature Grade (4 rows)';
 export const RUBRIC_V2_SHORT = 'v2';
 export const isRubricV2 = (t: { rubric_version?: number | null }): boolean => rubricFamily(t) === 'v2';
 
 /**
- * The rubric family a trade was graded under. Rubric v2 (rubric_version 5) is
+ * The rubric family a trade was graded under. Signature Grade (rubric_version 5) is
  * 'v2'; everything else — the checklist rubrics 1–3, the liquidity trial 4,
  * and trades with no version at all — is 'legacy'. Legacy data is frozen: no
  * new trade is graded under it (db/trades createTrade refuses one), and the
@@ -31,7 +31,7 @@ export function rubricFamily(t: { rubric_version?: number | null }): RubricFamil
 }
 
 /**
- * Which form opens a trade: a new trade is always the Rubric v2 decision
+ * Which form opens a trade: a new trade is always the Signature Grade decision
  * flow, so nothing new is ever graded under the frozen legacy rubric. Only
  * an existing legacy trade, opened to edit, keeps the old form.
  */
@@ -438,7 +438,7 @@ export function scenarioFromPlan(direction: string | null, plans: { aDir: string
   return a && !b ? 'A' : b && !a ? 'B' : null;
 }
 
-/** Rubric v2's sample on the Path: v2 trades locked at the decision, outcome written, never re-graded, Step 1 not edited after the outcome. */
+/** Signature Grade's sample on the Path: v2 trades locked at the decision, outcome written, never re-graded, Step 1 not edited after the outcome. */
 export const V2_SAMPLE_TARGET = 50;
 /** The v2 learned score (a later pass) is fitted only from this many settled v2 trades; until then it says n/100. */
 export const V2_SCORE_UNLOCK = 100;
@@ -447,7 +447,12 @@ export function v2SampleCount(trades: ReadonlyArray<{ rubric_version?: number | 
   return trades.filter((t) => rubricFamily(t) === 'v2' && t.decided_at && t.outcome_at && !t.regrade && !t.deleted_at && !step1EditedAfterOutcome(t)).length;
 }
 
-/** The old checklist's scale: every grade not decided under Rubric v2. By-grade stats read only these, so the scales never mix. */
+/** Signature Grade trades decided at Step 1 whose outcome (Step 2) is still to write: not in the sample yet. */
+export function v2PendingCount(trades: ReadonlyArray<{ rubric_version?: number | null; decided_at?: string | null; outcome_at?: string | null; deleted_at?: string | null }>): number {
+  return trades.filter((t) => rubricFamily(t) === 'v2' && t.decided_at && !t.outcome_at && !t.deleted_at).length;
+}
+
+/** The old checklist's scale: every grade not decided under Signature Grade. By-grade stats read only these, so the scales never mix. */
 export const onOldScale = (t: { rubric_version?: number | null }): boolean => rubricFamily(t) === 'legacy';
 
 /* ───────────────────────── for the Markdown exports ───────────────────────── */
@@ -550,7 +555,7 @@ export const step1EditedAfterOutcome = (t: { step1_edited_at?: string | null; ou
 
 /* ───────────────────────── the trade summary ───────────────────────── */
 
-/** How Rubric v2 grades, in the words the summary shows under the rows. */
+/** How Signature Grade grades, in the words the summary shows under the rows. */
 export const V2_MEASURE = {
   rows: 'Four rows, 0–2 each, out of 8: 8 is A+, 6–7 is A, 5 is B, 4 or less is no trade.',
   gates: 'No trade outright: more than one gap, any row at 0, or a planned R under 1.5.',
@@ -558,7 +563,7 @@ export const V2_MEASURE = {
 } as const;
 
 /**
- * What a Rubric v2 trade still owes, as the form names it: `owed` blocks the
+ * What a Signature Grade trade still owes, as the form names it: `owed` blocks the
  * record from being complete; `optional` is only "not set".
  */
 export function v2ToFill(t: {

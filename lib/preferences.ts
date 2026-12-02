@@ -82,11 +82,11 @@ export interface Preferences {
   tradeSections: Record<TradeSection, boolean>;
   /** Minutes of chart shown before entry and after exit. */
   chartPad: 15 | 30 | 60 | 120;
-  /** Rubric v2: seconds Step 1 gives to decide. */
+  /** Signature Grade: seconds Step 1 gives to decide. */
   decisionSeconds: number;
-  /** Rubric v2: the clock per account. On for backtests; off where trades are logged after they end. */
+  /** Signature Grade: the clock per account. On for backtests; off where trades are logged after they end. */
   timedDecision: Record<string, boolean>;
-  /** Rubric v2: a soft chime when the clock runs out (it never decides for you). */
+  /** Signature Grade: a soft chime when the clock runs out (it never decides for you). */
   decisionChime: boolean;
   /** How the whiteboard arranges its groups (lib/layout ARRANGEMENTS). */
   boardArrangement: 'grid' | 'orbit' | 'sizes' | 'columns';

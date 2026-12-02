@@ -95,7 +95,7 @@ export function spread(trades: readonly Trade[], family: RubricFamily = 'legacy'
 }
 
 /**
- * Rubric v2's spread: each row's 0 / 1 / 2 distribution. A row scored 2/2 on
+ * Signature Grade's spread: each row's 0 / 1 / 2 distribution. A row scored 2/2 on
  * more than 90% of 10+ trades is not filtering — the same rule as a checklist
  * item ticked yes. And the gates, counted apart: more than one gap, planned R
  * under 1.5 (either is No trade, whatever the rows say).

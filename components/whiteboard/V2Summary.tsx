@@ -16,7 +16,7 @@ import { useRouter } from 'next/navigation';
 import { tradeWhen } from '@/lib/when';
 
 /*
-  The trade summary for a Rubric v2 trade (046–049): the grade as v2 gives it
+  The trade summary for a Signature Grade trade (046–049): the grade as v2 gives it
   (the four rows, the gate, the caps — and how that is measured), the decision
   and its clock, the facts, the outcome step, the three tag groups, and what
   is still to fill. An older trade keeps the checklist view (DetailPanel).
@@ -77,7 +77,7 @@ export function V2GradeBlock({ trade }: { trade: Trade }) {
       style={{ borderColor: `color-mix(in srgb, ${tone} 45%, transparent)`, background: `color-mix(in srgb, ${tone} 9%, transparent)` }}>
       <span className="text-[26px] font-semibold leading-none" style={{ color: tone }}>{letter}</span>
       <span className="ml-2 text-[12px] tabular-nums" style={faint}>{g.total}/8</span>
-      <p className="mt-0.5 text-[10px] uppercase tracking-[0.08em]" style={faint}>Rubric v2 · 4 rows</p>
+      <p className="mt-0.5 text-[10px] uppercase tracking-[0.08em]" style={faint}>Signature Grade · 4 rows</p>
     </div>
   );
 }
@@ -123,7 +123,7 @@ export function V2Summary({ trade, plan, onChanged }: { trade: Trade; plan: Plan
       {trade.step1_edited_at && trade.step1_original && (
         <p className="rounded-[calc(14px*var(--rk))] border px-4 py-2 text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)', ...dim }} data-v2-edited>
           Step 1 edited once · was <b>{V2_LETTER_OF(trade.step1_original.letter) ?? 'No trade'}</b>
-          {step1EditedAfterOutcome(trade) && <> · after the outcome, so out of the Rubric v2 sample</>}.
+          {step1EditedAfterOutcome(trade) && <> · after the outcome, so out of the graded sample</>}.
         </p>
       )}
 
@@ -137,7 +137,7 @@ export function V2Summary({ trade, plan, onChanged }: { trade: Trade; plan: Plan
       )}
 
       {/* 1. The grade, row by row, and how it is measured. */}
-      <Section title="Rubric v2 · how it was graded" data="grade"
+      <Section title="Signature Grade · how it was graded" data="grade"
         right={<span className="text-[11px] tabular-nums" style={dim}>{g.total}/8 · {g.reason}</span>}>
         <div className="mb-2 flex items-center justify-between gap-3 rounded-[10px] px-2.5 py-1.5 text-[11.5px]" data-v2-gate={gap ?? ''}
           style={{ background: gap === 'many' ? `rgb(${LOSS} / 0.10)` : 'var(--glass-fill-strong)' }}>

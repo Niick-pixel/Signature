@@ -119,7 +119,7 @@ export function TradeView(p: TradeViewProps) {
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Chip>{accountLabel(t.account)}{t.account_label ? ` · ${t.account_label}` : ''}</Chip>
             <Chip color={outcomeColor}>{outcomeLabel(t)}</Chip>
-            <Chip>{v2 ? `${V2_LETTER_OF(t.grade_letter) ?? 'No trade'} · ${gradeV2(t).total}/8 · Rubric v2` : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
+            <Chip>{v2 ? `${V2_LETTER_OF(t.grade_letter) ?? 'No trade'} · ${gradeV2(t).total}/8 · Signature Grade` : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
             <Chip>{t.session}</Chip>
             {t.status !== 'Settled' && <Chip>{t.status}</Chip>}
           </div>
@@ -142,7 +142,7 @@ export function TradeView(p: TradeViewProps) {
           <div className="flex flex-wrap gap-1.5">
             <Chip>{accountLabel(t.account)}{t.account_label ? ` · ${t.account_label}` : ''}</Chip>
             <Chip color={outcomeColor}>{outcomeLabel(t)}</Chip>
-            <Chip>{v2 ? `${V2_LETTER_OF(t.grade_letter) ?? 'No trade'} · ${gradeV2(t).total}/8 · Rubric v2` : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
+            <Chip>{v2 ? `${V2_LETTER_OF(t.grade_letter) ?? 'No trade'} · ${gradeV2(t).total}/8 · Signature Grade` : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
             <Chip>{t.session}</Chip>
             {t.status !== 'Settled' && <Chip>{t.status}</Chip>}
           </div>
@@ -175,8 +175,8 @@ export function TradeView(p: TradeViewProps) {
             </Card>
           )}
 
-          {/* Rubric v2: the grade row by row and how it is measured, the decision, the outcome step, the tags. */}
-          {v2 && <Card title="Rubric v2"><V2Summary trade={t} plan={p.plan} /></Card>}
+          {/* Signature Grade: the grade row by row and how it is measured, the decision, the outcome step, the tags. */}
+          {v2 && <Card title="Signature Grade"><V2Summary trade={t} plan={p.plan} /></Card>}
 
           {on.chart && (
             <Card title="Chart" note={p.bars?.source_name ?? 'From a local price file'}>

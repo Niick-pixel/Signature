@@ -124,7 +124,7 @@ export function tradeSection(t: Trade, shots: Map<string, Array<{ slot: string; 
   const outcome = (v2 ? v2Result(t) : null) ?? (t.outcome === 'Not taken' ? 'Passed' : `${t.outcome} ${r1(t.r_multiple)}${pnl != null && !isHypothetical(t.account) ? ` (${usd(pnl)})` : ''}`);
   h(`### ${when(t)} · ${t.account}${isHypothetical(t.account) ? (countsInStats(t) ? ' (would have, written before)' : ' (would have — Hindsight, not counted)') : ''} · ${t.instrument} ${t.direction} · ${outcome} · \`${ref(t)}\``);
   if (v2) {
-    // Rubric v2: the rows, the facts and the decision, in place of the checklist's lines.
+    // Signature Grade: the rows, the facts and the decision, in place of the checklist's lines.
     p(`- **Setup:** ${t.setup_type} · ${t.session}`);
     for (const line of v2Lines(t)) p(line);
     p(`- **Rules:** ${verdict === 'followed' ? 'followed' : verdict === 'broken' ? '**broken**' : 'not scored'} (computed: the override and my "me" tags)`);

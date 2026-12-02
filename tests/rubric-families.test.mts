@@ -127,7 +127,7 @@ test('the v2 decision fields are registered as pre; left unset they read null an
   assert.deepEqual(u.fields.map((f) => f.key).sort(), ['confidence_at_entry', 'htf_origin', 'leg_location']);
   const settled = [unset, v2()] as never[];
   const issues = integrity(settled, edgeMetrics(settled.map((t: T) => ({ r: t.r_multiple as number }))));
-  assert.ok(issues.some((i) => i.id === 'unset-decision' && /Unset at decision on 1 Rubric v2 trade/.test(i.text)));
+  assert.ok(issues.some((i) => i.id === 'unset-decision' && /Unset at decision on 1 Signature Grade trade/.test(i.text)));
 });
 
 /* ───────────── §5 grading ───────────── */

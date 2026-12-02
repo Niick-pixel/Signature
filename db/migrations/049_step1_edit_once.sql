@@ -9,7 +9,7 @@
 -- The edit is the update that sets step1_edited_at; step1_original keeps what
 -- Step 1 said before it (answers and grade, JSON), and neither can change again.
 -- An edit made after the outcome was written is told apart from its timestamps
--- (lib/decision step1EditedAfterOutcome) and leaves the v2 sample.
+-- (lib/decision step1EditedAfterOutcome) and leaves the graded sample.
 -- Rollback: db/rollback/049_step1_edit_once.sql.
 
 ALTER TABLE trades ADD COLUMN step1_edited_at TEXT;
@@ -54,7 +54,7 @@ BEGIN
   SELECT RAISE(ABORT, 'Step 1 was already edited once.');
 END;
 
--- The frozen grade may follow that one edit, on a Rubric v2 trade only.
+-- The frozen grade may follow that one edit, on a Signature Grade trade only.
 DROP TRIGGER IF EXISTS trades_grade_at_entry_locked;
 CREATE TRIGGER trades_grade_at_entry_locked
 BEFORE UPDATE OF rubric_version, score_at_entry, letter_at_entry, trigger_fired_at_entry, grade_at_entry

@@ -19,7 +19,7 @@
  *  - Every claim records its rubric family (052). Legacy claims still open
  *    when the checklist rubric was frozen are closed as 'retired': they can
  *    never be re-checked, so they are listed (Engine health) but left out of
- *    the hit rate and the thresholds. New claims are made on Rubric v2 only.
+ *    the hit rate and the thresholds. New claims are made on Signature Grade only.
  */
 import { compare } from './compare';
 import { DEFAULT_THRESHOLDS, verdict, type Thresholds, type Verdict, type VerdictLevel } from './verdict';

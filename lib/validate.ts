@@ -128,7 +128,7 @@ export function parseTradeInput(
       && (explanation.length < MIN_EXPLANATION || lesson.length < MIN_LESSON || !screenshot_path));
 
   /*
-    Rubric v2 (046): Step 1 saves the decision before anything is written
+    Signature Grade (046): Step 1 saves the decision before anything is written
     about it. Until Step 2 (outcome_at), the record is "outcome pending":
     like a Planned trade, it owes no explanation, lesson or chart yet.
   */
@@ -429,7 +429,7 @@ export function parseTradeInput(
       drill_kept: keep('drill_kept', oneOf('drill_kept', ['kept', 'broken', 'n/a'] as const)),
       // Which of the morning's plans it was (045). Asked, never pre-filled; a key left out keeps the stored value.
       plan_scenario: keep('plan_scenario', oneOf('plan_scenario', ['A', 'B', 'none'] as const)),
-      // Rubric v2 (046). Step 1's fields are locked once decided (see below and the trigger).
+      // Signature Grade (046). Step 1's fields are locked once decided (see below and the trigger).
       ...v2Fields(t, decision, outcomeAt, floor),
       // A partial win (044) is a kind of win: on any other outcome it is cleared.
       partial_win: outcome === 'Win' ? keep('partial_win', t.partial_win === true ? true : t.partial_win === false ? false : null) : null,

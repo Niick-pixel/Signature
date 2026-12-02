@@ -1,4 +1,4 @@
--- Rubric v2 (4 rows), stored as rubric_version 5: the New trade form as a
+-- Signature Grade (4 rows), stored as rubric_version 5: the New trade form as a
 -- timed decision (Step 1) and an outcome (Step 2). Additive: nullable columns
 -- and one trigger. Old trades keep every field they had; nothing is mapped.
 -- Rollback: db/rollback/046_rubric_v2_decision.sql (npm run migrate:rollback 046).

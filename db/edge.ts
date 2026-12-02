@@ -28,7 +28,7 @@ export function listInsights(): InsightRow[] {
   // Plain objects: node:sqlite rows have a null prototype, which can't be handed to a client component (Engine health).
   return (getDb().prepare('SELECT * FROM insights ORDER BY created_at').all() as Record<string, unknown>[]).map((r) => ({ ...r })) as unknown as InsightRow[];
 }
-/** New claims are made on Rubric v2 (db/statsEngine): the family defaults to 'v2'. */
+/** New claims are made on Signature Grade (db/statsEngine): the family defaults to 'v2'. */
 export function addInsight(i: Pick<InsightRow, 'scope' | 'kind' | 'field' | 'level' | 'direction' | 'size' | 'verdict' | 'n_at' | 'last_trade_at'> & { family?: InsightRow['family'] }): string {
   const id = crypto.randomUUID();
   getDb().prepare('INSERT INTO insights (id, scope, kind, field, level, direction, size, verdict, n_at, last_trade_at, family) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')

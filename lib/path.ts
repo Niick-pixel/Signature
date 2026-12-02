@@ -20,7 +20,7 @@ export type Op = '>=' | '>';
 export interface CriterionFilter {
   /** Stored account values. Empty or absent means every account. */
   accounts?: string[];
-  /** 'current': the checklist rubric and Rubric v2 together (PATH_CURRENT_RUBRICS); a number pins one version. */
+  /** 'current': the checklist rubric and Signature Grade together (PATH_CURRENT_RUBRICS); a number pins one version. */
   rubric?: 'current' | number;
   /** Only trades graded before the outcome was known. */
   preGraded?: boolean;
@@ -148,7 +148,7 @@ const signedR = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)
 export const effectiveGrade = (t: Pick<Trade, 'grade_letter' | 'regrade' | 'rubric_version'>): string => (rubricFamily(t) === 'v2' ? t.grade_letter : t.regrade ?? t.grade_letter);
 
 /**
- * The rubrics "current" counts on the Path: the checklist rubric the Path was started on (3) and Rubric v2 (5),
+ * The rubrics "current" counts on the Path: the checklist rubric the Path was started on (3) and Signature Grade (5),
  * which replaced it. Progress toward a step is a running total — a new rubric adds to it, never starts it over.
  * (The Path is the one place the two families meet: a count and an R expectancy, never a grade comparison —
  * CLAUDE.md rule 11.) A pinned version number still means that version alone.

@@ -48,7 +48,7 @@ export function HealthPanel({ claims, rates, brier, thresholds, base, changes, c
         <div className="mb-1" style={{ color: 'var(--text-dim)' }}>The insight ledger</div>
         {claims.some((c) => c.status === 'retired') && (
           <p className="mb-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }} data-retired-note>
-            {claims.filter((c) => c.status === 'retired').length} legacy claim{claims.filter((c) => c.status === 'retired').length === 1 ? ' was' : 's were'} still open when the checklist rubric was frozen: closed — rubric retired. Listed, but out of the hit rate and the thresholds; new claims are made on Rubric v2 only.
+            {claims.filter((c) => c.status === 'retired').length} legacy claim{claims.filter((c) => c.status === 'retired').length === 1 ? ' was' : 's were'} still open when the checklist rubric was frozen: closed — rubric retired. Listed, but out of the hit rate and the thresholds; new claims are made on Signature Grade only.
           </p>
         )}
         {!claims.length ? <p style={{ color: 'var(--text-faint)' }}>Nothing claimed yet — every row is still Too early. Claims are recorded the first time they pass Hint, then re-checked on the 30 trades logged after them.</p> : (

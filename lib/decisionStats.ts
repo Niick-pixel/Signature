@@ -2,7 +2,7 @@ import { HTF_ORIGINS, MIRRORS, PASS_REASONS, ROWS, gapOf, isRubricV2, overTime, 
 import type { Trade } from './types';
 
 /**
- * Stats for Rubric v2 (4 rows) trades only — the old checklist's scale never
+ * Stats for Signature Grade (4 rows) trades only — the old checklist's scale never
  * mixes in. Expectancy is R per trade: what taken trades made, and what passes
  * and misses would have made (their hypothetical R). Re-grades are stored and
  * never read here. Pure.

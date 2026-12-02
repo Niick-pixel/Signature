@@ -4,13 +4,13 @@ import { decisionStats } from '@/lib/decisionStats';
 
 export const dynamic = 'force-dynamic';
 
-/** Rubric v2 trades logged before the first review. */
+/** Signature Grade trades logged before the first review. */
 const FIRST_REVIEW = 20;
 /** Expectancy by total is shown only from this many. */
 const SHOW_NUMBERS_FROM = 10;
 
 /**
- * GET — Rubric v2 progress for Step 2's card: how many v2 records are
+ * GET — Signature Grade progress for Step 2's card: how many v2 records are
  * written (decided, outcome in) toward the first review, and — from ten —
  * R per trade taken by rubric total. Before ten: the count only.
  */
