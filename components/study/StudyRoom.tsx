@@ -19,13 +19,14 @@ import type { StudyPlan } from '@/db/studyHub';
 import { motion } from 'framer-motion';
 import { springSnappy } from '@/lib/motion';
 import { TodayTab, type HubTab } from './hub/TodayTab';
+import { TradeReview } from './hub/TradeReview';
 import { DailyQuestion } from './hub/DailyQuestion';
 import { Lessons } from './hub/Lessons';
 import { WatchLater } from './hub/WatchLater';
 import { APlusGallery } from './hub/APlusGallery';
 
-const TABS: HubTab[] = ['today', 'question', 'lessons', 'notes', 'gallery', 'later'];
-const TAB_LABEL: Record<HubTab, string> = { today: 'Today', question: 'Question', lessons: 'Lessons', notes: 'Notes', gallery: 'A+ gallery', later: 'Watch later' };
+const TABS: HubTab[] = ['today', 'review', 'question', 'lessons', 'notes', 'gallery', 'later'];
+const TAB_LABEL: Record<HubTab, string> = { today: 'Today', review: 'Trade review', question: 'Question', lessons: 'Lessons', notes: 'Notes', gallery: 'A+ gallery', later: 'Watch later' };
 const TAB_KEY = 'signature:study-tab';
 
 interface LinkedTrade { id: string; role: 'example' | 'counter'; date: string; undated: boolean; setup: string; direction: string; account: string; outcome: string; r: number | null; grade: string; shot: string | null }
@@ -168,6 +169,7 @@ export function StudyRoom() {
       <div className="mt-4">
         <SwapIn k={tab}>
         {tab === 'today' && <TodayTab totals={totals} reloadTotals={() => void loadTotals()} plan={plan} waiting={waiting} go={go} writePlaybook={writePlaybook} />}
+        {tab === 'review' && <TradeReview />}
         {tab === 'question' && <DailyQuestion />}
         {tab === 'lessons' && <Lessons />}
         {tab === 'later' && <WatchLater onOpenNote={openNote} />}

@@ -52,7 +52,7 @@ export function Calendar({
 
       <div className="grid grid-cols-7 gap-1.5">
         {grid.map((day, i) => {
-          if (!day) return <div key={`pad-${i}`} className="h-[clamp(3.25rem,7.2vh,5.25rem)] rounded-[calc(12px*var(--rk))]" />;
+          if (!day) return <div key={`pad-${i}`} className="h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(12px*var(--rk))]" />;
           const cell = cells.get(day);
           const isToday = day === today;
           const num = Number(day.slice(8));
@@ -62,7 +62,7 @@ export function Calendar({
           if (!cell) {
             return (
               <div key={day}
-                className="h-[clamp(3.25rem,7.2vh,5.25rem)] rounded-[calc(12px*var(--rk))] border p-2"
+                className="h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(12px*var(--rk))] border p-2"
                 style={{
                   borderColor: isToday ? 'rgb(var(--accent) / 0.55)' : 'var(--glass-stroke)',
                   background: 'var(--glass-fill)',
@@ -88,7 +88,7 @@ export function Calendar({
           return (
             <Link key={day} href={`/day?day=${day}${dayQuery}`}
               data-cell-in
-              className="group h-[clamp(3.25rem,7.2vh,5.25rem)] rounded-[calc(12px*var(--rk))] border p-2
+              className="group h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(12px*var(--rk))] border p-2
                 transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]
                 hover:-translate-y-[2px] hover:scale-[1.02] hover:[box-shadow:var(--shadow-card)]"
               style={{

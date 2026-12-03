@@ -9,7 +9,10 @@ import { ACCOUNT_VALUES, MONEY_ACCOUNTS, isBacktest, isDated, isHypothetical, is
 import { adherenceOf } from '@/lib/adherence';
 import { balanceFor } from '@/lib/balance';
 import { accountsInUse, forAccount } from '@/lib/stats';
-import { cellsByDay, dayKey, monthGrid, summarise, type DayCell } from '@/lib/calendar';
+import { cellsByDay, dayKey, monthApart, monthGrid, summarise, type DayCell } from '@/lib/calendar';
+import { MonthApart } from '@/components/money/MonthApart';
+import { effectiveGrade } from '@/lib/path';
+import { SESSIONS } from '@/lib/domain';
 import { TitleBar } from '@/components/shell/TitleBar';
 import { CalendarFilters } from '@/components/money/CalendarFilters';
 import { filterAccounts } from '@/lib/dashboard';
@@ -158,6 +161,10 @@ export default async function CalendarPage(
     ...reviews.map((r) => r.day),
   ]);
 
+  // The month taken apart: weekday, session, grade, streaks — the trades inside this month's grid.
+  const monthTrades = scoped.filter((t) => grid.includes(dayKey(t.date)));
+  const apart = monthApart(monthTrades, inMonth, (t) => effectiveGrade(t) || null, SESSIONS);
+
   // Every morning ever reviewed, against this account's trades on those days.
   const mornings = conditions(reviews, scoped);
 
@@ -165,19 +172,19 @@ export default async function CalendarPage(
     <div className="flex h-dvh flex-col">
       <TitleBar />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-6 pt-4">
+        <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-3 pt-3">
           <CalendarFilters accounts={filterOptions} title="Calendar"
             sub={`${MONTHS[month]} ${year} · ${multi ? multi.map((m) => m.key.replace('|', ' · ')).join(' + ') : account === 'All' ? (realOnly ? 'Real accounts' : 'All accounts (mixed)') : account}${label && !multi ? ` · ${one('label')}` : ''}`} />
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Wide: the month on the left, the money and the month's figures in a column beside it — no margins, no scroll for the grid. */}
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,25rem)] xl:items-start">
               <div className="min-w-0">
-            <Panel
+            <Panel tight
               title={`${MONTHS[month]} ${year}`}
               note="One square per day, coloured by what the day made or lost. A day whose trades were logged before the P&L started saving shows a dash with its R underneath — it has a direction but cannot state an amount. An amber ✕ marks rule breaks, because a red day traded properly and a green day traded badly are not the same day."
             >
-              <div className="mb-4 flex flex-wrap items-center gap-2">
+              <div className="mb-3 flex flex-wrap items-center gap-2">
                 <NavLink href={href(shift(-1))} label="← Previous" />
                 <NavLink href={href(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)} label="This month" />
                 <NavLink href={href(shift(1))} label="Next →" />
@@ -214,30 +221,41 @@ export default async function CalendarPage(
               <BalanceCard balance={balance} account={account} events={visibleEvents} />
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 xl:grid-cols-3" data-month-figures>
               <Stat
                 label="Month P&L"
                 value={summary.net == null ? '—' : usd(summary.net)}
                 sub={summary.unpriced > 0
-                  ? `${summary.unpriced} trade${summary.unpriced === 1 ? '' : 's'} with no money recorded`
+                  ? `${summary.unpriced} with no $ recorded`
                   : `${summary.taken} taken`}
                 tone={(summary.net ?? 0) > 0 ? 'win' : (summary.net ?? 0) < 0 ? 'loss' : null}
               />
               <Stat
                 label="Month R"
                 value={`${summary.totalR > 0 ? '+' : ''}${summary.totalR.toFixed(1)}R`}
-                sub="What the plan did, regardless of size"
+                sub="R, whatever the size"
                 tone={summary.totalR > 0 ? 'win' : summary.totalR < 0 ? 'loss' : null}
               />
               <Stat
-                label="Green / red days"
+                label="Green / red"
                 value={`${summary.greenDays} / ${summary.redDays}`}
                 sub={summary.tradedDays ? `${summary.tradedDays} day${summary.tradedDays === 1 ? '' : 's'} traded` : 'Nothing traded'}
               />
               <Stat
+                label="Best day"
+                value={summary.best?.pnl != null && summary.best.pnl > 0 ? usd(summary.best.pnl) : '—'}
+                sub={summary.best?.pnl != null && summary.best.pnl > 0 ? `${summary.best.day} · ${summary.best.taken} taken` : 'No green day with $'}
+                tone={summary.best?.pnl != null && summary.best.pnl > 0 ? 'win' : null}
+              />
+              <Stat
+                label="Win rate"
+                value={summary.taken ? `${Math.round((inMonth.reduce((a, c) => a + c.wins, 0) / Math.max(1, inMonth.reduce((a, c) => a + c.wins + c.losses, 0))) * 100)}%` : '—'}
+                sub={summary.taken ? `${inMonth.reduce((a, c) => a + c.wins, 0)} won · ${inMonth.reduce((a, c) => a + c.losses, 0)} lost` : 'Nothing decided'}
+              />
+              <Stat
                 label="Worst day"
                 value={summary.worstDayLoss == null ? '—' : usd(-summary.worstDayLoss)}
-                sub={summary.worst ? `${summary.worst.day} · ${summary.worst.taken} taken` : 'No losing day with money on it'}
+                sub={summary.worst ? `${summary.worst.day} · ${summary.worst.taken} taken` : 'No red day with $'}
                 tone={summary.worstDayLoss ? 'loss' : null}
               />
             </div>
@@ -246,12 +264,15 @@ export default async function CalendarPage(
             </div>
 
             {/* Full width under the month: three questions side by side, so the page does not run on down a narrow column. */}
-            <Panel
+            <Panel tight
               title="Your mornings, against your trading"
               note={`Every daily review you have written, not only this month's — a pattern needs more mornings than one month holds. The trades are ${multi ? multi.map((m) => m.key.replace('|', ' · ')).join(', ') : account === 'All' ? 'every account' : `the ${account} account`}'s on those days. A bucket with fewer than five mornings is faded: that is an anecdote, not a pattern.`}
             >
               <Mornings data={mornings} />
             </Panel>
+
+            {/* Under the mornings: where the month's R came from — four cards, no frame around them. */}
+            <MonthApart data={apart} month={MONTHS[month]} />
 
           </div>
         </div>

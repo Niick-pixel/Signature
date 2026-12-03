@@ -11,6 +11,8 @@ const NY_HM = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', h
 
 /** The title bar's door to the cockpit. */
 export function CockpitButton() {
+  const { prefs } = usePreferences();
+  if (!prefs.cockpitButton) return null;
   return (
     <BarButton kind="window" onClick={openCockpit} data-cockpit-open className="mr-2"
       title="The cockpit: a small window above your charts — countdowns, today against your rules, the plans a tap away">

@@ -13,6 +13,7 @@ import { biasSentence, gradeCeiling, overnightRead, scenarioC, targetsOf, zonesO
 import { PlanBody, PlanKindBadge } from '@/components/replay/ReplayPlan';
 import { BarButton } from '@/components/ui/BarButton';
 import { openCockpit } from '@/components/cockpit/openCockpit';
+import { usePreferences } from '@/components/shell/PreferencesProvider';
 
 /** Opens today's plan (the title bar chip, once the morning is answered). */
 export const OPEN_DAY_PLAN = 'signature:open-day-plan';
@@ -41,6 +42,7 @@ const dirTone = (d: unknown) => (d === 'Long' ? WIN : d === 'Short' ? LOSS : nul
  * the account picked here (real accounts only: a backtest trades its replay day's plan).
  */
 export function DayPlanWindow({ onEdit }: { onEdit: (tab: 'morning' | 'chart') => void }) {
+  const { prefs } = usePreferences();
   const [open, setOpen] = useState(false);
   const [answers, setAnswers] = useState<Record<string, Answer> | null>(null);
   // Planned in the plan builder: read back exactly as the backtest's day is (the same PlanBody).
@@ -106,7 +108,7 @@ export function DayPlanWindow({ onEdit }: { onEdit: (tab: 'morning' | 'chart') =
           <div className="flex flex-wrap gap-2">
             <BarButton kind="window" onClick={() => { close(); onEdit('chart'); }} data-day-plan-edit>{any ? 'Edit the plan' : 'Plan the session'}</BarButton>
             <BarButton kind="window" onClick={() => { close(); onEdit('morning'); }}>Morning</BarButton>
-            <BarButton kind="window" onClick={() => { close(); openCockpit(); }} data-day-plan-cockpit>Cockpit</BarButton>
+            {prefs.cockpitButton && <BarButton kind="window" onClick={() => { close(); openCockpit(); }} data-day-plan-cockpit>Cockpit</BarButton>}
             <BarButton kind="primary" onClick={close}>Close</BarButton>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { openTrade } from '@/components/trade/openTrade';
 import { stagger } from '@/lib/motion';
 import type { StudyPlan } from '@/db/studyHub';
 import { useDailyQuestion } from './DailyQuestion';
+import { useTradeReview } from './TradeReview';
 import { APP_TIME } from '@/components/shell/AppTimeTracker';
 import { localDay } from '@/lib/day';
 import { useEffect, useState } from 'react';
@@ -12,7 +13,7 @@ import type { StudyTotals } from '@/lib/study';
 import { StudyToday } from './StudyToday';
 import { Card, Faint, Head, Pill, rTone, shotSrc, signedR } from './shared';
 
-export type HubTab = 'today' | 'question' | 'lessons' | 'notes' | 'gallery' | 'later';
+export type HubTab = 'today' | 'review' | 'question' | 'lessons' | 'notes' | 'gallery' | 'later';
 
 /**
  * Today in the study room: what to study, from what costs you most. The
@@ -27,6 +28,7 @@ export function TodayTab({ plan, waiting, go, writePlaybook, totals, reloadTotal
 }) {
   const leak = plan?.leak;
   const { data: question } = useDailyQuestion();
+  const { data: review } = useTradeReview();
   const appSeconds = useAppTime();
   const steps = leak ? [
     { n: 1, title: `Look at the ${Math.min(leak.tradeIds.length, 6)} most recent`, body: 'Open each one. What did the chart show before you did it?', done: false },
@@ -73,6 +75,9 @@ export function TodayTab({ plan, waiting, go, writePlaybook, totals, reloadTotal
       </Card>
       <div className="space-y-4">
         <StudyToday t={totals} onChange={reloadTotals} />
+        <Tile title="Today’s trade review" value={!review ? '—' : review.done ? '✓' : review.trade ? '1' : '—'}
+          sub={!review ? '' : review.done ? `${review.stats.streak} day${review.stats.streak === 1 ? '' : 's'} in a row · a new trade tomorrow` : review.trade ? 'One past trade, looked at again — five taps' : 'Once a trade has its outcome, one comes up each day'}
+          onClick={() => go('review')} data="review" />
         <Tile title="Today’s question" value={!question ? '—' : question.answered ? (question.answered.correct ? '✓' : '✕') : '?'}
           sub={!question ? '' : question.answered ? `${question.stats.streak} day${question.stats.streak === 1 ? '' : 's'} right in a row · a new one tomorrow` : `${question.question.topic} — one answer, final`}
           onClick={() => go('question')} data="question" />

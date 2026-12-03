@@ -114,3 +114,47 @@ export function summarise(cells: DayCell[]): MonthSummary {
     unpriced,
   };
 }
+
+/* ───────────────────────── the month, taken apart ───────────────────────── */
+
+export interface Bucket { label: string; r: number; n: number; wins: number }
+export interface MonthApart {
+  weekday: Bucket[];
+  session: Bucket[];
+  grade: Bucket[];
+  /** Consecutive green or red trading days, in the month's order. */
+  streak: { current: { kind: 'green' | 'red' | null; days: number }; longestGreen: number; longestRed: number };
+  ruleBreaks: number;
+  avgPerDay: number | null;
+}
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const;
+
+/**
+ * The month's taken trades by weekday, session and grade (each with its R, count and wins), and its
+ * streaks of green and red days. Grades: the letter the trade was given (or its regrade on the old scale).
+ */
+export function monthApart(trades: Trade[], cells: DayCell[], gradeOf: (t: Trade) => string | null, sessions: readonly string[]): MonthApart {
+  const taken = trades.filter((t) => !t.deleted_at && isTaken(t.outcome));
+  const fold = (labels: readonly string[], key: (t: Trade) => string | null): Bucket[] => labels.map((label) => {
+    const ts = taken.filter((t) => key(t) === label);
+    return { label, n: ts.length, wins: ts.filter((t) => t.outcome === 'Win').length, r: ts.reduce((a, t) => a + (t.r_multiple ?? 0), 0) };
+  });
+  const dow = (t: Trade) => { const d = new Date(`${dayKey(t.date)}T12:00:00`).getDay(); return d >= 1 && d <= 5 ? WEEKDAYS[d - 1] : null; };
+  const grades = ['A+', 'A', 'B', 'C', 'No trade', 'F'].filter((g) => taken.some((t) => gradeOf(t) === g));
+  const days = [...cells].sort((a, b) => a.day.localeCompare(b.day)).map((c) => ((c.pnl ?? c.totalR) > 0 ? 'green' : (c.pnl ?? c.totalR) < 0 ? 'red' : null));
+  let longestGreen = 0; let longestRed = 0; let run = 0; let kind: 'green' | 'red' | null = null;
+  for (const d of days) {
+    if (d && d === kind) run += 1; else { kind = d; run = d ? 1 : 0; }
+    if (kind === 'green') longestGreen = Math.max(longestGreen, run);
+    if (kind === 'red') longestRed = Math.max(longestRed, run);
+  }
+  return {
+    weekday: fold(WEEKDAYS, dow),
+    session: fold(sessions, (t) => t.session ?? null).filter((b) => b.n > 0),
+    grade: fold(grades, gradeOf),
+    streak: { current: { kind, days: run }, longestGreen, longestRed },
+    ruleBreaks: cells.reduce((a, c) => a + c.broken, 0),
+    avgPerDay: cells.length ? cells.reduce((a, c) => a + c.totalR, 0) / cells.length : null,
+  };
+}

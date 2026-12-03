@@ -25,6 +25,8 @@ export const RAW_TABLES = [
   'daily_answers', 'app_time',
   // 054: the cockpit's nudges, as they were shown.
   'nudge_log',
+  // 055: the daily trade review — the trade the day put up, and what was answered about it.
+  'trade_reviews',
 ] as const;
 
 export function exportRawTables(): { raw_tables: Record<string, Record<string, unknown>[]> } {

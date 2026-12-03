@@ -1157,6 +1157,61 @@ await check('Missed at any time: on an untimed account, M (or the link) logs a m
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Settings: "cockpit" finds its own category; the Cockpit button can be hidden', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.fill('[data-settings-search]', 'cockpit');
+  expect(await page.locator('[data-settings-cat="cockpit"]').count() === 1, 'found by name');
+  await page.click('[data-settings-cat="cockpit"]');
+  await page.waitForSelector('[data-cockpit-settings]');
+  expect(await page.locator('[data-cockpit-open]').count() >= 1, 'the button shows by default');
+  await page.locator('[data-cockpit-settings] button').nth(1).click();
+  await page.waitForTimeout(300);
+  expect(await page.locator('[data-cockpit-open]').count() === 0, 'hidden once switched off');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Side menu: Theme and Settings sit at its foot as labelled rows, the shape of the tabs', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', railLabels: true });
+  await page.waitForSelector('[data-bottom-controls="rail"]');
+  const [tab, theme, settings] = await Promise.all(['[data-rail-tab="/dashboard"]', '[data-rail-bottom="theme"]', '[data-rail-bottom="settings"]'].map((q) => page.locator(q).boundingBox()));
+  expect(Math.abs(theme.height - tab.height) < 2 && Math.abs(theme.x - tab.x) < 2 && Math.abs(settings.width - tab.width) < 2, `same shape: tab ${JSON.stringify(tab)} theme ${JSON.stringify(theme)} settings ${JSON.stringify(settings)}`);
+  expect(/Theme/.test(await page.locator('[data-rail-bottom="theme"]').innerText()) && /Settings/.test(await page.locator('[data-rail-bottom="settings"]').innerText()), 'labelled');
+  expect(settings.y > theme.y && settings.y + settings.height > 900, 'at the foot, settings under theme');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Calendar: the month taken apart under the mornings — weekday, session, grade, streaks', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  await page.goto(`${BASE}/calendar?account=${encodeURIComponent('Backtest (FX Replay)')}&month=2026-03`);
+  await page.waitForSelector('[data-month-apart]');
+  expect(await page.locator('[data-apart]').count() === 4, 'four cards');
+  expect(/Mon/.test(await page.locator('[data-apart$="by weekday"]').innerText()), 'weekdays listed');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Study: the daily trade review — the result hidden until three answers, then two more, saved once', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  await page.goto(`${BASE}/study?tab=review`);
+  await page.waitForSelector('[data-trade-review]');
+  expect(await page.locator('[data-review-result]').count() === 0 && await page.locator('[data-review-hidden]').count() === 1, 'the result waits');
+  for (const id of ['again', 'grade', 'focus']) await page.locator(`[data-review-q="${id}"] [data-review-option]`).first().click();
+  await page.click('[data-review-reveal]');
+  await page.waitForSelector('[data-review-result]');
+  for (const id of ['decided', 'lesson']) await page.locator(`[data-review-q="${id}"] [data-review-option]`).first().click();
+  await page.fill('[data-review-note]', 'Same as the playbook says.');
+  await page.click('[data-review-save]');
+  await page.waitForSelector('[data-trade-review="done"]');
+  const again = await page.evaluate(async () => (await fetch('/api/study/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trade_id: 'x', answers: {} }) })).status);
+  expect(again === 400, 'a second review the same day is refused');
+  expect(/1/.test(await page.locator('[data-review-stats]').innerText()), 'counted');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

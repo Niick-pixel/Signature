@@ -36,6 +36,8 @@ export interface Preferences {
   askCheckIn: boolean;
   /** Open the cockpit (a small window above the charts) at 9:20 New York time on a trading day. */
   cockpitAuto: boolean;
+  /** The Cockpit button in the title bar (and in Today's plan). Off: the cockpit is out of sight entirely. */
+  cockpitButton: boolean;
   /**
    * The order-book heatmap the chart prep opens for its liquidity step. Any
    * link works; it opens in the browser, outside the app.
@@ -293,6 +295,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   watermark: true,
   askCheckIn: true,
   cockpitAuto: true,
+  cockpitButton: true,
   heatmapUrl: 'https://openmarket.xyz/chart/JUSJIzyA',
   savedViews: [],
   startScreen: 'board',

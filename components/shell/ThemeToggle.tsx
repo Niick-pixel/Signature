@@ -6,6 +6,8 @@ import { press, spring, springSoft } from '@/lib/motion';
 import { currentTheme } from '@/lib/themes';
 import { ThemeGrid } from './ThemeGrid';
 import { THEME_TOGGLE } from './Shortcuts';
+import { usePreferences } from './PreferencesProvider';
+import { RAIL_ROW, railRowStyle } from './railRow';
 
 /**
  * The theme button: opens the six themes, right where it sits.
@@ -55,9 +57,12 @@ export function ThemeToggle() {
   }, [open]);
 
   const dark = mode === 'dark';
+  // With the side menu: a row shaped like the tabs above it, the name beside the icon.
+  const { prefs } = usePreferences();
+  const rail = prefs.nav === 'side';
 
   return (
-    <div ref={wrap} className="relative">
+    <div ref={wrap} className={rail ? "relative w-full" : "relative"}>
       <AnimatePresence>
         {open && (
           <motion.div
@@ -89,12 +94,13 @@ export function ThemeToggle() {
         aria-label="Choose a theme"
         aria-expanded={open}
         title="Choose a theme — six, from cream glass to ruled ledger paper"
-        className="glass grid size-[34px] place-items-center rounded-full"
-        style={{ color: 'var(--text-dim)' }}
+        className={rail ? RAIL_ROW : 'glass grid size-[34px] place-items-center rounded-full'}
+        style={rail ? railRowStyle(open) : { color: 'var(--text-dim)' }}
+        data-rail-bottom={rail ? 'theme' : undefined}
       >
         <motion.svg
           key={mode}
-          width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden
+          width={rail ? 20 : 16} height={rail ? 20 : 16} viewBox="0 0 16 16" fill="none" aria-hidden className="shrink-0"
           initial={{ scale: 0.5, rotate: -60, opacity: 0 }}
           animate={{ scale: 1, rotate: 0, opacity: 1 }}
           transition={spring}
@@ -110,6 +116,7 @@ export function ThemeToggle() {
             </>
           )}
         </motion.svg>
+        {rail && <span className="truncate text-[13px] font-medium" data-rail-label aria-hidden={!prefs.railLabels}>Theme</span>}
       </motion.button>
     </div>
   );

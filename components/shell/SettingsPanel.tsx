@@ -10,6 +10,7 @@ import { press, spring, springSoft, exitQuick } from '@/lib/motion';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { TogglePill } from '@/components/ui/TogglePill';
+import { RAIL_ROW, railRowStyle } from './railRow';
 import { usePreferences } from './PreferencesProvider';
 import { TEXT_SCALE, TEXT_SIZES, textSizeOf, type Preferences } from '@/lib/preferences';
 import { ThemeGrid } from './ThemeGrid';
@@ -83,7 +84,8 @@ function Section({ title, hint, children }: {
 */
 const CATEGORIES = [
   { id: 'general', group: 'Trading', label: 'Rules & path', hint: 'The path to funded, minimum confidence, when the day stops.', words: 'path steps commitments budget rules confidence stop losses limit' },
-  { id: 'morning', group: 'Trading', label: 'Morning & prep', hint: 'The check-in before the session and the chart prep.', words: 'check-in checkin morning prep chart heatmap sleep bias news' },
+  { id: 'morning', group: 'Trading', label: 'Morning & prep', hint: 'The check-in before the session and the chart prep.', words: 'check-in checkin morning prep chart heatmap sleep bias news session plan open location reference' },
+  { id: 'cockpit', group: 'Trading', label: 'Cockpit', hint: 'The small window above your charts during the session.', words: 'cockpit window session countdown clock nudges open automatically button title bar hide off' },
   { id: 'trades', group: 'Trading', label: 'Trades & import', hint: 'What the trade page shows, and executions from your broker.', words: 'trade page sections executions import csv fees broker' },
   { id: 'prop', group: 'Trading', label: 'Prop firms', hint: 'The trading day, warnings, and where the prop hub shows.', words: 'prop eval funded drawdown tab hub warnings day' },
   { id: 'appearance', group: 'Screens', label: 'Appearance', hint: 'Theme, size, motion and the logo.', words: 'theme dark light size text zoom fit screen motion animation logo watermark navigation tabs sidebar side rail left' },
@@ -458,6 +460,16 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             <PersonalSettings Section={Section} />
 
             </>)}
+            {cat === 'cockpit' && (<>
+            <Section title="Cockpit" hint="A small window above your charts during the session: the clock, the countdowns, today against your rules, nudges, and the plans a tap from a trade.">
+              <div className="space-y-2" data-cockpit-settings>
+                <TogglePill checked={prefs.cockpitAuto} onChange={(cockpitAuto) => update({ cockpitAuto })}
+                  label={`Open it at ${nyToLocal(560)}, ten minutes before the open`} hint="Once a trading day, in the desktop app. Off, it opens only when you click Cockpit." />
+                <TogglePill checked={prefs.cockpitButton} onChange={(cockpitButton) => update({ cockpitButton, ...(cockpitButton ? {} : { cockpitAuto: false }) })}
+                  label="Show the Cockpit button" hint="In the title bar and in Today's plan. Off (with the one above off too), the cockpit is turned off: it never opens and is never offered." />
+              </div>
+            </Section>
+            </>)}
             {cat === 'morning' && (<>
             <Section
               title="Morning check-in"
@@ -469,10 +481,6 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 label="Ask each morning"
                 hint="Off, it waits in the title bar until you open it (or press M)."
               />
-            </Section>
-            <Section title="Cockpit" hint="A small window above your charts during the session: the clock, the countdowns, today against your rules, nudges, and the plans a tap from a trade. Open it any time from the title bar.">
-              <TogglePill checked={prefs.cockpitAuto} onChange={(cockpitAuto) => update({ cockpitAuto })}
-                label={`Open it at ${nyToLocal(560)}, ten minutes before the open`} hint="Once a trading day, in the desktop app. Off, it opens only when you click Cockpit." />
             </Section>
 
             <Section
@@ -763,6 +771,9 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 /** The bottom-left cluster: theme above settings, on every screen. */
 export function BottomLeftControls({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const { prefs } = usePreferences();
+  // With the side menu: rows at its foot, the tabs' shape, labelled when the menu is.
+  const rail = prefs.nav === 'side';
   useEffect(() => {
     // A reminder's "open Settings" asks for open, not a toggle.
     const toggle = (e: Event) => setOpen((o) => ((e as CustomEvent<{ open?: boolean }>).detail?.open ? true : !o));
@@ -771,7 +782,8 @@ export function BottomLeftControls({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <div className="fixed bottom-4 left-4 z-30 flex flex-col items-start gap-2" data-no-drag>
+    <div className={rail ? 'fixed bottom-3 left-0 z-30 flex flex-col gap-1 px-2' : 'fixed bottom-4 left-4 z-30 flex flex-col items-start gap-2'}
+      style={rail ? { width: 'var(--rail-w)' } : undefined} data-no-drag data-bottom-controls={rail ? 'rail' : 'corner'}>
       <SettingsPanel open={open} onClose={() => setOpen(false)} />
       {children}
       <motion.button
@@ -782,17 +794,19 @@ export function BottomLeftControls({ children }: { children: React.ReactNode }) 
         transition={spring}
         aria-label="Settings"
         title="Settings"
-        className="glass grid size-[34px] place-items-center rounded-full"
-        style={{ color: 'var(--text-dim)' }}
+        className={rail ? RAIL_ROW : 'glass grid size-[34px] place-items-center rounded-full'}
+        style={rail ? railRowStyle(open) : { color: 'var(--text-dim)' }}
+        data-rail-bottom={rail ? 'settings' : undefined}
       >
         {/* Sliders, not a cog: a spoked circle sits directly above the sun of
             the theme toggle and reads as a second one. */}
-        <motion.svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden
+        <motion.svg width={rail ? 20 : 16} height={rail ? 20 : 16} viewBox="0 0 20 20" fill="none" aria-hidden className="shrink-0"
           animate={{ rotate: open ? 90 : 0 }} transition={spring}>
           <path d="M3 6h5M12 6h5M3 14h9M16 14h1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="10" cy="6" r="2" stroke="currentColor" strokeWidth="1.6" />
           <circle cx="14" cy="14" r="2" stroke="currentColor" strokeWidth="1.6" />
         </motion.svg>
+        {rail && <span className="truncate text-[13px] font-medium" data-rail-label aria-hidden={!prefs.railLabels}>Settings</span>}
       </motion.button>
     </div>
   );

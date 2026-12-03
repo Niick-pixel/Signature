@@ -210,8 +210,10 @@ export function Line({
   );
 }
 
-export function Panel({ title, note, n, children }: {
+export function Panel({ title, note, n, children, tight = false }: {
   title: string; note?: string; children: React.ReactNode;
+  /** A page that must fit the window: less padding, the note on one line (all of it on hover). */
+  tight?: boolean;
   /** The sample under this card. Shown, and greyed under MIN_SAMPLE. */
   n?: number;
 }) {
@@ -222,13 +224,13 @@ export function Panel({ title, note, n, children }: {
       card, so the whole page looked fogged. The sample badge in the corner
       says "small sample" instead; the numbers stay readable.
     */
-    <section className="glass rounded-[calc(24px*var(--rk))] p-6" data-card>
+    <section className={`glass rounded-[calc(24px*var(--rk))] ${tight ? 'px-5 py-4' : 'p-6'}`} data-card>
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-[14px] font-semibold tracking-tight">{title}</h2>
         {n != null && <Sample n={n} />}
       </div>
-      {note && <p className="mb-4 mt-1 text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }}>{note}</p>}
-      <div className={note ? '' : 'mt-4'}>{children}</div>
+      {note && <p className={`${tight ? 'mb-2.5 truncate' : 'mb-4'} mt-1 text-[11px] leading-snug`} title={tight ? note : undefined} style={{ color: 'var(--text-faint)' }}>{note}</p>}
+      <div className={note ? '' : tight ? 'mt-2.5' : 'mt-4'}>{children}</div>
     </section>
   );
 }
