@@ -43,7 +43,10 @@ async function check(name, fn) {
 const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
 
 async function open(viewport = { width: 1440, height: 900 }, prefs = {}) {
-  const page = await (await browser.newContext({ viewport })).newPage();
+  const ctx = await browser.newContext({ viewport });
+  // The daily welcome is not what is being tested: today counts as already welcomed (its own check below).
+  if (!prefs.__welcome) await ctx.addInitScript(() => { try { localStorage.setItem('signature:welcome-day', new Date().toLocaleDateString('en-CA')); } catch {} });
+  const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message.split('\n')[0]));
   await page.goto(`${BASE}/dashboard`);
@@ -1208,6 +1211,27 @@ await check('Study: the daily trade review — the result hidden until three ans
   const again = await page.evaluate(async () => (await fetch('/api/study/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trade_id: 'x', answers: {} }) })).status);
   expect(again === 400, 'a second review the same day is refused');
   expect(/1/.test(await page.locator('[data-review-stats]').innerText()), 'counted');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Daily welcome: once a day, the P&L counts up to its figure, the line draws, Start journaling goes in; not again the same day', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', __welcome: true });
+  await page.evaluate(() => localStorage.removeItem('signature:welcome-day'));
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-daily-welcome]', { timeout: 8000 });
+  const want = await page.evaluate(async () => (await (await fetch(`/api/welcome?today=${new Date().toLocaleDateString('en-CA')}`)).json()));
+  const first = await page.locator('[data-welcome-total]').innerText();
+  await page.waitForTimeout(5200);
+  const last = await page.locator('[data-welcome-total]').innerText();
+  const num = (t) => Number(t.replace(/[^0-9.]/g, '')) * (/−/.test(t) ? -1 : 1);
+  const target = want.total ?? want.totalR;
+  expect(Math.abs(num(last) - target) < 0.06 * Math.max(1, Math.abs(target)) && Math.abs(num(first)) < Math.abs(num(last)) + 0.0001, `counted up from ${first} to ${last} (want ${target})`);
+  expect(await page.locator('[data-welcome-stats] > div').count() === 5, 'five figures');
+  await page.click('[data-welcome-journal]');
+  await page.waitForURL(/\/journal/, { timeout: 6000 });
+  await page.reload(); await page.waitForTimeout(1500);
+  expect(await page.locator('[data-daily-welcome]').count() === 0, 'once a day');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

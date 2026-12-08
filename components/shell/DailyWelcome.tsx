@@ -1,0 +1,215 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { usePreferences } from './PreferencesProvider';
+import { localDay } from '@/lib/day';
+import { navigate } from '@/lib/nav';
+import type { WelcomeFigures } from '@/lib/welcome';
+import { readPreferences } from '@/lib/preferences';
+
+/*
+  The daily welcome: once a day, the first time the app is the window in use, a slow, unhurried
+  screen — your P&L counting up from zero, the month and the week beside it, the line of the last
+  30 days drawing itself — and two ways in: start trading, or start journaling. Nothing to answer;
+  Escape or "Just look around" closes it. Settings → Appearance turns it off.
+
+  Everything here is deliberately slow (seconds, not the app's usual quarter-second): it is the one
+  screen meant to be watched, not worked through.
+*/
+
+export const WELCOME_KEY = 'signature:welcome-day';
+const SLOW = [0.16, 1, 0.3, 1] as const; // a long, soft ease-out
+
+/** A number that counts from 0 to `to` over `ms`, starting after `delay`. */
+function useCountUp(to: number | null, ms: number, delay: number, run: boolean) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!run || to == null) return;
+    let raf = 0; let start = 0;
+    const t0 = window.setTimeout(() => {
+      const step = (now: number) => {
+        if (!start) start = now;
+        const p = Math.min(1, (now - start) / ms);
+        setV(to * (1 - Math.pow(1 - p, 4)));
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }, delay);
+    return () => { window.clearTimeout(t0); cancelAnimationFrame(raf); };
+  }, [to, ms, delay, run]);
+  return v;
+}
+
+const usd = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const sR = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(1)}R`;
+const tone = (v: number | null) => (v == null || Math.abs(v) < 0.005 ? 'var(--text)' : v > 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))');
+
+function greeting(d = new Date()) {
+  const h = d.getHours();
+  return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+export function DailyWelcome() {
+  const { prefs } = usePreferences();
+  const path = usePathname();
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const [data, setData] = useState<WelcomeFigures | null>(null);
+  const shown = useRef(false);
+
+  // Once a day, when this window is the one in use (focused and visible) — never in the cockpit's own window.
+  useEffect(() => {
+    // The stored choice, not this render's defaults: off must never flash on before the provider has read it.
+    if (!readPreferences().dailyWelcome || path?.startsWith('/cockpit')) return;
+    const today = localDay();
+    let seen: string | null = null;
+    try { seen = window.localStorage.getItem(WELCOME_KEY); } catch { /* fresh */ }
+    if (seen === today) return;
+    const go = () => {
+      if (shown.current || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+      shown.current = true;
+      try { window.localStorage.setItem(WELCOME_KEY, today); } catch { /* fine */ }
+      void fetch(`/api/welcome?today=${today}`).then((r) => (r.ok ? r.json() : null)).then((d) => { setData(d); setOpen(true); }).catch(() => {});
+    };
+    const t = window.setTimeout(go, 600); // let the first screen settle under it
+    window.addEventListener('focus', go);
+    document.addEventListener('visibilitychange', go);
+    return () => { window.clearTimeout(t); window.removeEventListener('focus', go); document.removeEventListener('visibilitychange', go); };
+  }, [prefs.dailyWelcome, path]);
+
+  const close = useCallback(() => setOpen(false), []);
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
+  }, [open, close]);
+
+  const money = !prefs.hidePnl && data?.total != null;
+  const wall = prefs.welcomeWallpaper;
+  const speed = reduce ? 0.01 : 1;
+  const big = useCountUp(data ? (money ? data.total : data.totalR) : null, 3200 * speed, 1100 * speed, open);
+  const month = useCountUp(data ? (money ? data.month ?? 0 : data.monthR) : null, 2400 * speed, 2300 * speed, open);
+  const week = useCountUp(data && money ? data.week ?? 0 : null, 2400 * speed, 2550 * speed, open);
+  const win = useCountUp(data?.winRate != null ? data.winRate * 100 : null, 2400 * speed, 2800 * speed, open);
+  const trades = useCountUp(data ? data.tradesMonth : null, 1800 * speed, 3050 * speed, open);
+  const streak = useCountUp(data ? data.greenStreak : null, 1800 * speed, 3300 * speed, open);
+  const fmt = (v: number) => (money ? usd(v) : sR(v));
+  const final = data ? (money ? data.total : data.totalR) : null;
+
+  // The curve, scaled into a 600×120 box.
+  const pts = data?.curve ?? [];
+  const lo = Math.min(0, ...pts); const hi = Math.max(0, ...pts); const span = hi - lo || 1;
+  const d = pts.length > 1 ? pts.map((v, i) => `${i ? 'L' : 'M'}${((i / (pts.length - 1)) * 600).toFixed(1)},${(110 - ((v - lo) / span) * 100).toFixed(1)}`).join('') : '';
+  const zeroY = 110 - ((0 - lo) / span) * 100;
+  const up = (pts[pts.length - 1] ?? 0) >= 0;
+
+  const item = (i: number) => ({ initial: { opacity: 0, y: 22, filter: 'blur(6px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { duration: 1.4 * speed, delay: (0.35 + i * 0.25) * speed, ease: SLOW } });
+  const start = (to: string) => { close(); window.setTimeout(() => navigate(to), 350); };
+
+  return (
+    <AnimatePresence>
+      {open && data && (
+        <motion.div key="welcome" className="fixed inset-0 z-[95] grid place-items-center p-6" data-daily-welcome role="dialog" aria-modal="true" aria-label="Welcome back"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.9 * speed, ease: SLOW } }} transition={{ duration: 1.1 * speed, ease: SLOW }}
+          style={{ background: 'var(--bg)' }}>
+          {/* Full screen: your wallpaper (Settings → Personalization), drifting slowly in, under the theme's veil. */}
+          {wall && (
+            <motion.div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" data-welcome-wallpaper-layer>
+              <motion.div className="absolute inset-0" initial={{ scale: 1.12, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 9 * speed, ease: SLOW, opacity: { duration: 2.2 * speed } }}>
+                {wall.kind === 'video'
+                  ? <video src={`/api/backgrounds/${wall.name}`} autoPlay muted loop playsInline className="size-full object-cover" />
+                  : <img src={`/api/backgrounds/${wall.name}`} alt="" className="size-full object-cover" />}
+              </motion.div>
+              <div className="absolute inset-0" style={{ background: `color-mix(in srgb, var(--bg) ${prefs.welcomeDim}%, transparent)` }} />
+              <div className="absolute inset-0" style={{ background: 'radial-gradient(60rem 40rem at 50% 50%, color-mix(in srgb, var(--bg) 55%, transparent), transparent 75%)' }} />
+            </motion.div>
+          )}
+          {/* Two slow lights drifting behind the card. */}
+          {!reduce && (
+            <>
+              <motion.div aria-hidden className="pointer-events-none absolute size-[42rem] rounded-full" style={{ background: 'radial-gradient(circle, rgb(var(--accent) / 0.22), transparent 62%)' }}
+                initial={{ x: -260, y: -160, opacity: 0 }} animate={{ x: [-260, -120, -260], y: [-160, -60, -160], opacity: 1 }} transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut', opacity: { duration: 2 } }} />
+              <motion.div aria-hidden className="pointer-events-none absolute size-[36rem] rounded-full" style={{ background: `radial-gradient(circle, rgb(var(${up ? '--outcome-win' : '--outcome-loss'}) / 0.14), transparent 62%)` }}
+                initial={{ x: 280, y: 200, opacity: 0 }} animate={{ x: [280, 160, 280], y: [200, 110, 200], opacity: 1 }} transition={{ duration: 17, repeat: Infinity, ease: 'easeInOut', opacity: { duration: 2.4 } }} />
+            </>
+          )}
+          <motion.div className="relative w-[min(66rem,calc(100vw-4rem))] text-center" data-welcome-content
+            initial={{ opacity: 0, scale: 0.95, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 1.03, y: -24 }} transition={{ duration: 1.8 * speed, ease: SLOW }}>
+            <motion.p {...item(0)} className="text-[13px] font-semibold uppercase tracking-[0.22em]" style={{ color: 'var(--text-dim)' }}>
+              {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+            </motion.p>
+            <motion.h1 {...item(1)} className="mt-2 text-[clamp(34px,4.2vw,54px)] font-semibold tracking-tight">{greeting()}.</motion.h1>
+
+            {/* The number: from zero to where you are, slowly. */}
+            <motion.div {...item(2)} className="mt-[4vh]">
+              <div className="text-[12px] font-semibold uppercase tracking-[0.16em]" style={{ color: 'var(--text-faint)' }}>{money ? 'Your P&L, real accounts' : 'Your R, real accounts'}</div>
+              <motion.div className="mt-2 text-[clamp(64px,8.5vw,128px)] font-semibold leading-none tracking-tight tabular-nums" data-welcome-total
+                animate={{ color: final == null || Math.abs(big - final) > Math.abs(final) * 0.02 ? 'var(--text)' : tone(final), textShadow: final != null && Math.abs(big - final) <= Math.abs(final) * 0.02 ? `0 0 38px ${final >= 0 ? 'rgb(var(--outcome-win) / 0.35)' : 'rgb(var(--outcome-loss) / 0.35)'}` : '0 0 0 transparent' }}
+                transition={{ duration: 1.2 }}>
+                {fmt(big)}
+              </motion.div>
+              {data.lastDay && (
+                <p className="mt-3 text-[14px]" style={{ color: 'var(--text-dim)' }}>
+                  Last day traded, {new Date(`${data.lastDay.day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}:{' '}
+                  <b style={{ color: tone(money ? data.lastDay.pnl : data.lastDay.r) }}>{money && data.lastDay.pnl != null ? usd(data.lastDay.pnl) : sR(data.lastDay.r)}</b>
+                </p>
+              )}
+            </motion.div>
+
+            {/* The last 30 days, drawn from left to right. */}
+            {d && (
+              <motion.svg {...item(3)} viewBox="0 0 600 120" className="mx-auto mt-[4vh] h-[clamp(96px,16vh,190px)] w-full" preserveAspectRatio="none" aria-hidden>
+                <line x1="0" x2="600" y1={zeroY} y2={zeroY} stroke="var(--glass-stroke)" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
+                {/* Drawn left to right: a clip sweeping across the line and its shade together, slowly. */}
+                <defs>
+                  <clipPath id="welcome-reveal">
+                    <motion.rect x="0" y="-10" height="140" initial={{ width: 0 }} animate={{ width: 600 }} transition={{ duration: 3.2 * speed, delay: 1.4 * speed, ease: [0.45, 0, 0.2, 1] }} />
+                  </clipPath>
+                </defs>
+                <g clipPath="url(#welcome-reveal)">
+                  <path d={`${d}L600,${zeroY}L0,${zeroY}Z`} fill={up ? 'rgb(var(--outcome-win) / 0.10)' : 'rgb(var(--outcome-loss) / 0.10)'} />
+                  <path d={d} fill="none" stroke={up ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))'} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                </g>
+              </motion.svg>
+            )}
+
+            {/* The month around it. */}
+            <div className="mt-[4vh] grid grid-cols-2 gap-3 sm:grid-cols-5" data-welcome-stats>
+              {[
+                [money ? 'This month' : 'This month', money ? usd(month) : sR(month), tone(money ? data.month : data.monthR)],
+                ['This week', money ? usd(week) : '—', tone(money ? data.week : null)],
+                ['Win rate', data.winRate == null ? '—' : `${Math.round(win)}%`, 'var(--text)', data.decided ? `last ${data.decided}` : undefined],
+                ['Trades', String(Math.round(trades)), 'var(--text)', 'this month'],
+                ['Green days', String(Math.round(streak)), data.greenStreak ? 'rgb(var(--outcome-win))' : 'var(--text)', 'in a row'],
+              ].map(([label, value, color, sub], i) => (
+                <motion.div key={label} {...item(4 + i * 0.6)} className="rounded-[calc(18px*var(--rk))] border px-4 py-3.5" style={{ borderColor: 'var(--glass-stroke)', background: 'color-mix(in srgb, var(--bg-raised) 70%, transparent)', backdropFilter: 'blur(14px)' }}>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--text-faint)' }}>{label}</div>
+                  <div className="mt-1 text-[clamp(20px,2vw,28px)] font-semibold tabular-nums" style={{ color }}>{value}</div>
+                  {sub && <div className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{sub}</div>}
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Two ways in. */}
+            <motion.div {...item(8)} className="mt-[5vh] flex flex-wrap items-center justify-center gap-3">
+              <motion.button type="button" onClick={() => start('/new')} data-welcome-trade whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.97 }}
+                className="rounded-full px-8 py-3.5 text-[16px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)', boxShadow: '0 12px 30px -12px rgb(var(--accent) / 0.85)' }}>
+                Start trading
+              </motion.button>
+              <motion.button type="button" onClick={() => start('/journal')} data-welcome-journal whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.97 }}
+                className="rounded-full border px-8 py-3.5 text-[16px] font-semibold" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)', color: 'var(--text)' }}>
+                Start journaling
+              </motion.button>
+            </motion.div>
+            <motion.button {...item(9)} type="button" onClick={close} data-welcome-close className="mt-4 text-[12px] underline underline-offset-4" style={{ color: 'var(--text-faint)' }}>
+              Just look around <span className="no-underline opacity-70">(Esc)</span>
+            </motion.button>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

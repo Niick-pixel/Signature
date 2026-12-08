@@ -32,6 +32,11 @@ export interface Preferences {
   reduceMotion: boolean;
   /** The mark, large and faint, behind every screen. */
   watermark: boolean;
+  /** The daily welcome: once a day, your P&L counting up and two ways in (components/shell/DailyWelcome). */
+  dailyWelcome: boolean;
+  /** The daily welcome's own wallpaper (a photo or a loop from Personalization's files), and how much the theme veils it. */
+  welcomeWallpaper: { name: string; kind: 'image' | 'video' } | null;
+  welcomeDim: number;
   /** Offer the morning check-in on the first screen of a trading day. */
   askCheckIn: boolean;
   /** Open the cockpit (a small window above the charts) at 9:20 New York time on a trading day. */
@@ -294,6 +299,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   reduceMotion: false,
   watermark: true,
   askCheckIn: true,
+  dailyWelcome: true,
+  welcomeWallpaper: null,
+  welcomeDim: 45,
   cockpitAuto: true,
   cockpitButton: true,
   heatmapUrl: 'https://openmarket.xyz/chart/JUSJIzyA',

@@ -78,6 +78,12 @@ export const THEMES: readonly ThemeInfo[] = [
     preview: { bg: '#141517', raised: '#1d1f22', text: '#ecedef', accent: '#c8cdd4', stroke: 'rgba(236,238,242,0.14)', radius: 10 },
     chrome: { color: '#141517', symbolColor: '#b4b8bf' },
   },
+  {
+    id: 'smoke', name: 'Smoke', mode: 'dark',
+    blurb: 'Mid dark gray, never black. Soft white type, warm silver accent — easy on the eyes all session.',
+    preview: { bg: '#2b2d31', raised: '#35383d', text: '#eceae6', accent: '#d9b98a', stroke: 'rgba(236,234,230,0.16)', radius: 12 },
+    chrome: { color: '#2b2d31', symbolColor: '#c4c1bb' },
+  },
 ];
 
 export const THEME_KEY = 'signature:theme';

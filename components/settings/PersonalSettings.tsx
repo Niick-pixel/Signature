@@ -26,19 +26,22 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
   const load = useCallback(() => fetch('/api/backgrounds').then((r) => r.json()).then((j) => setFiles(j.files ?? [])).catch(() => {}), []);
   useEffect(() => { void load(); }, [load]);
 
+  // Which picker the file dialog was opened from: the app's background, or the daily welcome's wallpaper.
+  const target = useRef<'background' | 'welcome'>('background');
   const upload = async (f: File) => {
     setBusy(true); setErr(null);
     const form = new FormData(); form.append('file', f);
     const r = await fetch('/api/backgrounds', { method: 'POST', body: form });
     const j = await r.json(); setBusy(false);
     if (!r.ok) { setErr(j.error); return; }
-    update({ background: { name: j.name, kind: j.kind } });
+    update(target.current === 'welcome' ? { welcomeWallpaper: { name: j.name, kind: j.kind } } : { background: { name: j.name, kind: j.kind } });
     void load();
   };
   const removeFile = async (f: BgFile) => {
     if (!(await confirm({ title: 'Delete this background?', body: 'The file is removed from this computer.', action: 'Delete' }))) return;
     await fetch(`/api/backgrounds/${encodeURIComponent(f.name)}`, { method: 'DELETE' });
     if (prefs.background?.name === f.name) update({ background: null });
+    if (prefs.welcomeWallpaper?.name === f.name) update({ welcomeWallpaper: null });
     void load();
   };
   const saveLook = () => {
@@ -69,7 +72,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
                   style={{ background: 'var(--bg-raised)', boxShadow: 'var(--shadow-card)' }}>✕</button>
               </div>
             ))}
-            <button type="button" disabled={busy} onClick={() => file.current?.click()} className="grid h-16 w-24 place-items-center rounded-[10px] border border-dashed text-[11px]" style={{ borderColor: 'var(--glass-stroke)' }}>
+            <button type="button" disabled={busy} onClick={() => { target.current = 'background'; file.current?.click(); }} className="grid h-16 w-24 place-items-center rounded-[10px] border border-dashed text-[11px]" style={{ borderColor: 'var(--glass-stroke)' }}>
               {busy ? 'Adding…' : '+ Add'}
             </button>
           </div>
@@ -84,6 +87,33 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
                 labelFor={(v) => (v === 'pages' ? 'Every screen but the board' : 'The Dashboard only')} />
             </div>
           )}
+        </L>
+
+        {/* The daily welcome's wallpaper: full screen behind your P&L, once a day. */}
+        <L label="Welcome wallpaper — behind the daily welcome, full screen. The same photos and loops as above, or a new one.">
+          <div className="flex flex-wrap gap-2" data-welcome-wallpapers>
+            <button type="button" onClick={() => update({ welcomeWallpaper: null })} className="grid h-16 w-24 place-items-center rounded-[10px] border text-[11px]"
+              style={{ borderColor: !prefs.welcomeWallpaper ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: 'var(--text-faint)' }}>The theme</button>
+            {files.map((f) => (
+              <button key={f.name} type="button" onClick={() => update({ welcomeWallpaper: { name: f.name, kind: f.kind } })} className="block h-16 w-24 overflow-hidden rounded-[10px] border-2"
+                style={{ borderColor: prefs.welcomeWallpaper?.name === f.name ? 'rgb(var(--accent))' : 'transparent' }} aria-label="Use as the welcome wallpaper" data-welcome-wallpaper={f.name}>
+                {f.kind === 'video'
+                  ? <video src={`/api/backgrounds/${f.name}`} muted preload="metadata" className="size-full object-cover" />
+                  : <img src={`/api/backgrounds/${f.name}`} alt="" className="size-full object-cover" />}
+              </button>
+            ))}
+            <button type="button" disabled={busy} onClick={() => { target.current = 'welcome'; file.current?.click(); }} className="grid h-16 w-24 place-items-center rounded-[10px] border border-dashed text-[11px]" style={{ borderColor: 'var(--glass-stroke)' }} data-welcome-wallpaper-add>
+              {busy ? 'Adding…' : '+ Add'}
+            </button>
+          </div>
+          {prefs.welcomeWallpaper && (
+            <label className="mt-3 flex items-center gap-3 text-[11px]" style={{ color: 'var(--text-faint)' }}>
+              Veil <input type="range" min={0} max={90} step={5} value={prefs.welcomeDim} onChange={(e) => update({ welcomeDim: Number(e.target.value) })} aria-label="Welcome veil" className="flex-1" />
+              <span className="w-8 tabular-nums">{prefs.welcomeDim}%</span>
+            </label>
+          )}
+          <button type="button" onClick={() => { try { window.localStorage.removeItem('signature:welcome-day'); } catch { /* fine */ } window.location.reload(); }}
+            className="mt-2 text-[11.5px] underline underline-offset-2" style={{ color: 'rgb(var(--accent))' }}>See the welcome now</button>
         </L>
 
         <L label="Accent">

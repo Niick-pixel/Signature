@@ -311,7 +311,7 @@ function showSplash() {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
   splash = new BrowserWindow({
-    width: 340, height: 260, frame: false, resizable: false, movable: true, minimizable: false, maximizable: false,
+    width: 560, height: 420, frame: false, resizable: false, movable: true, minimizable: false, maximizable: false,
     fullscreenable: false, center: true, show: false, backgroundColor: ground, title: 'Signature',
     icon: [path.join(__dirname, '..', 'assets', 'icon.ico'), path.join(__dirname, '..', '.next', 'standalone', 'assets', 'icon.ico')].find((p) => fs.existsSync(p)),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },

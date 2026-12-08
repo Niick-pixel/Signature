@@ -88,7 +88,7 @@ const CATEGORIES = [
   { id: 'cockpit', group: 'Trading', label: 'Cockpit', hint: 'The small window above your charts during the session.', words: 'cockpit window session countdown clock nudges open automatically button title bar hide off' },
   { id: 'trades', group: 'Trading', label: 'Trades & import', hint: 'What the trade page shows, and executions from your broker.', words: 'trade page sections executions import csv fees broker' },
   { id: 'prop', group: 'Trading', label: 'Prop firms', hint: 'The trading day, warnings, and where the prop hub shows.', words: 'prop eval funded drawdown tab hub warnings day' },
-  { id: 'appearance', group: 'Screens', label: 'Appearance', hint: 'Theme, size, motion and the logo.', words: 'theme dark light size text zoom fit screen motion animation logo watermark navigation tabs sidebar side rail left' },
+  { id: 'appearance', group: 'Screens', label: 'Appearance', hint: 'Theme, size, motion and the logo.', words: 'theme dark light size text zoom fit screen motion animation logo watermark navigation tabs sidebar side rail left welcome splash greeting daily start' },
   { id: 'personal', group: 'Screens', label: 'Personalization', hint: 'Background, accent, type, saved looks, the quote of the day.', words: 'background photo video accent colour color font type looks quote' },
   { id: 'dashboard', group: 'Screens', label: 'Dashboard & Today', hint: 'Which blocks show, which accounts, and the Today panel.', words: 'dashboard blocks cards today panel accounts phrases' },
   { id: 'analytics', group: 'Screens', label: 'Analytics', hint: 'How analytics read your trades, words and news.', words: 'analytics words emotions news reading theme dictionary' },
@@ -530,6 +530,12 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 label="Reduce motion"
                 hint="Turns off the spring animations."
               />
+            </Section>
+            <Section title="Daily welcome" hint="Once a day, the first time Signature is the window in use: your P&L counting up from zero, the month and week, the last 30 days drawn, and Start trading or Start journaling.">
+              <div className="flex flex-wrap items-center gap-2" data-welcome-setting>
+                <TogglePill checked={prefs.dailyWelcome} onChange={(dailyWelcome) => update({ dailyWelcome })} label="Welcome me once a day" hint="Off, the app opens straight on your screen." />
+                <Button onClick={() => { try { window.localStorage.removeItem('signature:welcome-day'); } catch { /* fine */ } window.location.reload(); }}>Show it again now</Button>
+              </div>
             </Section>
             <Section title="Logo" hint="The Signature mark, large and faint, at the centre of every screen — behind all the data.">
               <TogglePill

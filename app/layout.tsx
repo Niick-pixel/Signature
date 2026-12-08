@@ -5,6 +5,7 @@ import { THEME_BOOTSTRAP } from '@/lib/themes';
 import type { Metadata } from 'next';
 import './globals.css';
 import { BottomLeftControls } from '@/components/shell/SettingsPanel';
+import { DailyWelcome } from '@/components/shell/DailyWelcome';
 import { PreferencesProvider } from '@/components/shell/PreferencesProvider';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { MorningCheckIn } from '@/components/shell/MorningCheckIn';
@@ -62,6 +63,8 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
             <ThemeToggle />
           </BottomLeftControls>
           <MorningCheckIn />
+          {/* Once a day, when the app is the window in use: your P&L counting up, and two ways in. */}
+          <DailyWelcome />
           {/* The cockpit, at the NY AM open (Settings → Morning). */}
           <CockpitAuto />
           <ReminderPoller />

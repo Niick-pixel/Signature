@@ -1,0 +1,61 @@
+/*
+  The daily welcome (components/shell/DailyWelcome): the figures it counts up to, once a day.
+  Real accounts only (never a backtest or a missed setup), taken trades, by the trade's day.
+*/
+import type { Trade } from './types';
+import { isReal, isTaken } from './domain';
+import { pnlOf } from './stats';
+
+export interface WelcomeFigures {
+  /** Every real account's P&L, all time: the number that counts up. Null when no trade has a $ figure. */
+  total: number | null;
+  month: number | null;
+  week: number | null;
+  /** R over the month, whatever the size. */
+  monthR: number;
+  tradesMonth: number;
+  /** Of the last 30 decided (won or lost) real trades. */
+  winRate: number | null;
+  decided: number;
+  /** Green trading days in a row, counting back from the last day traded. */
+  greenStreak: number;
+  lastDay: { day: string; pnl: number | null; r: number } | null;
+  /** All time in R: what shows instead of money with Hide P&L on. */
+  totalR: number;
+  /** The last 30 traded days, cumulative ($ when every day has it, else R): the line the welcome draws. */
+  curve: number[];
+  curveUnit: '$' | 'R';
+}
+
+const sum = (ts: Trade[]) => { const v = ts.map(pnlOf).filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+
+export function welcomeFigures(all: Trade[], today: string): WelcomeFigures {
+  const ts = all.filter((t) => !t.deleted_at && isReal(t.account) && isTaken(t.outcome) && !t.undated).sort((a, b) => a.date.localeCompare(b.date));
+  const day = (t: Trade) => t.date.slice(0, 10);
+  const d = new Date(`${today}T12:00:00`);
+  const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const weekStart = monday.toLocaleDateString('en-CA');
+  const inMonth = ts.filter((t) => day(t).slice(0, 7) === today.slice(0, 7) && day(t) <= today);
+  const inWeek = ts.filter((t) => day(t) >= weekStart && day(t) <= today);
+  const decided = ts.filter((t) => t.outcome === 'Win' || t.outcome === 'Loss').slice(-30);
+  // Days, newest first: R (or $) per day traded.
+  const byDay = new Map<string, Trade[]>();
+  for (const t of ts) byDay.set(day(t), [...(byDay.get(day(t)) ?? []), t]);
+  const days = [...byDay.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  const dayValue = (xs: Trade[]) => sum(xs) ?? xs.reduce((a, t) => a + (t.r_multiple ?? 0), 0);
+  let greenStreak = 0;
+  for (const [, xs] of days) { if (dayValue(xs) > 0) greenStreak += 1; else break; }
+  const last = days[0];
+  const recent = days.slice(0, 30).reverse();
+  const money = recent.length > 0 && recent.every(([, xs]) => sum(xs) != null);
+  let run = 0;
+  const curve = recent.map(([, xs]) => (run += money ? (sum(xs) as number) : xs.reduce((a, t) => a + (t.r_multiple ?? 0), 0)));
+  return {
+    totalR: ts.reduce((a, t) => a + (t.r_multiple ?? 0), 0), curve, curveUnit: money ? '$' : 'R',
+    total: sum(ts), month: sum(inMonth), week: sum(inWeek),
+    monthR: inMonth.reduce((a, t) => a + (t.r_multiple ?? 0), 0), tradesMonth: inMonth.length,
+    winRate: decided.length ? decided.filter((t) => t.outcome === 'Win').length / decided.length : null, decided: decided.length,
+    greenStreak,
+    lastDay: last ? { day: last[0], pnl: sum(last[1]), r: last[1].reduce((a, t) => a + (t.r_multiple ?? 0), 0) } : null,
+  };
+}

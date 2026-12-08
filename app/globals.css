@@ -460,6 +460,36 @@
     radial-gradient(46rem 36rem at 62% 96%, rgba(100, 108, 120, 0.12), transparent 62%);
 }
 
+/* Smoke: a mid dark gray — lifted well off black — with soft white type and a warm silver accent. */
+:root[data-theme='smoke'] {
+  --bg: #2b2d31;
+  --bg-raised: #35383d;
+  --text: #eceae6;
+  --text-dim: #c4c1bb;
+  --text-faint: #9d9a94;
+  --glass-fill: rgba(236, 234, 230, 0.06);
+  --glass-fill-strong: rgba(236, 234, 230, 0.1);
+  --glass-stroke: rgba(236, 234, 230, 0.14);
+  --glass-specular: rgba(244, 242, 238, 0.32);
+  --glass-blur: blur(20px) saturate(115%);
+  --node-fill: rgba(56, 59, 64, 0.97);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px -8px rgba(0, 0, 0, 0.45);
+  --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.35), 0 40px 96px -24px rgba(0, 0, 0, 0.6);
+  --accent: 217 185 138;
+  --board-dots: rgba(236, 234, 230, 0.13);
+  --mark-ground: #35383d;
+  --mark-ink: #eceae6;
+  --mark-gap: color-mix(in srgb, #d9b98a 28%, transparent);
+  --scrollbar: rgba(236, 234, 230, 0.18);
+  --scrollbar-hover: rgba(236, 234, 230, 0.3);
+}
+:root[data-theme='smoke'] body::before {
+  background:
+    radial-gradient(42rem 34rem at 16% 6%, rgba(160, 156, 150, 0.14), transparent 62%),
+    radial-gradient(38rem 30rem at 88% 20%, rgba(217, 185, 138, 0.07), transparent 62%),
+    radial-gradient(46rem 36rem at 60% 98%, rgba(120, 124, 132, 0.14), transparent 62%);
+}
+
 /*
   Switching theme: the new theme opens out as a circle from the click (see
   applyTheme). The browser's default cross-fade is switched off so it does
