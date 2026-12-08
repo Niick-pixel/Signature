@@ -16,9 +16,9 @@ import { usePreferences } from './PreferencesProvider';
 import { setTitleSlot } from './TitleSlot';
 
 export const TABS = [
-  { href: '/dashboard', label: 'Dashboard' },
+  { href: '/dashboard', label: 'Home' },
   { href: '/', label: 'Trades' },
-  { href: '/stats', label: 'Stats' },
+  { href: '/stats', label: 'Dashboard' },
   { href: '/calendar', label: 'Calendar' },
   { href: '/journal', label: 'Journal' },
   { href: '/path', label: 'Path' },

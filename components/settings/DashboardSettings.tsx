@@ -15,11 +15,11 @@ export function DashboardSettings({ Section }: { Section: (p: { title: string; h
   const { prefs, update } = usePreferences();
   return (
     <>
-      <Section title="Dashboard" hint="What the Dashboard counts, how it leads, and which blocks it shows. Press 0 to open it.">
+      <Section title="Home" hint="What Home counts, how it leads, and which blocks it shows. Press 0 to open it.">
         <div className="space-y-3" data-settings="dashboard">
           <Labeled label="Open the app on">
             <Segmented<Preferences['startScreen']> value={prefs.startScreen} onChange={(startScreen) => update({ startScreen })}
-              options={['board', 'dashboard']} labelFor={(v) => (v === 'board' ? 'Trades' : 'Dashboard')} />
+              options={['board', 'dashboard']} labelFor={(v) => (v === 'board' ? 'Trades' : 'Home')} />
           </Labeled>
           <Labeled label="Counts">
             <Segmented<Preferences['dashWorld']> value={prefs.dashWorld} onChange={(dashWorld) => update({ dashWorld })}

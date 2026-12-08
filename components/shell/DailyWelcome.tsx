@@ -12,8 +12,8 @@ import { readPreferences } from '@/lib/preferences';
 /*
   The daily welcome: once a day, the first time the app is the window in use, a slow, unhurried
   screen — your P&L counting up from zero, the month and the week beside it, the line of the last
-  30 days drawing itself — and two ways in: start trading, or start journaling. Nothing to answer;
-  Escape or "Just look around" closes it. Settings → Appearance turns it off.
+  30 days drawing itself — and one way in: Start trading, which opens Home. Nothing to answer;
+  Escape closes it too. Settings → Appearance turns it off.
 
   Everything here is deliberately slow (seconds, not the app's usual quarter-second): it is the one
   screen meant to be watched, not worked through.
@@ -193,20 +193,13 @@ export function DailyWelcome() {
               ))}
             </div>
 
-            {/* Two ways in. */}
-            <motion.div {...item(8)} className="mt-[5vh] flex flex-wrap items-center justify-center gap-3">
-              <motion.button type="button" onClick={() => start('/new')} data-welcome-trade whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.97 }}
-                className="rounded-full px-8 py-3.5 text-[16px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)', boxShadow: '0 12px 30px -12px rgb(var(--accent) / 0.85)' }}>
+            {/* One way in: Home. Esc closes it too. */}
+            <motion.div {...item(8)} className="mt-[5vh] flex justify-center">
+              <motion.button type="button" onClick={() => start('/dashboard')} data-welcome-trade whileHover={{ y: -2, scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                className="rounded-full px-10 py-4 text-[17px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.85)' }}>
                 Start trading
               </motion.button>
-              <motion.button type="button" onClick={() => start('/journal')} data-welcome-journal whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.97 }}
-                className="rounded-full border px-8 py-3.5 text-[16px] font-semibold" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)', color: 'var(--text)' }}>
-                Start journaling
-              </motion.button>
             </motion.div>
-            <motion.button {...item(9)} type="button" onClick={close} data-welcome-close className="mt-4 text-[12px] underline underline-offset-4" style={{ color: 'var(--text-faint)' }}>
-              Just look around <span className="no-underline opacity-70">(Esc)</span>
-            </motion.button>
           </motion.div>
         </motion.div>
       )}

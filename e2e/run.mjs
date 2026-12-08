@@ -1215,7 +1215,7 @@ await check('Study: the daily trade review — the result hidden until three ans
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Daily welcome: once a day, the P&L counts up to its figure, the line draws, Start journaling goes in; not again the same day', async () => {
+await check('Daily welcome: once a day, the P&L counts up to its figure, the line draws, Start trading opens Home; not again the same day', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', __welcome: true });
   await page.evaluate(() => localStorage.removeItem('signature:welcome-day'));
   await page.goto(`${BASE}/dashboard`);
@@ -1228,8 +1228,12 @@ await check('Daily welcome: once a day, the P&L counts up to its figure, the lin
   const target = want.total ?? want.totalR;
   expect(Math.abs(num(last) - target) < 0.06 * Math.max(1, Math.abs(target)) && Math.abs(num(first)) < Math.abs(num(last)) + 0.0001, `counted up from ${first} to ${last} (want ${target})`);
   expect(await page.locator('[data-welcome-stats] > div').count() === 5, 'five figures');
-  await page.click('[data-welcome-journal]');
-  await page.waitForURL(/\/journal/, { timeout: 6000 });
+  expect(await page.locator('[data-daily-welcome] button').count() === 1, 'one button');
+  await page.goto(`${BASE}/journal`); await page.evaluate(() => localStorage.removeItem('signature:welcome-day')); await page.reload();
+  await page.waitForSelector('[data-daily-welcome]', { timeout: 8000 });
+  await page.waitForTimeout(4500);
+  await page.click('[data-welcome-trade]');
+  await page.waitForURL(/\/dashboard/, { timeout: 6000 });
   await page.reload(); await page.waitForTimeout(1500);
   expect(await page.locator('[data-daily-welcome]').count() === 0, 'once a day');
   await page.context().close();

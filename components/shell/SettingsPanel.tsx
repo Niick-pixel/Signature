@@ -90,7 +90,7 @@ const CATEGORIES = [
   { id: 'prop', group: 'Trading', label: 'Prop firms', hint: 'The trading day, warnings, and where the prop hub shows.', words: 'prop eval funded drawdown tab hub warnings day' },
   { id: 'appearance', group: 'Screens', label: 'Appearance', hint: 'Theme, size, motion and the logo.', words: 'theme dark light size text zoom fit screen motion animation logo watermark navigation tabs sidebar side rail left welcome splash greeting daily start' },
   { id: 'personal', group: 'Screens', label: 'Personalization', hint: 'Background, accent, type, saved looks, the quote of the day.', words: 'background photo video accent colour color font type looks quote' },
-  { id: 'dashboard', group: 'Screens', label: 'Dashboard & Today', hint: 'Which blocks show, which accounts, and the Today panel.', words: 'dashboard blocks cards today panel accounts phrases' },
+  { id: 'dashboard', group: 'Screens', label: 'Home & Today', hint: 'Which blocks show on Home, which accounts, and the Today panel.', words: 'home dashboard blocks cards today panel accounts phrases' },
   { id: 'analytics', group: 'Screens', label: 'Analytics', hint: 'How analytics read your trades, words and news.', words: 'analytics words emotions news reading theme dictionary' },
   { id: 'study', group: 'Screens', label: 'Study room', hint: 'Your timer, the daily range, the streak.', words: 'study timer cube streak flashcards focus hours' },
   { id: 'notifications', group: 'App', label: 'Notifications', hint: 'Reminders, sounds, quiet hours and timing.', words: 'notifications reminders sounds volume quiet hours bell' },

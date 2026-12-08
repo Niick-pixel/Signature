@@ -55,7 +55,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
   return (
     <div className="mx-auto flex w-full max-w-[var(--page-wide)] flex-col px-6 pb-6 pt-4 xl:h-full" data-dashboard>
       <InTitleBar
-        merged={<MergedHeader title="Dashboard" data="dashboard" sub={<>{new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · {scope}</>}>
+        merged={<MergedHeader title="Home" data="dashboard" sub={<>{new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · {scope}</>}>
           <div className="flex items-center gap-1.5" data-dash-accounts>
           <JournalFilterChip filter={jf} open={open} onToggle={() => setOpen((o) => !o)} />
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
@@ -67,7 +67,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
         inline={
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[20px] font-semibold leading-tight tracking-tight">Dashboard</h1>
+          <h1 className="text-[20px] font-semibold leading-tight tracking-tight">Home</h1>
           <p className="truncate text-[11.5px]" style={{ color: 'var(--text-faint)' }}>
             {new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · {scope}
           </p>
