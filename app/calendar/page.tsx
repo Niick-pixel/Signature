@@ -65,7 +65,9 @@ export default async function CalendarPage(
     .map((account) => ({ account, count: 0 }));
   const accounts = [...traded, ...funded];
   // The journal's filter offers the same accounts as the Dashboard and Stats, and any account with money but no trades.
-  const filterOptions = [...filterAccounts(all), ...funded.map((f) => ({ key: f.account, label: f.account, n: 0 }))];
+  // Every account type is offered already (lib/dashboard filterAccounts); one with money but no trades is not listed twice.
+  const listed = filterAccounts(all);
+  const filterOptions = [...listed, ...funded.filter((f) => !listed.some((o) => o.key === f.account)).map((f) => ({ key: f.account, label: f.account, n: 0 }))];
 
   /*
     Opens on a real account rather than on 'All'.

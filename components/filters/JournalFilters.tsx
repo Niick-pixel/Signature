@@ -113,8 +113,8 @@ export function JournalFilterPanel({ filter: j, accounts, open, unsupported = {}
             <FilterPill on={!j.chosen.length && prefs.dashWorld === 'all'} onClick={() => j.setWorld('all')} title="Every account, real and backtest. Missed setups are picked on their own.">All</FilterPill>
             <FilterPill on={!j.chosen.length && prefs.dashWorld === 'real'} onClick={() => j.setWorld('real')} title="Live, Demo, Eval and Funded — no backtests">Real only</FilterPill>
             {shown.map((a) => (
-              <FilterPill key={a.key} on={j.chosen.includes(a.key)} onClick={() => pick(a.key)}
-                title={a.key === 'Missed' ? `${a.n} missed setup${a.n === 1 ? '' : 's'}, counted by what they would have made` : `${a.n} trade${a.n === 1 ? '' : 's'}`}>{a.label}</FilterPill>
+              <FilterPill key={a.key} on={j.chosen.includes(a.key)} onClick={() => pick(a.key)} dim={a.n === 0 && !j.chosen.includes(a.key)}
+                title={a.n === 0 ? `No ${a.label} trades yet — it filters as soon as there are` : a.key === 'Missed' ? `${a.n} missed setup${a.n === 1 ? '' : 's'}, counted by what they would have made` : `${a.n} trade${a.n === 1 ? '' : 's'}`}>{a.label}</FilterPill>
             ))}
           </FilterRow>
           <FilterRow label="Period" hint={off('period')}>

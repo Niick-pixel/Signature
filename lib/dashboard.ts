@@ -4,7 +4,7 @@
  * (how many recent trades kept every rule).
  */
 import { resultClass } from './edge/metrics';
-import { isBacktest, isHypothetical, isTaken } from './domain';
+import { isBacktest, isHypothetical, isTaken, type Account } from './domain';
 import { pnlOf } from './stats';
 import type { Trade } from './types';
 
@@ -34,8 +34,13 @@ export function filterAccounts(trades: readonly Trade[]): Array<{ key: string; l
     counts.set(t.account, (counts.get(t.account) ?? 0) + 1);
     if (t.account_label?.trim()) counts.set(accountKey(t), (counts.get(accountKey(t)) ?? 0) + 1);
   }
-  return [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([key, n]) => ({ key, label: accountKeyLabel(key), n }));
+  // Every account type is offered, traded or not yet (an Eval or a Funded account before its first trade),
+  // in one fixed order; an account's labels ("Eval · Lucid 50K") follow it.
+  for (const a of FILTER_ORDER) if (!counts.has(a)) counts.set(a, 0);
+  const rank = (k: string) => { const i = FILTER_ORDER.indexOf(k.split('|')[0] as Account); return i < 0 ? FILTER_ORDER.length : i; };
+  return [...counts].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([key, n]) => ({ key, label: accountKeyLabel(key), n }));
 }
+const FILTER_ORDER: readonly Account[] = ['Backtest (FX Replay)', 'Demo', 'Live', 'Eval', 'Funded', 'Missed'];
 
 /** The Dashboard's filters beyond accounts: a period ending today, sessions, directions. */
 export interface DashFilters { period: 'all' | 'week' | 'month' | '30' | '90' | 'year'; sessions: string[]; dirs: string[]; pregraded?: boolean }

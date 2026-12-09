@@ -50,14 +50,17 @@ export function FilterRow({ label, hint, children }: { label: string; hint?: str
 }
 
 /** One tap: a tinted pill when on, as everywhere else in the app. */
-export function FilterPill({ on, onClick, title, disabled, children }: { on: boolean; onClick: () => void; title?: string; disabled?: boolean; children: React.ReactNode }) {
+export function FilterPill({ on, onClick, title, disabled, dim = false, children }: { on: boolean; onClick: () => void; title?: string; disabled?: boolean;
+  /** Offered but empty for now (an account with no trades yet): still pickable, quieter. */
+  dim?: boolean; children: React.ReactNode }) {
   return (
     <motion.button type="button" onClick={onClick} title={title} disabled={disabled} aria-pressed={on} whileTap={press} transition={springSnappy}
       className="rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors hover:border-[rgb(var(--accent)/0.4)] disabled:pointer-events-none disabled:opacity-40"
       style={{
         borderColor: on ? 'rgb(var(--accent) / 0.45)' : 'var(--glass-stroke)',
         background: on ? 'rgb(var(--accent) / 0.14)' : 'transparent',
-        color: on ? 'rgb(var(--accent))' : 'var(--text-dim)',
+        color: on ? 'rgb(var(--accent))' : dim ? 'var(--text-faint)' : 'var(--text-dim)',
+        borderStyle: dim && !on ? 'dashed' : 'solid',
         boxShadow: on ? 'inset 0 0 0 1px rgb(var(--accent) / 0.2)' : 'none',
       }}>
       {children}
