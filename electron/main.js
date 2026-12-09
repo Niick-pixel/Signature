@@ -364,6 +364,9 @@ function createWindow(port) {
     else if (state.maximize) mainWindow.maximize();
     mainWindow.show();
     closeSplash();
+    // The loading window had the focus: hand it to the journal, so what waits for "the window in use"
+    // (the daily welcome) starts at once rather than on the first click.
+    mainWindow.focus();
   });
   // The interface follows the window: re-fitted whenever its size changes
   // (in steps — see display.js), and on every load, since Chromium keeps zoom

@@ -277,6 +277,7 @@ export function JournalBook({ initial, tradesByDay, openPage = null }: {
                 <Link href={`/day?day=${open.day}`} className="underline underline-offset-2">
                   {onThisDay.length > 0 ? 'Open that day’s review' : 'Open that day'}
                 </Link>
+                <RingNote day={open.day} />
               </p>
             </div>
 
@@ -463,5 +464,33 @@ function PageSide({ page, trades, onInsert }: { page: JournalPage; trades: numbe
         ))}
       </div>
     </aside>
+  );
+}
+
+/*
+  Whether this page closes its day's Journal ring (Process and Consistency): every trading day needs a page
+  or the day's review. Said on the page itself, so a page dated on a weekend or a holiday — outside the
+  rings — is never a silent mystery.
+*/
+function RingNote({ day }: { day: string }) {
+  const [r, setR] = useState<{ tradingDay: boolean; holiday: string | null; rings: Record<string, string> } | null>(null);
+  useEffect(() => {
+    let live = true;
+    // A moment after the page is created or re-dated, once it is saved.
+    const id = window.setTimeout(() => {
+      void fetch(`/api/consistency?today=${day}&from=${day}`).then((x) => (x.ok ? x.json() : null))
+        .then((j) => { if (live && j?.today) setR(j.today); }).catch(() => {});
+    }, 900);
+    return () => { live = false; window.clearTimeout(id); };
+  }, [day]);
+  if (!r) return null;
+  const off = !r.tradingDay;
+  return (
+    <span className="rounded-full border px-2 py-0.5 text-[11px] font-medium no-underline" data-ring-note={off ? 'off' : r.rings.review}
+      style={off ? { borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }
+        : { borderColor: 'rgb(var(--outcome-win) / 0.5)', color: 'rgb(var(--outcome-win))', background: 'rgb(var(--outcome-win) / 0.08)' }}
+      title={off ? 'The rings count trading days only. A page on this date is kept, but no ring is waiting for it.' : 'Process and Consistency: a page (or the day review) closes the Journal ring for its date.'}>
+      {off ? (r.holiday ? `${r.holiday}: outside the rings` : 'Weekend: outside the rings') : r.rings.review === 'done' ? '✓ Closes this day’s Journal ring' : 'Counts once saved'}
+    </span>
   );
 }

@@ -57,27 +57,49 @@ export function DailyWelcome() {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<WelcomeFigures | null>(null);
-  const shown = useRef(false);
 
-  // Once a day, when this window is the one in use (focused and visible) — never in the cockpit's own window.
+  /*
+    Once a day, when this window is the one in use (focused and visible) — never in the cockpit's own window.
+
+    Checked afresh every time, not once at load: a window left open overnight (or brought back from the
+    taskbar) must still welcome the new day. And the day is marked only once the welcome is actually on
+    screen — a failed load of the figures tries again on the next focus instead of losing the day.
+  */
+  const busy = useRef(false);
+  const openRef = useRef(false);
+  useEffect(() => { openRef.current = open; }, [open]);
   useEffect(() => {
-    // The stored choice, not this render's defaults: off must never flash on before the provider has read it.
-    if (!readPreferences().dailyWelcome || path?.startsWith('/cockpit')) return;
-    const today = localDay();
-    let seen: string | null = null;
-    try { seen = window.localStorage.getItem(WELCOME_KEY); } catch { /* fresh */ }
-    if (seen === today) return;
+    if (path?.startsWith('/cockpit')) return;
     const go = () => {
-      if (shown.current || document.visibilityState !== 'visible' || !document.hasFocus()) return;
-      shown.current = true;
-      try { window.localStorage.setItem(WELCOME_KEY, today); } catch { /* fine */ }
-      void fetch(`/api/welcome?today=${today}`).then((r) => (r.ok ? r.json() : null)).then((d) => { setData(d); setOpen(true); }).catch(() => {});
+      if (busy.current || openRef.current) return;
+      if (!readPreferences().dailyWelcome) return; // the stored choice: off never flashes on
+      const today = localDay();
+      let seen: string | null = null;
+      try { seen = window.localStorage.getItem(WELCOME_KEY); } catch { /* fresh */ }
+      if (seen === today || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+      busy.current = true;
+      void fetch(`/api/welcome?today=${today}`).then((r) => (r.ok ? r.json() : null))
+        .then((d: WelcomeFigures | null) => {
+          if (!d) return;
+          try { window.localStorage.setItem(WELCOME_KEY, today); } catch { /* fine */ }
+          setData(d); setOpen(true);
+        })
+        .catch(() => {})
+        .finally(() => { busy.current = false; });
     };
     const t = window.setTimeout(go, 600); // let the first screen settle under it
+    // Also on the first touch and once a minute: a click or a key means the window is in use, and a day can
+    // turn over while it stays focused.
+    const tick = window.setInterval(go, 60_000);
     window.addEventListener('focus', go);
+    window.addEventListener('pointerdown', go, true);
     document.addEventListener('visibilitychange', go);
-    return () => { window.clearTimeout(t); window.removeEventListener('focus', go); document.removeEventListener('visibilitychange', go); };
-  }, [prefs.dailyWelcome, path]);
+    return () => {
+      window.clearTimeout(t); window.clearInterval(tick);
+      window.removeEventListener('focus', go); window.removeEventListener('pointerdown', go, true);
+      document.removeEventListener('visibilitychange', go);
+    };
+  }, [path]);
 
   const close = useCallback(() => setOpen(false), []);
   useEffect(() => {

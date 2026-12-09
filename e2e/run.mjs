@@ -1236,6 +1236,23 @@ await check('Daily welcome: once a day, the P&L counts up to its figure, the lin
   await page.waitForURL(/\/dashboard/, { timeout: 6000 });
   await page.reload(); await page.waitForTimeout(1500);
   expect(await page.locator('[data-daily-welcome]').count() === 0, 'once a day');
+  // A window left open overnight: the next day's welcome comes on the next focus, without a reload.
+  await page.evaluate(() => { localStorage.setItem('signature:welcome-day', '2000-01-01'); window.dispatchEvent(new Event('focus')); });
+  expect(await page.waitForSelector('[data-daily-welcome]', { timeout: 6000 }).then(() => true, () => false), 'a new day, the same window: welcomed on focus');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Journal: a template page closes its day\'s Journal ring, and the page says so (a weekend page says it is outside the rings)', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  const mk = (day) => page.evaluate(async (day) => (await (await fetch('/api/journal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day, title: `No trade — ${day}`, body: '<h3>Why I stayed out</h3><p>Chop.</p>', pinned: false }) })).json()), day);
+  const wk = await mk('2026-12-07'); const we = await mk('2026-12-06');
+  const rings = await page.evaluate(async () => (await (await fetch('/api/consistency?today=2026-12-07&from=2026-12-07')).json()).today.rings);
+  expect(rings.review === 'done', `the Journal ring closed: ${JSON.stringify(rings)}`);
+  await page.goto(`${BASE}/journal?page=${wk.id}`);
+  expect(/Closes this day/.test(await page.waitForSelector('[data-ring-note]').then((e) => e.innerText())), 'the page says it counts');
+  await page.goto(`${BASE}/journal?page=${we.id}`);
+  expect(await page.waitForSelector('[data-ring-note="off"]', { timeout: 5000 }).then(() => true, () => false), 'a weekend page: outside the rings');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
