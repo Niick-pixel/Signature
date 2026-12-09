@@ -61,7 +61,8 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="toggle" on={prefs.hidePnl} onClick={() => update({ hidePnl: !prefs.hidePnl })} title="Blur every money figure — hover one to peek" data-dash-action="hide-pnl">Hide P&amp;L</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
-          {prefs.dashWorld !== 'real' && <ReplayDayControl />}
+          {/* A control, not a figure: the filter never hides where backtest days are planned. */}
+          <ReplayDayControl />
 </div>
         </MergedHeader>}
         inline={
@@ -79,7 +80,8 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="toggle" on={prefs.hidePnl} onClick={() => update({ hidePnl: !prefs.hidePnl })} title="Blur every money figure — hover one to peek" data-dash-action="hide-pnl">Hide P&amp;L</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
-          {prefs.dashWorld !== 'real' && <ReplayDayControl />}
+          {/* A control, not a figure: the filter never hides where backtest days are planned. */}
+          <ReplayDayControl />
         </div>
       </header>
         } />

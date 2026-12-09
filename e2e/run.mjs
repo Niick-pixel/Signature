@@ -1252,6 +1252,16 @@ await check('Daily welcome: once a day, the P&L counts up to its figure, the lin
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Home: the backtest day control shows whatever the filter — Real only included', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', dashWorld: 'real', dashAccounts: [] });
+  await page.goto(`${BASE}/dashboard`);
+  await page.locator('text=Skip today').click({ timeout: 3000 }).catch(() => {});
+  await page.waitForSelector('[data-replay-control]:visible', { timeout: 8000 });
+  expect(await page.locator('[data-replay-control]:visible').count() >= 1, 'Plan replay day (or the active day) is in the header under Real only');
+  expect(!errors.length, errors.join('; '));
+  await page.context().close();
+});
+
 await check('Journal: a template page closes its day\'s Journal ring, and the page says so (a weekend page says it is outside the rings)', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
   const mk = (day) => page.evaluate(async (day) => (await (await fetch('/api/journal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day, title: `No trade — ${day}`, body: '<h3>Why I stayed out</h3><p>Chop.</p>', pinned: false }) })).json()), day);
