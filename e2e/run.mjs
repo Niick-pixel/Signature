@@ -384,8 +384,17 @@ await check('Cockpit: alone in its window — clock, countdowns, today against t
   expect(await page.locator('[data-checkin-chip], [data-today-panel], [data-side-rail]').count() === 0, 'no app around it');
   expect(await page.locator('[data-cockpit-stat]').count() === 3, 'trades, losses, R today');
   if (await page.locator('[data-cockpit-skip]').count()) await page.click('[data-cockpit-skip]');
+  // Compact by default, and it fits its small window: the next countdown, today, A and B.
+  expect(await page.locator('[data-cockpit-compact]').count() === 1, 'compact first');
+  await page.setViewportSize({ width: 280, height: 300 });
+  await page.waitForSelector('[data-cockpit-compact] [data-cockpit-plan="a"]', { timeout: 8000 });
+  const fits = await page.locator('[data-cockpit-compact]').evaluate((el) => el.scrollHeight <= el.clientHeight + 1);
+  expect(fits, 'the compact cockpit fits 280×300 without scrolling');
+  // ▾: everything, the account to trade on included.
+  await page.setViewportSize({ width: 380, height: 700 });
+  await page.click('[data-cockpit-size]');
   // The morning prep (an earlier check) wrote the plans: A is a tap from Step 1 on the account picked.
-  await page.waitForSelector('[data-cockpit-plan="a"]', { timeout: 8000 });
+  await page.waitForSelector('[data-cockpit-plans] [data-option="Eval"]', { timeout: 8000 });
   await page.click('[data-cockpit-plans] [data-option="Eval"]');
   await page.click('[data-cockpit-plan="a"]');
   await page.waitForSelector('[data-decide-step]');

@@ -1,16 +1,24 @@
 'use client';
 
+import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { spring } from '@/lib/motion';
 import { RINGS, type DayRings, type RingId } from '@/lib/consistency';
 
-/** One colour per ring, from the theme. */
+/** One colour per ring: a palette of their own (globals.css), deeper on light grounds. */
 export const RING_COLOR: Record<RingId, string> = {
-  prep: 'rgb(var(--accent))',
-  rules: 'rgb(var(--outcome-win))',
-  journal: 'rgb(var(--series-a))',
-  // Blue and red mixed: a violet that stays apart from the other three in every theme.
-  review: 'color-mix(in srgb, rgb(var(--series-a)) 55%, rgb(var(--outcome-loss)))',
+  prep: 'var(--ring-prep-b)',
+  rules: 'var(--ring-rules-b)',
+  journal: 'var(--ring-journal-b)',
+  review: 'var(--ring-review-b)',
+};
+
+/** The lighter stop each ring's gradient starts from. */
+export const RING_LIGHT: Record<RingId, string> = {
+  prep: 'var(--ring-prep-a)',
+  rules: 'var(--ring-rules-a)',
+  journal: 'var(--ring-journal-a)',
+  review: 'var(--ring-review-a)',
 };
 
 /**
@@ -21,8 +29,17 @@ export const RING_COLOR: Record<RingId, string> = {
 export function Rings({ day, size = 76, stroke }: { day: Pick<DayRings, 'rings'>; size?: number; stroke?: number }) {
   const w = stroke ?? Math.max(2, size / 11);
   const gap = w * 0.35;
+  const uid = useId().replace(/:/g, '');
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="shrink-0 -rotate-90">
+      <defs>
+        {RINGS.map((r) => (
+          <linearGradient key={r.id} id={`${uid}-${r.id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={RING_LIGHT[r.id]} />
+            <stop offset="100%" stopColor={RING_COLOR[r.id]} />
+          </linearGradient>
+        ))}
+      </defs>
       {RINGS.map((r, i) => {
         const rad = size / 2 - w / 2 - i * (w + gap);
         if (rad <= w / 2) return null;
@@ -30,9 +47,9 @@ export function Rings({ day, size = 76, stroke }: { day: Pick<DayRings, 'rings'>
         const state = day.rings[r.id];
         return (
           <g key={r.id}>
-            <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke={RING_COLOR[r.id]} strokeOpacity={state === 'na' ? 0.06 : 0.16} strokeWidth={w} />
+            <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke={RING_COLOR[r.id]} strokeOpacity={state === 'na' ? 0.07 : 0.18} strokeWidth={w} />
             {state === 'done' && (
-              <motion.circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke={RING_COLOR[r.id]} strokeWidth={w} strokeLinecap="round"
+              <motion.circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke={`url(#${uid}-${r.id})`} strokeWidth={w} strokeLinecap="round"
                 strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: 0 }} transition={{ ...spring, delay: i * 0.06 }} />
             )}
           </g>
@@ -50,7 +67,7 @@ export function RingLegend({ day }: { day: Pick<DayRings, 'rings'> }) {
         const s = day.rings[r.id];
         return (
           <li key={r.id} className="flex items-center gap-1.5" title={r.hint} data-ring={r.id} data-ring-state={s}>
-            <span className="size-2 rounded-full" style={{ background: RING_COLOR[r.id], opacity: s === 'done' ? 1 : 0.3 }} />
+            <span className="size-2 rounded-full" style={{ background: `linear-gradient(135deg, ${RING_LIGHT[r.id]}, ${RING_COLOR[r.id]})`, opacity: s === 'done' ? 1 : 0.3 }} />
             <span style={{ color: s === 'done' ? 'var(--text)' : 'var(--text-dim)' }}>{r.label}</span>
             <span className="ml-auto" style={{ color: 'var(--text-faint)' }}>{s === 'done' ? '✓' : s === 'na' ? 'no trades' : 'open'}</span>
           </li>

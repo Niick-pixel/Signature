@@ -11,7 +11,7 @@ import { localDay } from '@/lib/day';
 import { springSoft, stagger } from '@/lib/motion';
 import { RINGS, addDays, mondayOf, type DayRings, type RingId, type Streak, type WeekReport } from '@/lib/consistency';
 import { marketHoliday } from '@/lib/marketHolidays';
-import { RING_COLOR, Rings } from './Rings';
+import { RING_COLOR, RING_LIGHT, Rings } from './Rings';
 
 type Report = WeekReport & { streak: Streak };
 const WEEKDAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -114,7 +114,7 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
                 <div key={ring.id} className="flex items-center gap-3 text-[12px]" title={ring.hint} data-consistency-ring={ring.id}>
                   <span className="w-16 shrink-0" style={{ color: 'var(--text-dim)' }}>{ring.label}</span>
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'var(--glass-fill-strong)' }}>
-                    <motion.div className="h-full rounded-full" style={{ background: RING_COLOR[ring.id] }}
+                    <motion.div className="h-full rounded-full" style={{ background: `linear-gradient(90deg, ${RING_LIGHT[ring.id]}, ${RING_COLOR[ring.id]})` }}
                       initial={{ width: 0 }} animate={{ width: `${Math.round((pct ?? 0) * 100)}%` }} transition={springSoft} />
                   </div>
                   <span className="w-12 shrink-0 text-right tabular-nums">{now?.of ? `${now.done}/${now.of}` : '—'}</span>

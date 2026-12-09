@@ -1239,3 +1239,21 @@ html[data-rail='off'] [data-side-rail] { display: none; }
   [data-replay-builder] h1 { font-size: 18px; }
   [data-replay-builder] [data-builder-footer] { padding-top: 6px; padding-bottom: 6px; }
 }
+
+/*
+  Consistency rings: a palette of their own, not borrowed from outcomes, so the
+  four read apart in every theme. Each ring runs a two-stop gradient (a → b);
+  b is the solid used for legends and bars. Light grounds get deeper stops.
+*/
+:root {
+  --ring-prep-a: #f08c00;    --ring-prep-b: #e8590c;
+  --ring-rules-a: #12b886;   --ring-rules-b: #0b8f75;
+  --ring-journal-a: #339af0; --ring-journal-b: #1c64d8;
+  --ring-review-a: #b072f0;  --ring-review-b: #7c3aed;
+}
+:root[data-mode='dark'] {
+  --ring-prep-a: #ffb347;    --ring-prep-b: #ff6b4a;
+  --ring-rules-a: #7cf0b5;   --ring-rules-b: #1fc7a0;
+  --ring-journal-a: #7fd3ff; --ring-journal-b: #3b82f6;
+  --ring-review-a: #d8a6ff;  --ring-review-b: #9b5cf6;
+}

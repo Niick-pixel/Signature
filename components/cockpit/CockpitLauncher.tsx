@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { localDay } from '@/lib/day';
+import { readPreferences } from '@/lib/preferences';
 import { openCockpit } from './openCockpit';
 import { BarButton } from '@/components/ui/BarButton';
 
@@ -27,6 +28,10 @@ export function CockpitAuto() {
   useEffect(() => {
     if (!prefs.cockpitAuto) return;
     const check = () => {
+      // The stored choice, not this render's defaults: on a restart the first render still holds the default
+      // (on), and the cockpit opened before the saved "off" had been read. Off — or the button hidden — means never.
+      const saved = readPreferences();
+      if (!saved.cockpitAuto || !saved.cockpitButton) return;
       const parts = Object.fromEntries(NY_HM.formatToParts(new Date()).map((p) => [p.type, p.value]));
       const mins = Number(parts.hour) * 60 + Number(parts.minute);
       if (parts.weekday === 'Sat' || parts.weekday === 'Sun' || mins < 9 * 60 + 20 || mins >= 12 * 60) return;

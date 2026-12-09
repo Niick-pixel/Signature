@@ -11,6 +11,9 @@ import { openInMain } from './openCockpit';
 type PlanAccount = (typeof PLAN_ACCOUNTS)[number];
 const LAST_ACCOUNT_KEY = 'signature.lastAccount';
 const SEEN_KEY = 'signature.cockpit.seen';
+const COMPACT_KEY = 'signature.cockpit.compact';
+/** The window each layout asks for: compact is a small tile above the charts; full is the whole column. */
+const SIZE = { compact: [280, 300], full: [360, 640] } as const;
 const PAUSE_S = 60;
 const LOSS = 'var(--outcome-loss)'; const WIN = 'var(--outcome-win)'; const AMBER = 'var(--amber)';
 const TONE = { stop: LOSS, warn: AMBER, note: 'var(--text-faint)' } as const;
@@ -31,6 +34,18 @@ export function CockpitView() {
   const [account, setAccount] = useState<PlanAccount>('Demo');
   const [pinned, setPinned] = useState(true);
   const [pause, setPause] = useState<{ text: string; left: number } | null>(null);
+  // Compact by default: the clock, what is next, today, the loudest nudge, A and B. The full column on ▾.
+  const [compact, setCompact] = useState(true);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCompact(read<boolean>(COMPACT_KEY, true));
+  }, []);
+  const toggleSize = () => {
+    const next = !compact;
+    setCompact(next); write(COMPACT_KEY, next);
+    const [w, h] = SIZE[next ? 'compact' : 'full'];
+    void window.signature?.cockpit?.fit?.(w, h);
+  };
   const desktop = typeof window !== 'undefined' && !!window.signature?.cockpit;
   useEffect(() => {
     const last = (() => { try { return window.localStorage.getItem(LAST_ACCOUNT_KEY); } catch { return null; } })();
@@ -84,10 +99,12 @@ export function CockpitView() {
       {/* The bar: drag the window by it; pin above the charts, close. */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2" style={{ borderColor: 'var(--glass-stroke)', WebkitAppRegion: 'drag' } as React.CSSProperties}>
         <div className="min-w-0">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--text-faint)' }}>Cockpit · your time</div>
-          <div className="text-[22px] font-semibold leading-none tabular-nums" data-cockpit-clock>{clock}</div>
+          {!compact && <div className="text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--text-faint)' }}>Cockpit · your time</div>}
+          <div className={`${compact ? 'text-[17px]' : 'text-[22px]'} font-semibold leading-none tabular-nums`} data-cockpit-clock>{clock}</div>
         </div>
         <div className="flex gap-1" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+          <button type="button" onClick={toggleSize} title={compact ? 'Show everything: every countdown, every nudge, the plans in full' : 'Back to the small cockpit'} data-cockpit-size={compact ? 'compact' : 'full'}
+            className="grid size-7 place-items-center rounded-full border text-[12px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{compact ? '▾' : '▴'}</button>
           {desktop && (
             <button type="button" onClick={() => void window.signature?.cockpit?.pin(!pinned).then(setPinned)} title={pinned ? 'Kept above other windows — click to let it go behind' : 'Keep above other windows'}
               className="grid size-7 place-items-center rounded-full border text-[12px]" style={{ borderColor: pinned ? 'rgb(var(--accent) / 0.5)' : 'var(--glass-stroke)', color: pinned ? 'rgb(var(--accent))' : 'var(--text-faint)' }} data-cockpit-pin>⇡</button>
@@ -97,6 +114,55 @@ export function CockpitView() {
         </div>
       </div>
 
+      {compact ? (
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2.5 py-2" data-cockpit-compact>
+          {/* The next thing only. */}
+          {s && (s.countdowns[0] ? (
+            <div className="flex items-baseline justify-between gap-2 rounded-[9px] px-2 py-1" style={{ background: 'var(--glass-fill)' }} data-cockpit-next>
+              <span className="min-w-0 truncate text-[11.5px]" style={{ color: 'var(--text-dim)' }}>{s.countdowns[0].label}</span>
+              <span className="shrink-0 text-[11.5px] font-semibold tabular-nums" style={{ color: s.countdowns[0].key === 'news' && s.countdowns[0].inMin <= 10 ? `rgb(${AMBER})` : 'var(--text)' }}>in {fmtIn(s.countdowns[0].inMin)}</span>
+            </div>
+          ) : <p className="px-1 text-[11px]" style={{ color: 'var(--text-faint)' }}>The session is over for today.</p>)}
+          {/* Today, one row. */}
+          <div className="grid grid-cols-3 gap-1" data-cockpit-today>
+            {[
+              { k: 'trades', label: 'Trades', value: t ? `${t.trades}${t.maxTrades ? `/${t.maxTrades}` : ''}` : '—', tone: tradesTone },
+              { k: 'losses', label: 'Losses', value: t ? `${t.losses}/${t.stopAfter}` : '—', tone: lossesTone },
+              { k: 'r', label: 'R', value: t ? `${t.r > 0 ? '+' : t.r < 0 ? '−' : ''}${Math.abs(t.r).toFixed(1)}` : '—', tone: t && t.r < 0 ? LOSS : t && t.r > 0 ? WIN : null },
+            ].map((x) => (
+              <div key={x.k} className="rounded-[9px] border px-1.5 py-1 text-center" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-cockpit-stat={x.k}>
+                <div className="text-[9px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{x.label}</div>
+                <div className="text-[14px] font-semibold leading-tight tabular-nums" style={{ color: x.tone ? `rgb(${x.tone})` : 'var(--text)' }}>{x.value}</div>
+              </div>
+            ))}
+          </div>
+          {/* The loudest nudge, if any (all of them on ▾). */}
+          {(() => {
+            const n = s?.nudges.find((x) => x.level === 'stop') ?? s?.nudges.find((x) => x.level === 'warn') ?? s?.nudges[0];
+            return n ? (
+              <p className="line-clamp-2 rounded-[9px] border px-2 py-1 text-[11px] leading-snug" title={n.text} data-nudge={n.kind} data-level={n.level}
+                style={{ borderColor: `rgb(${TONE[n.level]} / 0.45)`, background: `rgb(${TONE[n.level]} / 0.07)`, color: n.level === 'note' ? 'var(--text-dim)' : 'var(--text)' }}>{n.text}</p>
+            ) : null;
+          })()}
+          {/* A and B, one tap each, on the last account used. */}
+          {s?.plans ? (
+            <div className="grid grid-cols-2 gap-1" data-cockpit-plans>
+              {s.plans.map((p) => (
+                <motion.button key={p.k} type="button" onClick={() => pick(p.k)} whileTap={press} transition={springSoft} data-cockpit-plan={p.k}
+                  title={`${p.line ?? 'Not written'} — New trade on Scenario ${p.k.toUpperCase()}, on ${account}`}
+                  className="rounded-[9px] border px-2 py-1 text-left text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
+                  <b>{p.k.toUpperCase()}</b> <span style={{ color: p.dir === 'Long' ? `rgb(${WIN})` : p.dir === 'Short' ? `rgb(${LOSS})` : 'var(--text-faint)' }}>{p.dir ?? '—'}</span>
+                  <span className="float-right" style={{ color: 'rgb(var(--accent))' }}>▸</span>
+                </motion.button>
+              ))}
+            </div>
+          ) : (
+            <button type="button" onClick={() => openInMain('checkin:chart')} className="w-full rounded-[9px] border border-dashed px-2 py-1 text-[11px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }} data-cockpit-no-plan>
+              No plan yet — plan the session ▸
+            </button>
+          )}
+        </div>
+      ) : (
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
         {/* What is next. */}
         <div className="space-y-1" data-cockpit-countdowns>
@@ -165,6 +231,7 @@ export function CockpitView() {
           )}
         </div>
       </div>
+      )}
 
       {/* A minute to breathe, when a stop or warning first shows. Skippable; nothing waits on it. */}
       <AnimatePresence>

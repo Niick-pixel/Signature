@@ -50,6 +50,8 @@ declare global {
         close: () => Promise<boolean>;
         pin: (on: boolean) => Promise<boolean>;
         state: () => Promise<{ open: boolean; pinned: boolean }>;
+        /** Resize the cockpit window (compact ⇄ full); older builds lack it. */
+        fit?: (w: number, h: number) => Promise<boolean>;
         openInMain: (route: string) => Promise<boolean>;
       };
       startup?: {

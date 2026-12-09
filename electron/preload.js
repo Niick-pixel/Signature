@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('signature', {
     close: () => ipcRenderer.invoke('signature:cockpit-close'),
     pin: (on) => ipcRenderer.invoke('signature:cockpit-pin', on),
     state: () => ipcRenderer.invoke('signature:cockpit-state'),
+    fit: (w, h) => ipcRenderer.invoke('signature:cockpit-fit', w, h),
     openInMain: (route) => ipcRenderer.invoke('signature:open-in-main', route),
   },
   /** Start with Windows: whether it is on, and the switch. */
