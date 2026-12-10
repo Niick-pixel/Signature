@@ -5,6 +5,14 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('signature', {
   isDesktop: true,
   platform: process.platform,
+  /** Whether this window is the one in use (the OS says so, not Chromium's guess). */
+  windowFocused: () => ipcRenderer.invoke('signature:window-focused'),
+  /** Called whenever this window comes into use: focused, shown, or restored from the taskbar. */
+  onWindowFocus: (handler) => {
+    const listener = () => handler();
+    ipcRenderer.on('signature:window-focus', listener);
+    return () => ipcRenderer.off('signature:window-focus', listener);
+  },
   /** Repaints the window-button strip when the theme changes. */
   setTitleBarTheme: (theme) => ipcRenderer.send('signature:titlebar-theme', theme),
   /** Opens the journal folder in the OS file browser. */

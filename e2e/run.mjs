@@ -1252,6 +1252,20 @@ await check('Daily welcome: once a day, the P&L counts up to its figure, the lin
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Daily welcome: figures that will not load never cost the day — it opens without them, on top', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', __welcome: true });
+  await page.route('**/api/welcome?**', (route) => route.fulfill({ status: 500, body: 'boom' }));
+  await page.evaluate(() => { localStorage.removeItem('signature:welcome-day'); localStorage.removeItem('signature:morning-day'); });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-daily-welcome] [data-welcome-unavailable]', { timeout: 12000 });
+  expect(await page.locator('[data-welcome-total]').count() === 0, 'no made-up figures');
+  const top = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[data-daily-welcome]') != null);
+  expect(top, 'the welcome is on top');
+  expect(await page.evaluate(() => localStorage.getItem('signature:welcome-day')) === await page.evaluate(() => new Date().toLocaleDateString('en-CA')), 'the day is marked once it showed');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Home: the backtest day control shows whatever the filter — Real only included', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', dashWorld: 'real', dashAccounts: [] });
   await page.goto(`${BASE}/dashboard`);

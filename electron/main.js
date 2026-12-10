@@ -368,6 +368,10 @@ function createWindow(port) {
     // (the daily welcome) starts at once rather than on the first click.
     mainWindow.focus();
   });
+  // Tell the page when the window is the one in use. Chromium's own focus signal can lag (or never come) for a
+  // window shown after the splash on Windows; the daily welcome waits on this instead of guessing.
+  const tellFocus = () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('signature:window-focus'); };
+  for (const event of ['focus', 'show', 'restore']) mainWindow.on(event, tellFocus);
   // The interface follows the window: re-fitted whenever its size changes
   // (in steps — see display.js), and on every load, since Chromium keeps zoom
   // per site and a reload must not bring back a stale one.
@@ -429,6 +433,10 @@ ipcMain.handle('signature:display', (_event, value) => {
   windowState?.save();
   applyZoom();
   return { ...display, ...scaled };
+});
+ipcMain.handle('signature:window-focused', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  return Boolean(win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused());
 });
 ipcMain.handle('signature:display-state', () => ({ ...display, ...scaled }));
 

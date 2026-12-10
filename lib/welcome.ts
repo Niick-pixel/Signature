@@ -25,12 +25,20 @@ export interface WelcomeFigures {
   /** The last 30 traded days, cumulative ($ when every day has it, else R): the line the welcome draws. */
   curve: number[];
   curveUnit: '$' | 'R';
+  /** The figures could not be read today: the welcome opens without them. */
+  unavailable?: boolean;
 }
 
-const sum = (ts: Trade[]) => { const v = ts.map(pnlOf).filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+const sum = (ts: Trade[]) => { const v = ts.map(pnlOf).filter((x): x is number => x != null && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+/** A usable day: a row without one (an odd import, a half-saved trade) is left out, never fatal. */
+const DAY = /^\d{4}-\d{2}-\d{2}/;
+const rOf = (t: Trade) => (typeof t.r_multiple === 'number' && Number.isFinite(t.r_multiple) ? t.r_multiple : 0);
+
+/** Nothing to count: what the welcome shows when there are no real trades yet (or the figures could not be read). */
+export const EMPTY_FIGURES: WelcomeFigures = { total: null, month: null, week: null, monthR: 0, tradesMonth: 0, winRate: null, decided: 0, greenStreak: 0, lastDay: null, totalR: 0, curve: [], curveUnit: 'R' };
 
 export function welcomeFigures(all: Trade[], today: string): WelcomeFigures {
-  const ts = all.filter((t) => !t.deleted_at && isReal(t.account) && isTaken(t.outcome) && !t.undated).sort((a, b) => a.date.localeCompare(b.date));
+  const ts = all.filter((t) => !t.deleted_at && typeof t.date === 'string' && DAY.test(t.date) && typeof t.account === 'string' && isReal(t.account) && isTaken(t.outcome) && !t.undated).sort((a, b) => a.date.localeCompare(b.date));
   const day = (t: Trade) => t.date.slice(0, 10);
   const d = new Date(`${today}T12:00:00`);
   const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -42,20 +50,20 @@ export function welcomeFigures(all: Trade[], today: string): WelcomeFigures {
   const byDay = new Map<string, Trade[]>();
   for (const t of ts) byDay.set(day(t), [...(byDay.get(day(t)) ?? []), t]);
   const days = [...byDay.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-  const dayValue = (xs: Trade[]) => sum(xs) ?? xs.reduce((a, t) => a + (t.r_multiple ?? 0), 0);
+  const dayValue = (xs: Trade[]) => sum(xs) ?? xs.reduce((a, t) => a + rOf(t), 0);
   let greenStreak = 0;
   for (const [, xs] of days) { if (dayValue(xs) > 0) greenStreak += 1; else break; }
   const last = days[0];
   const recent = days.slice(0, 30).reverse();
   const money = recent.length > 0 && recent.every(([, xs]) => sum(xs) != null);
   let run = 0;
-  const curve = recent.map(([, xs]) => (run += money ? (sum(xs) as number) : xs.reduce((a, t) => a + (t.r_multiple ?? 0), 0)));
+  const curve = recent.map(([, xs]) => (run += money ? (sum(xs) as number) : xs.reduce((a, t) => a + rOf(t), 0)));
   return {
-    totalR: ts.reduce((a, t) => a + (t.r_multiple ?? 0), 0), curve, curveUnit: money ? '$' : 'R',
+    totalR: ts.reduce((a, t) => a + rOf(t), 0), curve, curveUnit: money ? '$' : 'R',
     total: sum(ts), month: sum(inMonth), week: sum(inWeek),
-    monthR: inMonth.reduce((a, t) => a + (t.r_multiple ?? 0), 0), tradesMonth: inMonth.length,
+    monthR: inMonth.reduce((a, t) => a + rOf(t), 0), tradesMonth: inMonth.length,
     winRate: decided.length ? decided.filter((t) => t.outcome === 'Win').length / decided.length : null, decided: decided.length,
     greenStreak,
-    lastDay: last ? { day: last[0], pnl: sum(last[1]), r: last[1].reduce((a, t) => a + (t.r_multiple ?? 0), 0) } : null,
+    lastDay: last ? { day: last[0], pnl: sum(last[1]), r: last[1].reduce((a, t) => a + rOf(t), 0) } : null,
   };
 }

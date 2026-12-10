@@ -30,6 +30,8 @@ declare global {
     signature?: {
       isDesktop: true;
       platform: NodeJS.Platform;
+      windowFocused?: () => Promise<boolean>;
+      onWindowFocus?: (handler: () => void) => () => void;
       /** The window-button strip's colours; a bare 'light' | 'dark' still works. */
       setTitleBarTheme: (theme: 'light' | 'dark' | { color: string; symbolColor: string }) => void;
       openDataFolder: () => Promise<string>;

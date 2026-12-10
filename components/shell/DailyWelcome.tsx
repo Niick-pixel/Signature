@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { usePreferences } from './PreferencesProvider';
 import { localDay } from '@/lib/day';
 import { navigate } from '@/lib/nav';
-import type { WelcomeFigures } from '@/lib/welcome';
+import { EMPTY_FIGURES, type WelcomeFigures } from '@/lib/welcome';
 import { readPreferences } from '@/lib/preferences';
 
 /*
@@ -67,37 +67,62 @@ export function DailyWelcome() {
   */
   const busy = useRef(false);
   const openRef = useRef(false);
+  const fails = useRef(0);
   useEffect(() => { openRef.current = open; }, [open]);
   useEffect(() => {
     if (path?.startsWith('/cockpit')) return;
-    const go = () => {
-      if (busy.current || openRef.current) return;
+    let gone = false;
+    /* In use: visible, and focused — by Chromium's account or, in the desktop app, the OS's (Chromium's can
+       lag behind a window shown after the splash, which is how three mornings went by without a welcome). */
+    const inUse = async () => {
+      if (document.visibilityState !== 'visible') return false;
+      if (document.hasFocus()) return true;
+      try { return Boolean(await window.signature?.windowFocused?.()); } catch { return false; }
+    };
+    const go = async () => {
+      if (gone || busy.current || openRef.current) return;
       if (!readPreferences().dailyWelcome) return; // the stored choice: off never flashes on
       const today = localDay();
       let seen: string | null = null;
       try { seen = window.localStorage.getItem(WELCOME_KEY); } catch { /* fresh */ }
-      if (seen === today || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+      if (seen === today) return;
       busy.current = true;
-      void fetch(`/api/welcome?today=${today}`).then((r) => (r.ok ? r.json() : null))
-        .then((d: WelcomeFigures | null) => {
-          if (!d) return;
-          try { window.localStorage.setItem(WELCOME_KEY, today); } catch { /* fine */ }
-          setData(d); setOpen(true);
-        })
-        .catch(() => {})
-        .finally(() => { busy.current = false; });
+      try {
+        if (!(await inUse())) return;
+        let d: WelcomeFigures | null = null;
+        try {
+          const r = await fetch(`/api/welcome?today=${today}`);
+          d = r.ok ? await r.json() as WelcomeFigures : null;
+        } catch { /* below */ }
+        if (!d) {
+          // Once more in a moment; after that the welcome opens anyway, without the figures — never a lost day.
+          fails.current += 1;
+          console.warn('[welcome] figures did not load', fails.current);
+          if (fails.current < 2) { window.setTimeout(() => void go(), 4000); return; }
+          d = { ...EMPTY_FIGURES, unavailable: true };
+        }
+        if (gone) return;
+        try { window.localStorage.setItem(WELCOME_KEY, today); } catch { /* fine */ }
+        setData(d); setOpen(true);
+      } finally { busy.current = false; }
     };
-    const t = window.setTimeout(go, 600); // let the first screen settle under it
+    const run = () => void go();
+    const t = window.setTimeout(run, 600); // let the first screen settle under it
     // Also on the first touch and once a minute: a click or a key means the window is in use, and a day can
-    // turn over while it stays focused.
-    const tick = window.setInterval(go, 60_000);
-    window.addEventListener('focus', go);
-    window.addEventListener('pointerdown', go, true);
-    document.addEventListener('visibilitychange', go);
+    // turn over while it stays focused. In the desktop app, the window itself says when it comes into use.
+    const tick = window.setInterval(run, 60_000);
+    window.addEventListener('focus', run);
+    window.addEventListener('pointerdown', run, true);
+    window.addEventListener('keydown', run, true);
+    document.addEventListener('visibilitychange', run);
+    const off = window.signature?.onWindowFocus?.(() => window.setTimeout(run, 250));
     return () => {
+      gone = true;
       window.clearTimeout(t); window.clearInterval(tick);
-      window.removeEventListener('focus', go); window.removeEventListener('pointerdown', go, true);
-      document.removeEventListener('visibilitychange', go);
+      window.removeEventListener('focus', run); window.removeEventListener('pointerdown', run, true);
+      window.removeEventListener('keydown', run, true);
+      document.removeEventListener('visibilitychange', run);
+      off?.();
     };
   }, [path]);
 
@@ -165,8 +190,13 @@ export function DailyWelcome() {
             </motion.p>
             <motion.h1 {...item(1)} className="mt-2 text-[clamp(34px,4.2vw,54px)] font-semibold tracking-tight">{greeting()}.</motion.h1>
 
+            {data.unavailable && (
+              <motion.p {...item(2)} className="mx-auto mt-[4vh] max-w-[34rem] text-[15px]" style={{ color: 'var(--text-dim)' }} data-welcome-unavailable>
+                Your figures couldn’t be read just now. Home has them as usual.
+              </motion.p>
+            )}
             {/* The number: from zero to where you are, slowly. */}
-            <motion.div {...item(2)} className="mt-[4vh]">
+            {!data.unavailable && <motion.div {...item(2)} className="mt-[4vh]">
               <div className="text-[12px] font-semibold uppercase tracking-[0.16em]" style={{ color: 'var(--text-faint)' }}>{money ? 'Your P&L, real accounts' : 'Your R, real accounts'}</div>
               <motion.div className="mt-2 text-[clamp(64px,8.5vw,128px)] font-semibold leading-none tracking-tight tabular-nums" data-welcome-total
                 animate={{ color: final == null || Math.abs(big - final) > Math.abs(final) * 0.02 ? 'var(--text)' : tone(final), textShadow: final != null && Math.abs(big - final) <= Math.abs(final) * 0.02 ? `0 0 38px ${final >= 0 ? 'rgb(var(--outcome-win) / 0.35)' : 'rgb(var(--outcome-loss) / 0.35)'}` : '0 0 0 transparent' }}
@@ -179,7 +209,7 @@ export function DailyWelcome() {
                   <b style={{ color: tone(money ? data.lastDay.pnl : data.lastDay.r) }}>{money && data.lastDay.pnl != null ? usd(data.lastDay.pnl) : sR(data.lastDay.r)}</b>
                 </p>
               )}
-            </motion.div>
+            </motion.div>}
 
             {/* The last 30 days, drawn from left to right. */}
             {d && (
@@ -199,7 +229,7 @@ export function DailyWelcome() {
             )}
 
             {/* The month around it. */}
-            <div className="mt-[4vh] grid grid-cols-2 gap-3 sm:grid-cols-5" data-welcome-stats>
+            {!data.unavailable && <div className="mt-[4vh] grid grid-cols-2 gap-3 sm:grid-cols-5" data-welcome-stats>
               {[
                 [money ? 'This month' : 'This month', money ? usd(month) : sR(month), tone(money ? data.month : data.monthR)],
                 ['This week', money ? usd(week) : '—', tone(money ? data.week : null)],
@@ -213,7 +243,7 @@ export function DailyWelcome() {
                   {sub && <div className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{sub}</div>}
                 </motion.div>
               ))}
-            </div>
+            </div>}
 
             {/* One way in: Home. Esc closes it too. */}
             <motion.div {...item(8)} className="mt-[5vh] flex justify-center">
