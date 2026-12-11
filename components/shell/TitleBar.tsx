@@ -187,7 +187,11 @@ export function TitleBar() {
             last, so the chips that come and go never move it. */}
         <motion.div whileTap={press} whileHover={{ y: -1 }} transition={spring} className="ml-2 flex items-center" data-titlebar-new>
           <Link href="/new" prefetch={false} data-new-trade className="bar-ctl" data-bar="primary">
-            <span className="text-[14px] leading-none">+</span> New trade
+            {/* Drawn, not typed: a "+" glyph sits on the font's baseline, a little off the label's centre. */}
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0" data-new-plus>
+              <path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            New trade
           </Link>
         </motion.div>
       </div>

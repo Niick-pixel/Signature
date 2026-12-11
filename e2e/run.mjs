@@ -1286,6 +1286,20 @@ await check('Daily welcome: started with Windows — on screen but never focused
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Title bar: the New trade plus sits on the button\'s centre line', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'top' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('header [data-new-trade] [data-new-plus]');
+  const d = await page.evaluate(() => {
+    const a = document.querySelector('header [data-new-trade]').getBoundingClientRect();
+    const p = document.querySelector('header [data-new-trade] [data-new-plus]').getBoundingClientRect();
+    return Math.abs((a.top + a.bottom) / 2 - (p.top + p.bottom) / 2);
+  });
+  expect(d < 0.6, `off centre by ${d.toFixed(2)}px`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Home: the backtest day control shows whatever the filter — Real only included', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', dashWorld: 'real', dashAccounts: [] });
   await page.goto(`${BASE}/dashboard`);
