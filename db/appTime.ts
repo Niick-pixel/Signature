@@ -29,14 +29,17 @@ export function listAppTime(): Array<{ day: string; seconds: number }> {
 }
 
 /**
- * Study sessions with the app's time filled in: a day with no session logged
- * by hand counts its time in the app (a whole minute or more) as one block,
- * "Time in the app". A day you logged yourself keeps only what you logged —
- * never both, so nothing is counted twice.
+ * Study sessions with the app's time filled in. A day counts whichever is larger: what you logged, or your
+ * time in the app — the app's time tops up what the logged sessions don't already cover, as one block,
+ * "Time in the app". So nothing is counted twice, and stopping a four-minute video timer never hides the
+ * hours the app was in use that day (it used to: a logged session replaced the app's time outright).
  */
 export function withAppTime<T extends Pick<StudySession, 'day' | 'minutes'>>(sessions: readonly T[]): Array<T | (Pick<StudySession, 'day' | 'minutes' | 'id' | 'topic' | 'created_at'> & { auto: true })> {
-  const manual = new Set(sessions.map((s) => s.day));
-  const auto = listAppTime().filter((a) => !manual.has(a.day) && a.seconds >= 60)
-    .map((a) => ({ id: `app:${a.day}`, day: a.day, minutes: Math.round(a.seconds / 6) / 10, topic: 'Time in the app', created_at: `${a.day}T23:59:00.000Z`, auto: true as const }));
+  const logged = new Map<string, number>();
+  for (const s of sessions) logged.set(s.day, (logged.get(s.day) ?? 0) + (Number(s.minutes) || 0));
+  const auto = listAppTime()
+    .map((a) => ({ day: a.day, extra: Math.round((a.seconds / 60 - (logged.get(a.day) ?? 0)) * 10) / 10 }))
+    .filter((a) => a.extra >= 1)
+    .map((a) => ({ id: `app:${a.day}`, day: a.day, minutes: a.extra, topic: 'Time in the app', created_at: `${a.day}T23:59:00.000Z`, auto: true as const }));
   return [...sessions, ...auto].sort((a, b) => a.day.localeCompare(b.day));
 }

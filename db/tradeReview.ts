@@ -1,4 +1,5 @@
 import 'server-only';
+import { shotsFor } from './shots';
 import { getDb } from './index';
 import { getTrade, listTrades } from './trades';
 import { gradeThen, pickTrade, questionsFor, reviewStats, GRADES_NOW, type ReviewRow } from '../lib/tradeReview';
@@ -23,6 +24,8 @@ export function listReviews(): ReviewRow[] {
 /** Today's trade (the one already reviewed today, or the day's pick), its questions, and the result once answered. */
 export function todaysReview(day: string): {
   trade: Trade | null; done: ReviewRow | null; questions: ReturnType<typeof questionsFor>;
+  /** The trade's Result screenshot (what the market did), when one was pasted — shown with the result. */
+  resultShot: string | null;
   stats: ReturnType<typeof reviewStats>; recent: Array<ReviewRow & { title: string; r: number | null }>;
 } {
   const reviews = listReviews();
@@ -31,6 +34,7 @@ export function todaysReview(day: string): {
   const trade = done ? getTrade(done.trade_id) : pickTrade(day, listTrades({ pending: true }), reviews);
   return {
     trade, done, questions: trade ? questionsFor(trade) : [],
+    resultShot: trade ? (shotsFor(trade.id).find((x) => x.slot === 'Result' && x.path !== trade.screenshot_path)?.path ?? null) : null,
     stats: reviewStats(reviews, day),
     recent: reviews.filter((r) => r.day !== day).slice(0, 7).map((r) => {
       const t = getTrade(r.trade_id);

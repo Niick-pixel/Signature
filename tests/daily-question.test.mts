@@ -64,6 +64,12 @@ test('time in the app: counted per day, a heartbeat capped; it is the study time
   assert.deepEqual(merged.filter((x) => x.day === '2026-11-14').map((x) => [x.minutes, x.topic]), [[62.5, 'Time in the app']]);
   assert.deepEqual(merged.filter((x) => x.day === '2026-11-13').map((x) => x.minutes), [25]);
   assert.equal(studyTotals(merged, '2026-11-14', 60).today, 63);
+  // A short timer stopped on a long day in the app: the 4 logged minutes plus the app's other 58.5 — still 62.5,
+  // never 4 (the watch-later timer used to hide the whole day).
+  addSession({ day: '2026-11-14', minutes: 4, note_id: null, topic: 'Video' });
+  const after = AT.withAppTime(listSessions()).filter((x) => x.day === '2026-11-14');
+  assert.deepEqual(after.map((x) => [x.minutes, x.topic]).sort(), [[4, 'Video'], [58.5, 'Time in the app']]);
+  assert.equal(studyTotals(AT.withAppTime(listSessions()), '2026-11-14', 60).today, 63);
 });
 
 test('a trade’s date put right: moved, kept in the edit log, an undated backtest becomes dated', () => {

@@ -17,7 +17,7 @@ import { Card, Faint, Head, rTone, shotSrc, signedR } from './shared';
 */
 
 interface Stats { n: number; streak: number; regraded: number; graded: number; passNow: number; decided: Record<string, number> }
-interface Data { trade: Trade | null; done: ReviewRow | null; questions: ReviewQuestion[]; stats: Stats; recent: Array<ReviewRow & { title: string; r: number | null }> }
+interface Data { trade: Trade | null; done: ReviewRow | null; questions: ReviewQuestion[]; resultShot?: string | null; stats: Stats; recent: Array<ReviewRow & { title: string; r: number | null }> }
 
 export function useTradeReview() {
   const [data, setData] = useState<Data | null>(null);
@@ -74,9 +74,21 @@ export function TradeReview() {
       <Card data-review-trade={t.id}>
         <Head title={`${t.setup_type} ${t.direction} · ${new Date(`${t.date.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`}
           right={<button type="button" onClick={() => openTrade(t.id, 'page')} className="text-[11.5px] underline underline-offset-2" style={{ color: 'rgb(var(--accent))' }}>Open the trade</button>} />
-        {t.screenshot_path
-          ? <img src={shotSrc(t.screenshot_path, 1400)} alt="The entry chart" className="block max-h-[22rem] w-full rounded-[calc(12px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
-          : <div className="grid h-40 place-items-center rounded-[calc(12px*var(--rk))] border text-[12px]" style={{ borderColor: 'var(--glass-stroke)', ...faint }}>No chart was pasted on this trade.</div>}
+        {/* The entry chart; once the result is out, the Result screenshot beside it — side by side, the page stays put. */}
+        <div className={`grid gap-2 ${showResult && data.resultShot ? 'grid-cols-2' : 'grid-cols-1'}`} data-review-charts>
+          {t.screenshot_path
+            ? <figure className="min-w-0">
+                {showResult && data.resultShot && <figcaption className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>The entry</figcaption>}
+                <img src={shotSrc(t.screenshot_path, 1400)} alt="The entry chart" className="block max-h-[22rem] w-full rounded-[calc(12px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
+              </figure>
+            : <div className="grid h-40 place-items-center rounded-[calc(12px*var(--rk))] border text-[12px]" style={{ borderColor: 'var(--glass-stroke)', ...faint }}>No chart was pasted on this trade.</div>}
+          {showResult && data.resultShot && (
+            <motion.figure className="min-w-0" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={spring} data-review-result-shot>
+              <figcaption className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>The result</figcaption>
+              <img src={shotSrc(data.resultShot, 1400)} alt="The result chart" className="block max-h-[22rem] w-full rounded-[calc(12px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
+            </motion.figure>
+          )}
+        </div>
         <div className="mt-3 grid grid-cols-3 gap-x-4 gap-y-2 sm:grid-cols-6">
           {fact('Account', t.account)}{fact('Session', t.session)}{fact('Instrument', t.instrument)}
           {fact('Scenario', t.plan_scenario === 'none' ? 'Unplanned' : t.plan_scenario)}{fact('Leg', t.leg_location ?? t.premium_discount)}{fact('HTF origin', t.htf_origin)}
@@ -93,8 +105,7 @@ export function TradeReview() {
           </div>
         )}
         {tags.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{tags.map((g) => <span key={g} className="rounded-full px-2 py-0.5 text-[10.5px]" style={{ background: 'var(--glass-fill-strong)', ...dim }}>{g}</span>)}</div>}
-        {t.explanation?.trim() && <p className="mt-3 whitespace-pre-line text-[12.5px] leading-relaxed" style={dim}><span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.07em]" style={faint}>What you saw</span>{t.explanation}</p>}
-        {t.lesson?.trim() && <p className="mt-2 text-[12.5px] leading-relaxed"><span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.07em]" style={faint}>Lesson then</span>{t.lesson}</p>}
+        {/* No explanation or lesson here: written after the fact, they often carry the outcome. They come with the result. */}
 
         {/* The result, once the chart has been judged without it. */}
         <AnimatePresence initial={false}>
@@ -105,6 +116,14 @@ export function TradeReview() {
               <span className="text-[20px] font-semibold tabular-nums" style={{ color: rTone(r) }}>{signedR(r)}</span>
               <span className="text-[12.5px]" style={dim}>{notTaken ? `${t.decision === 'missed' ? 'Missed' : 'Passed'} · what it would have done` : t.outcome}{t.pnl_dollars != null && !notTaken ? ` · $${t.pnl_dollars.toFixed(2)}` : ''}</span>
               {t.exit_reason && <span className="text-[12px]" style={faint}>Exit: {t.exit_reason}</span>}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+        <AnimatePresence initial={false}>
+          {showResult ? (
+            <motion.div key="after" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.08 }} data-review-after>
+              {t.explanation?.trim() && <p className="mt-3 whitespace-pre-line text-[12.5px] leading-relaxed" style={dim} data-review-words><span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.07em]" style={faint}>What you wrote</span>{t.explanation}</p>}
+              {t.lesson?.trim() && <p className="mt-2 text-[12.5px] leading-relaxed" data-review-lesson><span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.07em]" style={faint}>Lesson then</span>{t.lesson}</p>}
             </motion.div>
           ) : (
             <motion.div key="h" exit={{ opacity: 0 }} className="mt-4 rounded-[calc(12px*var(--rk))] border border-dashed px-3 py-2.5 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', ...faint }} data-review-hidden>

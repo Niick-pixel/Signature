@@ -1207,12 +1207,29 @@ await check('Calendar: the month taken apart under the mornings — weekday, ses
 
 await check('Study: the daily trade review — the result hidden until three answers, then two more, saved once', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  // The day's trade with words that give the ending away, and a Result screenshot (the seed has neither).
+  await page.route('**/api/study/review?**', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const res = await route.fetch(); const j = await res.json();
+    if (j.trade) { j.trade.explanation = 'It ran straight to target.'; j.trade.lesson = 'Wait for the close.'; j.resultShot = 'e2e/result.png'; if (!j.trade.screenshot_path) j.trade.screenshot_path = 'e2e/entry.png'; }
+    await route.fulfill({ response: res, json: j });
+  });
   await page.goto(`${BASE}/study?tab=review`);
   await page.waitForSelector('[data-trade-review]');
   expect(await page.locator('[data-review-result]').count() === 0 && await page.locator('[data-review-hidden]').count() === 1, 'the result waits');
+  const body = await page.locator('[data-trade-review]').innerText();
+  expect(!/ran straight to target|Wait for the close/.test(body), 'no explanation or lesson before the result');
+  expect(await page.locator('[data-review-result-shot]').count() === 0, 'no result chart before the result');
   for (const id of ['again', 'grade', 'focus']) await page.locator(`[data-review-q="${id}"] [data-review-option]`).first().click();
   await page.click('[data-review-reveal]');
   await page.waitForSelector('[data-review-result]');
+  await page.waitForSelector('[data-review-result-shot]');
+  expect(await page.locator('[data-review-words]').count() === 1 && await page.locator('[data-review-lesson]').count() === 1, 'the words come with the result');
+  const two = await page.evaluate(() => { const f = [...document.querySelectorAll('[data-review-charts] figure')].map((e) => e.getBoundingClientRect()); return f.length === 2 && Math.abs(f[0].top - f[1].top) < 2; });
+  expect(two, 'entry and result side by side');
+  await page.waitForTimeout(600);
+  const fits = await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && [...document.querySelectorAll('main, [data-scroll-page]')].every((e) => e.scrollHeight <= e.clientHeight + 1));
+  expect(fits, 'still no scroll');
   for (const id of ['decided', 'lesson']) await page.locator(`[data-review-q="${id}"] [data-review-option]`).first().click();
   await page.fill('[data-review-note]', 'Same as the playbook says.');
   await page.click('[data-review-save]');
