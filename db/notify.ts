@@ -75,9 +75,18 @@ export function reminderSnapshot(now: Date = new Date()): ReminderSnapshot {
     backup: { folder: backup.folder, lastError: backup.lastError ?? null },
     before: (() => {
       if (trades.length) return null;
+      // Today's already out (or dismissed): keep it as it is.
+      const todays = getDb().prepare('SELECT 1 FROM notifications WHERE id = ?').get(`before:${day}`);
       const { trades: all, ctxFor, cfg } = reviewInputs();
       const b = beforeYouTrade(all, day, ctxFor, cfg);
-      return b.leak || b.lastSession || b.topRule ? { leak: b.leak?.title ?? null, rule: b.leak?.rule ?? b.topRule?.text ?? null } : null;
+      // Only news: a #1 leak that is not the one last reminded of. The same line every morning
+      // taught nothing — the morning check-in is the daily routine; this speaks up when the leak changes.
+      if (!b.leak) return null;
+      if (!todays) {
+        const last = getDb().prepare("SELECT body FROM notifications WHERE kind = 'before' AND id <> ? ORDER BY created_at DESC LIMIT 1").get(`before:${day}`) as { body: string } | undefined;
+        if (last && last.body.includes(b.leak.title)) return null;
+      }
+      return { leak: b.leak.title, rule: b.leak.rule ?? b.topRule?.text ?? null };
     })(),
     redDay: (() => { const r = pendingRedDay(day); return r ? { day: r.day, netR: r.netR, trades: r.trades } : null; })(),
     weekendDue: clock.nyWeekday === 6 || clock.nyWeekday === 0 ? !weekendReviewDone(mondayOf(day)) : undefined,

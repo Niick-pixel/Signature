@@ -72,12 +72,15 @@ export function DailyWelcome() {
   useEffect(() => {
     if (path?.startsWith('/cockpit')) return;
     let gone = false;
-    /* In use: visible, and focused — by Chromium's account or, in the desktop app, the OS's (Chromium's can
-       lag behind a window shown after the splash, which is how three mornings went by without a welcome). */
+    /* In use. In the desktop app: the window is on screen (shown, not minimized), as the OS reports it —
+       not "focused": Windows gives no focus to an app it starts at login, and waiting for focus is how the
+       welcome kept losing to the morning check-in on every power-on. In a plain browser: visible and focused. */
     const inUse = async () => {
       if (document.visibilityState !== 'visible') return false;
-      if (document.hasFocus()) return true;
-      try { return Boolean(await window.signature?.windowFocused?.()); } catch { return false; }
+      if (window.signature?.windowOnScreen) {
+        try { return Boolean(await window.signature.windowOnScreen()); } catch { /* below */ }
+      }
+      return document.hasFocus();
     };
     const go = async () => {
       if (gone || busy.current || openRef.current) return;

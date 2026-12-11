@@ -84,6 +84,36 @@ export function TitleBar() {
   const isMac = platform === 'darwin';
   const isWindows = platform === 'win32';
 
+  /*
+    How much room Windows' minimise/maximise/close take, in this page's pixels. They are a fixed 138 screen
+    pixels, but the page is zoomed to fit the window (display.js): at 0.8, 148 CSS px is only 118 on screen,
+    and Morning check-in and New trade slid under the buttons. Measured, not assumed — the overlay's own
+    rect where Chromium gives it, and never less than 138 ÷ zoom.
+  */
+  useEffect(() => {
+    if (!isWindows) return;
+    const root = document.documentElement;
+    let zoom = 1;
+    const apply = () => {
+      const wco = (navigator as Navigator & { windowControlsOverlay?: { visible: boolean; getTitlebarAreaRect: () => DOMRect } }).windowControlsOverlay;
+      let fromRect = 0;
+      if (wco?.visible) {
+        const r = wco.getTitlebarAreaRect();
+        if (r.width > 0) fromRect = window.innerWidth - (r.x + r.width);
+      }
+      const right = Math.max(fromRect, Math.ceil(138 / (zoom || 1)));
+      root.style.setProperty('--wco-right', `${right + 10}px`);
+    };
+    const read = (st: { zoom?: number } | null | undefined) => { if (st?.zoom) zoom = st.zoom; apply(); };
+    void window.signature?.display?.state?.().then(read).catch(() => apply());
+    apply();
+    const offDisplay = window.signature?.display?.onChange?.(read);
+    const wco = (navigator as Navigator & { windowControlsOverlay?: EventTarget }).windowControlsOverlay;
+    window.addEventListener('resize', apply);
+    wco?.addEventListener?.('geometrychange', apply);
+    return () => { window.removeEventListener('resize', apply); wco?.removeEventListener?.('geometrychange', apply); offDisplay?.(); };
+  }, [isWindows]);
+
   return (
     <header
       className="titlebar-drag relative flex min-h-11 shrink-0 flex-wrap items-center xl:h-11 xl:flex-nowrap"
@@ -95,7 +125,7 @@ export function TitleBar() {
         // With the side rail, the traffic lights sit over the rail, so only what is left of them needs clearing.
         // 24px: the pages' own gutter, so a title sits over the content's edge.
         paddingLeft: isMac ? 'max(24px, calc(88px - var(--rail-w)))' : 24,
-        paddingRight: isWindows ? 148 : 16,
+        paddingRight: isWindows ? 'var(--wco-right, 148px)' : 16,
       }}
     >
       {/* With the side rail the mark and the tabs are on the rail (globals.css hides these two). */}
@@ -155,7 +185,7 @@ export function TitleBar() {
         <CheckInChip />
         {/* New trade, here on every screen with the tabs on top (in the rail otherwise):
             last, so the chips that come and go never move it. */}
-        <motion.div whileTap={press} whileHover={{ y: -1 }} transition={spring} className="ml-2" data-titlebar-new>
+        <motion.div whileTap={press} whileHover={{ y: -1 }} transition={spring} className="ml-2 flex items-center" data-titlebar-new>
           <Link href="/new" prefetch={false} data-new-trade className="bar-ctl" data-bar="primary">
             <span className="text-[14px] leading-none">+</span> New trade
           </Link>

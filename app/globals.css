@@ -1105,7 +1105,7 @@ html[data-reduce-motion='true'] .need-glow, html[data-reduce-motion='true'] [dat
   toolbar row stops short of them.
 */
 html[data-platform='win32'] [data-wco-below] { margin-top: 34px; }
-html[data-platform='win32'] [data-wco-pad] { padding-right: 152px; }
+html[data-platform='win32'] [data-wco-pad] { padding-right: calc(var(--wco-right, 148px) + 4px); }
 
 /* A long Stats widget scrolls inside its box: a thin overlay bar, no gutter. */
 .signature-thin-scroll { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; scrollbar-gutter: auto; }

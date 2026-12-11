@@ -166,7 +166,8 @@ test('the prompts that left the Dashboard come through the bell: before you trad
   const morning = at('2026-11-04T13:00:00Z'); // 07:00 here, 08:00 New York
   const b = dueReminders(snap({ clock: morning, before: { leak: 'Entering before confirmation', rule: 'Wait for the close.' } })).find((r) => r.kind === 'before')!;
   assert.deepEqual([b.id, b.route], ['before:2026-11-04', 'before']);
-  assert.match(b.body, /#1 leak: Entering before confirmation\. Wait for the close\./);
+  assert.match(b.body, /^Now: Entering before confirmation\. Wait for the close\./);
+  assert.equal(b.title, 'Your #1 leak changed');
   // Once a trade is logged, it has done its job.
   assert.equal(ids(snap({ clock: morning, before: { leak: 'x', rule: null }, today: [trade({})] })).some((i) => i.startsWith('before')), false);
   assert.deepEqual(resolvedIds(snap({ today: [trade({})] }), ['before:2026-11-04']), ['before:2026-11-04']);

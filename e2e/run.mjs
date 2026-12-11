@@ -1266,6 +1266,26 @@ await check('Daily welcome: figures that will not load never cost the day — it
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Daily welcome: started with Windows — on screen but never focused — it still opens, on top of the morning check-in', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  // The desktop window as Windows leaves it after a login start: shown, not minimized, never given focus.
+  await ctx.addInitScript(() => {
+    Object.defineProperty(document, 'hasFocus', { value: () => false });
+    window.signature = { isDesktop: true, platform: 'win32', windowOnScreen: async () => true, onWindowFocus: () => () => {}, setTitleBarTheme: () => {} };
+  });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message.split('\n')[0]));
+  await page.goto(`${BASE}/dashboard`);
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/welcome-day|morning/i.test(k)) localStorage.removeItem(k); });
+  await page.reload();
+  const shown = await page.waitForSelector('[data-daily-welcome]', { timeout: 8000 }).then(() => true, () => false);
+  expect(shown, 'the welcome opened with no focus and no click');
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[data-daily-welcome]') != null), 'it is on top');
+  await ctx.close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Home: the backtest day control shows whatever the filter — Real only included', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', dashWorld: 'real', dashAccounts: [] });
   await page.goto(`${BASE}/dashboard`);

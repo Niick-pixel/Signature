@@ -5,8 +5,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('signature', {
   isDesktop: true,
   platform: process.platform,
-  /** Whether this window is the one in use (the OS says so, not Chromium's guess). */
-  windowFocused: () => ipcRenderer.invoke('signature:window-focused'),
+  /** Whether this window is on screen: shown and not minimized (the OS says so, not Chromium's guess). */
+  windowOnScreen: () => ipcRenderer.invoke('signature:window-on-screen'),
   /** Called whenever this window comes into use: focused, shown, or restored from the taskbar. */
   onWindowFocus: (handler) => {
     const listener = () => handler();

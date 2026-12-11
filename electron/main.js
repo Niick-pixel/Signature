@@ -368,8 +368,8 @@ function createWindow(port) {
     // (the daily welcome) starts at once rather than on the first click.
     mainWindow.focus();
   });
-  // Tell the page when the window is the one in use. Chromium's own focus signal can lag (or never come) for a
-  // window shown after the splash on Windows; the daily welcome waits on this instead of guessing.
+  // Tell the page when the window comes on screen or into use. Chromium's own focus signal can lag (or never
+  // come: an app started at login gets no focus on Windows); the daily welcome listens to this instead.
   const tellFocus = () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('signature:window-focus'); };
   for (const event of ['focus', 'show', 'restore']) mainWindow.on(event, tellFocus);
   // The interface follows the window: re-fitted whenever its size changes
@@ -434,9 +434,11 @@ ipcMain.handle('signature:display', (_event, value) => {
   applyZoom();
   return { ...display, ...scaled };
 });
-ipcMain.handle('signature:window-focused', (event) => {
+// On screen: shown and not minimized. Not "focused" — Windows gives no focus to an app it starts at login,
+// yet the window is there in front of you, and that is when the daily welcome belongs.
+ipcMain.handle('signature:window-on-screen', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
-  return Boolean(win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused());
+  return Boolean(win && !win.isDestroyed() && win.isVisible() && !win.isMinimized());
 });
 ipcMain.handle('signature:display-state', () => ({ ...display, ...scaled }));
 

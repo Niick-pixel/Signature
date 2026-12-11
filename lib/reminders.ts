@@ -138,10 +138,10 @@ function candidates(s: ReminderSnapshot): Reminder[] {
       route: `/consistency?week=${monday}`, urgent: false });
   }
 
-  // Before you trade: the morning of a trading day, before the first trade — what the board's card used to show.
+  // Before you trade: the morning of a trading day, before the first trade — only when the #1 leak is new (db/notify).
   if (session && s.before && done.length === 0 && c.localMins >= 6 * 60 && c.nyMins < NY_AM_CLOSE) {
-    add({ id: `before:${c.localDay}`, kind: 'before', title: 'Before you trade', route: 'before', urgent: false,
-      body: s.before.leak ? `#1 leak: ${s.before.leak}.${s.before.rule ? ` ${s.before.rule}` : ''}` : 'Your last session and the rule to keep, before the first entry.' });
+    add({ id: `before:${c.localDay}`, kind: 'before', title: 'Your #1 leak changed', route: 'before', urgent: false,
+      body: s.before.leak ? `Now: ${s.before.leak}.${s.before.rule ? ` ${s.before.rule}` : ''}` : 'Your last session and the rule to keep, before the first entry.' });
   }
 
   // The red-day page: a losing day still waiting for its page.

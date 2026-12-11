@@ -71,11 +71,12 @@ export function HomeReview({ sheet = false }: { sheet?: boolean }) {
     void get(`/api/review/focus?today=${today}`).then(setFocus);
   }, []);
   useEffect(() => {
-    const t = window.setTimeout(load, 1200);
+    // On Home it waits for the board to draw first; in its own window there is nothing to wait for.
+    const t = window.setTimeout(load, sheet ? 0 : 1200);
     const events = [BOARD_SHOWN, JOURNAL_CHANGED, 'focus'];
     for (const e of events) window.addEventListener(e, load);
     return () => { window.clearTimeout(t); for (const e of events) window.removeEventListener(e, load); };
-  }, [load]);
+  }, [load, sheet]);
 
   const fold = (v: boolean) => {
     setFolded(v);
