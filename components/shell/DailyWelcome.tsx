@@ -20,6 +20,26 @@ import { readPreferences } from '@/lib/preferences';
 */
 
 export const WELCOME_KEY = 'signature:welcome-day';
+export const WELCOME_LOG_KEY = 'signature:welcome-log';
+
+/** One line of the welcome's own log (Settings → Appearance → Daily welcome shows the last ones). */
+export interface WelcomeLogLine { at: string; why: string; where: string }
+
+/*
+  What the welcome decided, and when: the last 40 changes (the same answer twice in a row is one line). It never
+  showed on one machine for days while every test here passed; this is what that machine saw.
+*/
+function note(why: string) {
+  try {
+    const log = JSON.parse(window.localStorage.getItem(WELCOME_LOG_KEY) ?? '[]') as WelcomeLogLine[];
+    if (log[0]?.why === why) return;
+    const line: WelcomeLogLine = { at: new Date().toISOString(), why, where: `${window.location.pathname} · ${window.innerWidth}×${window.innerHeight}` };
+    window.localStorage.setItem(WELCOME_LOG_KEY, JSON.stringify([line, ...log].slice(0, 40)));
+  } catch { /* the log is a convenience */ }
+}
+export function readWelcomeLog(): WelcomeLogLine[] {
+  try { return JSON.parse(window.localStorage.getItem(WELCOME_LOG_KEY) ?? '[]') as WelcomeLogLine[]; } catch { return []; }
+}
 const SLOW = [0.16, 1, 0.3, 1] as const; // a long, soft ease-out
 
 /** A number that counts from 0 to `to` over `ms`, starting after `delay`. */
@@ -71,6 +91,7 @@ export function DailyWelcome() {
   useEffect(() => { openRef.current = open; }, [open]);
   useEffect(() => {
     if (path?.startsWith('/cockpit')) return;
+    note('Watching for the window');
     let gone = false;
     /* In use. In the desktop app: the window is on screen (shown, not minimized), as the OS reports it —
        not "focused": Windows gives no focus to an app it starts at login, and waiting for focus is how the
@@ -84,28 +105,30 @@ export function DailyWelcome() {
     };
     const go = async () => {
       if (gone || busy.current || openRef.current) return;
-      if (!readPreferences().dailyWelcome) return; // the stored choice: off never flashes on
+      if (!readPreferences().dailyWelcome) { note('Off in Settings'); return; }
       const today = localDay();
       let seen: string | null = null;
       try { seen = window.localStorage.getItem(WELCOME_KEY); } catch { /* fresh */ }
-      if (seen === today) return;
+      if (seen === today) { note(`Already shown today (${today})`); return; }
       busy.current = true;
       try {
-        if (!(await inUse())) return;
+        if (document.visibilityState !== 'visible') { note(`Waiting: the window is hidden (${document.visibilityState})`); return; }
+        if (!(await inUse())) { note(window.signature?.windowOnScreen ? 'Waiting: the window is minimized or not shown' : 'Waiting: the window is not focused'); return; }
         let d: WelcomeFigures | null = null;
         try {
           const r = await fetch(`/api/welcome?today=${today}`);
           d = r.ok ? await r.json() as WelcomeFigures : null;
-        } catch { /* below */ }
+          if (!r.ok) note(`Figures failed: HTTP ${r.status}`);
+        } catch (e) { note(`Figures failed: ${e instanceof Error ? e.message : 'no answer'}`); }
         if (!d) {
           // Once more in a moment; after that the welcome opens anyway, without the figures — never a lost day.
           fails.current += 1;
-          console.warn('[welcome] figures did not load', fails.current);
           if (fails.current < 2) { window.setTimeout(() => void go(), 4000); return; }
           d = { ...EMPTY_FIGURES, unavailable: true };
         }
-        if (gone) return;
+        if (gone) { note('Left the page before it opened'); return; }
         try { window.localStorage.setItem(WELCOME_KEY, today); } catch { /* fine */ }
+        note(`Shown${d.unavailable ? ' (without the figures)' : ''}`);
         setData(d); setOpen(true);
       } finally { busy.current = false; }
     };
@@ -129,7 +152,7 @@ export function DailyWelcome() {
     };
   }, [path]);
 
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => { note('Closed'); setOpen(false); }, []);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
@@ -259,5 +282,29 @@ export function DailyWelcome() {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Settings → Appearance → Daily welcome: today's answer, and the last decisions, newest first. */
+export function WelcomeLog() {
+  // Settings opens in the browser only: the log can be read as the panel is made.
+  const [log] = useState<WelcomeLogLine[]>(() => (typeof window === 'undefined' ? [] : readWelcomeLog()));
+  const today = localDay();
+  const shown = log.find((l) => l.why.startsWith('Shown') && localDay(new Date(l.at)) === today);
+  const t = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  return (
+    <div className="mt-2.5 w-full text-[12px]" data-welcome-log>
+      <p style={{ color: 'var(--text-dim)' }}>
+        {shown ? <>Shown today at <b>{new Date(shown.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</b>.</> : 'Not shown yet today.'}
+      </p>
+      {log.length > 0 && (
+        <details className="mt-1.5">
+          <summary className="cursor-pointer select-none" style={{ color: 'var(--text-faint)' }}>What it saw — the last {Math.min(log.length, 12)}</summary>
+          <ul className="mt-1.5 space-y-0.5 font-mono text-[11px]" style={{ color: 'var(--text-dim)' }}>
+            {log.slice(0, 12).map((l, i) => <li key={i} data-welcome-log-line><span style={{ color: 'var(--text-faint)' }}>{t(l.at)}</span> · {l.why} <span style={{ color: 'var(--text-faint)' }}>· {l.where}</span></li>)}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }

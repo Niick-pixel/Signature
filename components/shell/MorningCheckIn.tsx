@@ -113,7 +113,7 @@ export function MorningCheckIn() {
     same day once answered or skipped.
   */
   useEffect(() => {
-    if (!prefs.askCheckIn) return;
+    if (!prefs.checkInPopup) return;
     if (pathname?.startsWith('/new')) return;
     const d = localDay();
     if (new Date().getDay() === 6 || readAsked() === d) return;
@@ -129,7 +129,7 @@ export function MorningCheckIn() {
       setOpen(true);
     }, 900);
     return () => { cancelled = true; window.clearTimeout(t); };
-  }, [prefs.askCheckIn, pathname, load]);
+  }, [prefs.checkInPopup, pathname, load]);
 
   const close = useCallback(() => {
     if (day) writeAsked(day);

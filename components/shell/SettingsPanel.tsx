@@ -1,4 +1,5 @@
 'use client';
+import { WelcomeLog } from './DailyWelcome';
 import { nyToLocal } from '@/lib/localTime';
 
 import { SwapIn } from '@/components/ui/Motion';
@@ -473,13 +474,13 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             {cat === 'morning' && (<>
             <Section
               title="Morning check-in"
-              hint="Four questions before the session: sleep, state of mind, bias and news. Asked once on the first screen of a trading day, never while a trade is being written, and never again once the day has trades in it."
+              hint="Four questions before the session: sleep, state of mind, bias and news. It waits in the title bar (Morning check-in, or M). Switched on, it also opens by itself once on the first screen of a trading day — never while a trade is being written, never once the day has trades in it."
             >
               <TogglePill
-                checked={prefs.askCheckIn}
-                onChange={(askCheckIn) => update({ askCheckIn })}
-                label="Ask each morning"
-                hint="Off, it waits in the title bar until you open it (or press M)."
+                checked={prefs.checkInPopup}
+                onChange={(checkInPopup) => update({ checkInPopup })}
+                label="Open it by itself in the morning"
+                hint="Off (the default): no pop-up — the title bar button is there when you want it."
               />
             </Section>
 
@@ -536,6 +537,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 <TogglePill checked={prefs.dailyWelcome} onChange={(dailyWelcome) => update({ dailyWelcome })} label="Welcome me once a day" hint="Off, the app opens straight on your screen." />
                 <Button onClick={() => { try { window.localStorage.removeItem('signature:welcome-day'); } catch { /* fine */ } window.location.reload(); }}>Show it again now</Button>
               </div>
+              <WelcomeLog />
             </Section>
             <Section title="Logo" hint="The Signature mark, large and faint, at the centre of every screen — behind all the data.">
               <TogglePill

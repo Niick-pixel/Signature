@@ -1255,6 +1255,7 @@ await check('Daily welcome: once a day, the P&L counts up to its figure, the lin
   expect(Math.abs(num(last) - target) < 0.06 * Math.max(1, Math.abs(target)) && Math.abs(num(first)) < Math.abs(num(last)) + 0.0001, `counted up from ${first} to ${last} (want ${target})`);
   expect(await page.locator('[data-welcome-stats] > div').count() === 5, 'five figures');
   expect(await page.locator('[data-daily-welcome] button').count() === 1, 'one button');
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('signature:welcome-log') || '[]')[0] || {}).why === 'Shown'), 'the welcome logs that it showed');
   await page.goto(`${BASE}/journal`); await page.evaluate(() => localStorage.removeItem('signature:welcome-day')); await page.reload();
   await page.waitForSelector('[data-daily-welcome]', { timeout: 8000 });
   await page.waitForTimeout(4500);
@@ -1314,6 +1315,24 @@ await check('Title bar: the New trade plus sits on the button\'s centre line', a
   });
   expect(d < 0.6, `off centre by ${d.toFixed(2)}px`);
   await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Morning check-in: no pop-up by default — it waits in the title bar', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  // A weekday (it never asks on Saturday), a fresh day, no welcome in the way.
+  await ctx.addInitScript(() => {
+    Date.prototype.getDay = function () { return 3; };
+    try { localStorage.setItem('signature:welcome-day', new Date().toLocaleDateString('en-CA')); localStorage.removeItem('signature.checkin.asked'); } catch {}
+  });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message.split('\n')[0]));
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(2500);
+  expect(await page.locator('text=Skip today').count() === 0, 'no pop-up');
+  expect(await page.getByText('Morning check-in').count() > 0, 'still in the title bar');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('signature:preferences') || '{}').checkInPopup) !== true, 'off unless chosen');
+  await ctx.close();
   expect(!errors.length, errors.join(' | '));
 });
 

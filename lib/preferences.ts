@@ -37,8 +37,12 @@ export interface Preferences {
   /** The daily welcome's own wallpaper (a photo or a loop from Personalization's files), and how much the theme veils it. */
   welcomeWallpaper: { name: string; kind: 'image' | 'video' } | null;
   welcomeDim: number;
-  /** Offer the morning check-in on the first screen of a trading day. */
-  askCheckIn: boolean;
+  /**
+   * Open the morning check-in by itself on the first screen of a trading day. Off by default: it waits in the
+   * title bar (or M). A new key — the old `askCheckIn` was on in every saved set of preferences, so a new
+   * default alone would not have reached anyone.
+   */
+  checkInPopup: boolean;
   /** Open the cockpit (a small window above the charts) at 9:20 New York time on a trading day. */
   cockpitAuto: boolean;
   /** The Cockpit button in the title bar (and in Today's plan). Off: the cockpit is out of sight entirely. */
@@ -298,7 +302,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dimPassed: true,
   reduceMotion: false,
   watermark: true,
-  askCheckIn: true,
+  checkInPopup: false,
   dailyWelcome: true,
   welcomeWallpaper: null,
   welcomeDim: 45,
