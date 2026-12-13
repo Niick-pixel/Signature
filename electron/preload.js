@@ -50,6 +50,11 @@ contextBridge.exposeInMainWorld('signature', {
     state: () => ipcRenderer.invoke('signature:startup-state'),
     set: (on) => ipcRenderer.invoke('signature:startup-set', on),
   },
+  /** Open maximised every launch: whether it is on, and the switch. */
+  openMaximized: {
+    state: () => ipcRenderer.invoke('signature:open-maximized-state'),
+    set: (on) => ipcRenderer.invoke('signature:open-maximized-set', on),
+  },
   /** Fit to screen and the Text size, applied as page zoom by the main process. */
   display: {
     set: (value) => ipcRenderer.invoke('signature:display', value),

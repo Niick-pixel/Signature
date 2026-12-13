@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const net = require('node:net');
 const http = require('node:http');
-const { restoreWindowState, trackWindowState, rememberGround, rememberDisplay } = require('./window-state');
+const { restoreWindowState, trackWindowState, rememberGround, rememberDisplay, rememberOpenMaximized } = require('./window-state');
 const { zoomFor, normalise } = require('./display');
 const { resolveInstalled, writeLocation, copyJournal, journalFolderIn, isJournal } = require('./data-location');
 const { setupUpdates } = require('./updater');
@@ -379,7 +379,8 @@ function createWindow(port) {
   const refit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => applyZoom(), 60); };
   for (const event of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) mainWindow.on(event, refit);
   mainWindow.webContents.on('did-finish-load', () => applyZoom(true));
-  windowState = trackWindowState(mainWindow, state.file, display);
+  windowState = trackWindowState(mainWindow, state.file, display, state.openMaximized);
+  windowFile = state.file;
 
   // Any real link opens in the user's browser, not inside the app frame.
   // Web and email only (safe-external.js) — anything else is dropped.
@@ -424,6 +425,15 @@ const TITLE_BAR = {
 };
 
 let windowState = null;
+let windowFile = null;
+
+// Open maximised every launch (Settings, General). Kept in window.json, read before the window exists.
+ipcMain.handle('signature:open-maximized-state', () => (windowFile ? restoreWindowState(DATA_DIR).openMaximized !== false : true));
+ipcMain.handle('signature:open-maximized-set', (_event, on) => {
+  if (windowFile) rememberOpenMaximized(windowFile, on);
+  if (on && mainWindow && !mainWindow.isDestroyed() && !mainWindow.isMaximized() && !mainWindow.isFullScreen()) mainWindow.maximize();
+  return Boolean(on);
+});
 
 // The renderer owns the Settings; it reports Fit to screen and the Text size
 // here, where the zoom is applied, and is told the zoom that results.

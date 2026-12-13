@@ -146,12 +146,14 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
   const [desk, setDesk] = useState<{ dataDir: string; mode: string; canMove: boolean; version: string } | null>(null);
   const [upd, setUpd] = useState<(UpdateState & { auto?: boolean }) | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
+  const [openMax, setOpenMax] = useState<boolean | null>(null);
   const [startup, setStartup] = useState<{ enabled: boolean; on: boolean; reason: string | null } | null>(null);
 
   useEffect(() => {
     if (!open || !window.signature?.getDataInfo) return;
     window.signature.getDataInfo().then(setDesk).catch(() => setDesk(null));
     window.signature.startup?.state().then(setStartup).catch(() => setStartup(null));
+    window.signature.openMaximized?.state().then(setOpenMax).catch(() => setOpenMax(null));
     window.signature.updates.state().then(setUpd).catch(() => setUpd(null));
     return window.signature.updates.onChange((next) => setUpd((prev) => ({ ...prev, ...next })));
   }, [open]);
@@ -360,6 +362,15 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 ) : (
                   <p className="text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }} data-startup-unavailable>{startup.reason}</p>
                 )}
+              </Section>
+            )}
+            {openMax !== null && (
+              <Section title="Window" hint="How the journal opens, from the Start menu or when Windows starts it.">
+                <div data-open-maximized>
+                  <TogglePill checked={openMax} label="Always open maximised"
+                    onChange={async (on) => { const next = await window.signature?.openMaximized?.set(on); setOpenMax(next ?? on); }}
+                    hint="On, it fills the screen every time. Off, it comes back at the size you left it." />
+                </div>
               </Section>
             )}
             <Section title="Path" hint="The steps toward a funded account, their criteria, your commitments and the eval budget.">

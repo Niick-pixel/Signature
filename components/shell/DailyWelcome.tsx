@@ -85,7 +85,6 @@ export function DailyWelcome() {
     taskbar) must still welcome the new day. And the day is marked only once the welcome is actually on
     screen — a failed load of the figures tries again on the next focus instead of losing the day.
   */
-  const busy = useRef(false);
   const openRef = useRef(false);
   const fails = useRef(0);
   useEffect(() => { openRef.current = open; }, [open]);
@@ -93,6 +92,9 @@ export function DailyWelcome() {
     if (path?.startsWith('/cockpit')) return;
     note('Watching for the window');
     let gone = false;
+    // Per page, not shared: a check still waiting on the figures when the page changed (the app opening on
+    // its last page, then going Home) used to hold the lock and swallow the new page's first checks.
+    const busy = { current: false };
     /* In use. In the desktop app: the window is on screen (shown, not minimized), as the OS reports it —
        not "focused": Windows gives no focus to an app it starts at login, and waiting for focus is how the
        welcome kept losing to the morning check-in on every power-on. In a plain browser: visible and focused. */

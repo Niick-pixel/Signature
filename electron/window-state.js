@@ -33,6 +33,8 @@ function read(file) {
       // (An older file's fixed zoomFactor is ignored: the zoom now follows the
       // window.)
       display: normalise(s.display),
+      // Open maximised every launch, whatever size the window was closed at. On unless you turn it off.
+      openMaximized: s.openMaximized !== false,
     };
   } catch {
     return null;   // first run, or a file someone edited by hand
@@ -64,7 +66,8 @@ function restoreWindowState(dataDir) {
     // The very first launch opens maximised: this is a full-screen kind of app,
     // and a small window in the middle of a 2560px monitor is what read as the
     // app opening "minimised".
-    maximize: saved ? saved.maximized : true,
+    maximize: saved ? (saved.openMaximized || saved.maximized) : true,
+    openMaximized: saved ? saved.openMaximized : true,
     fullscreen: Boolean(usable && saved.fullscreen),
     display: saved ? saved.display : normalise(null),
     ground: saved ? saved.ground : null,
@@ -91,6 +94,18 @@ function rememberGround(dataDir, color) {
   } catch { /* no window file yet: the next write carries it */ }
 }
 
+let openMaximized = null;
+/** The "open maximised" choice, kept with the window. */
+function rememberOpenMaximized(file, on) {
+  openMaximized = Boolean(on);
+  try {
+    let s = {};
+    try { s = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* written in full by the next save */ }
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ ...s, openMaximized }, null, 2));
+  } catch { /* the choice still holds this session */ }
+}
+
 let display = null;
 /** Fit to screen and the Text size, kept with the window for the next launch. */
 function rememberDisplay(value) {
@@ -98,12 +113,19 @@ function rememberDisplay(value) {
 }
 
 /** Keep the file current as the window changes, and once more on close. */
-function trackWindowState(win, file, initialDisplay) {
+function trackWindowState(win, file, initialDisplay, initialOpenMaximized = true) {
   let timer = null;
   if (!display) display = normalise(initialDisplay);
+  if (openMaximized === null) openMaximized = initialOpenMaximized !== false;
+  // Windows is shutting down or signing out: it hides and shrinks windows on the way, and saving that
+  // left the journal opening small (and not maximised) the next morning. Keep what was saved before.
+  let ending = false;
+  for (const event of ['query-session-end', 'session-end']) win.on(event, () => { ending = true; clearTimeout(timer); });
 
   const write = () => {
-    if (!win || win.isDestroyed()) return;
+    if (!win || win.isDestroyed() || ending) return;
+    // Minimised or hidden says nothing about the size you want back.
+    if (win.isMinimized() || !win.isVisible()) return;
     try {
       const state = {
         // The size it returns to when un-maximised, not the maximised size —
@@ -113,6 +135,7 @@ function trackWindowState(win, file, initialDisplay) {
         maximized: win.isMaximized(),
         fullscreen: win.isFullScreen(),
         display,
+        openMaximized,
         ...(ground ? { ground } : {}),
       };
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -130,4 +153,4 @@ function trackWindowState(win, file, initialDisplay) {
   return { save: soon };
 }
 
-module.exports = { restoreWindowState, trackWindowState, rememberGround, rememberDisplay };
+module.exports = { restoreWindowState, trackWindowState, rememberGround, rememberDisplay, rememberOpenMaximized };

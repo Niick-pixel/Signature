@@ -60,6 +60,10 @@ declare global {
         state: () => Promise<{ enabled: boolean; on: boolean; reason: string | null }>;
         set: (on: boolean) => Promise<{ enabled: boolean; on: boolean; reason: string | null }>;
       };
+      openMaximized?: {
+        state: () => Promise<boolean>;
+        set: (on: boolean) => Promise<boolean>;
+      };
       display?: {
         set: (value: { fit: boolean; scale: number }) => Promise<DisplayWire>;
         state: () => Promise<DisplayWire>;
