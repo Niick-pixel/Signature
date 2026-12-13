@@ -23,6 +23,7 @@ import { AnalyticsSettings } from '@/components/settings/AnalyticsSettings';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { StudySettings } from '@/components/settings/StudySettings';
 import { PersonalSettings } from '@/components/settings/PersonalSettings';
+import { openAccountWizard } from '@/components/accounts/AccountWizard';
 import { navigate } from '@/lib/nav';
 import { Help } from '@/components/ui/Help';
 import { SETTINGS_TOGGLE, SHEET_OPEN } from './Shortcuts';
@@ -374,6 +375,9 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 </div>
               </Section>
             )}
+            <Section title="Accounts" hint="A prop evaluation or funded account with its firm's rules, your own money, a demo or backtesting — one question at a time.">
+              <Button data-settings-add-account onClick={() => { onClose(); openAccountWizard(); }}>Add an account</Button>
+            </Section>
             <Section title="Path" hint="The steps toward a funded account, their criteria, your commitments and the eval budget.">
               <Button data-settings-path onClick={() => { onClose(); navigate('/path?edit=1'); }}>Edit the path</Button>
             </Section>

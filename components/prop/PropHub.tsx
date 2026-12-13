@@ -1,18 +1,13 @@
 'use client';
 
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
-import { CloseX } from '@/components/review/CloseX';
-import { PRESETS, phaseLabel, phaseTone, sizeLabel, type Preset } from '@/lib/prop';
-import { localDay } from '@/lib/day';
-import { navigate } from '@/lib/nav';
-import { springSoft, exitQuick } from '@/lib/motion';
-import { RulesForm, toDraft, type RulesDraft } from './RulesForm';
-import { Bar, Card, Chip, INPUT, INPUT_STYLE, PillButton, STATE_COLOR, STATUS_LABEL, headline, tone, usd, usePropFetch, type HubRow } from './shared';
+import { openAccountWizard, ACCOUNTS_CHANGED } from '@/components/accounts/AccountWizard';
+import { phaseLabel, phaseTone } from '@/lib/prop';
+import { Bar, Card, Chip, PillButton, STATE_COLOR, STATUS_LABEL, headline, tone, usd, usePropFetch, type HubRow } from './shared';
 
 interface HubData { accounts: HubRow[]; ledger: { spent: number; received: number; net: number } }
 
@@ -24,7 +19,8 @@ interface HubData { accounts: HubRow[]; ledger: { spent: number; received: numbe
 export function PropHub() {
   const { prefs, update } = usePreferences();
   const { data, reload } = usePropFetch<HubData>('/api/prop');
-  const [adding, setAdding] = useState(false);
+  // An account added in the wizard (components/accounts) shows here at once.
+  useEffect(() => { window.addEventListener(ACCOUNTS_CHANGED, reload); return () => window.removeEventListener(ACCOUNTS_CHANGED, reload); }, [reload]);
   const rows = (data?.accounts ?? []).filter((r) => prefs.propShowEnded || r.account.status === 'active');
   const ended = (data?.accounts ?? []).length - (data?.accounts ?? []).filter((r) => r.account.status === 'active').length;
 
@@ -34,7 +30,7 @@ export function PropHub() {
         merged={<MergedHeader title="Prop firms" data="prop" sub="Each account against its rules, from the trades you log on it.">
         <div className="flex gap-2">
           <PillButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'prop' } }))}>Customize</PillButton>
-          <PillButton accent onClick={() => setAdding(true)}>Add account</PillButton>
+          <PillButton accent onClick={() => openAccountWizard('prop-eval')}>Add account</PillButton>
         </div>
         </MergedHeader>}
         inline={
@@ -45,7 +41,7 @@ export function PropHub() {
         </div>
         <div className="flex gap-2">
           <PillButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'prop' } }))}>Customize</PillButton>
-          <PillButton accent onClick={() => setAdding(true)}>Add account</PillButton>
+          <PillButton accent onClick={() => openAccountWizard('prop-eval')}>Add account</PillButton>
         </div>
       </div>
         } />
@@ -75,7 +71,6 @@ export function PropHub() {
         </button>
       )}
 
-      <AnimatePresence>{adding && <AddAccount onClose={() => setAdding(false)} onAdded={(id) => { reload(); navigate(`/prop/${id}`); }} />}</AnimatePresence>
     </div>
   );
 }
@@ -133,94 +128,3 @@ export function AccountCard({ row: { account: a, standing: s } }: { row: HubRow 
 }
 
 /** Pick a firm's preset, set the label and start date, adjust any rule, add. */
-function AddAccount({ onClose, onAdded }: { onClose: () => void; onAdded: (id: string) => void }) {
-  const [pick, setPick] = useState<number | null>(null);
-  const [rules, setRules] = useState<RulesDraft | null>(null);
-  const [label, setLabel] = useState('');
-  const [start, setStart] = useState(localDay());
-  const [journal, setJournal] = useState<'Eval' | 'Funded' | 'Live' | 'Demo'>('Eval');
-  const [busy, setBusy] = useState(false);
-  const firms = [...new Set(PRESETS.map((p) => p.firm))];
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
-  const choose = (i: number, p: Preset) => { setPick(i); setRules(toDraft(p.rules)); setJournal(p.phase === 'funded' ? 'Funded' : 'Eval'); };
-  const preset = pick == null ? null : PRESETS[pick];
-
-  const add = async () => {
-    if (pick == null || !rules) return;
-    setBusy(true);
-    const r = await fetch('/api/prop', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ preset: pick, label, started_on: start, journal_account: journal, ...rules }) });
-    const j = await r.json(); setBusy(false);
-    if (r.ok) onAdded(j.account.id);
-  };
-
-  return (
-    <motion.div className="fixed inset-0 z-[60] grid place-items-center p-6" style={{ background: 'rgb(0 0 0 / 0.28)' }}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: exitQuick }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
->
-      <motion.div role="dialog" aria-label="Add a prop account" initial={{ y: 12, scale: 0.98 }} animate={{ y: 0, scale: 1 }} transition={springSoft}
-        className="max-h-[86vh] w-full max-w-[52rem] overflow-y-auto rounded-[calc(24px*var(--rk))] border p-6"
-        style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }} data-add-account>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[17px] font-semibold">{preset ? `${preset.firm} · ${preset.plan}` : 'Add a prop account'}</h2>
-          <CloseX onClick={onClose} label="Close" />
-        </div>
-        {!preset ? (
-          <>
-            <p className="mb-4 text-[11.5px]" style={{ color: 'var(--text-faint)' }}>Pick the firm and the size. Typical values — firms change their rules often, so check the firm&apos;s rules page; every number is editable after this.</p>
-            <div className="space-y-3">
-              {firms.map((f) => {
-                const mine = PRESETS.map((p, i) => ({ p, i })).filter((x) => x.p.firm === f);
-                const row = (phase: 'eval' | 'funded') => mine.filter((x) => x.p.phase === phase);
-                return (
-                  <div key={f} className="rounded-[calc(14px*var(--rk))] border px-4 py-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-firm={f}>
-                    <div className="text-[13px] font-semibold">{f}</div>
-                    {(['eval', 'funded'] as const).map((phase) => row(phase).length > 0 && (
-                      <div key={phase} className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span className="w-14 text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{phase === 'eval' ? 'Evaluation' : 'Funded'}</span>
-                        {row(phase).map(({ p, i }) => (
-                          <button key={i} type="button" onClick={() => choose(i, p)} data-preset={i}
-                            title={`${p.plan}: ${p.rules.profit_target ? `target ${usd(p.rules.profit_target)}, ` : ''}drawdown ${usd(p.rules.max_drawdown)}${p.rules.daily_loss ? `, daily ${usd(p.rules.daily_loss)}` : ''}`}
-                            className="rounded-full border px-3 py-1 text-[12px] font-medium tabular-nums transition-colors hover:border-[rgb(var(--accent)/0.6)]"
-                            style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)' }}>
-                            {f === 'Custom' ? 'Start blank' : sizeLabel(p.rules.start_balance)}
-                          </button>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        ) : (
-          <div className="space-y-5">
-            {preset.note && <p className="text-[11.5px]" style={{ color: 'rgb(var(--accent))' }}>{preset.note}</p>}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Account label (as typed on trades)</span>
-                <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Apex-1" className={INPUT} style={INPUT_STYLE} aria-label="Account label" /></label>
-              <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Journal account</span>
-                <select value={journal} onChange={(e) => setJournal(e.target.value as typeof journal)} className={INPUT} style={INPUT_STYLE} aria-label="Journal account">
-                  {(['Eval', 'Funded', 'Live', 'Demo'] as const).map((j) => <option key={j}>{j}</option>)}
-                </select></label>
-              <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Started on</span>
-                <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={INPUT} style={INPUT_STYLE} aria-label="Started on" /></label>
-            </div>
-            <p className="text-[11px]" style={{ color: 'var(--text-faint)' }}>
-              Trades logged on <b>{journal}</b>{label.trim() ? <> with the label <b>{label.trim()}</b></> : ' (any label no other account claims)'} from {start} count against it.
-            </p>
-            {rules && <RulesForm value={rules} onChange={setRules} phase={preset.phase} />}
-            <div className="flex justify-between gap-2">
-              <PillButton onClick={() => { setPick(null); setRules(null); }}>← Other plans</PillButton>
-              <PillButton accent disabled={busy} onClick={add}>{busy ? 'Adding…' : 'Add account'}</PillButton>
-            </div>
-          </div>
-        )}
-      </motion.div>
-    </motion.div>
-  );
-}

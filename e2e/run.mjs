@@ -1418,6 +1418,108 @@ await check('Calendar: a week total per row; Play dims the month, lights its day
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Trade chart: the position drawn from its prices; a price file brings candles, charts the other trades it covers, zooms, pans and goes 5-minute', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
+  await page.goto(`${BASE}/dashboard`);
+  const ids = await page.evaluate(async () => {
+    const all = await fetch('/api/trades').then((r) => r.json());
+    const list = (Array.isArray(all) ? all : all.trades).filter((t) => t.account === 'Demo' && /^2026-02-0[6-7]/.test(t.date));
+    const out = [];
+    for (const t of list) {
+      const f = new FormData();
+      f.append('trade', JSON.stringify({ ...t, entry_price: 20200, stop_loss: 20180, take_profit: 20250, exit_price: 20226.25, entry_time: '08:30', exit_time: '09:10', direction: 'Long' }));
+      const r = await fetch(`/api/trades/${encodeURIComponent(t.id)}`, { method: 'PUT', body: f });
+      if (r.ok) out.push(t.id);
+    }
+    return out;
+  });
+  expect(ids.length >= 2, `two trades priced: ${ids.length}`);
+  await page.goto(`${BASE}/trade/${encodeURIComponent(ids[0])}`);
+  await page.waitForSelector('[data-trade-chart="position"]');
+  expect(await page.locator('[data-trade-chart="position"] [data-chart-box="target"]').count() === 1
+    && await page.locator('[data-trade-chart="position"] [data-chart-box="stop"]').count() === 1, 'target and stop boxes without any candles');
+  expect(/2\.50R/.test(await page.locator('[data-trade-chart="position"]').innerText()), 'the target reads 2.50R');
+
+  // A file of one-minute bars over both days, 06:00 to 11:00.
+  const lines = ['time,open,high,low,close'];
+  for (const day of ['2026-02-06', '2026-02-07']) {
+    let px = 20190;
+    for (let m = 0; m <= 300; m++) {
+      const c = px + Math.sin(m / 7) * 2 + 0.2; const hh = String(6 + Math.floor(m / 60)).padStart(2, '0'); const mm = String(m % 60).padStart(2, '0');
+      lines.push(`${day} ${hh}:${mm}:00,${px.toFixed(2)},${(Math.max(px, c) + 1).toFixed(2)},${(Math.min(px, c) - 1).toFixed(2)},${c.toFixed(2)}`);
+      px = c;
+    }
+  }
+  await page.setInputFiles('[data-chart-file]', { name: 'nq-1m.csv', mimeType: 'text/csv', buffer: Buffer.from(lines.join('\n')) });
+  await page.waitForSelector('[data-trade-chart][data-chart-tf="1"]', { timeout: 10000 });
+  const bars = Number(await page.locator('[data-trade-chart]').first().getAttribute('data-trade-chart'));
+  expect(bars > 100, `candles: ${bars}`);
+  expect(/Also charted \d+ other/.test(await page.locator('[data-chart-msg]').innerText().catch(() => '')), 'the other trades in the file were charted too');
+  const other = await page.evaluate(async (id) => (await fetch(`/api/trades/${encodeURIComponent(id)}`).then((r) => r.json())), ids[1]);
+  expect(other != null, 'the other trade is still there');
+  expect(await page.locator('[data-chart-entry]').count() === 1 && await page.locator('[data-chart-exit]').count() === 1, 'entry and exit marked');
+
+  const svg = page.locator('[data-trade-chart] svg').first();
+  const b = await svg.boundingBox();
+  const before = await svg.getAttribute('data-chart-view');
+  await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.5);
+  expect(await page.locator('[data-chart-crosshair]').count() === 1, 'a crosshair under the pointer');
+  await page.mouse.wheel(0, -400); await page.waitForTimeout(150);
+  const zoomed = await svg.getAttribute('data-chart-view');
+  const width = (v) => { const [a, z] = v.split('-').map(Number); return z - a; };
+  expect(width(zoomed) < width(before), `the wheel zooms in: ${before} → ${zoomed}`);
+  await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.75, b.y + b.height * 0.5, { steps: 6 }); await page.mouse.up();
+  const panned = await svg.getAttribute('data-chart-view');
+  expect(panned !== zoomed && width(panned) === width(zoomed), `drag pans: ${zoomed} → ${panned}`);
+  await page.click('[data-chart-fit]');
+  expect(await svg.getAttribute('data-chart-view') === before, 'Fit shows every bar again');
+  await page.click('[data-chart-tf-option="5"]');
+  const five = Number(await page.locator('[data-trade-chart]').first().getAttribute('data-trade-chart'));
+  expect(Math.abs(five - Math.ceil(bars / 5)) <= 2, `5-minute bars: ${bars} → ${five}`);
+  await page.click('[data-replay-start]');
+  await page.waitForTimeout(600);
+  expect(await page.locator('[data-replay-status]').count() === 1, 'replay runs on the 5-minute bars');
+  await page.keyboard.press('Escape');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Account wizard: a prop evaluation from a firm and a size, its rules shown, added to the hub; your own money with a starting balance', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
+  await page.goto(`${BASE}/prop`);
+  const before = await page.locator('[data-prop-card]').count();
+  await page.getByText('Add account').first().click();
+  await page.waitForSelector('[data-account-wizard="firm"]');
+  await page.click('[data-wizard-firm="Lucid Trading"]');
+  await page.waitForSelector('[data-account-wizard="plan"]');
+  await page.locator('[data-wizard-plan]').nth(1).click();
+  await page.waitForSelector('[data-account-wizard="details"]');
+  expect(/\$50,000/.test(await page.locator('[data-wizard-details]').innerText()), 'the 50K plan\'s balance');
+  await page.click('[data-wizard-all-rules]');
+  expect(await page.locator('[data-wizard-details] [data-rules-form]').count() === 1, 'every rule editable');
+  await page.fill('[data-rule="max_drawdown"]', '2100');
+  await page.fill('[data-wizard-label]', 'LUCID-E2E');
+  await page.getByText('Add account', { exact: true }).last().click();
+  await page.waitForSelector('[data-wizard-done]');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction((n) => document.querySelectorAll('[data-prop-card]').length === n + 1, before, { timeout: 5000 });
+  const acc = await page.evaluate(async () => (await fetch('/api/prop').then((r) => r.json())).accounts.find((a) => a.account.label === 'LUCID-E2E')?.account);
+  expect(acc && acc.max_drawdown === 2100 && acc.start_balance === 50000 && acc.firm === 'Lucid Trading', `saved with the edit: ${JSON.stringify(acc && { dd: acc.max_drawdown, b: acc.start_balance, f: acc.firm })}`);
+
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.click('[data-settings-add-account]');
+  await page.waitForSelector('[data-account-wizard="kind"]');
+  await page.click('[data-wizard-kind="demo"]');
+  await page.fill('[data-wizard-amount]', '10000');
+  await page.getByText('Set it up').click();
+  await page.waitForSelector('[data-wizard-done]');
+  const cash = await page.evaluate(async () => (await fetch('/api/cash').then((r) => r.json())).filter((c) => c.account === 'Demo' && c.amount === 10000 && c.kind === 'deposit').length);
+  expect(cash === 1, `the starting balance is a deposit: ${cash}`);
+  expect(await page.evaluate(() => localStorage.getItem('signature.lastAccount')) === 'Demo', 'new trades start on Demo');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Share: the month card draws from the calendar, steps to a week and a day, goes square, and saves a PNG', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
   await page.goto(`${BASE}/calendar?account=Demo&month=2026-02`);

@@ -75,6 +75,15 @@ Define every colour as a CSS variable. Write accents and semantic colours as
 - **Replay** (the calendar's Play) dims the month and lights each traded day
   in order with `scale`, not `transform`; whatever it adds floats, so nothing
   around it reflows while it plays.
+- **The trade chart** (since 3.2, `components/trade/TradeChart`, maths in
+  `lib/chart.ts`) is plain SVG: hollow up candles, filled down candles, the
+  position as TradingView's long/short tool draws it (target box green, stop
+  box red, each with its R), prices as pills on the right axis, a dashed
+  crosshair. Scroll zooms about the pointer, drag pans, double-click fits.
+  Without a price file it still draws the position from the logged prices.
+- **Wizards** (the account wizard, since 3.2) ask one question per screen:
+  tiles to pick, a progress bar of dots, Back on the left, the one action on
+  the right, and a drawn check when it is done.
 - **Shadows** are always layered, one tight and one soft:
   card `0 1px 2px α.12, 0 6px 16px -8px α.20`, panel `0 2px 6px α.14, 0 40px 88px -24px α.24`.
 - **Corners** scale with a `--rk` multiplier: `rounded-[calc(18px*var(--rk))]`.
