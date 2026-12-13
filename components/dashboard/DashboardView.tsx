@@ -18,7 +18,7 @@ import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
 import { springSoft } from '@/lib/motion';
 import { openTrade } from '@/components/trade/openTrade';
 import { type DashboardData, type DashWorld } from '@/lib/dashboard';
-import { DailyCurve, NetPnl, Score, Tiles, rr, tone, usd } from './Panels';
+import { DailyCurve, NetPnl, STEP, Score, Tiles, rr, tone, usd } from './Panels';
 
 /*
   The Dashboard (Phase 1). Every block, the world it counts, dollars or R,
@@ -111,13 +111,13 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           )}
           {(b.chart || b.week) && (
             <div className="grid min-h-[13rem] flex-1 gap-3 lg:grid-cols-[1.7fr_1fr]">
-              {b.chart && <Card title="Daily net cumulative" note={money ? 'P&L at the close of each day traded' : 'R at the close of each day traded'} grow><DailyCurve d={d} money={money} /></Card>}
-              {b.week && <Card title="This week" note="Net per day" grow><Week d={d} money={money} today={today} /></Card>}
+              {b.chart && <Card title="Daily net cumulative" note={money ? 'P&L at the close of each day traded' : 'R at the close of each day traded'} grow delay={STEP * 4}><DailyCurve d={d} money={money} /></Card>}
+              {b.week && <Card title="This week" note="Net per day" grow delay={STEP * 5}><Week d={d} money={money} today={today} /></Card>}
             </div>
           )}
           <DashRow slots={prefs.dashRow} d={d} money={money} builtIn={{
-            score: <Card title="Discipline score" note="Hover or tap an axis"><Score d={d} enabled={prefs.scoreAxes} /></Card>,
-            recent: <Card title="Recent trades"><Recent d={d} money={money} openIn={prefs.openTradeIn} /></Card>,
+            score: <Card title="Discipline score" note="Hover or tap an axis" delay={STEP * 6}><Score d={d} enabled={prefs.scoreAxes} /></Card>,
+            recent: <Card title="Recent trades" delay={STEP * 7}><Recent d={d} money={money} openIn={prefs.openTradeIn} /></Card>,
             prop: <PropMini detail frame={(list) => <Card title="Prop accounts" grow onTitle={() => navigate('/prop')}>{list}</Card>} empty={null} />,
           }} />
         </div>

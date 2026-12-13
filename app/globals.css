@@ -1257,3 +1257,73 @@ html[data-rail='off'] [data-side-rail] { display: none; }
   --ring-journal-a: #7fd3ff; --ring-journal-b: #3b82f6;
   --ring-review-a: #d8a6ff;  --ring-review-b: #9b5cf6;
 }
+
+/*
+  GLASS — Settings → Appearance → Glass (lib/preferences glassStyle, html[data-glass]).
+
+  Last in the file on purpose: these override each theme's own glass, which is
+  set by :root[data-theme=…] rules of the same weight above.
+
+  liquid   frosted and saturated, a soft light along the top and a fainter one
+           under the bottom edge, a glow that follows the pointer across a card
+           (GlassLight sets --mx/--my), and the cards lift a little on hover.
+  classic  nothing here: every theme as it was drawn.
+  solid    opaque panels, no blur, no edge light — the calmest, and the lightest
+           for the machine to draw.
+*/
+:root[data-glass='liquid'] {
+  --glass-blur: blur(26px) saturate(175%);
+  --glass-sheen: color-mix(in srgb, var(--glass-specular) 70%, transparent);
+  --glass-sheen-on: 0.55;
+}
+:root[data-glass='liquid'] .glass {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 20%, transparent), transparent 46%),
+    var(--glass-fill);
+  box-shadow:
+    var(--shadow-card),
+    inset 0 -1px 0 color-mix(in srgb, var(--glass-specular) 16%, transparent),
+    0 16px 36px -24px rgb(0 0 0 / 0.32);
+}
+/* Stats cards stay unblurred (see .glass[data-card] above) — the light still reads on them. */
+:root[data-glass='liquid'] .glass[data-card] {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 12%, transparent), transparent 42%),
+    color-mix(in srgb, var(--bg-raised) 88%, var(--glass-fill));
+}
+
+/* The cards: the light under the pointer, and a lift. Only cards — a whole panel moving would read as a wobble. */
+:root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]) {
+  isolation: isolate;
+  transition: translate 420ms cubic-bezier(0.34, 1.28, 0.64, 1), box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(18rem 14rem at var(--mx, 50%) var(--my, -30%), var(--glass-sheen), transparent 70%);
+  opacity: 0;
+  transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]):hover::after { opacity: var(--glass-sheen-on); }
+/* On a dark ground the edge light is dimmer to begin with: let the glow come up further. */
+:root[data-glass='liquid'][data-mode='dark'] { --glass-sheen-on: 0.8; }
+:root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]):hover {
+  /* translate, not transform: Framer owns the transform of these cards (their entrance). */
+  translate: 0 -2px;
+  box-shadow:
+    var(--shadow-card),
+    inset 0 -1px 0 color-mix(in srgb, var(--glass-specular) 20%, transparent),
+    0 22px 44px -22px rgb(0 0 0 / 0.38);
+}
+html[data-reduce-motion='true'][data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]):hover { translate: none; }
+
+:root[data-glass='solid'] {
+  --glass-blur: none;
+  --glass-fill: var(--bg-raised);
+  --glass-fill-strong: color-mix(in srgb, var(--bg-raised) 90%, var(--text-faint));
+  --glass-specular: transparent;
+}

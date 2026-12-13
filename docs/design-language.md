@@ -56,6 +56,17 @@ Define every colour as a CSS variable. Write accents and semantic colours as
 - **Glass**: a translucent fill, a 1px `--glass-stroke` border, and a 1px
   specular highlight along the top edge only (a `::before` inset line). Use
   no blur by default; the surfaces are translucent, not frosted.
+- **Glass style** (Settings → Appearance → Glass, `html[data-glass]`, since 3.0)
+  draws every theme one of three ways. *Liquid* (the default): frosted
+  (`blur(26px) saturate(175%)`), a soft light down from the top edge and a
+  fainter one under the bottom, a glow that follows the pointer across a card
+  (`GlassLight` sets `--mx/--my`) and a 2px lift on hover (`translate`, never
+  `transform`, which Framer owns). *Classic*: each theme as drawn. *Solid*:
+  opaque `--bg-raised` panels, no blur, no edge light. The overrides sit last
+  in globals.css so they beat the per-theme glass.
+- **Arrival**: dashboard cards come in one after another (`STEP`, 55ms apart),
+  headline figures count up (`CountUp`, only when they arrive by navigation),
+  and lines draw themselves in left to right.
 - **Shadows** are always layered, one tight and one soft:
   card `0 1px 2px α.12, 0 6px 16px -8px α.20`, panel `0 2px 6px α.14, 0 40px 88px -24px α.24`.
 - **Corners** scale with a `--rk` multiplier: `rounded-[calc(18px*var(--rk))]`.

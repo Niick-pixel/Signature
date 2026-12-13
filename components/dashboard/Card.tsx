@@ -4,9 +4,9 @@ import { motion } from 'framer-motion';
 import { springSoft } from '@/lib/motion';
 
 /** One Dashboard card: a small caps title, an optional note on the right, the content. */
-export function Card({ title, note, children, grow, onTitle }: { title: string; note?: string; children: React.ReactNode; grow?: boolean; onTitle?: () => void }) {
+export function Card({ title, note, children, grow, onTitle, delay = 0 }: { title: string; note?: string; children: React.ReactNode; grow?: boolean; onTitle?: () => void; delay?: number }) {
   return (
-    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={springSoft}
+    <motion.section initial={{ opacity: 0, y: 10, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...springSoft, delay }}
       className={`glass flex min-h-0 flex-col rounded-[calc(20px*var(--rk))] px-4 py-3.5 ${grow ? 'h-full' : ''}`}>
       <div className="flex items-baseline justify-between gap-3">
         {onTitle

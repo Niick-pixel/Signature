@@ -1,5 +1,6 @@
 'use client';
 import { WelcomeLog } from './DailyWelcome';
+import { GlassChoice } from './GlassChoice';
 import { nyToLocal } from '@/lib/localTime';
 
 import { SwapIn } from '@/components/ui/Motion';
@@ -89,7 +90,7 @@ const CATEGORIES = [
   { id: 'cockpit', group: 'Trading', label: 'Cockpit', hint: 'The small window above your charts during the session.', words: 'cockpit window session countdown clock nudges open automatically button title bar hide off' },
   { id: 'trades', group: 'Trading', label: 'Trades & import', hint: 'What the trade page shows, and executions from your broker.', words: 'trade page sections executions import csv fees broker' },
   { id: 'prop', group: 'Trading', label: 'Prop firms', hint: 'The trading day, warnings, and where the prop hub shows.', words: 'prop eval funded drawdown tab hub warnings day' },
-  { id: 'appearance', group: 'Screens', label: 'Appearance', hint: 'Theme, size, motion and the logo.', words: 'theme dark light size text zoom fit screen motion animation logo watermark navigation tabs sidebar side rail left welcome splash greeting daily start' },
+  { id: 'appearance', group: 'Screens', label: 'Appearance', hint: 'Theme, glass, size, motion and the logo.', words: 'glass liquid frosted solid blur theme dark light size text zoom fit screen motion animation logo watermark navigation tabs sidebar side rail left welcome splash greeting daily start' },
   { id: 'personal', group: 'Screens', label: 'Personalization', hint: 'Background, accent, type, saved looks, the quote of the day.', words: 'background photo video accent colour color font type looks quote' },
   { id: 'dashboard', group: 'Screens', label: 'Home & Today', hint: 'Which blocks show on Home, which accounts, and the Today panel.', words: 'home dashboard blocks cards today panel accounts phrases' },
   { id: 'analytics', group: 'Screens', label: 'Analytics', hint: 'How analytics read your trades, words and news.', words: 'analytics words emotions news reading theme dictionary' },
@@ -411,6 +412,13 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               hint="Warm creams, cool grays and two darks. Each changes the surfaces, corners and headings, not only the colours."
             >
               <ThemeGrid />
+            </Section>
+
+            <Section
+              title="Glass"
+              hint="How the panels are drawn, over any theme. Liquid frosts them, lets the light follow your pointer and lifts a card as you hover it. Classic keeps each theme as it was drawn. Solid is flat and opaque: the calmest, and the lightest for the computer."
+            >
+              <GlassChoice value={prefs.glassStyle} onChange={(glassStyle) => update({ glassStyle })} />
             </Section>
 
             <Section

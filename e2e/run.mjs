@@ -1360,6 +1360,38 @@ await check('Journal: a template page closes its day\'s Journal ring, and the pa
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Glass: Liquid by default — frosted, a card lifts and lights under the pointer; Solid and Classic from Settings, kept on reload', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-dash-tile="pf"]');
+  expect(await page.evaluate(() => document.documentElement.dataset.glass) === 'liquid', 'Liquid unless chosen otherwise');
+  const tile = page.locator('[data-dash-tile="pf"]');
+  const box = await tile.boundingBox();
+  await page.mouse.move(box.x + 40, box.y + 30); await page.mouse.move(box.x + 80, box.y + 40);
+  await page.waitForTimeout(800);
+  const hovered = await tile.evaluate((e) => ({ t: getComputedStyle(e).translate, mx: e.style.getPropertyValue('--mx'), glow: Number(getComputedStyle(e, '::after').opacity) }));
+  expect(hovered.t === '0px -2px' && Math.abs(parseFloat(hovered.mx) - 80) <= 2 && hovered.glow > 0.3, `lift and light: ${JSON.stringify(hovered)}`);
+  expect(/blur/.test(await page.evaluate(() => getComputedStyle(document.querySelector('[data-dash-hero]')).backdropFilter)), 'frosted');
+
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.fill('[data-settings-search]', 'glass');
+  await page.click('[data-settings-cat="appearance"]');
+  await page.click('[data-glass-choice="solid"]');
+  expect(await page.evaluate(() => document.documentElement.dataset.glass) === 'solid', 'Solid applied at once');
+  await page.keyboard.press('Escape');
+  await page.reload(); await page.waitForSelector('[data-dash-hero]');
+  const solid = await page.evaluate(() => ({ g: document.documentElement.dataset.glass, f: getComputedStyle(document.querySelector('[data-dash-hero]')).backdropFilter }));
+  expect(solid.g === 'solid' && solid.f === 'none', `Solid kept after a reload, no blur: ${JSON.stringify(solid)}`);
+  const ground = await page.evaluate(() => getComputedStyle(document.querySelector('[data-dash-hero]')).backgroundColor);
+  expect(!/rgba\(.*, 0\.\d+\)/.test(ground), `Solid is opaque: ${ground}`);
+
+  await page.evaluate(() => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), glassStyle: 'classic' })); });
+  await page.reload(); await page.waitForSelector('[data-dash-hero]');
+  expect(await page.evaluate(() => document.documentElement.dataset.glass) === 'classic', 'Classic from the first paint');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

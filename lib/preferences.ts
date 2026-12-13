@@ -30,6 +30,11 @@ export interface Preferences {
   dimPassed: boolean;
   /** Skip entrance and layout animation. */
   reduceMotion: boolean;
+  /**
+   * How the surfaces are drawn (globals.css, data-glass). Liquid: frosted, catching the light under the pointer,
+   * cards lifting on hover. Classic: each theme as it was drawn. Solid: opaque panels, no blur — the lightest to draw.
+   */
+  glassStyle: 'liquid' | 'classic' | 'solid';
   /** The mark, large and faint, behind every screen. */
   watermark: boolean;
   /** The daily welcome: once a day, your P&L counting up and two ways in (components/shell/DailyWelcome). */
@@ -292,6 +297,8 @@ export interface SavedView {
   filters: Record<string, unknown>;
 }
 
+export const GLASS_STYLES = ['liquid', 'classic', 'solid'] as const;
+
 export const DEFAULT_PREFERENCES: Preferences = {
   textScale: 1,
   fitScreen: true,
@@ -301,6 +308,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   showGrid: true,
   dimPassed: true,
   reduceMotion: false,
+  glassStyle: 'liquid',
   watermark: true,
   checkInPopup: false,
   dailyWelcome: true,
@@ -475,6 +483,7 @@ export function applyPreferences(prefs: Preferences): void {
   root.style.setProperty('--text-scale', desktop ? '1' : String(prefs.textScale));
   if (desktop) void desktop.set({ fit: prefs.fitScreen, scale: prefs.textScale }).catch(() => {});
   root.dataset.reduceMotion = prefs.reduceMotion ? 'true' : 'false';
+  root.dataset.glass = GLASS_STYLES.includes(prefs.glassStyle) ? prefs.glassStyle : 'liquid';
   root.dataset.hidePnl = prefs.hidePnl ? 'true' : 'false';
   // The side rail (components/shell/SideRail): the page moves over by its width (globals.css).
   root.dataset.rail = prefs.nav === 'side' ? (prefs.railLabels ? 'labels' : 'icons') : 'off';

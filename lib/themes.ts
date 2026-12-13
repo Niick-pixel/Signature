@@ -160,7 +160,7 @@ export const THEME_BOOTSTRAP = `(() => {
     document.documentElement.dataset.theme = id;
     document.documentElement.dataset.mode = modes[id];
     // The side rail, before first paint, so the page never jumps sideways on load.
-    try { var p = JSON.parse(localStorage.getItem('signature:preferences') || '{}'); document.documentElement.dataset.rail = p.nav === 'top' ? 'off' : (p.railLabels ? 'labels' : 'icons'); document.documentElement.dataset.width = p.pageWidth === 'full' ? 'full' : 'centred'; } catch (e) { document.documentElement.dataset.rail = 'icons'; document.documentElement.dataset.width = 'centred'; }
+    try { var p = JSON.parse(localStorage.getItem('signature:preferences') || '{}'); document.documentElement.dataset.rail = p.nav === 'top' ? 'off' : (p.railLabels ? 'labels' : 'icons'); document.documentElement.dataset.width = p.pageWidth === 'full' ? 'full' : 'centred'; document.documentElement.dataset.glass = p.glassStyle === 'classic' || p.glassStyle === 'solid' ? p.glassStyle : 'liquid'; } catch (e) { document.documentElement.dataset.rail = 'icons'; document.documentElement.dataset.width = 'centred'; }
   } catch (e) {
     document.documentElement.dataset.rail = 'icons';
     document.documentElement.dataset.theme = '${DEFAULT_THEME}';

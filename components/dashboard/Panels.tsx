@@ -3,6 +3,12 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { springSoft } from '@/lib/motion';
+import { CountUp } from '@/components/ui/CountUp';
+
+/** Lines draw themselves in over this, left to right (an expo-out: quick to start, slow to land). */
+const DRAW = { duration: 1.1, ease: [0.16, 1, 0.3, 1] as const };
+/** Cards arrive one after another, this far apart: the eye follows the order they come in. */
+export const STEP = 0.055;
 import { overallScore, SCORE_AXES, type DashboardData, type ScoreAxes, type TileValues } from '@/lib/dashboard';
 
 /*
@@ -30,11 +36,11 @@ function delta(now: number | null, before: number | null, kind: 'pct' | 'x') {
 }
 
 /** A figure tile: label and the 30-day change on top, the number left, its picture right. */
-function Tile({ label, value, sub, d, children, data, money }: {
-  label: string; value: React.ReactNode; sub?: React.ReactNode; d?: { up: boolean; text: string } | null; children?: React.ReactNode; data: string; money?: boolean;
+function Tile({ label, value, sub, d, children, data, money, delay = 0 }: {
+  label: string; value: React.ReactNode; sub?: React.ReactNode; d?: { up: boolean; text: string } | null; children?: React.ReactNode; data: string; money?: boolean; delay?: number;
 }) {
   return (
-    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={springSoft}
+    <motion.section initial={{ opacity: 0, y: 10, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...springSoft, delay }}
       className="glass flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-dash-tile={data}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>{label}</span>
@@ -46,7 +52,7 @@ function Tile({ label, value, sub, d, children, data, money }: {
       </div>
       <div className="mt-1 flex min-h-0 flex-1 items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[24px] font-semibold leading-none tracking-tight tabular-nums" data-money={money ? '' : undefined}>{value}</div>
+          <div className="text-[24px] font-semibold leading-none tracking-tight tabular-nums" data-money={money ? '' : undefined}>{typeof value === 'string' ? <CountUp text={value} duration={900} /> : value}</div>
           {sub && <div className="mt-1.5 truncate text-[11px] tabular-nums" style={faint} data-money={money ? '' : undefined}>{sub}</div>}
         </div>
         {children && <div className="shrink-0">{children}</div>}
@@ -68,7 +74,7 @@ export function NetPnl({ d, money }: { d: DashboardData; money: boolean }) {
   const up = pts.length > 1 ? pts[pts.length - 1] >= pts[0] : (main ?? 0) >= 0;
   const id = useId();
   return (
-    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={springSoft}
+    <motion.section initial={{ opacity: 0, y: 10, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={springSoft}
       className="glass flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-dash-hero>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>
@@ -79,7 +85,7 @@ export function NetPnl({ d, money }: { d: DashboardData; money: boolean }) {
         <span className="text-[10.5px] tabular-nums" style={faint}>{d.total.wins}W · {d.total.losses}L</span>
       </div>
       <div className="mt-1 whitespace-nowrap text-[26px] font-semibold leading-none tracking-tight tabular-nums" style={{ color: tone(main) }} data-money={money ? '' : undefined}>
-        {money ? usd(main) : rr(main, 1)}
+        <CountUp text={money ? usd(main) : rr(main, 1)} duration={1100} />
       </div>
       {pts.length > 1 && (
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mt-1.5 h-[22px] w-full overflow-visible" aria-hidden data-dash-spark>
@@ -88,9 +94,12 @@ export function NetPnl({ d, money }: { d: DashboardData; money: boolean }) {
               <stop offset="0" stopColor={up ? WIN : LOSS} stopOpacity="0.28" />
               <stop offset="1" stopColor={up ? WIN : LOSS} stopOpacity="0" />
             </linearGradient>
+            <clipPath id={`${id}-r`}><motion.rect x="-2" y="-6" height={H + 12} initial={{ width: 0 }} animate={{ width: W + 4 }} transition={DRAW} /></clipPath>
           </defs>
+          <g clipPath={`url(#${id}-r)`}>
           <path d={`${line} L${W},${H} L0,${H} Z`} fill={`url(#${id}-g)`} />
           <path d={line} fill="none" stroke={up ? WIN : LOSS} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          </g>
         </svg>
       )}
       <div className="mt-1 truncate text-[11px] tabular-nums" style={{ color: 'var(--text-dim)' }}>
@@ -156,15 +165,15 @@ export function Tiles({ d, money }: { d: DashboardData; money: boolean }) {
   const wShare = avgW != null && avgL != null && avgW + avgL > 0 ? avgW / (avgW + avgL) : 0.5;
   return (
     <>
-      <Tile label="Win rate" data="winrate" value={pct(a.winRate)} d={delta(n.winRate, p.winRate, 'pct')}
+      <Tile label="Win rate" data="winrate" delay={STEP} value={pct(a.winRate)} d={delta(n.winRate, p.winRate, 'pct')}
         sub={`${d.total.wins + d.total.losses} decided`}>
         <WinGauge w={d.total.wins} be={be} l={d.total.losses} />
       </Tile>
-      <Tile label="Profit factor" data="pf" value={a.profitFactor?.toFixed(2) ?? '—'} d={delta(n.profitFactor, p.profitFactor, 'x')} money={money}
+      <Tile label="Profit factor" data="pf" delay={STEP * 2} value={a.profitFactor?.toFixed(2) ?? '—'} d={delta(n.profitFactor, p.profitFactor, 'x')} money={money}
         sub={money && a.grossWin != null ? `${usd0(a.grossWin)} won · ${usd0(-(a.grossLoss ?? 0))} lost` : `${a.grossWinR.toFixed(1)}R won · ${a.grossLossR.toFixed(1)}R lost`}>
         <PfRing won={won} lost={lost} />
       </Tile>
-      <Tile label="Avg win / loss" data="ratio" value={ratio == null ? '—' : ratio.toFixed(2)} d={delta(ratioOf(n), ratioOf(p), 'x')} money={money}>
+      <Tile label="Avg win / loss" data="ratio" delay={STEP * 3} value={ratio == null ? '—' : ratio.toFixed(2)} d={delta(ratioOf(n), ratioOf(p), 'x')} money={money}>
         <div className="w-[118px]" data-dash-ratio title="Average win against average loss">
           <div className="flex h-[7px] overflow-hidden rounded-full" style={{ background: 'var(--glass-stroke)' }}>
             {avgW != null && <motion.div initial={{ width: 0 }} animate={{ width: `${wShare * 100}%` }} transition={springSoft} style={{ background: WIN }} />}
@@ -241,15 +250,20 @@ export function DailyCurve({ d, money }: { d: DashboardData; money: boolean }) {
                 </linearGradient>
                 <clipPath id={`${id}-a`}><rect x="0" y="-10" width={W} height={y0 + 10} /></clipPath>
                 <clipPath id={`${id}-b`}><rect x="0" y={y0} width={W} height={H - y0 + 10} /></clipPath>
+                {/* The curve draws itself in, left to right, as the card arrives. */}
+                <clipPath id={`${id}-r`}><motion.rect x="-4" y="-20" height={H + 40} initial={{ width: 0 }} animate={{ width: W + 8 }} transition={DRAW} /></clipPath>
               </defs>
               {tk.map((v) => <line key={v} x1="0" x2={W} y1={y(v)} y2={y(v)} stroke="var(--glass-stroke)" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray={v === 0 ? undefined : '3 4'} />)}
+              <g clipPath={`url(#${id}-r)`}>
               <path d={area} fill={`url(#${id}-up)`} clipPath={`url(#${id}-a)`} />
               <path d={area} fill={`url(#${id}-dn)`} clipPath={`url(#${id}-b)`} />
               <path d={line} fill="none" stroke={WIN} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" clipPath={`url(#${id}-a)`} />
               <path d={line} fill="none" stroke={LOSS} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" clipPath={`url(#${id}-b)`} />
+              </g>
               {hover != null && <line x1={x(shown)} x2={x(shown)} y1="0" y2={H} stroke="var(--text-faint)" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray="3 3" />}
             </svg>
-            <span className="pointer-events-none absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full" data-dash-dot
+            <motion.span initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...springSoft, delay: DRAW.duration }}
+              className="pointer-events-none absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full" data-dash-dot
               style={{ left: `${(x(shown) / W) * 100}%`, top: `${(y(pts[shown]) / H) * 100}%`, background: pts[shown] >= 0 ? WIN : LOSS, boxShadow: '0 0 0 2px var(--bg-raised)' }} />
           </div>
           <div className="relative mt-1 h-3.5 text-[9.5px] tabular-nums" style={faint} aria-hidden>
