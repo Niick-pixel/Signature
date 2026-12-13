@@ -38,7 +38,7 @@ const only = process.env.E2E_ONLY;
 async function check(name, fn) {
   if (only && !only.split('|').some((o) => name.includes(o))) return;
   try { await fn(); passed += 1; console.log(`ok   ${name}`); }
-  catch (e) { failures.push(name); console.log(`FAIL ${name}\n     ${String(e.message ?? e).split('\n')[0]}`); }
+  catch (e) { failures.push(name); console.log(`FAIL ${name}\n     ${String(e.message ?? e).split('\n').slice(0, process.env.E2E_FULL ? 40 : 1).join('\n     ')}`); }
 }
 const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
 

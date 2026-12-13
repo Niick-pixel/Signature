@@ -659,7 +659,7 @@ export function PlanBody({ context: c, scenarios: s, onPick, day }: { context: R
   const card = (k: 'a' | 'b') => {
     const sc = s[k];
     return (
-      <Wrap k={k} tone={sc.dir ? dirTone(sc.dir) : null}>
+      wrap(k, sc.dir ? dirTone(sc.dir) : null, <>
         <div className="mb-1 flex items-baseline justify-between">
           <span className="text-[13px] font-semibold">Scenario {k.toUpperCase()}{onPick && <span className="ml-2 text-[11px] font-medium" style={{ color: 'rgb(var(--accent))' }} data-plan-pick-hint>Tap to trade it ▸</span>}</span>
           <span className="text-[11.5px] font-medium" style={{ color: sc.dir ? `rgb(${dirTone(sc.dir)})` : 'var(--text-faint)' }}>
@@ -675,10 +675,12 @@ export function PlanBody({ context: c, scenarios: s, onPick, day }: { context: R
         {/* Rough R is no longer asked; a day planned with one still shows it. */}
         {sc.rr && row('Rough R', <span style={sc.rr === '<1.5' ? { color: `rgb(${LOSS})` } : undefined}>{sc.rr}R</span>)}
         {row(sc.kills.length > 1 ? 'Kill switches' : 'Kill switch', sc.kills.map((k) => localizeNy(k, day)).join(' · ') || (sc.standingOnly ? 'Standing rules only' : null))}
-      </Wrap>
+      </>)
     );
   };
-  const Wrap = ({ k, tone, children }: { k: 'a' | 'b'; tone: string | null; children: ReactNode }) => onPick ? (
+  // A render function, not a component: a component defined in here would be a new type on every render,
+  // so React would remount the scenario cards each tick of the decision timer and a click could miss.
+  const wrap = (k: 'a' | 'b', tone: string | null, children: ReactNode) => onPick ? (
     <button type="button" onClick={() => onPick(k)} data-plan-view-scenario={k} data-plan-pick={k}
       title={`New trade on Scenario ${k.toUpperCase()}: its direction, target and planned R filled in — the rows are yours to score.`}
       className="group block w-full rounded-[calc(14px*var(--rk))] border p-3 text-left transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-0.5 active:scale-[0.985]"
