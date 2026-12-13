@@ -4,7 +4,8 @@ import { TitleBar } from '@/components/shell/TitleBar';
 import { DailyReviewForm } from '@/components/review/DailyReviewForm';
 import { DayTrades } from '@/components/review/DayTrades';
 import { localDay } from '@/lib/day';
-import { isBacktest } from '@/lib/domain';
+import { BACKTEST, isBacktest } from '@/lib/domain';
+import { ShareButton } from '@/components/share/ShareButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,10 +45,13 @@ export default async function DayPage(
             form that does not mention the trades is landing on the wrong page.
           */}
           <div className="glass rounded-[calc(28px*var(--rk))] p-7 sm:p-9">
-            <h2 className="mb-4 text-[11px] font-medium uppercase tracking-[0.07em]"
-              style={{ color: 'var(--text-faint)' }}>
-              {backtests ? 'Backtests on this day' : 'Trades on this day'}
-            </h2>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-[11px] font-medium uppercase tracking-[0.07em]"
+                style={{ color: 'var(--text-faint)' }}>
+                {backtests ? 'Backtests on this day' : 'Trades on this day'}
+              </h2>
+              {!picked.length && onDay.length > 0 && <ShareButton period="day" day={day} account={backtests ? BACKTEST : undefined} label="Share day" />}
+            </div>
             <DayTrades trades={onDay} />
           </div>
 

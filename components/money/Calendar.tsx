@@ -8,6 +8,23 @@ const money = (v: number) =>
   })}`;
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const r1 = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
+
+/** Seven days and a week's total, per row. */
+const COLS = 'grid-cols-[repeat(7,minmax(0,1fr))_minmax(4.75rem,0.85fr)]';
+
+/** A row's total: money where the row's traded days all have it, else R — the same rule as each square. */
+function weekOf(days: Array<string | null>, cells: Map<string, DayCell>) {
+  const traded = days.map((d) => (d ? cells.get(d) : undefined)).filter((c): c is DayCell => c !== undefined);
+  if (!traded.length) return null;
+  const priced = traded.every((c) => c.pnl != null);
+  return {
+    money: priced,
+    value: priced ? traded.reduce((a, c) => a + (c.pnl ?? 0), 0) : traded.reduce((a, c) => a + c.totalR, 0),
+    taken: traded.reduce((a, c) => a + c.taken, 0),
+    days: traded.length,
+  };
+}
 
 /**
  * The month, one square per day.
@@ -41,17 +58,41 @@ export function Calendar({
 }) {
   return (
     <div>
-      <div className="mb-2 grid grid-cols-7 gap-1.5">
+      <div className={`mb-2 grid ${COLS} gap-1.5`}>
         {DOW.map((d) => (
           <div key={d} className="px-1 text-[10px] font-medium uppercase tracking-[0.08em]"
             style={{ color: 'var(--text-faint)' }}>
             {d}
           </div>
         ))}
+        <div className="px-1 text-right text-[10px] font-medium uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>Week</div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5">
-        {grid.map((day, i) => {
+      <div className={`grid ${COLS} gap-1.5`} data-cal-grid>
+        {grid.flatMap((day, i) => {
+          const square = daySquare(day, i);
+          if (i % 7 !== 6) return [square];
+          const row = grid.slice(i - 6, i + 1);
+          const w = weekOf(row, cells);
+          const wt = w ? (w.value > 0 ? 'var(--outcome-win)' : w.value < 0 ? 'var(--outcome-loss)' : 'var(--outcome-neutral)') : null;
+          return [square, (
+            <div key={`week-${i}`} data-cal-week={i / 7 | 0}
+              className="flex h-[clamp(2.9rem,5.6vh,4.5rem)] flex-col justify-center rounded-[calc(12px*var(--rk))] px-2 text-right"
+              style={{ background: w ? `rgb(${wt} / 0.08)` : 'transparent', border: `1px dashed ${w ? `rgb(${wt} / 0.3)` : 'var(--glass-stroke)'}` }}
+              title={w ? `${w.days} day${w.days === 1 ? '' : 's'} traded · ${w.taken} taken` : 'Nothing traded this week'}>
+              {w ? (<>
+                <span className="truncate text-[12px] font-semibold tabular-nums" style={{ color: `rgb(${wt})` }} data-money={w.money ? '' : undefined}>{w.money ? money(w.value) : r1(w.value)}</span>
+                <span className="truncate text-[9px] tabular-nums" style={{ color: 'var(--text-faint)' }}>{w.taken} taken</span>
+              </>) : <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>—</span>}
+            </div>
+          )];
+        })}
+      </div>
+    </div>
+  );
+
+  /** One day's square: empty, or coloured by what the day made or lost. */
+  function daySquare(day: string | null, i: number) {
           if (!day) return <div key={`pad-${i}`} className="h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(12px*var(--rk))]" />;
           const cell = cells.get(day);
           const isToday = day === today;
@@ -87,7 +128,7 @@ export function Calendar({
 
           return (
             <Link key={day} href={`/day?day=${day}${dayQuery}`}
-              data-cell-in
+              data-cell-in data-cal-day={day} data-cal-r={cell.totalR} data-cal-pnl={cell.pnl ?? undefined}
               className="group h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(12px*var(--rk))] border p-2
                 transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]
                 hover:-translate-y-[2px] hover:scale-[1.02] hover:[box-shadow:var(--shadow-card)]"
@@ -147,10 +188,7 @@ export function Calendar({
               </div>
             </Link>
           );
-        })}
-      </div>
-    </div>
-  );
+  }
 }
 
 /** A day with writing on it. Small on purpose — it is a habit, not a score. */

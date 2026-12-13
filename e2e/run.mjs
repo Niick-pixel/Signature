@@ -1107,11 +1107,12 @@ await check('Stats: a chart answers the mouse — a card with the figures beside
 await check('Dashboard: hovering the discipline axes never resizes the card', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
   await page.goto(`${BASE}/dashboard`); await page.waitForSelector('[data-dash-axis]');
+  await page.waitForTimeout(1500); // the cards' arrival (a small scale-in) is over before anything is measured
   const box = page.locator('[data-dash-raise-box]');
   const hs = new Set();
   for (const el of await page.locator('[data-dash-axis] text').all()) {
     const b = await el.boundingBox(); if (!b) continue;
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(300); hs.add(Math.round((await box.boundingBox()).height));
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(300); hs.add((await box.boundingBox()).height.toFixed(2));
   }
   expect(hs.size === 1, `one height: ${[...hs]}`);
   await page.context().close();
@@ -1388,6 +1389,67 @@ await check('Glass: Liquid by default — frosted, a card lifts and lights under
   await page.evaluate(() => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), glassStyle: 'classic' })); });
   await page.reload(); await page.waitForSelector('[data-dash-hero]');
   expect(await page.evaluate(() => document.documentElement.dataset.glass) === 'classic', 'Classic from the first paint');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Calendar: a week total per row; Play dims the month, lights its days in order and puts it back; Esc stops it', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
+  await page.goto(`${BASE}/calendar?account=Demo&month=2026-02`);
+  await page.waitForSelector('[data-cal-grid]');
+  const weeks = await page.locator('[data-cal-week]').count();
+  expect(weeks >= 4, `a week cell per row: ${weeks}`);
+  expect(/R|\$/.test(await page.locator('[data-cal-week="1"]').innerText()), 'the week has a total');
+  const bar = await page.locator('[data-month-play-button]').evaluate((e) => e.parentElement.parentElement.getBoundingClientRect().height);
+  await page.click('[data-month-play-button]');
+  await page.waitForTimeout(1600);
+  const mid = await page.evaluate(() => {
+    const g = document.querySelector('[data-cal-grid]');
+    return { playing: g.hasAttribute('data-playing'), lit: g.querySelectorAll('[data-cal-day][data-lit]').length, days: g.querySelectorAll('[data-cal-day]').length };
+  });
+  expect(mid.playing && mid.lit > 0 && mid.lit < mid.days, `part way through: ${JSON.stringify(mid)}`);
+  await page.waitForSelector('[data-month-play-total]');
+  const barNow = await page.locator('[data-month-play-button]').evaluate((e) => e.parentElement.parentElement.getBoundingClientRect().height);
+  expect(Math.abs(barNow - bar) < 1, `the bar does not reflow while it plays: ${bar} → ${barNow}`);
+  await page.keyboard.press('Escape');
+  const after = await page.evaluate(() => { const g = document.querySelector('[data-cal-grid]'); return g.hasAttribute('data-playing') || g.querySelectorAll('[data-lit]').length > 0; });
+  expect(!after, 'Esc puts the month back');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Share: the month card draws from the calendar, steps to a week and a day, goes square, and saves a PNG', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
+  await page.goto(`${BASE}/calendar?account=Demo&month=2026-02`);
+  await page.click('[data-share-open="month"]');
+  await page.waitForSelector('[data-share-sheet]');
+  const drawn = () => page.waitForFunction(() => {
+    const c = document.querySelector('[data-share-canvas]');
+    if (!c || !c.width) return false;
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let lit = 0; for (let i = 0; i < d.length; i += 4 * 997) if (d[i] + d[i + 1] + d[i + 2] > 40) lit++;
+    return lit > 50 ? { w: c.width, h: c.height } : false;
+  }, null, { timeout: 8000 }).then((h) => h.jsonValue());
+  const wide = await drawn();
+  expect(wide.w === 1600 && wide.h === 900, `wide card: ${JSON.stringify(wide)}`);
+  const figs = await page.evaluate(() => fetch('/api/share?period=month&day=2026-02-01&account=Demo').then((r) => r.json()));
+  expect(figs.label === 'February 2026' && figs.taken > 0 && figs.days.length === 28, `the month's figures: ${figs.label} ${figs.taken} ${figs.days?.length}`);
+  await page.click('[data-share-period] [data-option="week"]');
+  await page.click('[data-share-period] [data-option="day"]');
+  await page.click('[data-share-format] [data-option="square"]');
+  const sq = await drawn();
+  expect(sq.w === 1080 && sq.h === 1080, `square card: ${JSON.stringify(sq)}`);
+  await page.click('[data-share-period] [data-option="month"]');
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('[data-share-save]')]);
+  expect(dl.suggestedFilename() === 'Signature-2026-02.png', `file name: ${dl.suggestedFilename()}`);
+  await page.waitForSelector('[data-share-done]');
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('signature:preferences')).shareFormat);
+  expect(kept === 'square', `the format is remembered: ${kept}`);
+  await page.keyboard.press('Escape');
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-share-open="week"]');
+  const head = await page.evaluate(() => { const b = document.querySelector('[data-share-open="week"]').getBoundingClientRect(); return b.right <= window.innerWidth && b.width > 0; });
+  expect(head, 'the dashboard\'s Share sits inside the window');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

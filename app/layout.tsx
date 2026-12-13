@@ -7,6 +7,7 @@ import './globals.css';
 import { BottomLeftControls } from '@/components/shell/SettingsPanel';
 import { DailyWelcome } from '@/components/shell/DailyWelcome';
 import { GlassLight } from '@/components/shell/GlassLight';
+import { ShareSheet } from '@/components/share/ShareSheet';
 import { PreferencesProvider } from '@/components/shell/PreferencesProvider';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { MorningCheckIn } from '@/components/shell/MorningCheckIn';
@@ -68,6 +69,8 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           <DailyWelcome />
           {/* Liquid glass: the light follows the pointer across the cards. */}
           <GlassLight />
+          {/* A day, week or month as a picture to save or copy (Share on the calendar, a day, Home). */}
+          <ShareSheet />
           {/* The cockpit, at the NY AM open (Settings → Morning). */}
           <CockpitAuto />
           <ReminderPoller />

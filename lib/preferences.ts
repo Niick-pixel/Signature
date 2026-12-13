@@ -35,6 +35,9 @@ export interface Preferences {
    * cards lifting on hover. Classic: each theme as it was drawn. Solid: opaque panels, no blur — the lightest to draw.
    */
   glassStyle: 'liquid' | 'classic' | 'solid';
+  /** Share cards (components/share/ShareSheet): the last background and shape chosen. */
+  shareBackground: 'aurora' | 'ember' | 'graphite' | 'paper' | 'theme' | 'wallpaper';
+  shareFormat: 'wide' | 'square';
   /** The mark, large and faint, behind every screen. */
   watermark: boolean;
   /** The daily welcome: once a day, your P&L counting up and two ways in (components/shell/DailyWelcome). */
@@ -309,6 +312,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dimPassed: true,
   reduceMotion: false,
   glassStyle: 'liquid',
+  shareBackground: 'aurora',
+  shareFormat: 'wide',
   watermark: true,
   checkInPopup: false,
   dailyWelcome: true,

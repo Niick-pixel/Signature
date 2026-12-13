@@ -12,6 +12,8 @@ import { useLiveTick } from '@/lib/useLive';
 import { DashRow, DashRowEditor } from './DashRow';
 import { PropMini } from '@/components/prop/PropMini';
 import { navigate } from '@/lib/nav';
+import { ShareButton } from '@/components/share/ShareButton';
+import { BACKTEST } from '@/lib/domain';
 import { motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
@@ -61,6 +63,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="toggle" on={prefs.hidePnl} onClick={() => update({ hidePnl: !prefs.hidePnl })} title="Blur every money figure — hover one to peek" data-dash-action="hide-pnl">Hide P&amp;L</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
+          <ShareButton period="week" day={today} account={prefs.dashWorld === 'backtest' ? BACKTEST : undefined} />
           {/* A control, not a figure: the filter never hides where backtest days are planned. */}
           <ReplayDayControl />
 </div>
@@ -80,6 +83,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="toggle" on={prefs.hidePnl} onClick={() => update({ hidePnl: !prefs.hidePnl })} title="Blur every money figure — hover one to peek" data-dash-action="hide-pnl">Hide P&amp;L</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
+          <ShareButton period="week" day={today} account={prefs.dashWorld === 'backtest' ? BACKTEST : undefined} />
           {/* A control, not a figure: the filter never hides where backtest days are planned. */}
           <ReplayDayControl />
         </div>

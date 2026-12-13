@@ -67,6 +67,14 @@ Define every colour as a CSS variable. Write accents and semantic colours as
 - **Arrival**: dashboard cards come in one after another (`STEP`, 55ms apart),
   headline figures count up (`CountUp`, only when they arrive by navigation),
   and lines draw themselves in left to right.
+- **Share cards** (since 3.1, `lib/shareCard.ts`) are drawn with Canvas 2D,
+  never captured from the page: the same picture at any window size, theme or
+  zoom. A frosted panel (the background redrawn blurred) with a lit top edge,
+  the headline figure, the running total, then the month as pills, the week
+  as bars or the day's trades. Dollars only where the journal has them.
+- **Replay** (the calendar's Play) dims the month and lights each traded day
+  in order with `scale`, not `transform`; whatever it adds floats, so nothing
+  around it reflows while it plays.
 - **Shadows** are always layered, one tight and one soft:
   card `0 1px 2px α.12, 0 6px 16px -8px α.20`, panel `0 2px 6px α.14, 0 40px 88px -24px α.24`.
 - **Corners** scale with a `--rk` multiplier: `rounded-[calc(18px*var(--rk))]`.
