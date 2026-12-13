@@ -19,6 +19,7 @@ import { localDay } from '@/lib/day';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
 import type { MistakeCost, Tilt } from '@/lib/behaviour';
 import { MistakesTab, TiltTab, WhatIfTab } from './Behaviour';
+import { HubScopeNote, useAnalyticsWorld } from './HubScope';
 
 interface Data {
   world: string; count: number; minN: number;
@@ -38,23 +39,26 @@ export function AnalyticsView({ initialTab, embed = false }: { initialTab: Analy
   const { prefs, update } = usePreferences();
   const [tab, setTab] = useState<AnalyticsTab>(initialTab ?? prefs.analyticsTab);
   const [data, setData] = useState<Data | null>(null);
+  const { world, fixed } = useAnalyticsWorld();
   const [monday, setMonday] = useState(() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDay(d); });
 
   const load = useCallback(() => {
     const q = new URLSearchParams({
-      world: prefs.analyticsWorld, clock: prefs.analyticsClock, minN: String(prefs.analyticsMinN), late: String(prefs.analyticsLateHour),
+      world, clock: prefs.analyticsClock, minN: String(prefs.analyticsMinN), late: String(prefs.analyticsLateHour),
       words: prefs.analyticsWords.join(','), window: String(prefs.newsWindow), monday, since: prefs.behaviourSince,
     });
     void fetch(`/api/analytics?${q}`).then((r) => r.json()).then(setData).catch(() => {});
-  }, [prefs.analyticsWorld, prefs.analyticsClock, prefs.analyticsMinN, prefs.analyticsLateHour, prefs.analyticsWords, prefs.newsWindow, monday, prefs.behaviourSince]);
+  }, [world, prefs.analyticsClock, prefs.analyticsMinN, prefs.analyticsLateHour, prefs.analyticsWords, prefs.newsWindow, monday, prefs.behaviourSince]);
   useEffect(() => { load(); window.addEventListener(JOURNAL_CHANGED, load); return () => window.removeEventListener(JOURNAL_CHANGED, load); }, [load]);
   const go = (t: AnalyticsTab) => { setTab(t); if (!embed) window.history.replaceState(null, '', `/analytics?tab=${t}`); };
 
   // The header's actions, once: in the title bar (side rail) or in the page's own header row.
   const headActions = (<>
         <div className="flex items-center gap-2">
+          {/* Inside the Analytics hub the hub's filter decides: one tab never reads two scopes. */}
+          {fixed ? <HubScopeNote scope={fixed} /> : (
           <Seg<Preferences['analyticsWorld']> value={prefs.analyticsWorld} onChange={(analyticsWorld) => update({ analyticsWorld })}
-            options={['real', 'backtest', 'all']} label={(v) => ({ real: 'Real', backtest: 'Backtest', all: 'Both' }[v])} />
+            options={['real', 'backtest', 'all']} label={(v) => ({ real: 'Real', backtest: 'Backtest', all: 'Both' }[v])} />)}
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'analytics' } }))}>Customize</BarButton>
         </div>
   </>);
@@ -459,6 +463,7 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
 
 function Ask() {
   const { prefs } = usePreferences();
+  const { world } = useAnalyticsWorld();
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<Array<{ q: string; a: AskAnswer }>>([]);
@@ -466,7 +471,7 @@ function Ask() {
     if (!question.trim()) return;
     setBusy(true);
     const r = await fetch('/api/analytics/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: question, world: prefs.analyticsWorld, minN: prefs.analyticsMinN, quotes: prefs.askQuotes }) });
+      body: JSON.stringify({ q: question, world, minN: prefs.analyticsMinN, quotes: prefs.askQuotes }) });
     const a = await r.json() as AskAnswer;
     setBusy(false);
     if (r.ok) { setHistory((h) => [{ q: question, a }, ...h].slice(0, 12)); setQ(''); }

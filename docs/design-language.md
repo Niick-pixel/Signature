@@ -84,6 +84,16 @@ Define every colour as a CSS variable. Write accents and semantic colours as
 - **Wizards** (the account wizard, since 3.2) ask one question per screen:
   tiles to pick, a progress bar of dots, Back on the left, the one action on
   the right, and a drawn check when it is done.
+- **Analytics** (since 3.3, `lib/dashboard/hub.ts`) is seven fixed boards of
+  Stats widgets: Overview, Performance, Time, Habits, Psychology, Insights,
+  Risk. Same engine, same honesty (n, intervals, too early) as Stats, so a
+  number never disagrees between the two; not editable, because Stats is the
+  board you shape. Each tab fits the window (7 rows at most); a widget that
+  draws in only part of its tile gets neighbours that fill the rows. The
+  deep dives drawn inside read the hub's filter (`HubScope`), never their own
+  switch, and say what of the filter they cannot apply. One tab, one scope.
+- **The top tabs** centre on the window only while that clears the wordmark
+  and the chips (measured); otherwise they sit between them and scroll.
 - **Shadows** are always layered, one tight and one soft:
   card `0 1px 2px α.12, 0 6px 16px -8px α.20`, panel `0 2px 6px α.14, 0 40px 88px -24px α.24`.
 - **Corners** scale with a `--rk` multiplier: `rounded-[calc(18px*var(--rk))]`.

@@ -15,7 +15,8 @@ import type { StatsEngine } from '../../db/statsEngine';
 import type { Deck } from '../../db/flaws';
 import { verdict, VERDICT_LABEL, MIN_N, type VerdictLevel } from '../edge/verdict';
 import { rollingExpectancy, underwater, gradeShift, exitReasons } from '../edge/views';
-import { rHistogram, whenHeatmap } from '../stats';
+import { rHistogram, riskSizing, whenHeatmap } from '../stats';
+import { routineSummary, type DayRings, type Streak } from '../consistency';
 import { packRows } from '../edge/ruleLab';
 import { sourceOf } from '../edge/fields';
 import { DATA_GROUPS, fillsGroup } from '../edge/flaws';
@@ -26,8 +27,10 @@ import { V2_SCORE_UNLOCK } from '../decision';
 import type { DeckFlaw } from '../../db/flaws';
 import type { FlawVM, ListRow } from './vm';
 
-/** What a select reads: the engine for its scope, plus the flaw deck (built only when asked). */
-export interface View extends StatsEngine { source: Source; deck: () => Deck; deckAll: () => Deck }
+/** The routine (lib/consistency): every day's rings from the journal's start, read only when a widget asks. */
+export interface RoutineData { today: string; days: DayRings[]; streak: Streak; earliest: string }
+/** What a select reads: the engine for its scope, plus the flaw deck and the routine (each built only when asked). */
+export interface View extends StatsEngine { source: Source; deck: () => Deck; deckAll: () => Deck; routine: () => RoutineData }
 type Sel = (v: View, cfg: import('./types').WidgetCfg) => ViewModel;
 type Att = (v: View, today: string) => Attention | null;
 
@@ -955,6 +958,44 @@ add({
     const worst = [...rings].sort((a, b) => a.share - b.share)[0];
     return { kind: 'rings', rings, footer: 'Last 30 settled trades',
       action: worst && worst.share < 0.5 ? { label: 'Work on this', key: worst.key === 'setup' ? 'data' : `data:${worst.key}`, drill: `I fill in ${worst.label} on every trade.` } : undefined };
+  },
+});
+
+add({
+  id: 'routine', title: 'Your routine', category: 'insight', kind: 'rings', sizes: ['S', 'M'], defaultSize: 'M', minTrades: 0,
+  settings: {},
+  help: 'The process, not the money: on your last 20 market days before today, how often you prepped, kept your rules, finished your trades and journaled. Weekends and US market holidays are skipped; days before your journal began are not counted as missed.',
+  select: (v) => {
+    const r = v.routine();
+    const s = routineSummary(r.days, r.today, r.earliest);
+    if (!s.days) return { kind: 'rings', rings: [], tooEarly: { text: 'Your routine shows after your first full market day in the journal.', ghost: 'rings', href: '/dashboard', hrefLabel: 'Start today' } };
+    const rings = s.rings.filter((x) => x.share != null).map((x) => ({ label: x.label, share: x.share!, sub: `${x.done} of ${plural(x.of, 'day')}`,
+      tone: (x.share! >= 0.8 ? 'good' : x.share! >= 0.5 ? 'watch' : 'bad') as Tone }));
+    const streak = r.streak.current ? `streak ${plural(r.streak.current, 'day')}${r.streak.best > r.streak.current ? ` (best ${r.streak.best})` : ''}` : r.streak.best ? `best streak ${plural(r.streak.best, 'day')}` : 'no streak yet';
+    return { kind: 'rings', rings, footer: `Last ${plural(s.days, 'market day')} · ${s.closed} fully closed · ${streak}`, claim: { n: s.days } };
+  },
+});
+
+add({
+  id: 'risk-size', title: 'Risk size', category: 'kpi', kind: 'kpi', sizes: ['S', 'M'], defaultSize: 'M', claims: true, minTrades: 0,
+  settings: { scope: true },
+  help: 'How evenly you size: the dollars at risk on each of your last 30 trades against your usual (the median). Over 1½× is oversized, under ½× undersized — and what each group netted. Where no risk was entered it is read from the P&L and the R.',
+  select: (v) => {
+    const r = riskSizing(v.settled);
+    if (r.n < 5 || r.usual == null || r.even == null) return { kind: 'kpi', value: '—', tone: 'neutral', caption: '',
+      tooEarly: { text: `Needs the dollar risk — or a dollar P&L and an R — on ${5 - r.n} more settled trade${5 - r.n === 1 ? '' : 's'}.`, ghost: 'number', ...LOG } };
+    const usd0 = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
+    const usdSigned0 = (x: number) => `${x < 0 ? '−' : x > 0 ? '+' : ''}${usd0(Math.abs(x))}`;
+    const label = { under: 'Under ½×', usual: 'Usual', over: 'Over 1½×' } as const;
+    const over = r.buckets[2];
+    return { kind: 'kpi', value: P(r.even), tone: r.even >= 0.9 ? 'good' : r.even >= 0.75 ? 'watch' : 'bad',
+      caption: `sized within ½–1½× your usual ${usd0(r.usual)}${r.inferred ? ` · ${r.inferred} estimated from P&L ÷ R` : ''}`,
+      compare: over.n ? `${plural(over.n, 'trade')} oversized${over.net != null ? `, netting ${usdSigned0(over.net)}` : ''}` : `none oversized in the last ${r.n}`,
+      chart: { kind: 'bars', horizontal: true,
+        // Oversized is never coloured as a win, whatever it netted: sizing up is the habit being measured.
+        items: r.buckets.map((b) => ({ label: label[b.key], value: b.n, display: b.net != null && b.n ? `${b.n} · ${usdSigned0(b.net)}` : String(b.n),
+          tone: b.key === 'over' ? 'bad' as const : b.key === 'under' ? 'watch' as const : 'muted' as const })) },
+      claim: { n: r.n } };
   },
 });
 

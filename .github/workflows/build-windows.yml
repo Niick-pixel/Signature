@@ -85,7 +85,7 @@ jobs:
       - name: Version this build
         shell: bash
         # 3.0 from the Liquid-glass release, 3.1 share cards, 3.2 the trade chart and the account wizard; each stays above the one before, so installed copies update to it.
-        run: echo "VERSION=3.2.${{ github.run_number }}" >> "$GITHUB_ENV"
+        run: echo "VERSION=3.3.${{ github.run_number }}" >> "$GITHUB_ENV"
 
       - name: Build the installer, the portable executable and the zip
         shell: bash
@@ -125,7 +125,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # One release per version, tagged v3.2.N (v3.1.N, v3.0.N, v0.2.N before). The installed app reads
+      # One release per version, tagged v3.3.N (v3.2.N, v3.1.N, v3.0.N, v0.2.N before). The installed app reads
       # latest.yml from the newest one; /releases/latest keeps pointing at it
       # for anyone downloading by hand.
       - name: Publish the release

@@ -19,6 +19,7 @@ export const TABS = [
   { href: '/dashboard', label: 'Home' },
   { href: '/', label: 'Trades' },
   { href: '/stats', label: 'Dashboard' },
+  { href: '/analytics', label: 'Analytics' },
   { href: '/calendar', label: 'Calendar' },
   { href: '/journal', label: 'Journal' },
   { href: '/path', label: 'Path' },
@@ -44,6 +45,32 @@ export function TitleBar() {
   const { prefs } = usePreferences();
   const pill = useRef<HTMLSpanElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
+  /*
+    Wide windows centre the tabs on the window — but only while that leaves them clear of the
+    wordmark and the chips (an account name, the update chip, the check-in come and go). When it
+    would not, they sit in the flow between the two instead, scrolling sideways like a narrow window.
+    Measured, not assumed: nine tabs and a full set of chips overlapped at 1280px.
+  */
+  const [crowded, setCrowded] = useState(false);
+  useEffect(() => {
+    const nav = navRef.current; const chips = chipsRef.current; const header = nav?.parentElement;
+    if (!nav || !chips || !header) return;
+    const check = () => {
+      const inner = nav.firstElementChild as HTMLElement | null;
+      if (!inner) return;
+      const box = header.getBoundingClientRect();
+      const mark = header.querySelector<HTMLElement>('[data-title-wordmark]')?.getBoundingClientRect();
+      const left = mark && mark.width ? mark.right - box.left : 0;
+      const right = box.right - chips.getBoundingClientRect().left;
+      const side = (box.width - inner.scrollWidth) / 2;
+      setCrowded(side < Math.max(left, right) + 12);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(header); ro.observe(chips); if (nav.firstElementChild) ro.observe(nav.firstElementChild);
+    return () => ro.disconnect();
+  }, []);
 
   /*
     The pill slides between tabs on the compositor (FLIP: measure the old
@@ -136,7 +163,8 @@ export function TitleBar() {
           the flow between the wordmark and the chips, scrolling sideways if they
           don't fit; on a phone, a full-width row of their own under the wordmark. */}
       <nav ref={navRef} data-tabs
-        className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto pb-1.5 sm:order-none sm:mx-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:pb-0 xl:pointer-events-none xl:absolute xl:inset-x-0 xl:mx-0 xl:flex xl:justify-center xl:overflow-visible [mask-image:linear-gradient(to_right,transparent,#000_var(--fade),#000_calc(100%-var(--fade)),transparent)] xl:[mask-image:none]"
+        data-tabs-crowded={crowded || undefined}
+        className={`order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto pb-1.5 sm:order-none sm:mx-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:pb-0 [mask-image:linear-gradient(to_right,transparent,#000_var(--fade),#000_calc(100%-var(--fade)),transparent)] ${crowded ? '' : 'xl:pointer-events-none xl:absolute xl:inset-x-0 xl:mx-0 xl:flex xl:justify-center xl:overflow-visible xl:[mask-image:none]'}`}
         style={{ scrollbarWidth: 'none', ['--fade' as string]: '18px' }}>
         <div className="mx-auto flex w-max items-center gap-1 px-3 sm:px-0 xl:pointer-events-auto">
           {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab)).map((tab) => {
@@ -176,7 +204,7 @@ export function TitleBar() {
       <div ref={setTitleSlot} data-title-slot className="mr-2 hidden min-w-0 flex-1 items-center" />
 
       {/* Right-hand side, clear of the window buttons (see the padding above). */}
-      <div className="relative ml-auto flex items-center">
+      <div ref={chipsRef} className="relative ml-auto flex items-center">
         {/* useSearchParams needs a Suspense boundary on statically rendered pages. */}
         <UpdateChip />
         <Suspense fallback={null}><AccountPicker /></Suspense>

@@ -1,8 +1,9 @@
 'use client';
 
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
+import { HubScope, HubScopeNote } from '@/components/analytics/HubScope';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useConfirm } from '@/components/ui/Confirm';
 import { Help } from '@/components/ui/Help';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
@@ -31,7 +32,10 @@ const WEEKDAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export function ReportsView({ initialTab, embed = false }: { initialTab: Tab; embed?: boolean }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [data, setData] = useState<Data | null>(null);
-  const [world, setWorld] = useState<'real' | 'backtest' | 'all'>('real');
+  const [own, setWorld] = useState<'real' | 'backtest' | 'all'>('real');
+  // Inside the Analytics hub its filter decides (components/analytics/HubScope); elsewhere, the switch here.
+  const hub = useContext(HubScope);
+  const world = hub?.world ?? own;
   const load = useCallback(() => { void fetch('/api/reports').then((r) => r.json()).then(setData).catch(() => {}); }, []);
   useEffect(() => { load(); window.addEventListener(JOURNAL_CHANGED, load); return () => window.removeEventListener(JOURNAL_CHANGED, load); }, [load]);
   const go = (t: Tab) => { setTab(t); if (!embed) window.history.replaceState(null, '', `/reports?tab=${t}`); };
@@ -39,7 +43,8 @@ export function ReportsView({ initialTab, embed = false }: { initialTab: Tab; em
 
   // The header's actions, once: in the title bar (side rail) or in the page's own header row.
   const headActions = (<>
-        {tab !== 'heatmap' && <Seg value={world} onChange={setWorld} options={['real', 'backtest', 'all'] as const} label={(v) => ({ real: 'Real', backtest: 'Backtest', all: 'Both' }[v])} />}
+        {tab !== 'heatmap' && hub && <HubScopeNote scope={hub} />}
+        {tab !== 'heatmap' && !hub && <Seg value={world} onChange={setWorld} options={['real', 'backtest', 'all'] as const} label={(v) => ({ real: 'Real', backtest: 'Backtest', all: 'Both' }[v])} />}
   </>);
   return (
     <div className={embed ? '' : 'mx-auto w-full max-w-[var(--page-wide)] px-6 pb-24 pt-4'} data-reports={tab}>

@@ -1044,3 +1044,57 @@ export function modelBreakdowns(trades: Trade[], everyAccount: Trade[]): ModelBr
       GRADE_LETTERS.map((l) => ({ key: l, label: l, always: true }))),
   };
 }
+
+/* ───────────────────────── risk sizing ───────────────────────── */
+
+export interface RiskBucket { key: 'under' | 'usual' | 'over'; n: number; net: number | null }
+export interface RiskSizing {
+  /** Trades read (the last `last` settled trades with a dollar risk). */
+  n: number;
+  /** How many of those had no risk entered, so it was read from P&L ÷ R. */
+  inferred: number;
+  /** The usual risk: the median of those trades, in dollars. */
+  usual: number | null;
+  /** Share of trades sized within ½×–1½× the usual. */
+  even: number | null;
+  buckets: RiskBucket[];
+}
+
+/** Under this, ÷R magnifies rounding: a 0.05R scratch would read as a huge risk. */
+const MIN_R_FOR_RISK = 0.25;
+
+/**
+ * The dollars a trade put at risk: what you entered, else what its P&L and R imply
+ * (P&L ÷ R is the risk, by the definition of R). Null when neither is known.
+ */
+export function riskOf(t: Pick<Trade, 'risk_dollars' | 'pnl_dollars' | 'r_multiple'>): { risk: number; inferred: boolean } | null {
+  if (t.risk_dollars != null && t.risk_dollars > 0) return { risk: t.risk_dollars, inferred: false };
+  if (t.pnl_dollars != null && t.r_multiple != null && Math.abs(t.r_multiple) >= MIN_R_FOR_RISK) {
+    const risk = Math.abs(t.pnl_dollars / t.r_multiple);
+    return risk > 0 ? { risk, inferred: true } : null;
+  }
+  return null;
+}
+
+/**
+ * How evenly you size: over the last `last` settled trades with a dollar risk,
+ * the usual risk (median) and how many sat under ½×, within, or over 1½× it,
+ * with what each group netted. Sizing up after a loss, or "because this one is
+ * an A+", shows here as the over bucket — and what it cost.
+ */
+export function riskSizing(trades: readonly Trade[], last = 30): RiskSizing {
+  const rows = trades.flatMap((t) => { const r = riskOf(t); return r ? [{ t, ...r }] : []; }).slice(-last);
+  const empty = (k: RiskBucket['key']): RiskBucket => ({ key: k, n: 0, net: null });
+  if (!rows.length) return { n: 0, inferred: 0, usual: null, even: null, buckets: [empty('under'), empty('usual'), empty('over')] };
+  const sorted = rows.map((r) => r.risk).sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const usual = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const keyOf = (risk: number): RiskBucket['key'] => (risk > usual * 1.5 ? 'over' : risk < usual * 0.5 ? 'under' : 'usual');
+  const buckets = (['under', 'usual', 'over'] as const).map((key) => {
+    const inIt = rows.filter((r) => keyOf(r.risk) === key);
+    const known = inIt.map((r) => pnlOf(r.t)).filter((v): v is number => v != null);
+    return { key, n: inIt.length, net: known.length ? Math.round(known.reduce((a, b) => a + b, 0) * 100) / 100 : null };
+  });
+  return { n: rows.length, inferred: rows.filter((r) => r.inferred).length, usual: Math.round(usual * 100) / 100,
+    even: buckets[1].n / rows.length, buckets };
+}

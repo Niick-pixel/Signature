@@ -3,11 +3,14 @@ import { listTrades } from './trades';
 import { consolidateBoards, listBoards, seedBoards, type StoredBoard } from './dashboards';
 import { statsEngine, type StatsParams } from './statsEngine';
 import { flawDeck, type Deck } from './flaws';
+import { processOverview } from './consistency';
+import { addDays } from '../lib/consistency';
 import { registry, type View } from '../lib/dashboard/catalog';
 import { DEFAULT_BOARDS, LEGACY_BOARDS } from '../lib/dashboard/defaults';
 import { defaultSettings } from '../lib/dashboard/schema';
 import { familyOf, scopeFor, withDefaults, type FamilyScope, type WidgetMeta } from '../lib/dashboard/registry';
-import type { Source, Tile } from '../lib/dashboard/types';
+import type { BoardLayout, Source, Tile } from '../lib/dashboard/types';
+import { HUB_LAYOUTS, hubTabFor, type HubTab } from '../lib/dashboard/hub';
 import type { Kind, TooEarly, ViewModel } from '../lib/dashboard/vm';
 import { accountsInUse } from '../lib/stats';
 import { BACKTEST, countsInStats, isReal } from '../lib/domain';
@@ -69,6 +72,14 @@ function makeViews(filters: Record<string, string>) {
   const realAccounts = accounts.filter((a) => isReal(a));
   const has = { real: realAccounts.length > 0, backtest: accounts.includes(BACKTEST) };
   const views = new Map<string, View | null>();
+  // The routine reads days, not trades: one per page, whatever the scope, and only when a widget asks.
+  let routine: ReturnType<View['routine']> | null = null;
+  const routineOf = () => {
+    if (routine) return routine;
+    const today = localDay();
+    const o = processOverview(today, addDays(today, -45));
+    return (routine = { today, days: o.days, streak: o.streak, earliest: o.earliest });
+  };
   const viewFor = (s: Source, period: string | undefined, lastN: number | null, family: FamilyScope = 'all'): View | null => {
     const key = `${s}|${period ?? ''}|${lastN ?? ''}|${family}`;
     if (views.has(key)) return views.get(key)!;
@@ -85,6 +96,7 @@ function makeViews(filters: Record<string, string>) {
       source: s,
       deck: () => (deck ??= flawDeck(deckSource)),
       deckAll: () => (deckAll ??= flawDeck('all')),
+      routine: routineOf,
     });
     views.set(key, v);
     return v;
@@ -173,4 +185,44 @@ export function boardPage(params: StatsParams): BoardPage {
   const openDef = registry.get(one(params.open) ?? '');
   const open = openDef ? { widget: openDef.id, state: widgetState(openDef, {}, boardScope, viewFor, has) } : null;
   return { boards: boards.map((b) => ({ id: b.id, name: b.name })), board, source, filters, widgets, states, rotate, open, has, accounts: filterAccounts(listTrades()) };
+}
+
+/** The Analytics page: one fixed tab of the hub (lib/dashboard/hub), computed like a Stats board. */
+export interface AnalyticsPage {
+  tab: HubTab;
+  layout: BoardLayout;
+  source: Source;
+  /** The address asked for this source (?src=); otherwise it is the busiest one, a guess the saved filter overrides. */
+  srcAsked: boolean;
+  filters: Record<string, string>;
+  widgets: Record<string, WidgetInfo>;
+  states: Record<string, WidgetState>;
+  has: { real: boolean; backtest: boolean };
+  accounts: Array<{ key: string; label: string; n: number }>;
+}
+
+export function analyticsPage(params: StatsParams): AnalyticsPage {
+  const tab = hubTabFor(one(params.tab));
+  const layout = HUB_LAYOUTS[tab];
+  const src = one(params.src);
+  const srcAsked = SOURCES.includes(src as Source);
+  const source: Source = srcAsked ? (src as Source) : busiestSource(listTrades().filter((t) => !t.deleted_at));
+  const filters = sharedFilters(params);
+  const { viewFor, has } = makeViews(filters);
+  const boardScope = { source, period: filters.period ?? 'all' };
+  const states: Record<string, WidgetState> = {};
+  const used = new Set<string>();
+  for (const t of layout.tiles) {
+    for (const it of t.items) {
+      const def = registry.get(it.widget);
+      if (!def) continue;
+      used.add(def.id);
+      states[it.uid] = widgetState(def, it.cfg, boardScope, viewFor, has);
+    }
+  }
+  // Only the widgets this tab draws cross to the browser.
+  const widgets = Object.fromEntries(registry.all().filter((d) => used.has(d.id)).map((d) => [d.id, {
+    id: d.id, title: d.title, help: d.help, kind: d.kind, view: d.view, sizes: d.sizes, category: d.category, claims: !!d.claims, settings: d.settings, defaultSize: d.defaultSize, tier: d.tier ?? 3, lean: d.lean ?? null,
+  }]));
+  return { tab, layout, source, srcAsked, filters, widgets, states, has, accounts: filterAccounts(listTrades()) };
 }

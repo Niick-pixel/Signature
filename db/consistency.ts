@@ -57,7 +57,7 @@ export function dayInputs(to: string): { inputs: Map<string, DayInput>; earliest
 
 const blank = (day: string): DayInput => ({ day, checkedIn: false, prepSteps: 0, trades: 0, broke: 0, unfinished: 0, reviewed: false });
 
-export interface ProcessOverview { today: DayRings; days: DayRings[]; streak: Streak; restDay: boolean }
+export interface ProcessOverview { today: DayRings; days: DayRings[]; streak: Streak; restDay: boolean; /** The first day with any record. */ earliest: string }
 
 /** Today's rings, the days from `from` to `today`, and the fair streak of fully closed days. */
 export function processOverview(today: string, from: string = addDays(today, -41)): ProcessOverview {
@@ -67,7 +67,7 @@ export function processOverview(today: string, from: string = addDays(today, -41
   const days: DayRings[] = [];
   for (let d = from; d <= today; d = addDays(d, 1)) days.push(ringsOf(d));
   const streak = fairStreak((d) => (d < earliest ? null : ringsOf(d).closed), today, { tradingOnly: true, restDay }, earliest);
-  return { today: ringsOf(today), days, streak, restDay };
+  return { today: ringsOf(today), days, streak, restDay, earliest };
 }
 
 /** The Sunday report for the week starting `monday` (and the one before, to compare). */

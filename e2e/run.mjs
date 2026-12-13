@@ -307,14 +307,44 @@ await check('edit mode: stacking past five is refused, a delete is undone, and i
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('deep dives: the old Reports and Analytics links open in Stats', async () => {
+await check('deep dives: the old Reports links open in Stats', async () => {
   const { page, errors } = await open();
-  for (const [u, id] of [['/reports?tab=fees', 'report-fees'], ['/analytics', 'analytics-time'], ['/analytics?tab=tilt', 'tilt']]) {
+  for (const [u, id] of [['/reports?tab=fees', 'report-fees'], ['/reports?tab=heatmap', 'report-heatmap']]) {
     await page.goto(`${BASE}${u}`); await page.waitForSelector('[data-open-widget]');
     expect(await page.locator('[data-open-widget]').getAttribute('data-open-widget') === id, `${u} opened ${id}`);
   }
   await page.keyboard.press('Escape'); await page.waitForTimeout(900);
   expect(await page.locator('[data-open-widget]').count() === 0, 'Escape closes it');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Analytics: seven tabs, each fitting the window; tabs by click and by arrow; old links land on the right tab', async () => {
+  // The saved filter reads real and backtests: an address without ?src= must not overwrite it with a guess.
+  const { page, errors } = await open(undefined, { dashWorld: 'all' });
+  await page.goto(`${BASE}/analytics`); await page.waitForSelector('[data-analytics-hub="overview"] [data-tile]');
+  await page.waitForURL(/[?&]src=all/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('signature:preferences') || '{}').dashWorld) === 'all', 'the saved filter kept');
+  expect(await page.locator('[data-hub-tab]').count() === 7, 'seven tabs');
+  expect(await page.locator('[data-hub-tab][aria-selected="true"]').getAttribute('data-hub-tab') === 'overview', 'Overview first');
+  const fits = () => page.evaluate(() => {
+    const g = document.querySelector('[data-analytics-hub] [data-grid]');
+    return document.scrollingElement.scrollHeight <= innerHeight + 1 && g.scrollHeight <= g.clientHeight + 1;
+  });
+  expect(await fits(), 'Overview fits 1440×900 with no scroll');
+  await page.click('[data-hub-tab="risk"]');
+  await page.waitForSelector('[data-analytics-hub="risk"] [data-tile]');
+  expect(/[?&]tab=risk/.test(page.url()), `the address says so: ${page.url()}`);
+  expect(await page.locator('[data-tile-title]', { hasText: 'Risk size' }).count() === 1, 'Risk size is on Risk');
+  expect(await fits(), 'Risk fits too');
+  await page.locator('[data-hub-tab="risk"]').focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForSelector('[data-analytics-hub="insights"] [data-tile]');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('data-hub-tab')) === 'insights', 'the arrow moved focus with it');
+  for (const [old, tab] of [['tilt', 'psychology'], ['news', 'time'], ['whatif', 'insights'], ['habits', 'habits']]) {
+    await page.goto(`${BASE}/analytics?tab=${old}`); await page.waitForSelector(`[data-analytics-hub="${tab}"] [data-tile]`);
+    expect(await fits(), `${tab} fits`);
+  }
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

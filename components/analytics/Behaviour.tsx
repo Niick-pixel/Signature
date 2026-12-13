@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useState } from 'react';
+import { useAnalyticsWorld } from './HubScope';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { openTrade } from '@/components/trade/openTrade';
 import { TILT_LABEL, WHAT_IF_RULES, type MistakeCost, type Tilt, type WhatIf, type WhatIfRule } from '@/lib/behaviour';
@@ -118,13 +119,14 @@ export function MistakesTab({ m }: { m: MistakeCost }) {
 
 export function WhatIfTab() {
   const { prefs, update } = usePreferences();
+  const { world } = useAnalyticsWorld();
   const rules = prefs.whatIfRules.filter((r): r is WhatIfRule => WHAT_IF_RULES.some((x) => x.id === r));
   const [w, setW] = useState<WhatIf | null>(null);
   useEffect(() => {
-    const q = new URLSearchParams({ world: prefs.analyticsWorld, rules: rules.join(','), since: prefs.behaviourSince });
+    const q = new URLSearchParams({ world, rules: rules.join(','), since: prefs.behaviourSince });
     void fetch(`/api/analytics/whatif?${q}`).then((r) => r.json()).then(setW).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefs.analyticsWorld, prefs.behaviourSince, rules.join(',')]);
+  }, [world, prefs.behaviourSince, rules.join(',')]);
   const toggle = (id: WhatIfRule) => update({ whatIfRules: rules.includes(id) ? rules.filter((r) => r !== id) : [...rules, id] });
 
   return (

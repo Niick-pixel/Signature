@@ -146,3 +146,21 @@ export function weekReport(monday: string, inputs: readonly DayInput[]): WeekRep
     tradesTaken: week.reduce((s, d) => s + d.trades, 0), tradesBroke: week.reduce((s, d) => s + d.broke, 0),
   };
 }
+
+export interface RoutineRing { id: RingId; label: string; done: number; of: number; share: number | null }
+export interface RoutineSummary { days: number; rings: RoutineRing[]; closed: number }
+
+/**
+ * The routine over the last `n` market days before today (today is still open):
+ * for each ring, on how many of the days it applied it was done. Days before the
+ * journal began (`earliest`) are left out rather than counted as missed.
+ */
+export function routineSummary(all: readonly DayRings[], today: string, earliest: string, n = 20): RoutineSummary {
+  const days = all.filter((d) => d.tradingDay && d.day < today && d.day >= earliest).slice(-n);
+  const rings = RINGS.map(({ id, label }) => {
+    const applied = days.filter((d) => d.rings[id] !== 'na');
+    const done = applied.filter((d) => d.rings[id] === 'done').length;
+    return { id, label, done, of: applied.length, share: applied.length ? done / applied.length : null };
+  });
+  return { days: days.length, rings, closed: days.filter((d) => d.closed).length };
+}

@@ -24,6 +24,7 @@ const ICON: Record<string, React.ReactNode> = {
   '/dashboard': <><rect x="3.5" y="3.5" width="6" height="7" rx="1.6" /><rect x="10.5" y="3.5" width="6" height="4" rx="1.6" /><rect x="3.5" y="12.5" width="6" height="4" rx="1.6" /><rect x="10.5" y="9.5" width="6" height="7" rx="1.6" /></>,
   '/': <><path d="M7 5.5h9.5M7 10h9.5M7 14.5h9.5" /><circle cx="4" cy="5.5" r=".9" fill="currentColor" stroke="none" /><circle cx="4" cy="10" r=".9" fill="currentColor" stroke="none" /><circle cx="4" cy="14.5" r=".9" fill="currentColor" stroke="none" /></>,
   '/stats': <><path d="M3.5 16.5h13" /><rect x="5" y="9" width="2.6" height="5.5" rx=".8" /><rect x="8.7" y="5" width="2.6" height="9.5" rx=".8" /><rect x="12.4" y="7.5" width="2.6" height="7" rx=".8" /></>,
+  '/analytics': <><path d="M10 3.5a6.5 6.5 0 1 0 6.5 6.5H10V3.5Z" /><path d="M12.2 2.4a6 6 0 0 1 5.4 5.4h-5.4V2.4Z" /></>,
   '/calendar': <><rect x="3.5" y="4.5" width="13" height="12" rx="2.2" /><path d="M3.5 8.5h13M7 3v3M13 3v3" /></>,
   '/journal': <><path d="M5 3.5h8.5a2 2 0 0 1 2 2v11H6.5A1.5 1.5 0 0 1 5 15V3.5Z" /><path d="M5 15a1.5 1.5 0 0 1 1.5-1.5h9M8 7h4.5" /></>,
   '/path': <><path d="M5 16.5V4" /><path d="M5 4.5h8.5l-1.8 2.8 1.8 2.8H5" /></>,
