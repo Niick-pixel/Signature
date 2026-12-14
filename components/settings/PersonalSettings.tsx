@@ -9,6 +9,9 @@ import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { useConfirm } from '@/components/ui/Confirm';
 import { ACCENT_PRESETS, FONT_CHOICES, FONT_LABEL, FONT_STACK, type Look, type Preferences } from '@/lib/preferences';
 import { THEMES, applyTheme, currentTheme } from '@/lib/themes';
+import { captureLook, lookPatch } from '@/lib/looks';
+import { openThemeStudio } from '@/components/shell/ThemeStudio';
+import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
 
 type SectionComp = (p: { title: string; hint?: string; children: React.ReactNode }) => React.ReactElement;
 interface BgFile { name: string; kind: 'image' | 'video'; size: number }
@@ -44,12 +47,8 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
     if (prefs.welcomeWallpaper?.name === f.name) update({ welcomeWallpaper: null });
     void load();
   };
-  const saveLook = () => {
-    const look: Look = { id: crypto.randomUUID(), name: lookName.trim() || `Look ${prefs.looks.length + 1}`, theme: currentTheme().id, accent: prefs.accent,
-      font: prefs.font, background: prefs.background, bgDim: prefs.bgDim, textScale: prefs.textScale };
-    update({ looks: [...prefs.looks, look] }); setLookName('');
-  };
-  const applyLook = (l: Look) => { applyTheme(l.theme); update({ accent: l.accent, font: l.font, background: l.background, bgDim: l.bgDim, textScale: l.textScale }); };
+  const saveLook = () => { update({ looks: [...prefs.looks, captureLook(prefs, currentTheme().id, lookName, crypto.randomUUID())] }); setLookName(''); };
+  const applyLook = (l: Look) => { applyTheme(l.theme); update(lookPatch(l)); };
   const L = Labeled;
 
   return (
@@ -140,7 +139,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
           </div>
         </L>
 
-        <L label="Saved looks — theme, accent, type, background and size, together">
+        <L label="Saved looks — theme, accent, glass, type, background and size, together. The theme studio (L) shows them beside a sample.">
           <ul className="space-y-1.5" data-looks={prefs.looks.length}>
             {prefs.looks.map((l) => (
               <li key={l.id} className="flex items-center gap-2 text-[12px]">
@@ -155,6 +154,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
             <input value={lookName} onChange={(e) => setLookName(e.target.value)} placeholder="Name this look" aria-label="Look name"
               className="w-44 rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
             <Button onClick={saveLook}>Save this look</Button>
+            <Button onClick={() => { window.dispatchEvent(new Event(SETTINGS_TOGGLE)); openThemeStudio(); }} data-personal-studio>Open the theme studio</Button>
           </div>
         </L>
 

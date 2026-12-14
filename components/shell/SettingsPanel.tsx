@@ -16,6 +16,7 @@ import { RAIL_ROW, railRowStyle } from './railRow';
 import { usePreferences } from './PreferencesProvider';
 import { TEXT_SCALE, TEXT_SIZES, textSizeOf, type Preferences } from '@/lib/preferences';
 import { ThemeGrid } from './ThemeGrid';
+import { openThemeStudio } from './ThemeStudio';
 import { DashboardSettings } from '@/components/settings/DashboardSettings';
 import { TradeSettings } from '@/components/settings/TradeSettings';
 import { PropSettings } from '@/components/settings/PropSettings';
@@ -416,6 +417,10 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               hint="Warm creams, cool grays and two darks. Each changes the surfaces, corners and headings, not only the colours."
             >
               <ThemeGrid />
+              <div className="mt-3 flex items-center gap-3">
+                <Button data-settings-studio onClick={() => { onClose(); openThemeStudio(); }}>Open the theme studio</Button>
+                <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>Theme, accent, glass, type and size side by side, with a sample and your saved looks. Or press L.</span>
+              </div>
             </Section>
 
             <Section

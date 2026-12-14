@@ -26,6 +26,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: ['G'], label: 'Goals' },
       { keys: ['R'], label: 'Reports' },
       { keys: ['T'], label: 'Choose a theme' },
+      { keys: ['L'], label: 'Theme studio: the whole look, and saved looks' },
       { keys: ['S'], label: 'Settings' },
       { keys: ['?'], label: 'This list' },
     ],

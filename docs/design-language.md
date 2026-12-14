@@ -51,6 +51,12 @@ Define every colour as a CSS variable. Write accents and semantic colours as
   A rule-break is never shown in green, even when it paid.
 - Themes swap tokens only (paper, graphite, sage, terracotta, ledger). No
   component holds a literal colour.
+- The theme studio (since 3.3, `components/shell/ThemeStudio`, key L) gathers
+  theme, accent, glass, type, size and background in one window, beside a
+  sample drawn from the live tokens. Changes apply at once, to the app behind
+  it too; "Put it back" returns to what was on screen when it opened. An accent
+  below 3:1 against the theme's cards gets a note (`lib/looks` accentWarning);
+  it is never refused. Saved looks hold every part, the glass included.
 
 ### 3. Surfaces
 - **Glass**: a translucent fill, a 1px `--glass-stroke` border, and a 1px

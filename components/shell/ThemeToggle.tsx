@@ -8,6 +8,7 @@ import { ThemeGrid } from './ThemeGrid';
 import { THEME_TOGGLE } from './Shortcuts';
 import { usePreferences } from './PreferencesProvider';
 import { RAIL_ROW, railRowStyle } from './railRow';
+import { openThemeStudio } from './ThemeStudio';
 
 /**
  * The theme button: opens the six themes, right where it sits.
@@ -81,6 +82,13 @@ export function ThemeToggle() {
               Theme
             </p>
             <ThemeGrid compact />
+            <button type="button" onClick={() => { setOpen(false); openThemeStudio(); }} data-open-studio
+              className="mt-3 flex w-full items-center justify-between rounded-[calc(12px*var(--rk))] border px-3 py-2 text-left text-[12px] font-medium"
+              style={{ borderColor: 'var(--glass-stroke)', color: 'rgb(var(--accent))' }}
+              title="Theme, accent, glass, type, size and background in one window, with looks you can save (L)">
+              <span>Theme studio <span className="font-normal" style={{ color: 'var(--text-faint)' }}>· accent, glass, type, saved looks</span></span>
+              <span aria-hidden>→</span>
+            </button>
           </motion.div>
         )}
       </AnimatePresence>

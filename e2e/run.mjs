@@ -349,6 +349,43 @@ await check('Analytics: seven tabs, each fitting the window; tabs by click and b
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Theme studio: L opens it; a starting point, an accent warning, a saved look, and Put it back', async () => {
+  const { page, errors } = await open();
+  const pref = (k) => page.evaluate((key) => JSON.parse(localStorage.getItem('signature:preferences') || '{}')[key], k);
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  const before = await theme();
+  await page.keyboard.press('l');
+  await page.waitForSelector('[data-theme-studio]');
+  expect(await page.evaluate(() => { const c = document.querySelector('[data-studio-controls]'); return c.scrollHeight <= c.clientHeight + 1; }), 'every part fits at 1440×900');
+  await page.click('[data-studio-preset="night"]');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'nightfall');
+  expect(await pref('glassStyle') === 'liquid' && await pref('font') === 'theme', 'the starting point set its glass and type');
+  expect(await page.locator('[data-studio-preset="night"][aria-pressed="true"]').count() === 1, 'and is marked as on');
+  await page.click('[aria-label="Accent #3b3b3b"]');
+  await page.waitForSelector('[data-studio-accent-warning]');
+  expect(/Nightfall/.test(await page.locator('[data-studio-accent-warning]').innerText()), 'a dark accent on a dark theme is named as hard to see');
+  expect((await page.locator('[data-studio-changed]').getAttribute('data-studio-changed')).split(',').includes('accent'), 'the header lists what changed');
+  await page.fill('[aria-label="Look name"]', 'Evening review');
+  await page.click('[data-studio-save]');
+  await page.waitForSelector('[data-studio-look="Evening review"]');
+  const saved = (await pref('looks')).find((l) => l.name === 'Evening review');
+  expect(saved && saved.theme === 'nightfall' && saved.accent === '#3b3b3b' && saved.glass === 'liquid', `the look holds every part: ${JSON.stringify(saved)}`);
+  expect(await page.locator('[data-studio-save]').isDisabled(), 'what is on screen is saved already: no second copy');
+  await page.click('[data-studio-undo]');
+  await page.waitForFunction((t) => document.documentElement.dataset.theme === t, before);
+  expect(await pref('accent') === null, 'Put it back restored the accent');
+  const left = await page.locator('[data-studio-changed]').getAttribute('data-studio-changed');
+  expect(left === '', `nothing left to put back: ${left}`);
+  // The saved look brings it all back in one click.
+  await page.locator('[data-studio-look="Evening review"] button', { hasText: 'Put on' }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'nightfall');
+  expect(await pref('accent') === '#3b3b3b', 'the look put the accent back on');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-theme-studio]', { state: 'detached' });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('the morning plan is the backtest builder: taps only, saved to the prep, and Today\'s plan opens next', async () => {
   const { page, errors } = await open();
   await page.click('text=Morning check-in');

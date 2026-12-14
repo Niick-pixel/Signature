@@ -206,7 +206,8 @@ export const FONT_STACK: Record<Exclude<FontChoice, 'theme'>, string> = {
   rounded: "ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Quicksand, Comfortaa, Manjari, 'Arial Rounded MT', 'Arial Rounded MT Bold', Calibri, source-sans-pro, sans-serif",
   mono: "ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace",
 };
-export interface Look { id: string; name: string; theme: string; accent: string | null; font: FontChoice; background: Preferences['background']; bgDim: number; textScale: number }
+/** A whole look, saved (lib/looks). The glass came with the theme studio: looks saved before it carry none and leave the glass as it is. */
+export interface Look { id: string; name: string; theme: string; accent: string | null; font: FontChoice; glass?: Preferences['glassStyle']; background: Preferences['background']; bgDim: number; textScale: number }
 export const ACCENT_PRESETS = ['#8a5205', '#9e3e1e', '#802222', '#425e34', '#2f5d7c', '#5b4a8a', '#b07d2b', '#3b3b3b'];
 
 export const ANALYTICS_TABS = ['time', 'confluences', 'psychology', 'mistakes', 'whatif', 'tilt', 'news', 'ask'] as const;

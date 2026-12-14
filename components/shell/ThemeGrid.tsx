@@ -10,7 +10,7 @@ import { THEMES, applyTheme, currentTheme, type ThemeInfo } from '@/lib/themes';
  * type and the accent — so a theme is chosen by what it looks like rather than
  * by its name. Used in the theme button's panel and in Settings.
  */
-export function ThemeGrid({ compact = false }: { compact?: boolean }) {
+export function ThemeGrid({ compact = false, cols }: { compact?: boolean; /** A fixed number of columns (the theme studio's row of five). */ cols?: number }) {
   const [active, setActive] = useState<string>('cream');
   useEffect(() => {
     setActive(currentTheme().id);
@@ -20,7 +20,8 @@ export function ThemeGrid({ compact = false }: { compact?: boolean }) {
   }, []);
 
   return (
-    <div className={`grid gap-2.5 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`} role="radiogroup" aria-label="Theme"
+    <div className={`grid ${cols ? 'gap-2' : `gap-2.5 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}`} role="radiogroup" aria-label="Theme"
+      style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}
       onKeyDown={(e) => {
         // A radio group moves with the arrows: the next theme is chosen and
         // focused, and the reveal starts from the tile rather than the cursor.

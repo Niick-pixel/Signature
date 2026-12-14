@@ -11,6 +11,7 @@ import { ShareSheet } from '@/components/share/ShareSheet';
 import { AccountWizard } from '@/components/accounts/AccountWizard';
 import { PreferencesProvider } from '@/components/shell/PreferencesProvider';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
+import { ThemeStudio } from '@/components/shell/ThemeStudio';
 import { MorningCheckIn } from '@/components/shell/MorningCheckIn';
 import { ReminderPoller } from '@/components/shell/Reminders';
 import { GoalsSheet } from '@/components/goals/GoalsSheet';
@@ -73,6 +74,8 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           {/* A day, week or month as a picture to save or copy (Share on the calendar, a day, Home). */}
           <ShareSheet />
           <AccountWizard />
+          {/* Every part of the look in one window (the theme button's panel, Settings, L). */}
+          <ThemeStudio />
           {/* The cockpit, at the NY AM open (Settings → Morning). */}
           <CockpitAuto />
           <ReminderPoller />
