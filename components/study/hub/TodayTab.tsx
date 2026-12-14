@@ -38,7 +38,7 @@ export function TodayTab({ plan, waiting, go, writePlaybook, totals, reloadTotal
   return (
     <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]" data-study-today>
       <Card data-study-plan={leak ? 'leak' : 'none'}>
-        <Head title="Study what costs you" right={leak ? (leak.clear ? 'From your Stats · Fix first' : 'Your best candidate · not proven yet') : undefined} />
+        <Head title="Study what costs you" right={leak ? (leak.clear ? 'From Analytics · Fix first' : 'Your best candidate · not proven yet') : undefined} />
         {!plan ? <div className="h-40" /> : !leak ? (
           <Faint>{plan.trades < 5 ? 'After a few settled trades, the habit that costs you most shows up here, with a plan to study it.' : 'Nothing costs you clearly more than the rest right now. Keep the daily question and your lessons going.'}</Faint>
         ) : (

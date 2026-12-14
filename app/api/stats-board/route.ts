@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     }
     case 'duplicate': return NextResponse.json({ ok: true, id: duplicateBoard(id!, catalog) });
     case 'delete': {
-      if (listBoards(catalog).length <= 1) return bad('Stats needs at least one board.', 409);
+      if (listBoards(catalog).length <= 1) return bad('Analytics needs at least one board.', 409);
       deleteBoard(id!);
       return NextResponse.json({ ok: true });
     }

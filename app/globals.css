@@ -51,6 +51,8 @@
 
   --bg: #e9e2d4;
   --bg-raised: #f6f1e6;
+  /* Ink on an accent (or grade) fill: the raised ground by default; a theme with a mid-tone ground sets its own. */
+  --on-accent: var(--bg-raised);
   --text: #241b12;
   --text-dim: #54452f;
   --text-faint: #6f5d43;
@@ -106,7 +108,7 @@
     Was #5a5a63 on near-black: 2.93:1, which is why every small label in dark
     mode was unreadable. This is 5.49:1.
   */
-  --text-faint: #9c8767;
+  --text-faint: #a8936f;
 
   --glass-fill: rgba(255, 236, 205, 0.06);
   --glass-fill-strong: rgba(255, 238, 210, 0.10);
@@ -134,16 +136,17 @@
   so alpha still composes and the theme swap costs nothing at runtime.
 */
 :root {
-  --reason-0: 28 156 96;
-  --reason-1: 28 156 130;
+  /* Light grounds: each one reads as text at 4.5:1 or better on the palest card (#f8f6f1). */
+  --reason-0: 18 114 70;
+  --reason-1: 21 126 105;
   --reason-2: 156 36 28;
   --reason-3: 156 28 53;
   --reason-4: 156 88 28;
   --reason-5: 88 28 156;
   --reason-6: 28 92 156;
-  --reason-7: 28 126 156;
-  --reason-8: 156 122 28;
-  --reason-9: 152 156 28;
+  --reason-7: 27 122 151;
+  --reason-8: 138 108 24;
+  --reason-9: 112 114 18;
   --reason-10: 156 28 113;
   --reason-11: 28 28 156;
   /* Backtest replay: a cool slate — practice, kept visibly apart from the real reasons. */
@@ -268,6 +271,14 @@
   --rk: 0.3;
   --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
 }
+/* Dark themes' default glow. Before the themes' own on purpose: same weight, so a theme that draws its own (Nightfall, Graphite, Smoke) wins; Espresso keeps this one. */
+:root[data-mode='dark'] body::before {
+  background:
+    radial-gradient(42rem 34rem at 18% 8%,  rgba(232, 158, 52, 0.16), transparent 62%),
+    radial-gradient(38rem 30rem at 88% 22%, rgba(186, 104, 40, 0.13), transparent 62%),
+    radial-gradient(46rem 36rem at 62% 96%, rgba(150, 126, 58, 0.12), transparent 62%);
+}
+
 :root[data-theme='ledger'] body::before {
   inset: 0;
   filter: none;
@@ -460,34 +471,46 @@
     radial-gradient(46rem 36rem at 62% 96%, rgba(100, 108, 120, 0.12), transparent 62%);
 }
 
-/* Smoke: a mid dark gray — lifted well off black — with soft white type and a warm silver accent. */
+/* Smoke: a true mid gray — light enough to feel like daylight overcast, still dark-mode type.
+   Checked on the bare ground and on its cards (scratch contrast sweep): faint and accent text stay at 4:1 or better on a card. */
 :root[data-theme='smoke'] {
-  --bg: #2b2d31;
-  --bg-raised: #35383d;
-  --text: #eceae6;
-  --text-dim: #c4c1bb;
-  --text-faint: #9d9a94;
-  --glass-fill: rgba(236, 234, 230, 0.06);
-  --glass-fill-strong: rgba(236, 234, 230, 0.1);
-  --glass-stroke: rgba(236, 234, 230, 0.14);
-  --glass-specular: rgba(244, 242, 238, 0.32);
-  --glass-blur: blur(20px) saturate(115%);
-  --node-fill: rgba(56, 59, 64, 0.97);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px -8px rgba(0, 0, 0, 0.45);
-  --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.35), 0 40px 96px -24px rgba(0, 0, 0, 0.6);
-  --accent: 217 185 138;
-  --board-dots: rgba(236, 234, 230, 0.13);
-  --mark-ground: #35383d;
-  --mark-ink: #eceae6;
-  --mark-gap: color-mix(in srgb, #d9b98a 28%, transparent);
-  --scrollbar: rgba(236, 234, 230, 0.18);
-  --scrollbar-hover: rgba(236, 234, 230, 0.3);
+  --bg: #4a4d52;
+  --bg-raised: #56595e;
+  --text: #f4f2ee;
+  --text-dim: #d6d3cd;
+  --text-faint: #d0cdc7;
+  --glass-fill: rgba(244, 242, 238, 0.05);
+  --glass-fill-strong: rgba(244, 242, 238, 0.08);
+  --glass-stroke: rgba(244, 242, 238, 0.16);
+  --glass-specular: rgba(250, 248, 244, 0.34);
+  --glass-blur: blur(20px) saturate(112%);
+  --node-fill: rgba(88, 91, 96, 0.97);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22), 0 6px 18px -8px rgba(0, 0, 0, 0.32);
+  --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.22), 0 40px 96px -24px rgba(0, 0, 0, 0.42);
+  --accent: 243 222 186;
+  --on-accent: #26282b;
+  /* The dark themes' red is too deep for a lighter ground: lifted so a loss still reads at 4.6:1. */
+  --outcome-loss: 248 173 160;
+  --grade-f: 248 173 160;
+  --grade-c: 245 172 112;
+  /* Chart series and the quiet outcomes, lifted to read on the lighter ground (≥ 3:1). */
+  --series-a: 150 190 236;
+  --series-b: 228 182 98;
+  --outcome-neutral: 206 192 168;
+  --outcome-passed: 176 166 150;
+  --amber: 248 204 128;
+  --board-dots: rgba(244, 242, 238, 0.14);
+  --mark-ground: #56595e;
+  --mark-ink: #f4f2ee;
+  --mark-gap: color-mix(in srgb, #f3deba 28%, transparent);
+  --scrollbar: rgba(244, 242, 238, 0.22);
+  --scrollbar-hover: rgba(244, 242, 238, 0.36);
 }
 :root[data-theme='smoke'] body::before {
   background:
-    radial-gradient(42rem 34rem at 16% 6%, rgba(160, 156, 150, 0.14), transparent 62%),
-    radial-gradient(38rem 30rem at 88% 20%, rgba(217, 185, 138, 0.07), transparent 62%),
-    radial-gradient(46rem 36rem at 60% 98%, rgba(120, 124, 132, 0.14), transparent 62%);
+    radial-gradient(42rem 34rem at 16% 6%, rgba(200, 196, 190, 0.12), transparent 62%),
+    radial-gradient(38rem 30rem at 88% 20%, rgba(230, 201, 156, 0.07), transparent 62%),
+    radial-gradient(46rem 36rem at 60% 98%, rgba(150, 154, 162, 0.12), transparent 62%);
 }
 
 /*
@@ -592,12 +615,6 @@ body::before {
   transform: translateZ(0);
 }
 
-:root[data-mode='dark'] body::before {
-  background:
-    radial-gradient(42rem 34rem at 18% 8%,  rgba(232, 158, 52, 0.16), transparent 62%),
-    radial-gradient(38rem 30rem at 88% 22%, rgba(186, 104, 40, 0.13), transparent 62%),
-    radial-gradient(46rem 36rem at 62% 96%, rgba(150, 126, 58, 0.12), transparent 62%);
-}
 
 /* Scrollbars: thin, unobtrusive, and themed. The default chrome makes a glass
    panel read like a web page instead of an app window. */
@@ -1164,8 +1181,8 @@ html[data-rail='icons'] [data-inline-header], html[data-rail='labels'] [data-inl
 .bar-ctl:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 28%, var(--glass-stroke)); }
 .bar-ctl:focus-visible { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.45); }
 .bar-ctl[data-on] { border-color: rgb(var(--accent) / 0.55); background: rgb(var(--accent) / 0.12); color: rgb(var(--accent)); }
-.bar-ctl[data-bar='primary'] { background: rgb(var(--accent)); border-color: transparent; color: var(--bg-raised); font-weight: 600; box-shadow: 0 6px 18px -8px rgb(var(--accent) / 0.8); }
-.bar-ctl[data-bar='primary']:hover { color: var(--bg-raised); filter: brightness(1.06); }
+.bar-ctl[data-bar='primary'] { background: rgb(var(--accent)); border-color: transparent; color: var(--on-accent); font-weight: 600; box-shadow: 0 6px 18px -8px rgb(var(--accent) / 0.8); }
+.bar-ctl[data-bar='primary']:hover { color: var(--on-accent); filter: brightness(1.06); }
 .bar-ctl[data-bar='icon'] { width: 28px; padding: 0; justify-content: center; }
 .bar-ctl[data-bar='menu'] { padding-right: 8px; }
 .bar-ctl .bar-glyph { flex-shrink: 0; opacity: 0.85; }

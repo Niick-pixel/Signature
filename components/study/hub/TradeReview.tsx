@@ -141,7 +141,7 @@ export function TradeReview() {
             {before.map((q) => <Ask key={q.id} q={q} value={given[q.id]} locked={Boolean(done)} onPick={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} then={q.id === 'grade' ? t.grade_letter : null} />)}
             {!showResult && (
               <motion.button type="button" whileTap={press} transition={spring} disabled={!beforeDone} onClick={() => setRevealed(true)} data-review-reveal
-                className="w-full rounded-full px-4 py-2 text-[13px] font-semibold disabled:opacity-40" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>
+                className="w-full rounded-full px-4 py-2 text-[13px] font-semibold disabled:opacity-40" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
                 Show the result
               </motion.button>
             )}
@@ -152,7 +152,7 @@ export function TradeReview() {
                   className="w-full rounded-[10px] border px-2.5 py-1.5 text-[12.5px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)', color: 'var(--text)' }} />
                 {error && <p className="text-[12px]" style={{ color: 'rgb(var(--outcome-loss))' }} role="alert">{error}</p>}
                 <motion.button type="button" whileTap={press} transition={spring} disabled={saving || !allDone} onClick={() => void save()} data-review-save
-                  className="w-full rounded-full px-4 py-2 text-[13px] font-semibold disabled:opacity-40" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>
+                  className="w-full rounded-full px-4 py-2 text-[13px] font-semibold disabled:opacity-40" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
                   Save today’s review
                 </motion.button>
               </>

@@ -2,12 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
 import type { AnalyticsPage } from '@/db/statsBoard';
-import { HUB_TABS, HUB_TAB_BLURB, HUB_TAB_LABEL, type HubTab } from '@/lib/dashboard/hub';
+import { HUB_TAB_BLURB, type HubTab } from '@/lib/dashboard/hub';
+import { HubTabs, hubHref } from './HubTabs';
 import { fitRows, rowsUsed } from '@/lib/dashboard/layout';
 import { defaultSettings } from '@/lib/dashboard/schema';
-import { springSnappy } from '@/lib/motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { InTitleBar, useMergedHeader } from '@/components/shell/TitleSlot';
 import { JournalFilterChip, JournalFilterPanel, useAdoptFromUrl, useJournalFilter } from '@/components/filters/JournalFilters';
@@ -15,10 +14,10 @@ import { Tile, triple } from '@/components/dashboard/stats/Tile';
 import { HubScope } from './HubScope';
 
 /**
- * Analytics: seven tabs, each a fixed board of Stats widgets (lib/dashboard/hub),
- * fitted to the window like Stats so the page never scrolls. The journal's one
- * filter applies here as everywhere. Nothing is edited here — Stats is the board
- * you shape; these are laid out once, to be read.
+ * Analytics, the six fixed tabs: each a board of widgets (lib/dashboard/hub),
+ * fitted to the window so the page never scrolls. The journal's one filter
+ * applies here as everywhere. These are laid out once, to be read; Overview,
+ * the first tab, is your own board and is shaped there (StatsBoard).
  */
 
 const MIN_ROW = 56;
@@ -53,7 +52,8 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
   const go = (t: HubTab) => {
     if (t === page.tab) return;
     setAsked(t);
-    start(() => router.push(query({ tab: t }), { scroll: false }));
+    // Overview is your board: a page of its own, reached with the filter but not this tab's other settings.
+    start(() => router.push(t === 'overview' ? hubHref(t, { ...page.filters, src: page.source }) : query({ tab: t }), { scroll: false }));
   };
 
   // The journal's one filter (the same rows as Stats and the Dashboard), carried into the address the widgets are read from.
@@ -91,31 +91,7 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
   const narrower = jf.chosen.length > 0 || jf.f.period !== 'all' || jf.f.sessions.length > 0 || jf.f.dirs.length > 0 || jf.f.pregraded;
   const scope = useMemo(() => ({ world: page.source, note: narrower ? 'the rest of the filter does not apply here' : null }), [page.source, narrower]);
 
-  const tabs = (
-    <nav className="bar-seg min-w-0 overflow-x-auto" role="tablist" aria-label="Analytics" data-hub-tabs
-      onKeyDown={(e) => {
-        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-        if (!step) return;
-        e.preventDefault();
-        const next = HUB_TABS[(HUB_TABS.indexOf(tab) + step + HUB_TABS.length) % HUB_TABS.length];
-        keyNav.current = true;
-        go(next);
-        e.currentTarget.querySelector<HTMLElement>(`[data-hub-tab="${next}"]`)?.focus();
-      }}>
-      {HUB_TABS.map((t) => (
-        <button key={t} type="button" role="tab" aria-selected={t === tab} tabIndex={t === tab ? 0 : -1} data-hub-tab={t}
-          onClick={() => go(t)} title={HUB_TAB_BLURB[t]}
-          className="relative inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition-colors duration-150"
-          style={{ color: t === tab ? 'var(--text)' : 'var(--text-dim)' }}>
-          {t === tab && (
-            <motion.span layoutId="hub-tab" aria-hidden className="absolute inset-0 rounded-full" transition={reduce ? { duration: 0 } : springSnappy}
-              style={{ background: 'var(--bg-raised)', boxShadow: 'var(--shadow-card)' }} />
-          )}
-          <span className="relative">{HUB_TAB_LABEL[t]}</span>
-        </button>
-      ))}
-    </nav>
-  );
+  const tabs = <HubTabs tab={tab} reduce={reduce} onGo={(t, fromKeys) => { if (fromKeys) keyNav.current = true; go(t); }} />;
   const chip = <JournalFilterChip filter={jf} open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} />;
   const col = 'mx-auto w-full max-w-[var(--page-wide)]';
 

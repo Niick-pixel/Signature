@@ -32,7 +32,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <div className="mt-5 flex gap-2">
           <button type="button" onClick={reset}
             className="rounded-[calc(14px*var(--rk))] px-5 py-2.5 text-[13px] font-semibold"
-            style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>
+            style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
             Try again
           </button>
           {/* A full page load on purpose: the app just failed, so nothing client-side is trusted. */}

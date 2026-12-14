@@ -1,13 +1,13 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Thumbs, sR, pct, type Thumb } from './EdgeUI';
 import type { Similar } from '@/lib/edge/similar';
 
 /** Section H: pick a trade, see its nearest past setups by pre-trade fields only. */
 export function SimilarLookup({ options, picked, result, thumbs }: { options: Array<{ id: string; label: string }>; picked: string | null; result: Similar | null; thumbs: Record<string, Thumb> }) {
-  const router = useRouter(); const sp = useSearchParams();
-  const pick = (id: string) => { const q = new URLSearchParams(sp.toString()); q.set('similar', id); router.push(`/stats?${q.toString()}#similar`, { scroll: false }); };
+  const router = useRouter(); const sp = useSearchParams(); const path = usePathname();
+  const pick = (id: string) => { const q = new URLSearchParams(sp.toString()); q.set('similar', id); router.push(`${path}?${q.toString()}#similar`, { scroll: false }); };
   return (
     <div data-similar>
       <label className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">

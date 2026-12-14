@@ -68,7 +68,7 @@ const spills = (page) => page.evaluate(() => [...document.querySelectorAll('[dat
   return [...new Set(out)];
 }));
 
-const SCREENS = ['/dashboard', '/', '/stats', '/calendar', '/journal', '/path', '/study', '/prop', '/goals', '/consistency', '/playbook', '/trash', '/blind', '/day', '/review', '/executions', '/new'];
+const SCREENS = ['/dashboard', '/', '/analytics', '/analytics?tab=time', '/calendar', '/journal', '/path', '/study', '/prop', '/goals', '/consistency', '/playbook', '/trash', '/blind', '/day', '/review', '/executions', '/new'];
 
 for (const nav of ['side', 'top']) {
   await check(`every screen opens without an error (${nav === 'side' ? 'side rail' : 'top tabs'})`, async () => {
@@ -105,7 +105,7 @@ for (const nav of ['side', 'top']) {
   await check(`${nav === 'side' ? 'side rail' : 'top tabs'}: no button sits in a window-drag region (the desktop app would swallow its clicks)`, async () => {
     const { page } = await open({ width: 1280, height: 720 }, { nav });
     const bad = [];
-    for (const u of ['/dashboard', '/stats', '/calendar', '/journal', '/study']) {
+    for (const u of ['/dashboard', '/analytics', '/calendar', '/journal', '/study']) {
       await page.goto(`${BASE}${u}`); await page.waitForTimeout(600);
       bad.push(...(await page.evaluate(undraggable)).map((b) => `${u}: ${b}`));
     }
@@ -118,7 +118,7 @@ for (const nav of ['side', 'top']) {
 
 await check('side rail: the edge handle and Ctrl+B open and close it, the page following its width', async () => {
   const { page } = await open({ width: 1280, height: 720 }, { nav: 'side', railLabels: false });
-  await page.goto(`${BASE}/stats`); await page.waitForTimeout(600);
+  await page.goto(`${BASE}/analytics`); await page.waitForTimeout(600);
   const w = () => page.evaluate(() => ({ rail: Math.round(document.querySelector('[data-side-rail]').getBoundingClientRect().width), pad: parseFloat(getComputedStyle(document.body).paddingLeft) }));
   expect((await w()).rail === 64, 'starts as icons');
   await page.hover('[data-side-rail]');
@@ -249,7 +249,7 @@ await check('New trade is as wide over a page as on its own page (Start fresh lo
 
 await check('side rail: every screen has one 44px title bar, its header inside it, nothing spilling out', async () => {
   const { page } = await open({ width: 1280, height: 720 }, { nav: 'side' });
-  for (const u of ['/dashboard', '/stats', '/calendar', '/journal', '/path', '/study', '/goals', '/trash']) {
+  for (const u of ['/dashboard', '/analytics', '/analytics?tab=risk', '/calendar', '/journal', '/path', '/study', '/goals', '/trash']) {
     await page.goto(`${BASE}${u}`); await page.waitForTimeout(900);
     const r = await page.evaluate(() => {
       const slot = document.querySelector('[data-title-slot]'); const s = slot.getBoundingClientRect();
@@ -264,7 +264,7 @@ await check('side rail: every screen has one 44px title bar, its header inside i
 
 await check('top tabs: each screen keeps its own title, the title bar holds none', async () => {
   const { page } = await open(undefined, { nav: 'top' });
-  for (const u of ['/dashboard', '/stats', '/calendar', '/journal']) {
+  for (const u of ['/dashboard', '/analytics', '/calendar', '/journal']) {
     await page.goto(`${BASE}${u}`); await page.waitForTimeout(900);
     const r = await page.evaluate(() => ({ kids: document.querySelector('[data-title-slot]').children.length, rail: !!document.querySelector('[data-side-rail]')?.getBoundingClientRect().width,
       h1: [...document.querySelectorAll('h1')].filter((e) => e.getBoundingClientRect().height > 0).length }));
@@ -277,7 +277,7 @@ for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]]) {
   await check(`Stats fits ${w}×${h}: no page scroll, no tile below the fold, nothing spilling`, async () => {
     const { page } = await open({ width: w, height: h });
     for (const src of ['real', 'backtest', 'all']) {
-      await page.goto(`${BASE}/stats?src=${src}`); await page.waitForSelector('[data-tile]'); await page.waitForTimeout(900);
+      await page.goto(`${BASE}/analytics?src=${src}`); await page.waitForSelector('[data-tile]'); await page.waitForTimeout(900);
       const r = await page.evaluate(() => ({ scroll: document.scrollingElement.scrollHeight - innerHeight,
         below: [...document.querySelectorAll('[data-tile]')].filter((t) => t.getBoundingClientRect().bottom > innerHeight + 1).length }));
       const sp = await spills(page);
@@ -289,7 +289,7 @@ for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]]) {
 
 await check('a stack flips exactly one widget per flick, and stops at its end', async () => {
   const { page } = await open();
-  await page.goto(`${BASE}/stats`); await page.waitForSelector('[data-tile="st-edge"]'); await page.waitForTimeout(600);
+  await page.goto(`${BASE}/analytics`); await page.waitForSelector('[data-tile="st-edge"]'); await page.waitForTimeout(600);
   const at = () => page.locator('[data-tile="st-edge"]').getAttribute('data-stack-index');
   const flick = (d) => page.evaluate((d) => { for (let i = 0; i < 6; i++) document.querySelector('[data-tile="st-edge"]').dispatchEvent(new WheelEvent('wheel', { deltaY: d, bubbles: true, cancelable: true })); }, d);
   expect(await at() === '0', 'starts on the first');
@@ -302,7 +302,7 @@ await check('a stack flips exactly one widget per flick, and stops at its end', 
 
 await check('edit mode: stacking past five is refused, a delete is undone, and it is saved', async () => {
   const { page, errors } = await open();
-  await page.goto(`${BASE}/stats`); await page.waitForSelector('[data-tile]'); await page.waitForTimeout(600);
+  await page.goto(`${BASE}/analytics`); await page.waitForSelector('[data-tile]'); await page.waitForTimeout(600);
   await page.click('[data-edit]');
   const tiles = () => page.locator('[data-tile]').count();
   const n = await tiles();
@@ -317,7 +317,7 @@ await check('edit mode: stacking past five is refused, a delete is undone, and i
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('deep dives: the old Reports links open in Stats', async () => {
+await check('deep dives: the old Reports links open on your board in Analytics', async () => {
   const { page, errors } = await open();
   for (const [u, id] of [['/reports?tab=fees', 'report-fees'], ['/reports?tab=heatmap', 'report-heatmap']]) {
     await page.goto(`${BASE}${u}`); await page.waitForSelector('[data-open-widget]');
@@ -329,24 +329,26 @@ await check('deep dives: the old Reports links open in Stats', async () => {
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Analytics: seven tabs, each fitting the window; tabs by click and by arrow; old links land on the right tab', async () => {
+await check('Analytics: Overview is your board, the other six are tabs to read; tabs by click and arrow, there and back; old Stats links land on the board', async () => {
   // The saved filter reads real and backtests: an address without ?src= must not overwrite it with a guess.
   const { page, errors } = await open(undefined, { dashWorld: 'all' });
-  await page.goto(`${BASE}/analytics`); await page.waitForSelector('[data-analytics-hub="overview"] [data-tile]');
+  await page.goto(`${BASE}/analytics`); await page.waitForSelector('[data-stats-board] [data-tile]');
   await page.waitForURL(/[?&]src=all/);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('signature:preferences') || '{}').dashWorld) === 'all', 'the saved filter kept');
   expect(await page.locator('[data-hub-tab]').count() === 7, 'seven tabs');
   expect(await page.locator('[data-hub-tab][aria-selected="true"]').getAttribute('data-hub-tab') === 'overview', 'Overview first');
+  expect(await page.locator('[data-edit]:visible').count() === 1, 'Overview is your board: Edit board is on it');
+  expect(await page.locator('a[href="/stats"]').count() === 0, 'no separate Stats tab any more');
   const fits = () => page.evaluate(() => {
     const g = document.querySelector('[data-analytics-hub] [data-grid]');
     return document.scrollingElement.scrollHeight <= innerHeight + 1 && g.scrollHeight <= g.clientHeight + 1;
   });
-  expect(await fits(), 'Overview fits 1440×900 with no scroll');
   await page.click('[data-hub-tab="risk"]');
   await page.waitForSelector('[data-analytics-hub="risk"] [data-tile]');
-  expect(/[?&]tab=risk/.test(page.url()), `the address says so: ${page.url()}`);
+  expect(/[?&]tab=risk/.test(page.url()) && /[?&]src=all/.test(page.url()), `the address says so, the filter kept: ${page.url()}`);
   expect(await page.locator('[data-tile-title]', { hasText: 'Risk size' }).count() === 1, 'Risk size is on Risk');
-  expect(await fits(), 'Risk fits too');
+  expect(await page.locator('[data-edit]').count() === 0, 'the fixed tabs are to read, not edit');
+  expect(await fits(), 'Risk fits 1440×900 with no scroll');
   await page.locator('[data-hub-tab="risk"]').focus();
   await page.keyboard.press('ArrowLeft');
   await page.waitForSelector('[data-analytics-hub="insights"] [data-tile]');
@@ -355,6 +357,12 @@ await check('Analytics: seven tabs, each fitting the window; tabs by click and b
     await page.goto(`${BASE}/analytics?tab=${old}`); await page.waitForSelector(`[data-analytics-hub="${tab}"] [data-tile]`);
     expect(await fits(), `${tab} fits`);
   }
+  await page.click('[data-hub-tab="overview"]');
+  await page.waitForSelector('[data-stats-board] [data-tile]');
+  expect(/[?&]tab=overview/.test(page.url()), `back on the board: ${page.url()}`);
+  // The old Stats address, with what it carried, lands on the board with the same things open.
+  await page.goto(`${BASE}/stats?open=report-fees`); await page.waitForSelector('[data-open-widget]');
+  expect(/\/analytics\?tab=overview/.test(page.url()) && await page.locator('[data-open-widget]').getAttribute('data-open-widget') === 'report-fees', `forwarded: ${page.url()}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
@@ -514,9 +522,9 @@ await check('Cockpit: alone in its window — clock, countdowns, today against t
 
 await check('Filters: one chip and panel on Stats and the Dashboard; a token under the header lets a filter go', async () => {
   const { page, errors } = await open();
-  for (const url of ['/stats', '/dashboard']) {
+  for (const url of ['/analytics', '/dashboard']) {
     await page.goto(`${BASE}${url}`); await page.waitForSelector('[data-filter-chip]');
-    expect(await page.locator('select').count() === 0 || url !== '/stats', 'no dropdown on Stats');
+    expect(await page.locator('select').count() === 0 || url !== '/analytics', 'no dropdown on Analytics');
     await page.locator('[data-filter-chip]:visible').first().click();
     await page.waitForSelector('[data-filter-panel]');
     await page.locator('[data-filter-row="Period"] button', { hasText: '30 days' }).click();
@@ -1164,7 +1172,7 @@ await check('One filter: the Dashboard, Stats and the Calendar show the same row
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', dashAccounts: [], dashFilters: { period: 'all', sessions: [], dirs: [], pregraded: false } });
   const rows = async () => page.locator('[data-filter-panel] [data-filter-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-filter-row')));
   const seen = {};
-  for (const url of ['/dashboard', '/stats', '/calendar']) {
+  for (const url of ['/dashboard', '/analytics', '/calendar']) {
     await page.goto(`${BASE}${url}`); await page.waitForSelector('[data-filter-chip]');
     await page.locator('[data-filter-chip]:visible').first().click(); await page.waitForSelector('[data-filter-panel]');
     seen[url] = (await rows()).join(',');
@@ -1173,7 +1181,7 @@ await check('One filter: the Dashboard, Stats and the Calendar show the same row
     await page.waitForTimeout(1200);
     seen[`${url} prefs`] = `${page.url()} ${await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('signature:preferences') || '{}').dashFilters?.sessions))}`;
   }
-  expect(seen['/dashboard'] === 'Accounts,Period,Session,Direction,Grading' && seen['/stats'] === seen['/dashboard'] && seen['/calendar'] === seen['/dashboard'], JSON.stringify(seen));
+  expect(seen['/dashboard'] === 'Accounts,Period,Session,Direction,Grading' && seen['/analytics'] === seen['/dashboard'] && seen['/calendar'] === seen['/dashboard'], JSON.stringify(seen));
   await page.waitForURL(/session=London/, { timeout: 5000 }).catch(() => {});
   expect(/session=London/.test(page.url()), `the Calendar carries the Dashboard's filter: ${page.url()} ${JSON.stringify(seen)} ${await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('signature:preferences') || '{}').dashFilters))}`);
   expect(await page.locator('[data-filter-off="period"]').count() === 1, 'Period is greyed on the Calendar, with the reason');
@@ -1198,7 +1206,7 @@ await check('Calendar: several accounts are added up (a Demo trade shows beside 
 
 await check('Stats: a chart answers the mouse — a card with the figures beside the cursor, and a click pins the point', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
-  await page.goto(`${BASE}/stats`); await page.waitForSelector('[data-tile]');
+  await page.goto(`${BASE}/analytics`); await page.waitForSelector('[data-tile]');
   const chart = page.locator('[data-tile] [data-chart="line"], [data-tile] [data-chart="bars"], [data-tile] [data-chart="bars-h"], [data-tile] [data-chart="heat"]').first();
   expect(await chart.count() === 1, 'a chart on the board');
   const box = await chart.boundingBox();

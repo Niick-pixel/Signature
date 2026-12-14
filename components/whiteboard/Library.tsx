@@ -342,7 +342,7 @@ function Unfinished({ trades, onDelete }: { trades: Trade[]; onDelete: (t: Trade
               style={{ color: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']})`, background: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']} / 0.14)` }}>{t.grade_letter ?? '—'}<V2Mark t={t} /></span>
             <span className="ml-auto flex gap-1.5">
               <button type="button" onClick={() => navigate(`/new?edit=${t.id}`)} data-unfinished-continue
-                className="rounded-full px-3 py-1 text-[12px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>
+                className="rounded-full px-3 py-1 text-[12px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
                 Continue
               </button>
               <button type="button" onClick={() => onDelete(t)} data-unfinished-delete

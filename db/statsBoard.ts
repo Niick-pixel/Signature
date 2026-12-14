@@ -10,7 +10,7 @@ import { DEFAULT_BOARDS, LEGACY_BOARDS } from '../lib/dashboard/defaults';
 import { defaultSettings } from '../lib/dashboard/schema';
 import { familyOf, scopeFor, withDefaults, type FamilyScope, type WidgetMeta } from '../lib/dashboard/registry';
 import type { BoardLayout, Source, Tile } from '../lib/dashboard/types';
-import { HUB_LAYOUTS, hubTabFor, type HubTab } from '../lib/dashboard/hub';
+import { HUB_LAYOUTS, hubTabFor, type FixedTab } from '../lib/dashboard/hub';
 import type { Kind, TooEarly, ViewModel } from '../lib/dashboard/vm';
 import { accountsInUse } from '../lib/stats';
 import { BACKTEST, countsInStats, isReal } from '../lib/domain';
@@ -224,7 +224,7 @@ export function boardPage(params: StatsParams): BoardPage {
 
 /** The Analytics page: one fixed tab of the hub (lib/dashboard/hub), computed like a Stats board. */
 export interface AnalyticsPage {
-  tab: HubTab;
+  tab: FixedTab;
   layout: BoardLayout;
   source: Source;
   /** The address asked for this source (?src=); otherwise it is the busiest one, a guess the saved filter overrides. */
@@ -236,8 +236,10 @@ export interface AnalyticsPage {
   accounts: Array<{ key: string; label: string; n: number }>;
 }
 
+/** One of the six fixed tabs. Overview is the board itself (boardPage); asked for here, it reads Performance. */
 export function analyticsPage(params: StatsParams): AnalyticsPage {
-  const tab = hubTabFor(one(params.tab));
+  const asked = hubTabFor(one(params.tab));
+  const tab: FixedTab = asked === 'overview' ? 'performance' : asked;
   const layout = HUB_LAYOUTS[tab];
   const src = one(params.src);
   const srcAsked = SOURCES.includes(src as Source);

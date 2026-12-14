@@ -249,7 +249,7 @@ function Rings({ vm, size }: { vm: RingsVM; size: SizeKey }) {
       {size !== 'S' && (
         <div className="flex items-center justify-between gap-2 pt-1">
           <span className="truncate text-[11px]" style={{ color: 'var(--text-faint)' }}>{vm.footer}</span>
-          {vm.action && <button type="button" onClick={() => void a.start(vm.action!.key, vm.action!.drill, null, null)} className="shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>{vm.action.label}</button>}
+          {vm.action && <button type="button" onClick={() => void a.start(vm.action!.key, vm.action!.drill, null, null)} className="shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>{vm.action.label}</button>}
         </div>
       )}
     </div>
@@ -283,7 +283,7 @@ function Flaw({ vm, size }: { vm: FlawVM; size: SizeKey }) {
   const buttons = (
     <div className="flex shrink-0 gap-1.5">
       <button type="button" onClick={() => void a.start(vm.key, drill, vm.activeKey, vm.activeTitle)} disabled={isActive} data-work-start
-        className="rounded-full px-3 py-1 text-[12px] font-semibold disabled:opacity-60" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>{isActive ? 'Working on it' : 'Work on this'}</button>
+        className="rounded-full px-3 py-1 text-[12px] font-semibold disabled:opacity-60" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>{isActive ? 'Working on it' : 'Work on this'}</button>
       <button type="button" onClick={() => void a.snooze(vm.key)} title="Hidden for the next 20 trades" data-work-snooze
         className="rounded-full border px-3 py-1 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>Not now</button>
     </div>

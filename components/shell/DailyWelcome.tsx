@@ -277,7 +277,7 @@ export function DailyWelcome() {
             {/* One way in: Home. Esc closes it too. */}
             <motion.div {...item(8)} className="mt-[5vh] flex justify-center">
               <motion.button type="button" onClick={() => start('/dashboard')} data-welcome-trade whileHover={{ y: -2, scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                className="rounded-full px-10 py-4 text-[17px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.85)' }}>
+                className="rounded-full px-10 py-4 text-[17px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.85)' }}>
                 Start trading
               </motion.button>
             </motion.div>

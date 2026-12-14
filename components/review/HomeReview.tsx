@@ -107,7 +107,7 @@ export function HomeReview({ sheet = false }: { sheet?: boolean }) {
           whileTap={press} whileHover={{ y: -1 }} transition={spring}
           className="flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11.5px] font-semibold"
           style={fresh
-            ? { background: 'rgb(var(--accent))', borderColor: 'transparent', color: 'var(--bg-raised)', boxShadow: 'var(--shadow-card), 0 0 22px -6px rgb(var(--accent) / 0.8)' }
+            ? { background: 'rgb(var(--accent))', borderColor: 'transparent', color: 'var(--on-accent)', boxShadow: 'var(--shadow-card), 0 0 22px -6px rgb(var(--accent) / 0.8)' }
             : { background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)', boxShadow: 'var(--shadow-card)' }}>
           {fresh && (
             <span className="relative flex size-2">

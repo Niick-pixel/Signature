@@ -137,7 +137,7 @@ export function WhatIfTab() {
           {WHAT_IF_RULES.map((r) => (
             <button key={r.id} type="button" onClick={() => toggle(r.id)} title={r.hint} data-whatif-rule={r.id}
               className="rounded-full border px-3 py-1 text-[12px] font-medium"
-              style={rules.includes(r.id) ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--bg-raised)' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
+              style={rules.includes(r.id) ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
               {r.label}
             </button>
           ))}

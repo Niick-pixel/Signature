@@ -8,7 +8,7 @@ import { openCheckIn } from './MorningCheckIn';
 import { STUDIO_OPEN } from './ThemeStudio';
 import { navigate } from '@/lib/nav';
 
-const TABS = ['/', '/stats', '/calendar', '/journal', '/path', '/prop', '/study'];
+const TABS = ['/', '/analytics', '/calendar', '/journal', '/path', '/prop', '/study'];
 
 /** Events the bottom-left controls listen for, so a key can open them. */
 export const SETTINGS_TOGGLE = 'signature:settings-toggle';
@@ -50,7 +50,7 @@ export function Shortcuts() {
         case 'a': return go('/analytics');
         case 'g': e.preventDefault(); openGoals(); return;
         case 'r': return go('/reports');
-        case 'f': return go('/stats');
+        case 'f': return go('/analytics?tab=insights');
       }
     };
     // Listening on document, like every screen-level handler, so a dialog's own

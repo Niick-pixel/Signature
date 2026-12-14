@@ -379,7 +379,7 @@ function FixCard() {
   useEffect(() => { void getJson<NonNullable<typeof p>>('/api/study/plan').then(setP); }, [live]);
   if (!p) return null;
   return (
-    <Card title="Fix first" note={p.leak ? (p.leak.clear ? 'from Stats' : 'not proven yet') : undefined} onTitle={() => navigate('/study')}>
+    <Card title="Fix first" note={p.leak ? (p.leak.clear ? 'from Analytics' : 'not proven yet') : undefined} onTitle={() => navigate('/study')}>
       {!p.leak ? <Empty>{p.trades < 5 ? 'Shows up after a few settled trades.' : 'Nothing costs you clearly more than the rest.'}</Empty> : (
         <div data-dash-fix>
           <div className="text-[13.5px] font-semibold leading-snug">{p.leak.label}</div>

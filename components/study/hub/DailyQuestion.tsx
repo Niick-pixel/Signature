@@ -93,7 +93,7 @@ export function DailyQuestion() {
             <motion.div key="ask" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-4 flex items-center justify-between gap-3">
               <span className="text-[11.5px]" style={{ color: 'var(--text-faint)' }}>One answer, final. Work it out before you pick.</span>
               <button type="button" onClick={() => void answer()} disabled={picked == null || busy} data-question-submit
-                className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold disabled:opacity-40" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>
+                className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold disabled:opacity-40" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
                 Answer
               </button>
             </motion.div>

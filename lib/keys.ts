@@ -19,10 +19,10 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: ['P'], label: 'Chart prep (in the check-in)' },
       { keys: ['D'], label: "Today's daily review" },
       { keys: ['W'], label: 'Weekly review' },
-      { keys: ['1', '2', '3', '4', '5', '6', '7'], label: 'Trades, Stats, Calendar, Journal, Path, Prop, Study' },
-      { keys: ['0'], label: 'Dashboard' },
-      { keys: ['F'], label: 'Stats: your flaws, drills and edge' },
-      { keys: ['A'], label: 'Analytics (and Ask your journal)' },
+      { keys: ['1', '2', '3', '4', '5', '6', '7'], label: 'Trades, Analytics, Calendar, Journal, Path, Prop, Study' },
+      { keys: ['0'], label: 'Home' },
+      { keys: ['F'], label: 'Analytics → Insights: your flaws and drills' },
+      { keys: ['A'], label: 'Analytics: your board, and six tabs to read' },
       { keys: ['G'], label: 'Goals' },
       { keys: ['R'], label: 'Reports' },
       { keys: ['T'], label: 'Choose a theme' },
@@ -40,7 +40,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
     ],
   },
   {
-    title: 'Calendar, Stats and a day',
+    title: 'Calendar, Analytics and a day',
     items: [
       { keys: ['←', '→'], label: 'Previous / next month (or day)' },
       { keys: ['Home'], label: 'Back to this month' },

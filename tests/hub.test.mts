@@ -8,7 +8,7 @@ import path from 'node:path';
 process.env.SIGNATURE_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'signature-hub-'));
 process.env.SIGNATURE_MIGRATIONS_DIR = path.resolve('db/migrations');
 
-const { HUB_TABS, HUB_LAYOUTS, HUB_MAX_ROWS, hubTabFor, hubWidgets } = await import('../lib/dashboard/hub');
+const { HUB_TABS, FIXED_TABS, HUB_LAYOUTS, HUB_MAX_ROWS, hubTabFor, hubWidgets } = await import('../lib/dashboard/hub');
 const { registry } = await import('../lib/dashboard/catalog');
 const { problems } = await import('../lib/dashboard/layout');
 const { riskOf, riskSizing } = await import('../lib/stats');
@@ -17,11 +17,13 @@ type Trade = import('../lib/types').Trade;
 
 const ROWS = { S: 2, M: 2, T: 4, L: 4, W: 1, XL: 4 } as const;
 
-test('every tab: sound, every widget in the catalog at a size it has, and it fits one screen', () => {
+test('every fixed tab: sound, every widget in the catalog at a size it has, and it fits one screen; Overview is your board', () => {
   assert.deepEqual([...HUB_TABS], ['overview', 'performance', 'time', 'habits', 'psychology', 'insights', 'risk']);
+  assert.deepEqual([...FIXED_TABS], HUB_TABS.slice(1), 'Overview has no fixed layout: it is the board you shape');
+  assert.ok(!('overview' in HUB_LAYOUTS));
   for (const w of hubWidgets()) assert.ok(registry.get(w), `${w} is not in the catalog`);
   const uids = new Set<string>();
-  for (const tab of HUB_TABS) {
+  for (const tab of FIXED_TABS) {
     const l = HUB_LAYOUTS[tab];
     assert.deepEqual(problems(l, registry.supports), [], tab);
     const rows = l.tiles.reduce((m, t) => Math.max(m, t.y + ROWS[t.size]), 0);
@@ -95,9 +97,10 @@ test('routine: today (still open), weekends and the days before the journal bega
 
 test('the page: every tab of an empty journal and of a full one draws, each state crosses to the browser, nothing errors', async () => {
   const { analyticsPage } = await import('../db/statsBoard');
-  const empty = analyticsPage({});
-  assert.equal(empty.tab, 'overview');
-  for (const tab of HUB_TABS) {
+  // Overview is the board (boardPage); asked of the fixed tabs, it reads the first of them.
+  assert.equal(analyticsPage({}).tab, 'performance');
+  assert.equal(analyticsPage({ tab: 'overview' }).tab, 'performance');
+  for (const tab of FIXED_TABS) {
     const p = analyticsPage({ tab });
     assert.equal(Object.keys(p.states).length, HUB_LAYOUTS[tab].tiles.flatMap((x) => x.items).length, tab);
   }
@@ -114,7 +117,7 @@ test('the page: every tab of an empty journal and of a full one draws, each stat
     const keys = Object.keys(row);
     db.prepare(`INSERT INTO trades (${keys.join(',')}) VALUES (${keys.map((k) => '@' + k).join(',')})`).run(row as never);
   }
-  for (const tab of HUB_TABS) for (const src of ['real', 'backtest', 'all']) {
+  for (const tab of FIXED_TABS) for (const src of ['real', 'backtest', 'all']) {
     const p = analyticsPage({ tab, src });
     assert.equal(p.source, src);
     for (const [uid, s] of Object.entries(p.states)) {

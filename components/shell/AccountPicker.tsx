@@ -46,9 +46,9 @@ export function AccountPicker() {
   const choose = (next: string) => {
     setAccount(next);
     writeAccountCookie(next, scope);
-    // Stats and the Calendar read the account from the URL; the board and
+    // Analytics and the Calendar read the account from the URL; the board and
     // everything else follow the event.
-    if (pathname === '/stats' || pathname === '/calendar') {
+    if (pathname === '/analytics' || pathname === '/calendar') {
       const q = new URLSearchParams(params.toString());
       q.set('account', next);
       freshPush(router, `${pathname}?${q}`);

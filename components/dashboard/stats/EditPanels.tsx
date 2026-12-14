@@ -232,7 +232,7 @@ export function WidgetSettings({ open, onClose, tile, item, info, schema, sizes,
             <div className="mt-2" data-smart-rotate>
               <Toggle label="Smart Rotate" on={tile.smartRotate} onChange={onRotate} />
               <p className="mt-1 text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }}>
-                When Stats opens, show first the widget that needs you: a rule broken today, a new flaw, a data problem, a drill milestone. Otherwise the one you left in front. Your order is kept.
+                When the board opens, show first the widget that needs you: a rule broken today, a new flaw, a data problem, a drill milestone. Otherwise the one you left in front. Your order is kept.
               </p>
             </div>
           )}
@@ -255,7 +255,7 @@ export function BoardSettingsPanel({ open, onClose, s, onChange }: { open: boole
       </Row>
       <Row label="Accent colour"><Swatches value={s.accent} onChange={(v) => onChange({ accent: v })} allowNone /></Row>
       <Row label="Background"><Pills value={s.background} options={['plain', 'gradient', 'blurred'] as const} onChange={(v) => onChange({ background: v })} labels={{ plain: 'Plain', gradient: 'Soft gradient', blurred: 'Blurred' }} /></Row>
-      <Row label="Width" hint="The app's column lines Stats up with the Dashboard and every other tab.">
+      <Row label="Width" hint="The app's column lines the board up with Home and every other tab.">
         <Pills value={s.width} options={['app', 'full'] as const} onChange={(v) => onChange({ width: v })} labels={{ app: "The app's column", full: 'Edge to edge' }} />
       </Row>
       <Toggle label="Fit the board to the window" on={s.fit} onChange={(v) => onChange({ fit: v })} />

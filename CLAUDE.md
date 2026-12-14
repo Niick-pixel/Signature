@@ -24,7 +24,7 @@ as an Electron desktop app) for one trader: NQ/MNQ, DodgysDD's iFVG model.
    Confirmed).
 8. **Design language.** Minimal, Apple-like, liquid glass, soft glowing borders,
    spring animations. No new visual style. Per-widget and per-board customization
-   on the Stats dashboard changes design tokens only (accent, radius, glass,
+   on your board (Analytics → Overview) changes design tokens only (accent, radius, glass,
    density, glow, theme, font scale) — never the app's visual language.
 9. **Additive migrations only.** Never drop or rename columns. Old trades must
    open, edit and export unchanged. Bump the export `version`
@@ -52,8 +52,9 @@ Also from earlier sessions:
 - Today's date is `localDay()` (lib/day.ts), never `toISOString().slice(0, 10)`.
 - Wall clock ↔ UTC/New York goes through `lib/traderZone.ts` (the computer's own zone). Tests pin UTC−6 (tests/setup.mts).
 - Rows from `node:sqlite` have a null prototype: copy them (`{ ...row }`) before passing to a client component.
-- Stats is a board-based widget dashboard (`lib/dashboard/`, `components/dashboard/stats/`,
-  `db/statsBoard.ts`; see "Dashboard" in `docs/edge-engine.md`). Widgets are views over
+- Analytics is one page: Overview is your editable board of widgets (`lib/dashboard/`,
+  `components/dashboard/stats/`, `db/statsBoard.ts`; see "Dashboard" in `docs/edge-engine.md`),
+  the other six tabs are fixed boards to read (`lib/dashboard/hub.ts`). `/stats` only forwards there. Widgets are views over
   `lib/edge/` — never put statistics in a widget. The engine (`lib/edge/`, `db/statsEngine.ts`)
   is correct and tested: report bugs there rather than rewriting it.
 - New stats ship as widgets in the registry (`lib/dashboard/catalog.ts`), each with a pure,

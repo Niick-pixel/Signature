@@ -279,7 +279,7 @@ function WhenRow({ trade, onChanged }: { trade: Trade; onChanged?: () => void })
       <div className="flex items-center justify-end gap-2">
         <input type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} aria-label="When the trade happened"
           className="rounded-[10px] border bg-transparent px-2 py-1 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
-        <button type="button" onClick={() => void save()} className="rounded-full px-3 py-1 text-[11.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }} data-save-date>Save</button>
+        <button type="button" onClick={() => void save()} className="rounded-full px-3 py-1 text-[11.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }} data-save-date>Save</button>
         <button type="button" onClick={() => setEditing(false)} className="text-[11.5px]" style={dim}>Cancel</button>
       </div>
       {trade.replay_day_id && <p className="mt-1 text-right text-[10.5px]" style={faint}>Moves this trade only. To move its whole replay day: Fix replay dates (Calendar → Backtest).</p>}

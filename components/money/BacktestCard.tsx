@@ -74,7 +74,7 @@ export function BacktestCard({ trades }: { trades: Trade[] }) {
       <p className="mt-2.5 text-[12px] leading-snug" style={{ color: 'var(--text-dim)' }}>
         {taken.length === 0
           ? 'Nothing replayed yet. Log a backtest from New trade: choose the Backtest account and it is dated today.'
-          : `${taken.length} replayed · ${wins} won · ${losses} lost${priced.length < taken.length ? ` · ${taken.length - priced.length} with no dollar figure` : ''}. The full breakdown is in Stats, on the Backtest account.`}
+          : `${taken.length} replayed · ${wins} won · ${losses} lost${priced.length < taken.length ? ` · ${taken.length - priced.length} with no dollar figure` : ''}. The full breakdown is in Analytics, on the Backtest account.`}
       </p>
     </div>
   );

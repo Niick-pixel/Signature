@@ -5,6 +5,7 @@ import { outcomeLabel, countsInStats, isHypothetical, isTaken } from '@/lib/doma
 import { accountsInUse } from '@/lib/stats';
 import { applyStatsScope, parseStatsScope } from '@/lib/statsScope';
 import { THEMES, phraseSentences, themeSentences, themesOf } from '@/lib/insights';
+import { signed } from '@/lib/signed';
 import { TitleBar } from '@/components/shell/TitleBar';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { OpenOnBoard } from '@/components/stats/OpenOnBoard';
@@ -39,6 +40,8 @@ export default async function TradesFor({ searchParams }: { searchParams: Promis
   const winners = matched.filter((t) => t.outcome === 'Win');
   const net = matched.reduce((s, t) => s + (isHypothetical(t.account) ? -(t.r_multiple ?? 0) : (t.r_multiple ?? 0)), 0);
   const back = new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (['theme', 'phrase', 'target'].includes(k) || v == null ? [] : [[k, Array.isArray(v) ? v.join(',') : v]])));
+  // Back to your board: Analytics → Overview, with the filters it was opened from.
+  const backTo = new URLSearchParams([['tab', 'overview'], ...back]);
 
   return (
     <div className="flex h-dvh flex-col">
@@ -47,17 +50,17 @@ export default async function TradesFor({ searchParams }: { searchParams: Promis
         <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-20 pt-4">
           <InTitleBar
             merged={<MergedHeader data="stats-trades" title={title} sub={<>{matched.length} trade{matched.length === 1 ? '' : 's'} · {losers.length} lost or flat · {winners.length} won ·{' '}
-              <span style={{ color: net < 0 ? 'rgb(var(--outcome-loss))' : 'rgb(var(--outcome-win))' }}>{net < 0 ? '−' : '+'}{Math.abs(net).toFixed(1)}R</span>
+              <span style={{ color: signed(net, 1).startsWith('−') ? 'rgb(var(--outcome-loss))' : signed(net, 1).startsWith('+') ? 'rgb(var(--outcome-win))' : 'var(--text-dim)' }}>{signed(net, 1)}R</span>
               {def && <> — <i>{def.rule}</i></>}</>}>
-              <a href={`/stats?${back}`} className="bar-ctl" data-bar="action">← Stats</a>
+              <a href={`/analytics?${backTo}`} className="bar-ctl" data-bar="action">← Analytics</a>
             </MergedHeader>}
             inline={<>
-          <a href={`/stats?${back}`} className="text-[12px]" style={{ color: 'var(--text-dim)' }}>← Stats</a>
+          <a href={`/analytics?${backTo}`} className="text-[12px]" style={{ color: 'var(--text-dim)' }}>← Analytics</a>
           <header className="mb-5 mt-2">
             <h1 className="text-[22px] font-semibold tracking-tight">{title}</h1>
             <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>
               {matched.length} trade{matched.length === 1 ? '' : 's'} · {losers.length} lost or flat · {winners.length} won ·{' '}
-              <span style={{ color: net < 0 ? 'rgb(var(--outcome-loss))' : 'rgb(var(--outcome-win))' }}>{net < 0 ? '−' : '+'}{Math.abs(net).toFixed(1)}R</span>
+              <span style={{ color: signed(net, 1).startsWith('−') ? 'rgb(var(--outcome-loss))' : signed(net, 1).startsWith('+') ? 'rgb(var(--outcome-win))' : 'var(--text-dim)' }}>{signed(net, 1)}R</span>
               {def && <> — <i>{def.rule}</i></>}
             </p>
           </header>

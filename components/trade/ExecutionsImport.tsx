@@ -170,7 +170,7 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
               {' · '}{preview.trips.filter((t) => links[t.fingerprint]).length} matched
             </h2>
             <button type="button" disabled={busy || !preview.trips.length} onClick={doImport}
-              className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)', opacity: busy ? 0.6 : 1 }}>
+              className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)', opacity: busy ? 0.6 : 1 }}>
               {busy ? 'Working…' : 'Import'}
             </button>
           </div>

@@ -16,6 +16,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { Tile, triple } from './Tile';
 import { useBoardEditor } from './useBoardEditor';
 import { InTitleBar, useMergedHeader } from '@/components/shell/TitleSlot';
+import { HubTabs, hubHref } from '@/components/analytics/HubTabs';
 import { Overlay } from '@/components/ui/Overlay';
 import { JournalFilterChip, JournalFilterPanel, useAdoptFromUrl, useJournalFilter } from '@/components/filters/JournalFilters';
 import { WidgetBody } from './renderers';
@@ -235,12 +236,16 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
   }, [panel, previews, filters, board.id, page.source]);
 
   // ─────────── links and board actions ───────────
+  // Your board is Analytics → Overview: every address it writes lands there.
+  const overview = (p: URLSearchParams) => { p.delete('tab'); return `/analytics?${new URLSearchParams([['tab', 'overview'], ...p])}`; };
+  // The other Analytics tabs, reached with the filter this board reads.
+  const hubTabs = <HubTabs tab="overview" reduce={prefs.reduceMotion} onGo={(t) => { if (t !== 'overview') router.push(hubHref(t, { ...filters, src: page.source }), { scroll: false }); }} />;
   const href = (q: Record<string, string | undefined>) => {
     const p = new URLSearchParams({ ...filters, board: board.id, ...(page.source !== board.settings.source ? { src: page.source } : {}) });
     for (const [k, v] of Object.entries(q)) { if (v == null || v === '') p.delete(k); else p.set(k, v); }
-    return `/stats?${p.toString()}`;
+    return overview(p);
   };
-  const go = (id: string, edit = false) => { router.push(`/stats?${new URLSearchParams({ ...filters, board: id, ...(edit ? { edit: '1' } : {}) })}`, { scroll: false }); router.refresh(); };
+  const go = (id: string, edit = false) => { router.push(overview(new URLSearchParams({ ...filters, board: id, ...(edit ? { edit: '1' } : {}) })), { scroll: false }); router.refresh(); };
   const ids = page.boards.map((b) => b.id);
   const moveBoard = (dir: -1 | 1) => {
     const i = ids.indexOf(board.id); const j = i + dir; if (j < 0 || j >= ids.length) return;
@@ -303,7 +308,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
               onBlur={async (e) => { const name = e.target.value.trim(); setRenaming(null); if (name && name !== b.name) { await ed.boardAction({ action: 'rename', board: b.id, name }); router.refresh(); } }}
               className="h-6 w-36 rounded-full border bg-transparent px-3 text-[12px]" style={{ borderColor: 'rgb(var(--accent) / 0.6)' }} />
           ) : (
-            <Link key={b.id} href={`/stats?${new URLSearchParams({ ...filters, board: b.id }).toString()}`} prefetch={false} scroll={false}
+            <Link key={b.id} href={overview(new URLSearchParams({ ...filters, board: b.id }))} prefetch={false} scroll={false}
               onDoubleClick={(e) => { e.preventDefault(); setRenaming(b.id); }}
               className="bar-seg-opt" aria-current={b.id === board.id ? 'page' : undefined}>{b.name}</Link>
           ))}
@@ -366,7 +371,8 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
       <InTitleBar
         merged={
           <div ref={head as React.RefObject<HTMLDivElement>} className="flex min-w-0 flex-1 items-center gap-2 text-[12px]" data-stats-header="merged">
-            <span className="shrink-0 text-[15px] font-semibold tracking-tight">Dashboard</span>
+            <span className="shrink-0 text-[15px] font-semibold tracking-tight">Analytics</span>
+            {!editing && hubTabs}
             {(page.boards.length > 1 || editing) && boardTabs}
             <div className="ml-auto flex min-w-0 items-center gap-1.5 [&_[data-save-status]]:max-w-[16rem] [&_[data-save-status]]:truncate">
               {editing ? editTools : <>{sourceAndPeriod}{editButton}</>}
@@ -377,7 +383,8 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         }
         inline={
       <header ref={head} className={`flex w-full flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-2 pt-3 ${col}`}>
-        <h1 className="text-[18px] font-semibold tracking-tight">Dashboard</h1>
+        <h1 className="text-[18px] font-semibold tracking-tight">Analytics</h1>
+        {!editing && hubTabs}
         {/* One board needs no tabs: they show once there is a second one, or while editing (to add or rename). */}
         {(page.boards.length > 1 || editing) && boardTabs}
         <div className="ml-auto flex flex-wrap items-center gap-2 text-[12px]">
@@ -426,7 +433,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         {!layout.tiles.length && (
           <div className="absolute inset-x-6 top-10 grid place-items-center rounded-[20px] border-2 border-dashed py-16 text-center" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
             <p className="text-[14px] font-medium">An empty board.</p>
-            <button type="button" onClick={() => { setEditing(true); setPanel('gallery'); }} className="mt-2 rounded-full px-3 py-1 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>Add widgets</button>
+            <button type="button" onClick={() => { setEditing(true); setPanel('gallery'); }} className="mt-2 rounded-full px-3 py-1 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Add widgets</button>
           </div>
         )}
         {overflow && !editing && (

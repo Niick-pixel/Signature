@@ -84,7 +84,7 @@ export function DrillChip({ drillKey, value, onChange, draft, onJump, compact = 
           Drill · {info.active ? 'running' : 'when this trade was logged'}
         </span>
         <Help side="left">
-          <b>How drills work.</b> Stats → Flaw Deck finds the costliest flaw in your trades; you start a drill on it, and it runs on every trade until it graduates.
+          <b>How drills work.</b> Analytics → Insights finds the costliest flaw in your trades; you start a drill on it, and it runs on every trade until it graduates.
           {' '}A data drill is measured from the fields themselves — nothing to answer. Others ask Kept / Broken / N/A.
           {' '}Two counts decide graduation. <i>Drill kept</i> is about the trades logged under the drill. <i>Clean run</i> reads every settled trade
           since the drill started, newest backwards, and stops at the first one with the flaw — so the drill can be kept on every new trade while

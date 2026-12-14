@@ -92,7 +92,7 @@ export function SetupAnatomy({ a, set }: { a: Anatomy; set: Set }) {
       {/* Three questions the engine leans on (the Rule Lab, the setup score, planned vs achieved);
           everything else is optional and folded — several restate the checklist. */}
       {/* Open from the start: three taps, and without them half of Stats has nothing to read. Still never required. */}
-      <Disclosure defaultOpen label={`Setup detail · three taps Stats reads${filled ? ` · ${filled} recorded` : ''}`}>
+      <Disclosure defaultOpen label={`Setup detail · three taps Analytics reads${filled ? ` · ${filled} recorded` : ''}`}>
         <div className="space-y-3" data-anatomy-body>
           <Row label="Entry" help="How you got in. Anticipation entries (before the close) are one of the Rule Lab's tests."><Chips options={ENTRY_METHODS} value={a.entry_method as never} onChange={(v) => set('entry_method', v)} /></Row>
           <Row label="Inversion candle" help="Dodgy's rating: candle strength 0–4, inversion speed 0–3, R:R 0–3. The closure score is their sum, out of 10 — the setup score learns whether it predicts R.">
@@ -103,7 +103,7 @@ export function SetupAnatomy({ a, set }: { a: Anatomy; set: Set }) {
               {score != null && <span className="text-[11.5px] tabular-nums" style={{ color: 'rgb(var(--accent))' }} data-closure>Closure {score}/10 · {closureLetter(score)}</span>}
             </div>
           </Row>
-          <Row label="Planned R:R" help="What you aimed for — Stats compares it with what you got."><Chips options={PLANNED_RRS} value={a.planned_rr as never} onChange={(v) => set('planned_rr', v)} label={(r) => `${r}R`} /></Row>
+          <Row label="Planned R:R" help="What you aimed for — Analytics compares it with what you got."><Chips options={PLANNED_RRS} value={a.planned_rr as never} onChange={(v) => set('planned_rr', v)} label={(r) => `${r}R`} /></Row>
           <Disclosure label="More detail">
             <div className="space-y-3 pt-1" data-anatomy-more>
               <Row label="Liquidity event" help="What was taken or delivered before the entry (rubric 4)."><Chips options={LIQUIDITY_EVENTS} value={a.liquidity_event as never} onChange={(v) => set('liquidity_event', v)} testid="liquidity_event" /></Row>

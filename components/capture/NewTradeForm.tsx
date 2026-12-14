@@ -993,7 +993,7 @@ function TradeForm({ trade, pastLessons = {}, backtestLessons = {}, onNext }: {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field quiet label="Date & time"
-            hint={backtest ? 'Dated, like every trade — it shows on the Backtest calendar, the Dashboard and Stats. "No date" keeps a replay off the calendar.' : undefined}>
+            hint={backtest ? 'Dated, like every trade — it shows on the Backtest calendar, Home and Analytics. "No date" keeps a replay off the calendar.' : undefined}>
             {noDate ? (
               <div data-undated className="flex h-[38px] items-center justify-between gap-2 rounded-[calc(12px*var(--rk))] border border-dashed px-3 text-[12.5px]"
                 style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }}>
@@ -1467,7 +1467,7 @@ function TradeForm({ trade, pastLessons = {}, backtestLessons = {}, onNext }: {
           label={tagSide === 'me' ? 'What went wrong' : 'What the market did'}
           hint={tagSide === 'me'
             ? 'Your execution: what you did that cost the trade. Notes only — a tag never marks the trade as a rule break; the checklist decides that.'
-            : 'Outside your control: the market, not you. Kept apart from your execution so Stats can tell process from luck. Never a rule break.'}
+            : 'Outside your control: the market, not you. Kept apart from your execution so Analytics can tell process from luck. Never a rule break.'}
           group
           badge={
             <span data-tag-side className="flex shrink-0 gap-1 text-[10.5px] font-medium normal-case tracking-normal">

@@ -1,10 +1,10 @@
 /**
- * Analytics: one place, seven tabs. Each tab is a fixed board of widgets from
- * the Stats catalog (lib/dashboard/catalog), drawn by the same engine with the
+ * Analytics: one place, seven tabs. Overview is your own board — move, stack,
+ * add widgets from the gallery. The other six are fixed boards of widgets from
+ * the same catalog (lib/dashboard/catalog), drawn by the same engine with the
  * same honesty (n, intervals, "too early"), so a number on a tab always agrees
- * with the same widget on Stats. The tabs are not editable: Stats is the board
- * you shape; these are the reading rooms, laid out once so each fits a window
- * (7 rows at most, like Stats).
+ * with the same widget on your board. They are the reading rooms, laid out once
+ * so each fits a window (7 rows at most).
  *
  * Pure: no database, no React. db/statsBoard computes the states.
  */
@@ -40,17 +40,11 @@ const tile = (id: string, x: number, y: number, size: SizeKey, ...widgets: strin
 });
 const board = (...tiles: Tile[]): BoardLayout => ({ schema: LAYOUT_SCHEMA, tiles });
 
-export const HUB_LAYOUTS: Record<HubTab, BoardLayout> = {
-  overview: board(
-    tile('hub-ov-1', 0, 0, 'W', 'verdict'),
-    tile('hub-ov-2', 0, 1, 'S', 'expectancy', 'p-edge'),
-    tile('hub-ov-3', 3, 1, 'S', 'win-rate', 'avg-win-loss'),
-    tile('hub-ov-4', 6, 1, 'S', 'net', 'profit-factor'),
-    tile('hub-ov-5', 9, 1, 'S', 'rules-followed', 'tier'),
-    tile('hub-ov-6', 0, 3, 'L', 'equity'),
-    tile('hub-ov-7', 6, 3, 'M', 'rolling', 'r-dist'),
-    tile('hub-ov-8', 6, 5, 'M', 'point-keep', 'point-fix', 'focus'),
-  ),
+/** The six tabs laid out once, to be read. Overview is not here: it is your own board (db/statsBoard boardPage). */
+export type FixedTab = Exclude<HubTab, 'overview'>;
+export const FIXED_TABS = HUB_TABS.filter((t): t is FixedTab => t !== 'overview');
+
+export const HUB_LAYOUTS: Record<FixedTab, BoardLayout> = {
   performance: board(
     tile('hub-pf-1', 0, 0, 'L', 'report-breakdowns'),
     tile('hub-pf-2', 6, 0, 'L', 'analytics-confluences'),

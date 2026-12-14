@@ -118,7 +118,7 @@ function Chips<T extends string | number>({ all, value, onChange, label }: { all
       {all.map((o) => {
         const on = v.includes(o);
         return <button key={String(o)} type="button" onClick={() => onChange(on ? v.filter((x) => x !== o) : [...v, o])} className="rounded-full border px-2 py-0.5 text-[11px]"
-          style={on ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--bg-raised)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{label ? label(o) : String(o)}</button>;
+          style={on ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{label ? label(o) : String(o)}</button>;
       })}
     </div>
   );

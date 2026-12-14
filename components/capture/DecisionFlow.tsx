@@ -521,7 +521,7 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
                 <p className="flex min-w-0 flex-1 items-center text-[12.5px] font-semibold leading-tight" style={{ color: 'rgb(var(--grade-f))' }}>{OVERRIDE_PROMPT}</p>
                 <button type="button" onClick={() => { setAsking(false); void save('take', true); }}
                   className="flex shrink-0 items-center justify-center gap-2 rounded-[calc(13px*var(--rk))] px-4 py-2.5 text-[14px] font-semibold"
-                  style={{ background: 'rgb(var(--grade-f))', color: 'var(--bg-raised)' }} data-override-take>
+                  style={{ background: 'rgb(var(--grade-f))', color: 'var(--on-accent)' }} data-override-take>
                   Take anyway<span className="rounded-[5px] border px-1 text-[10px] font-medium opacity-70" style={{ borderColor: 'currentColor' }}>↵</span>
                 </button>
                 <button type="button" onClick={() => setAsking(false)}
@@ -573,7 +573,7 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
             <h2 className="text-[16px] font-semibold">No replay day is planned</h2>
             <p className="mt-1 text-[12.5px]" style={dim}>Plan A and B for the day you are replaying (30 seconds of taps), or trade it unplanned — capped at B. The clock starts after.</p>
             <div className="mt-4 flex justify-center gap-2">
-              <button type="button" onClick={() => setPlanning(true)} data-gate-plan className="rounded-full px-4 py-2 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>Plan this day</button>
+              <button type="button" onClick={() => setPlanning(true)} data-gate-plan className="rounded-full px-4 py-2 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Plan this day</button>
               <button type="button" onClick={() => setNoPlan(true)} data-gate-noplan className="rounded-full border px-4 py-2 text-[12.5px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>Trade without a plan</button>
             </div>
           </div>
@@ -751,7 +751,7 @@ function DecideButton({ label, k, tone, disabled, onClick, data }: { label: stri
     <motion.button type="button" onClick={onClick} disabled={disabled} whileTap={press} transition={spring} data-decide-button={data}
       className="flex items-center justify-center gap-2 rounded-[calc(16px*var(--rk))] px-4 py-3 text-[15px] font-semibold disabled:opacity-40"
       style={tone === 'win'
-        ? { background: 'rgb(var(--accent))', color: 'var(--bg-raised)', boxShadow: '0 8px 22px -10px rgb(var(--accent) / 0.8)' }
+        ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)', boxShadow: '0 8px 22px -10px rgb(var(--accent) / 0.8)' }
         : { background: 'var(--glass-fill-strong)', color: 'var(--text)', border: '1px solid var(--glass-stroke)' }}>
       {label}<span className="rounded-[5px] border px-1 text-[10px] font-medium opacity-70" style={{ borderColor: 'currentColor' }}>{k}</span>
     </motion.button>
@@ -1199,7 +1199,7 @@ function OutcomeStep({ trade, onNext, onBack }: { trade: Trade; onNext?: () => v
           )}
           <motion.button type="button" onClick={() => void save(false)} disabled={saving} whileTap={press} transition={spring} data-save-outcome
             className="min-w-[12rem] rounded-full px-6 py-2.5 text-[13.5px] font-semibold disabled:opacity-50"
-            style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>
+            style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
             {saving ? 'Saving…' : 'Save'}
           </motion.button>
         </div>
@@ -1233,7 +1233,7 @@ function ReasonRow({ decision, reasons, main, onTap, flash }: { decision: Decisi
       <span className="mb-1 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: required ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
         {required && <span aria-hidden className="size-1.5 rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
         {title}{required && <span className="font-medium normal-case tracking-normal opacity-75">· required</span>}
-        <Help>Pick every reason that applies. Tap a picked one again to make it the main reason (★); a third tap removes it. Stats compares them — fear passes against rule passes.</Help>
+        <Help>Pick every reason that applies. Tap a picked one again to make it the main reason (★); a third tap removes it. Analytics compares them — fear passes against rule passes.</Help>
       </span>
       <div className={`grid grid-cols-2 gap-1.5 rounded-[calc(16px*var(--rk))] border p-2 md:grid-cols-4 ${flash ? 'need-flash' : required ? 'need-glow' : ''}`}
         style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
@@ -1455,7 +1455,7 @@ function CloseDialog({ open, title, body, actions, onCancel }: {
                 <button key={a.data} type="button" onClick={a.onClick} data-close-action={a.data} autoFocus={i === 0}
                   className="rounded-full border px-4 py-2 text-[12.5px] font-semibold"
                   style={a.primary
-                    ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--bg-raised)' }
+                    ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' }
                     : a.danger
                       ? { borderColor: 'rgb(var(--outcome-loss) / 0.55)', color: 'rgb(var(--outcome-loss))' }
                       : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
@@ -1634,7 +1634,7 @@ function LockedStep1({ trade, onForward, onEdited }: { trade: Trade; onForward: 
         </> : <>
           {!trade.step1_edited_at && <Button onClick={() => setAsking(true)} data-edit-step1>Edit Step 1 · once</Button>}
           <motion.button type="button" onClick={onForward} whileTap={press} transition={spring} data-forward
-            className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>
+            className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
             Step 2 →
           </motion.button>
         </>}
@@ -1719,7 +1719,7 @@ function FillsStrip({ trade, onUse }: { trade: Trade; onUse: (f: FillsSummary) =
           : <span style={{ color: 'var(--text-faint)' }}> · R: write it (no stop or risk on the trade)</span>}
       </span>
       <button type="button" onClick={() => { onUse(f); setUsed(true); }} disabled={used} data-fills-use
-        className="shrink-0 rounded-full px-3 py-0.5 text-[11.5px] font-semibold disabled:opacity-50" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>
+        className="shrink-0 rounded-full px-3 py-0.5 text-[11.5px] font-semibold disabled:opacity-50" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
         {used ? 'Used' : 'Use these'}
       </button>
     </div>

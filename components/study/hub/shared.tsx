@@ -19,7 +19,7 @@ export function Head({ title, right }: { title: string; right?: React.ReactNode 
 export function Pill({ children, onClick, strong, ...rest }: { children: React.ReactNode; onClick?: () => void; strong?: boolean } & Record<`data-${string}`, string | boolean | undefined>) {
   return (
     <button type="button" onClick={onClick} {...rest} className="rounded-full border px-3.5 py-1.5 text-[12px] font-semibold"
-      style={strong ? { background: 'rgb(var(--accent))', color: 'var(--bg-raised)', borderColor: 'transparent' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }}>
+      style={strong ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)', borderColor: 'transparent' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }}>
       {children}
     </button>
   );

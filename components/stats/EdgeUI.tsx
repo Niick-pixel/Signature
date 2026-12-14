@@ -12,7 +12,7 @@ export const CHIP: Record<VerdictLevel, React.CSSProperties> = {
   'too-early': { borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)', background: 'var(--glass-fill)' },
   hint: { borderColor: 'rgb(var(--accent) / 0.3)', color: 'rgb(var(--accent) / 0.85)', background: 'rgb(var(--accent) / 0.06)' },
   likely: { borderColor: 'rgb(var(--accent) / 0.55)', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.12)', boxShadow: '0 0 14px rgb(var(--accent) / 0.18)' },
-  confirmed: { borderColor: 'rgb(var(--accent))', color: 'var(--bg-raised)', background: 'rgb(var(--accent))', boxShadow: '0 0 18px rgb(var(--accent) / 0.35)' },
+  confirmed: { borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)', background: 'rgb(var(--accent))', boxShadow: '0 0 18px rgb(var(--accent) / 0.35)' },
 };
 
 export function VerdictChip({ v, title }: { v: Verdict | null | undefined; title?: string }) {

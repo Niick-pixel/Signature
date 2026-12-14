@@ -1,7 +1,7 @@
 import { TitleBar } from '@/components/shell/TitleBar';
 
-/** Shown the moment Stats is opened, while the engine computes: the page's shape, quietly pulsing. */
-export default function StatsLoading() {
+/** Shown the moment Analytics is opened, while the engine computes: the page's shape, quietly pulsing. */
+export default function AnalyticsLoading() {
   const block = (h: string, k: string) => <div key={k} className={`glass animate-pulse rounded-[calc(18px*var(--rk))] ${h}`} style={{ opacity: 0.7 }} />;
   return (
     <div className="flex h-dvh flex-col">

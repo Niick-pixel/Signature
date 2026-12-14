@@ -18,7 +18,6 @@ import { setTitleSlot } from './TitleSlot';
 export const TABS = [
   { href: '/dashboard', label: 'Home' },
   { href: '/', label: 'Trades' },
-  { href: '/stats', label: 'Dashboard' },
   { href: '/analytics', label: 'Analytics' },
   { href: '/calendar', label: 'Calendar' },
   { href: '/journal', label: 'Journal' },
@@ -169,14 +168,14 @@ export function TitleBar() {
         <div className="mx-auto flex w-max items-center gap-1 px-3 sm:px-0 xl:pointer-events-auto">
           {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab)).map((tab) => {
             // A tab stays lit on its own sub-pages (/prop/<id>).
-            const active = pathname === tab.href || (tab.href === '/prop' && pathname.startsWith('/prop/'));
+            const active = pathname === tab.href || (tab.href === '/prop' && pathname.startsWith('/prop/')) || (tab.href === '/analytics' && pathname.startsWith('/stats/'));
             return (
               <motion.div key={tab.href} whileTap={press} transition={spring}>
                 <Link
                   href={tab.href}
                   // Prefetched on hover, not on sight: after every save the page cache is
                   // cleared (lib/freshness, LiveRefresh), and eight tabs re-rendering on the
-                  // server at once — Stats among them — would compete with the refresh you
+                  // server at once — Analytics among them — would compete with the refresh you
                   // are waiting for. A hover is a few hundred ms ahead of the click.
                   prefetch={false}
                   onMouseEnter={() => router.prefetch(tab.href)}

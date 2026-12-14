@@ -84,7 +84,7 @@ export function HealthPanel({ claims, rates, brier, thresholds, base, changes, c
           <ul className="space-y-1.5" data-unlocks>
             {TIERS.map((t) => (
               <li key={t.tier} className="flex gap-2">
-                <span className="mt-[3px] grid size-3.5 shrink-0 place-items-center rounded-full border text-[8px]" style={mat.tier >= t.tier ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--bg-raised)' } : { borderColor: 'var(--glass-stroke)' }}>{mat.tier >= t.tier ? '✓' : ''}</span>
+                <span className="mt-[3px] grid size-3.5 shrink-0 place-items-center rounded-full border text-[8px]" style={mat.tier >= t.tier ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)' }}>{mat.tier >= t.tier ? '✓' : ''}</span>
                 <span style={{ color: mat.tier >= t.tier ? 'var(--text)' : 'var(--text-faint)' }}>Tier {t.tier} · {t.from}+ trades — {t.unlocks}{mat.tier < t.tier && mat.next === t.from ? ` (${mat.toNext} to go)` : ''}</span>
               </li>
             ))}

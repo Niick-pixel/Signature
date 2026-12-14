@@ -34,7 +34,7 @@ export function TradeTags({ tradeId }: { tradeId: string }) {
               return (
                 <button key={t.id} type="button" onClick={() => toggle(t.id)} aria-pressed={sel} data-trade-tag={t.name}
                   className="rounded-full border px-2.5 py-0.5 text-[11.5px]"
-                  style={sel ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--bg-raised)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
+                  style={sel ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
                   {t.name}
                 </button>
               );

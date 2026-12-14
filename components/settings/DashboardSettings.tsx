@@ -45,7 +45,7 @@ export function DashboardSettings({ Section }: { Section: (p: { title: string; h
             </div>
           </Labeled>
           <TogglePill checked={prefs.hidePnl} onChange={(hidePnl) => update({ hidePnl })} label="Hide P&L"
-            hint="Blurs every money figure on the Dashboard, the Today panel and Stats. Hover one to peek." />
+            hint="Blurs every money figure on Home, the Today panel and Analytics. Hover one to peek." />
         </div>
       </Section>
 

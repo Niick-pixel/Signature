@@ -129,7 +129,7 @@ function Card({ title, note, children, className = '' }: { title?: string; note?
 }
 function Pill({ children, onClick, accent, disabled }: { children: React.ReactNode; onClick?: () => void; accent?: boolean; disabled?: boolean }) {
   return <button type="button" onClick={onClick} disabled={disabled} className="rounded-full border px-3 py-1 text-[11.5px] font-medium disabled:opacity-50"
-    style={accent ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--bg-raised)' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }}>{children}</button>;
+    style={accent ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }}>{children}</button>;
 }
 function Seg<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: readonly T[]; label: (v: T) => string }) {
   return (
@@ -484,7 +484,7 @@ function Ask() {
         <form onSubmit={(e) => { e.preventDefault(); void send(q); }} className="flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Where am I losing the most?" aria-label="Ask your journal" autoFocus
             className="min-w-0 flex-1 rounded-full border px-4 py-2 text-[13px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
-          <button type="submit" disabled={busy} className="rounded-full px-4 py-2 text-[12.5px] font-semibold disabled:opacity-60" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>{busy ? '…' : 'Ask'}</button>
+          <button type="submit" disabled={busy} className="rounded-full px-4 py-2 text-[12.5px] font-semibold disabled:opacity-60" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>{busy ? '…' : 'Ask'}</button>
         </form>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {suggestions.map((s) => <button key={s} type="button" onClick={() => void send(s)} className="rounded-full border px-2.5 py-1 text-[11px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{s}</button>)}

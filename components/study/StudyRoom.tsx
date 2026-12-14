@@ -401,7 +401,7 @@ function VideoPanel({ note, url, onUrl, marks, reload }: { note: StudyNote; url:
       <div className="mt-2 flex gap-2">
         <input value={at} onChange={(e) => setAt(e.target.value)} placeholder="12:30" aria-label="Time in the video" className={`${INPUT} w-20 shrink-0`} style={ST} />
         <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(); } }} placeholder="What happens here" aria-label="Mark" className={INPUT} style={ST} />
-        <button type="button" onClick={add} className="shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--bg-raised)' }}>Mark</button>
+        <button type="button" onClick={add} className="shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Mark</button>
       </div>
       {err && <p className="mt-1 text-[11px]" style={{ color: 'rgb(var(--outcome-loss))' }}>{err}</p>}
       <p className="mt-2 text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Videos open in your browser at the moment you marked; the notes stay here, offline.</p>

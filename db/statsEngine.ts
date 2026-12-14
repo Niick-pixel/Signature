@@ -234,7 +234,7 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   const thumbsOf = (ids: Iterable<string>) => { const o: Record<string, Thumb> = {}; for (const id of ids) if (thumbs[id]) o[id] = thumbs[id]; return o; };
   const visibleRows = cut(explorerRows.filter((r) => !r.hidden));
   const strongest = visibleRows.filter((r) => r.verdict.level !== 'too-early').sort((a, b) => b.verdict.p - a.verdict.p)[0];
-  const winHref = (w: string) => `/stats?${new URLSearchParams({ account, ...filterParams, win: w }).toString()}`;
+  const winHref = (w: string) => `/analytics?${new URLSearchParams({ tab: 'overview', account, ...filterParams, win: w }).toString()}`;
   const lockNote = (f: Parameters<typeof unlocked>[1], what: string) => (unlocked(mat, f) ? null
     : `${what} unlocks at 30 trades (${30 - settled.length} to go). Shown as a preview — every row reads Too early until then.`);
   const trial = TRIAL_RUBRIC != null ? trialVerdict : null;

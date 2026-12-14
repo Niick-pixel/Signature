@@ -43,9 +43,11 @@ let enterDir = 0;
 let leaving: Animation | null = null;
 
 /** The tabs, left to right — a screen's sub-pages count as their tab. */
-const TAB_ORDER = ['/dashboard', '/', '/stats', '/analytics', '/calendar', '/journal', '/path', '/prop', '/study'];
+const TAB_ORDER = ['/dashboard', '/', '/analytics', '/calendar', '/journal', '/path', '/prop', '/study'];
 const tabIndex = (path: string) => {
   if (path === '/') return 1;
+  // The trades behind a number on your board (/stats/trades) belong to Analytics.
+  if (path.startsWith('/stats')) return TAB_ORDER.indexOf('/analytics');
   return TAB_ORDER.findIndex((t) => t !== '/' && (path === t || path.startsWith(`${t}/`)));
 };
 function direction(from: string, to: string): number {

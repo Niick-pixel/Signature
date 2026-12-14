@@ -80,9 +80,9 @@ export const THEMES: readonly ThemeInfo[] = [
   },
   {
     id: 'smoke', name: 'Smoke', mode: 'dark',
-    blurb: 'Mid dark gray, never black. Soft white type, warm silver accent — easy on the eyes all session.',
-    preview: { bg: '#2b2d31', raised: '#35383d', text: '#eceae6', accent: '#d9b98a', stroke: 'rgba(236,234,230,0.16)', radius: 12 },
-    chrome: { color: '#2b2d31', symbolColor: '#c4c1bb' },
+    blurb: 'A true mid gray, like an overcast day. Soft white type, warm silver accent — easy on the eyes all session.',
+    preview: { bg: '#4a4d52', raised: '#56595e', text: '#f4f2ee', accent: '#f3deba', stroke: 'rgba(244,242,238,0.18)', radius: 12 },
+    chrome: { color: '#4a4d52', symbolColor: '#d6d3cd' },
   },
 ];
 

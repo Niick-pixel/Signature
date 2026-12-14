@@ -49,7 +49,7 @@ export function PathBanner({ summary: given, compact = false }: { summary?: Path
       <span className="truncate tabular-nums" style={{ color: 'var(--text-dim)' }}>{summary.banner}</span>
       {summary.v2 && (
         <span className="shrink-0 whitespace-nowrap border-l pl-2 tabular-nums" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }} data-v2-sample
-          title={`Signature Grade trades decided before the outcome, with Step 2 written and never re-graded. ${summary.v2.target} of them make the sample the Path and the Stats read.${summary.v2.pending ? ` ${summary.v2.pending} more wait on Step 2 — write the outcome to count them.` : ''}`}>
+          title={`Signature Grade trades decided before the outcome, with Step 2 written and never re-graded. ${summary.v2.target} of them make the sample the Path and Analytics read.${summary.v2.pending ? ` ${summary.v2.pending} more wait on Step 2 — write the outcome to count them.` : ''}`}>
           Graded sample · {summary.v2.n} / {summary.v2.target}
           {summary.v2.pending ? <span className="ml-1.5" style={{ color: 'rgb(var(--amber))' }} data-v2-pending>· {summary.v2.pending} waiting on Step 2</span> : null}
         </span>
