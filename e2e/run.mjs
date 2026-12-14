@@ -386,6 +386,37 @@ await check('Theme studio: L opens it; a starting point, an accent warning, a sa
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Copy for discussion: the week and the Trades list go on the clipboard as a short message, nowhere else', async () => {
+  const { page, errors } = await open();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+  const sent = [];
+  page.on('request', (r) => { if (!r.url().startsWith(BASE)) sent.push(r.url()); });
+  // A week with trades in it: the seed's last trade.
+  const lastDay = await page.evaluate(async () => (await (await fetch('/api/trades')).json()).map?.((t) => t.created_at?.slice(0, 10)).sort().pop() ?? null).catch(() => null);
+  await page.goto(`${BASE}/review/week${lastDay ? `?week=${lastDay}` : ''}`);
+  await page.waitForSelector('[data-copy-discussion="idle"]');
+  await page.fill('[data-report-note]', 'Pasted straight from the box, before it saved.');
+  await page.click('[data-copy-discussion]');
+  await page.waitForSelector('[data-copy-discussion="copied"]');
+  const week = await page.evaluate(() => navigator.clipboard.readText());
+  expect(/^# My trading week: /.test(week), `a titled message: ${week.slice(0, 60)}`);
+  expect(/## Numbers/.test(week) && /## What I would like to talk about/.test(week), 'numbers and the ask');
+  expect(/Pasted straight from the box, before it saved\./.test(week), 'the paragraph as typed, not as last saved');
+  expect(/Copied · \d+ trade/.test(await page.locator('[data-copy-discussion]').innerText()), 'the button says what it copied');
+
+  await page.goto(`${BASE}/`);
+  await page.waitForSelector('[data-library]');
+  await page.click('[data-review-export]');
+  await page.click('text=Copy as a message');
+  await page.waitForFunction(() => /Copied · \d+ trade/.test(document.querySelector('[data-review-export]')?.textContent ?? ''));
+  const list = await page.evaluate(() => navigator.clipboard.readText());
+  expect(/^# \d+ trades? from my journal/.test(list), `the list as a message: ${list.slice(0, 60)}`);
+  expect(/\| When \| Account \| Trade \|/.test(list), 'a line per trade');
+  expect(!sent.length, `nothing left the machine: ${sent.join(', ')}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('the morning plan is the backtest builder: taps only, saved to the prep, and Today\'s plan opens next', async () => {
   const { page, errors } = await open();
   await page.click('text=Morning check-in');

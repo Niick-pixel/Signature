@@ -36,6 +36,18 @@ export interface WeeklyReport {
 const round = (v: number) => Math.round(v * 100) / 100;
 const asLine = (t: Trade): ReportTrade => ({ id: t.id, date: t.date.slice(0, 10), account: t.account, setup: t.setup_type, direction: t.direction, r: t.r_multiple ?? 0, shot: t.screenshot_path });
 
+/**
+ * The rules each trade broke, by their short names: the trade rules, the day's
+ * (read across all of `all`, since a day rule needs the whole day) and an old
+ * trade's execution tags. Shared by the weekly report and Copy for discussion.
+ */
+export function rulesBrokenByTrade(all: readonly Trade[], these: readonly Trade[], ctxFor: (day: string) => DayContext = () => ({}),
+  cfg: RuleConfig = DEFAULT_RULE_CONFIG): Map<string, string[]> {
+  const breaks = dayBreaksByTrade(all, ctxFor, cfg); const eras = fieldEras(all);
+  return new Map(these.map((t) => [t.id,
+    [...new Set([...brokenFor(t, breaks, cfg, eras), ...(isRubricV2(t) ? [] : oldExecutionBreaks(t))].map((b) => b.short))]]));
+}
+
 export function weeklyReport(trades: readonly Trade[], monday: string, o: {
   ctxFor?: (day: string) => DayContext; cfg?: RuleConfig; tz?: string;
   prepByDay?: ReadonlyMap<string, PrepData>; drillTitle?: (key: string) => string;
@@ -60,14 +72,9 @@ export function weeklyReport(trades: readonly Trade[], monday: string, o: {
   }
   plan.reasons = [...reasons].map(([text, n]) => ({ text, n })).sort((a, b) => b.n - a.n).slice(0, 4);
 
-  const breaks = dayBreaksByTrade(trades, ctxFor, cfg); const eras = fieldEras(trades);
-  const brokeOf = new Map<string, string[]>();
+  const brokeOf = rulesBrokenByTrade(trades, week, ctxFor, cfg);
   const byRule = new Map<string, Trade[]>();
-  for (const t of week) {
-    const shorts = [...new Set([...brokenFor(t, breaks, cfg, eras), ...(isRubricV2(t) ? [] : oldExecutionBreaks(t))].map((b) => b.short))];
-    brokeOf.set(t.id, shorts);
-    for (const s of shorts) byRule.set(s, [...(byRule.get(s) ?? []), t]);
-  }
+  for (const t of week) for (const s of brokeOf.get(t.id) ?? []) byRule.set(s, [...(byRule.get(s) ?? []), t]);
   const broken = [...byRule].sort((a, b) => b[1].length - a[1].length).map(([short, ts]) => ({ short, trades: ts.map(asLine) }));
 
   const regraded = week.filter((t) => t.regrade && !isRubricV2(t));

@@ -4,6 +4,7 @@ import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BarButton } from '@/components/ui/BarButton';
+import { CopyWeekForDiscussion } from './CopyForDiscussion';
 import type { ReportTrade, WeeklyReport } from '@/lib/weeklyReport';
 
 const signed = (v: number | null | undefined, dp = 2) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(dp)}R`);
@@ -76,6 +77,7 @@ export function WeeklyReportView({ report: w, note, reviewedIds, thisWeek }: { r
       <Link href={`/review/week?week=${addDays(w.monday, -7)}`} className="bar-ctl" data-bar="icon" aria-label="Previous week" title="Previous week">‹</Link>
       {!thisWeek && <Link href={`/review/week?week=${addDays(w.monday, 7)}`} className="bar-ctl" data-bar="icon" aria-label="Next week" title="Next week">›</Link>}
       <Link href={`/review?week=${w.monday}`} className="bar-ctl" data-bar="action">Walk through the trades</Link>
+      <CopyWeekForDiscussion week={w.monday} note={text} />
       <BarButton kind="window" onClick={() => void savePdf()} data-report-pdf>Save as PDF</BarButton>
     </div>
   );

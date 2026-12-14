@@ -3,6 +3,7 @@
 import { V2Mark } from '@/components/ui/V2Mark';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { ReviewExport } from '@/components/money/ReviewExport';
+import { copyLabel, useCopyDiscussion } from '@/components/review/CopyForDiscussion';
 import { usePathname } from 'next/navigation';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Trade } from '@/lib/types';
@@ -208,11 +209,15 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
+  // The same trades as a short message on the clipboard (lib/discussion), for pasting rather than attaching.
+  const discussBody = useCallback(() => ({ ids: visible.map((t) => t.id), view: viewWords }), [visible, viewWords]);
+  const copy = useCopyDiscussion(discussBody);
   const discuss = (
-    <ReviewExport label="these trades" title="Discuss these trades with Claude"
+    <ReviewExport label="these trades" title={copyLabel(copy.state, 'Discuss these trades with Claude')}
       blurb={`The ${visible.length} trade${visible.length === 1 ? '' : 's'} on screen (${viewWords}), oldest first: the numbers, then every trade with what you wrote, its grade and tags, plus what to look for. Attach it to a new Claude chat.`}
       options={[
         { href: '#trades-md', title: 'Document only', note: '.md — the numbers and your writing', onPick: () => void exportTrades('md') },
+        { href: '#trades-copy', title: 'Copy as a message', note: `On the clipboard: a line per trade${visible.length > 40 ? ' (the latest 40)' : ''}, short enough to paste`, onPick: () => void copy.copy() },
         { href: '#trades-zip', title: 'With charts', note: '.zip — the document plus every chart, named after its trade', onPick: () => void exportTrades('zip') },
       ]} />
   );
