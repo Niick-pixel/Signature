@@ -191,10 +191,13 @@ Classic remain exactly as they are for anyone who prefers them.
   notes once on the first launch of a new release line (never on a fresh install), after the daily welcome
   and any dialog; Settings → Updates reopens them. CI versions builds 3.4.N.
 
-Still open: Analytics doesn't slide under the bar (its scroller has another shape); the nav tabs' mask at
-narrow widths can cut the tab pill; true adaptive tint sampled from what is behind; per-theme tuning with
-sliders in the Theme studio; maps pre-built at startup; the 60 fps target confirmed on real hardware
-(Glass Lab → Measure).
+- **Tab strip**: its edge fade (a mask, so a backdrop root) now applies only while the tabs overflow and
+  scroll; a strip that fits leaves the active tab's glass bending the page. While it scrolls, the fade wins.
+- **Analytics stays at the bar, by decision**: the hub is a fitted board (its grid sizes to the window and
+  scrolls only when it cannot fit), with a filter and blurb row above it. Nothing passes under the bar there.
+
+Still open: true adaptive tint sampled from what is behind; per-theme tuning with sliders in the Theme
+studio; maps pre-built at startup; the 60 fps target confirmed on real hardware (Glass Lab → Measure).
 
 ## Rules carried through
 

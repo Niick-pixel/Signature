@@ -65,6 +65,11 @@ export function TitleBar() {
     Measured, not assumed: nine tabs and a full set of chips overlapped at 1280px.
   */
   const [crowded, setCrowded] = useState(false);
+  /*
+    Whether the tabs overflow and scroll sideways. Only then do the strip's ends fade: the fade is a mask,
+    and a masked strip is the backdrop root of the active tab's glass, which then bends nothing.
+  */
+  const [scrolls, setScrolls] = useState(false);
   useEffect(() => {
     const nav = navRef.current; const chips = chipsRef.current; const header = nav?.parentElement;
     if (!nav || !chips || !header) return;
@@ -77,10 +82,11 @@ export function TitleBar() {
       const right = box.right - chips.getBoundingClientRect().left;
       const side = (box.width - inner.scrollWidth) / 2;
       setCrowded(side < Math.max(left, right) + 12);
+      setScrolls(nav.scrollWidth > nav.clientWidth + 1);
     };
     check();
     const ro = new ResizeObserver(check);
-    ro.observe(header); ro.observe(chips); if (nav.firstElementChild) ro.observe(nav.firstElementChild);
+    ro.observe(header); ro.observe(chips); ro.observe(nav); if (nav.firstElementChild) ro.observe(nav.firstElementChild);
     return () => ro.disconnect();
   }, []);
 
@@ -177,7 +183,8 @@ export function TitleBar() {
           don't fit; on a phone, a full-width row of their own under the wordmark. */}
       <nav ref={navRef} data-tabs
         data-tabs-crowded={crowded || undefined}
-        className={`order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto pb-1.5 sm:order-none sm:mx-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:pb-0 [mask-image:linear-gradient(to_right,transparent,#000_var(--fade),#000_calc(100%-var(--fade)),transparent)] ${crowded ? '' : 'xl:pointer-events-none xl:absolute xl:inset-x-0 xl:mx-0 xl:flex xl:justify-center xl:overflow-visible xl:[mask-image:none]'}`}
+        data-tabs-scroll={scrolls || undefined}
+        className={`order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto pb-1.5 sm:order-none sm:mx-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:pb-0 ${scrolls ? '[mask-image:linear-gradient(to_right,transparent,#000_var(--fade),#000_calc(100%-var(--fade)),transparent)]' : ''} ${crowded ? '' : 'xl:pointer-events-none xl:absolute xl:inset-x-0 xl:mx-0 xl:flex xl:justify-center xl:overflow-visible xl:[mask-image:none]'}`}
         style={{ scrollbarWidth: 'none', ['--fade' as string]: '18px' }}>
         <div className="mx-auto flex w-max items-center gap-1 px-3 sm:px-0 xl:pointer-events-auto">
           {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab)).map((tab) => {

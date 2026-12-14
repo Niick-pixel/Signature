@@ -1605,6 +1605,21 @@ await check("What's new: Settings → Updates opens the notes for this release a
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('The top tabs fade at their ends only when they scroll: a fitting strip carries no mask, so the active tab keeps its glass', async () => {
+  const { page, errors } = await open({ width: 1180, height: 800 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/journal`);
+  await page.waitForTimeout(1500);
+  const at = () => page.evaluate(() => { const n = document.querySelector('nav[data-tabs]'); return { scrolls: n.scrollWidth > n.clientWidth + 1, mask: getComputedStyle(n).maskImage || getComputedStyle(n).webkitMaskImage }; });
+  for (const w of [1180, 1000, 760, 560]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.waitForTimeout(400);
+    const r = await at();
+    expect(r.scrolls ? r.mask !== 'none' : r.mask === 'none', `at ${w}px: scrolls ${r.scrolls}, mask ${r.mask}`);
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Glass edge cases: forced colours turn glass and the wallpaper off; the system Reduce motion stills the wallpaper; print shows neither', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => localStorage.setItem('signature:wallpaper', 'shapes'));
