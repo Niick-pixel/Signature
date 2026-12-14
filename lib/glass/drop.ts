@@ -13,6 +13,8 @@ export interface DropMotion { stiffness: number; damping: number; lag: number }
 
 /** Opening: lively, one visible overshoot; the height trails the width a touch, like a drop stretching. */
 export const OPEN: DropMotion = { stiffness: 10, damping: 0.5, lag: 0.05 };
+/** A menu: the same liquid overshoot, about three times as quick — a menu is waited on. */
+export const MENU: DropMotion = { stiffness: 30, damping: 0.62, lag: 0.02 };
 /** Closing: quick and critically damped, so it never bounces back out of the button. */
 export const CLOSE: DropMotion = { stiffness: 18, damping: 1, lag: 0.02 };
 

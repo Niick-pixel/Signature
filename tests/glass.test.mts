@@ -222,3 +222,13 @@ test('light: comes from the pointer when it is near, in eight directions; the ro
   assert.equal(L.lightKey(null), 'room');
   for (let a = 0; a < 360; a += 7) { const l = L.lightFrom(0, 0, Math.cos(a) * 100, Math.sin(a) * 100)!; assert.ok(Math.abs(Math.hypot(l[0], l[1]) - 1) < 0.002); }
 });
+
+test('drop: a menu lands about three times as fast as a window, still with one small overshoot', () => {
+  const from = { x: 50, y: 20, hw: 40, hh: 14, r: 14 };
+  const to = { x: 80, y: 140, hw: 90, hh: 110, r: 14 };
+  const doneAt = (m: typeof D.OPEN) => { for (let t = 0; t < 3; t += 1 / 120) if (D.dropDone(t, m)) return t; return 3; };
+  assert.ok(doneAt(D.MENU) < 0.45, `a menu rests by ${doneAt(D.MENU).toFixed(2)} s`);
+  assert.ok(doneAt(D.OPEN) > 2.5 * doneAt(D.MENU));
+  const hs = Array.from({ length: 60 }, (_, i) => D.dropAt(from, to, i / 120, D.MENU).hh);
+  assert.ok(Math.max(...hs) > to.hh && Math.max(...hs) < to.hh * 1.2, 'one small overshoot');
+});

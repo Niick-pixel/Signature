@@ -1530,6 +1530,62 @@ await check('New trade opens as a glass drop from its button, the window is glas
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Liquid glass is never cut off: on every screen, nothing holding glass has its own frost, a filter, opacity, a mask or a blend mode', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', glassStyle: 'liquid' });
+  const bad = [];
+  for (const url of SCREENS) {
+    await page.goto(`${BASE}${url}`);
+    await page.waitForTimeout(1800); // arrivals over, maps on screen
+    if (url === '/new') await windowSettled(page);
+    const found = await page.evaluate(() => {
+      const out = [];
+      for (const g of document.querySelectorAll('[data-lg-on]')) {
+        for (let a = g.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+          const s = getComputedStyle(a);
+          const why = s.backdropFilter !== 'none' ? 'frost' : s.filter !== 'none' ? 'filter' : Number(s.opacity) < 1 ? 'opacity'
+            : (s.maskImage && s.maskImage !== 'none') ? 'mask' : s.mixBlendMode !== 'normal' ? 'blend' : null;
+          if (why) { out.push(`${why} on ${a.tagName.toLowerCase()}.${String(a.className).split(' ').slice(0, 2).join('.')} over ${g.tagName.toLowerCase()}[${Object.keys(g.dataset).slice(0, 2).join(',')}]`); break; }
+        }
+      }
+      return [...new Set(out)];
+    });
+    for (const f of found) bad.push(`${url}: ${f}`);
+  }
+  expect(!bad.length, bad.slice(0, 6).join(' | '));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Dialogs and menus open as glass drops out of what opened them, and close back into it; a menu lands quickly and is less see-through', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1200);
+  // A dialog (Share).
+  await page.locator('button:has-text("Share")').first().click();
+  await page.waitForSelector('[data-glass-drop="open"]', { state: 'attached', timeout: 4000 });
+  await page.waitForFunction(() => { const d = document.querySelector('[role="dialog"][aria-modal="true"]'); return d?.dataset.lgOn && !document.querySelector('[data-glass-drop]') && getComputedStyle(d).visibility === 'visible'; }, null, { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-glass-drop="close"]', { state: 'attached', timeout: 4000 });
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"][aria-modal="true"]') && !document.querySelector('[data-glass-drop]'), null, { timeout: 6000 });
+  // A menu (a Select in Settings → Notifications).
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.click('[data-settings-cat="notifications"]');
+  const field = page.locator('[role="combobox"]:visible').first();
+  await field.scrollIntoViewIfNeeded();
+  const t0 = Date.now();
+  await field.click();
+  const list = `#${await field.getAttribute('aria-controls')}`;
+  await page.waitForFunction((sel) => { const m = document.querySelector(sel); return m?.dataset.lgOn && getComputedStyle(m).visibility === 'visible' && !document.querySelector('[data-glass-drop]'); }, list, { timeout: 8000 });
+  const ms = Date.now() - t0;
+  const tints = await page.evaluate((sel) => [getComputedStyle(document.querySelector(sel)).getPropertyValue('--lg-tint'), getComputedStyle(document.documentElement).getPropertyValue('--lg-window-tint')], list);
+  expect(/86%/.test(tints[0]) && /66%/.test(tints[1]), `a menu is tinted more than a window: ${tints.join(' / ')}`);
+  expect(ms < 6000, `the menu landed (${ms} ms in this slow browser)`);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction((sel) => !document.querySelector(sel), list, { timeout: 4000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Launch: /?launch=1 goes straight to the start screen on the server, so the welcome is never shown on Trades and then wiped', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
   const host = new URL(BASE).hostname;

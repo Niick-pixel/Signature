@@ -23,6 +23,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { createPortal } from 'react-dom';
 import { scrimExit, springSoft } from '@/lib/motion';
 
@@ -77,6 +78,13 @@ export function Overlay({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  /*
+    With Liquid glass (Full or Lens, motion on) and no solid surface asked for, the panel is a window of
+    glass that opens as a drop from what was pressed and closes back into it (lib/glass/dropPlayer).
+    Otherwise it rises and fades as it always has.
+  */
+  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open, { z: 72, solid: !!surface });
+
   if (!ready) return null;
 
   return createPortal(
@@ -101,11 +109,14 @@ export function Overlay({
               wrapper's empty space to the scrim, so outside-click still closes. */}
           <div className="pointer-events-none fixed inset-0 z-[71] flex items-center justify-center p-4">
             <motion.div
+              ref={attachGlass}
               role="dialog"
               aria-modal="true"
-              initial={{ opacity: 0, y: lift, scale: 0.97 }}
+              {...glassProps}
+              initial={liquidGlass ? false : { opacity: 0, y: lift, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: lift * 0.6, scale: 0.98, transition: scrimExit }}
+              // As glass, the drop closes it: the panel only has to stay mounted while its contents fade.
+              exit={liquidGlass ? glassExit : { opacity: 0, y: lift * 0.6, scale: 0.98, transition: scrimExit }}
               transition={springSoft}
               className={`glass pointer-events-auto ${className}`}
               style={surface ? { background: surface } : undefined}

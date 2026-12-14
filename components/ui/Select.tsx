@@ -1,5 +1,6 @@
 'use client';
 
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -42,6 +43,7 @@ export function Select<T extends string>({
   // the field shows all of it.
   const [clipped, setClipped] = useState(false);
   const menuRef = useRef<HTMLUListElement>(null);
+  const fieldRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
 
   // The menu is rendered in a portal at fixed coordinates rather than inside
@@ -136,12 +138,16 @@ export function Select<T extends string>({
     else if (e.key === 'Enter') { e.preventDefault(); commit(options[active]); }
   };
 
+  // The menu opens as a quick drop out of the field (components/glass/useGlassDrop), with Liquid glass.
+  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open && !!rect, { z: 101, kind: 'menu', from: fieldRef });
+
   const glowing = open || hovered;
   const activeAccent = (value && accentFor?.(value)) || accent;
 
   return (
     <div ref={rootRef} className="relative">
       <motion.button
+        ref={fieldRef}
         id={id}
         type="button"
         role="combobox"
@@ -182,12 +188,13 @@ export function Select<T extends string>({
         <AnimatePresence>
           {open && rect && (
             <motion.ul
-              ref={menuRef}
+              ref={(el) => { menuRef.current = el; attachGlass(el); }}
               id={listId}
               role="listbox"
-              initial={{ opacity: 0, scale: 0.94, y: rect.flip ? 6 : -6 }}
+              {...glassProps}
+              initial={liquidGlass ? false : { opacity: 0, scale: 0.94, y: rect.flip ? 6 : -6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: rect.flip ? 4 : -4, transition: exitQuick }}
+              exit={liquidGlass ? glassExit : { opacity: 0, scale: 0.96, y: rect.flip ? 4 : -4, transition: exitQuick }}
               transition={spring}
               style={{
                 position: 'fixed',

@@ -1,5 +1,6 @@
 'use client';
 
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { press, springBouncy, springSnappy, stagger, exitQuick } from '@/lib/motion';
@@ -77,6 +78,8 @@ function AccountMenu({ value, options, label, onChange }: {
   const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  // Opens as a quick drop out of the pill (components/glass/useGlassDrop), with Liquid glass.
+  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open, { z: 80, kind: 'menu', from: button });
 
   useEffect(() => {
     if (!open) return;
@@ -121,12 +124,14 @@ function AccountMenu({ value, options, label, onChange }: {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={attachGlass}
             role="listbox"
             aria-label="Account"
             data-account-menu
-            initial={{ opacity: 0, scale: 0.9, y: -6 }}
+            {...glassProps}
+            initial={liquidGlass ? false : { opacity: 0, scale: 0.9, y: -6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4, transition: { duration: 0.12 } }}
+            exit={liquidGlass ? glassExit : { opacity: 0, scale: 0.95, y: -4, transition: { duration: 0.12 } }}
             transition={springBouncy}
             style={{ transformOrigin: 'top right', background: 'color-mix(in srgb, var(--bg-raised) 94%, transparent)' }}
             className="glass absolute right-0 top-[calc(100%+6px)] z-50 min-w-[10rem] rounded-[calc(14px*var(--rk))] p-1"

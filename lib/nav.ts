@@ -27,7 +27,7 @@
 import { EASE_BOUNCE, EASE_SOFT as EASE_OUT } from './motion';
 import { JOURNAL_CHANGED, peekStale } from './freshness';
 import { BOARD_NOW } from './keys';
-import { dropsAllowed, newTradeBox, playDrop, windowBox } from './glass/dropPlayer';
+import { dropClose, dropsAllowed, newTradeBox } from './glass/dropPlayer';
 
 const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
 
@@ -227,16 +227,8 @@ function closeSheet(): Promise<void> {
   if (!root) return Promise.resolve();
   const sheet = root.querySelector<HTMLElement>('[data-sheet]');
   if (sheet?.dataset.lgOn && dropsAllowed()) {
-    const from = windowBox(sheet);
-    const to = newTradeBox() ?? { x: from.x, y: from.y - from.hh, hw: 20, hh: 20, r: 20 };
-    const out = Array.from(sheet.children).map((c) => (c as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: EASE_IN, fill: 'forwards' }));
-    return (out[0]?.finished ?? Promise.resolve()).then(() => {
-      sheet.style.visibility = 'hidden';
-      const drop = playDrop(from, to, false);
-      void drop.finished.then(() => drop.remove());
-      const fade = root.animate([{ backgroundColor: getComputedStyle(root).backgroundColor }, { backgroundColor: 'transparent' }], { duration: 200, easing: EASE_IN, fill: 'forwards' });
-      return fade.finished.then(() => {}, () => {});
-    }, () => {});
+    const tint = getComputedStyle(root).backgroundColor;
+    return dropClose(sheet, newTradeBox()).then(() => root.animate([{ backgroundColor: tint }, { backgroundColor: 'transparent' }], { duration: 200, easing: EASE_IN, fill: 'forwards' }).finished.then(() => {}, () => {}));
   }
   sheet?.animate(
     [{ transform: 'none' }, { transform: 'translateY(14px) scale(0.97)' }],

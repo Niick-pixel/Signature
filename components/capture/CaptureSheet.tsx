@@ -2,7 +2,7 @@
 
 import { createContext, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { EASE_BOUNCE, EASE_SOFT } from '@/lib/motion';
-import { WINDOW_LIQUID, clearDrops, dropsAllowed, newTradeBox, playDrop, windowBox } from '@/lib/glass/dropPlayer';
+import { WINDOW_LIQUID, dropOpen, dropsAllowed, newTradeBox } from '@/lib/glass/dropPlayer';
 
 /**
  * The New trade window, opened over the screen you were on.
@@ -35,39 +35,10 @@ export const InCaptureSheet = createContext(false);
  */
 export const CAPTURE_OUTSIDE = 'signature:capture-outside';
 
-/**
- * The drop: hide the window (visibility), run a drop from the button to it, then wait for the window's
- * own glass (the engine marks it data-lg-on), show it, fade its contents in and lift the drop off.
- * Returns a stop for an unmount mid-way.
- */
+/** The drop (lib/glass/dropPlayer), from the New trade button; the tint comes up with it, by its colour. */
 function openAsDrop(root: HTMLElement, sheet: HTMLElement): () => void {
-  clearDrops();
-  const to = windowBox(sheet);
-  const from = newTradeBox() ?? { x: to.x, y: to.y - to.hh + 24, hw: 22, hh: 22, r: 22 };
-  sheet.style.visibility = 'hidden';
-  // The tint comes up with the drop; the window is not inside anything that fades.
   root.animate([{ backgroundColor: 'transparent' }, { backgroundColor: getComputedStyle(root).backgroundColor }], { duration: 260, easing: EASE_SOFT });
-  const drop = playDrop(from, to, true);
-  let alive = true; let raf = 0;
-  const show = () => {
-    if (!alive) return;
-    sheet.style.visibility = '';
-    for (const child of Array.from(sheet.children)) {
-      (child as HTMLElement).animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_SOFT });
-    }
-    // One frame with both drawn in the same place, then the drop goes.
-    raf = requestAnimationFrame(() => drop.remove());
-  };
-  void drop.finished.then(() => {
-    const t0 = performance.now();
-    const wait = () => {
-      if (!alive) return;
-      if (sheet.dataset.lgOn || performance.now() - t0 > 500) show();
-      else raf = requestAnimationFrame(wait);
-    };
-    wait();
-  });
-  return () => { alive = false; cancelAnimationFrame(raf); sheet.style.visibility = ''; drop.remove(); };
+  return dropOpen(sheet, newTradeBox());
 }
 
 export function CaptureSheet({ children }: { children: ReactNode }) {

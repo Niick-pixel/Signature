@@ -1390,8 +1390,13 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   glass's whole world (the backdrop root) and it refracts nothing.
 */
 /* A window of glass (the New trade window, and the drop it opens from): frosted and tinted enough to read through. */
-:root { --lg-window-tint: color-mix(in srgb, var(--bg-raised) 66%, transparent); }
-[data-capture-root] [data-sheet][data-lg-on] { --lg-tint: var(--lg-window-tint); }
+:root {
+  --lg-window-tint: color-mix(in srgb, var(--bg-raised) 66%, transparent);
+  /* A menu is read at a glance, often over rows of its own kind: more ground, less see-through. */
+  --lg-menu-tint: color-mix(in srgb, var(--bg-raised) 86%, transparent);
+}
+[role='listbox'][data-lg-on] { --lg-tint: var(--lg-menu-tint); }
+[data-capture-root] [data-sheet][data-lg-on], [role='dialog'][data-lg-on] { --lg-tint: var(--lg-window-tint); }
 
 [data-lg-on] {
   --lg-tint: color-mix(in srgb, var(--glass-fill) 55%, transparent);
@@ -1400,8 +1405,17 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   border-color: transparent !important;
   box-shadow: none !important;
   filter: none !important;
+  /* Its own frost would make it the backdrop root of its ::before, which would then refract nothing. */
+  backdrop-filter: none !important;
   isolation: isolate;
 }
+/*
+  Glass over glass: an element with its own frost (backdrop-filter) becomes the backdrop root of every
+  glass inside it, which then refracts only that element's murk (a Segmented track turned its pill into a
+  grey-brown slab). Whatever holds liquid glass gives up its own frost; the glass shows the page instead.
+*/
+html[data-glass='liquid'] :has([data-lg-on]) { backdrop-filter: none !important; }
+
 [data-lg-on]::before,
 [data-lg-on]::after {
   content: '';
