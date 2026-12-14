@@ -27,6 +27,7 @@
 import { EASE_BOUNCE, EASE_SOFT as EASE_OUT } from './motion';
 import { JOURNAL_CHANGED, peekStale } from './freshness';
 import { BOARD_NOW } from './keys';
+import { dropsAllowed, newTradeBox, playDrop, windowBox } from './glass/dropPlayer';
 
 const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
 
@@ -216,11 +217,28 @@ function enter(to: string, dir = 0) {
   { duration: board ? 260 : 380, easing: board ? EASE_OUT : EASE_BOUNCE });
 }
 
-/** The New trade window leaving: a quick sink and fade, then the move. */
+/**
+ * The New trade window leaving: a quick sink and fade, then the move. As glass (lib/glass/dropPlayer),
+ * its contents fade, and the window runs back into the New trade button as a drop that outlives the
+ * move; the tint goes by its colour, never by fading anything the glass sits in.
+ */
 function closeSheet(): Promise<void> {
   const root = document.querySelector<HTMLElement>('[data-capture-root]');
   if (!root) return Promise.resolve();
-  root.querySelector<HTMLElement>('[data-sheet]')?.animate(
+  const sheet = root.querySelector<HTMLElement>('[data-sheet]');
+  if (sheet?.dataset.lgOn && dropsAllowed()) {
+    const from = windowBox(sheet);
+    const to = newTradeBox() ?? { x: from.x, y: from.y - from.hh, hw: 20, hh: 20, r: 20 };
+    const out = Array.from(sheet.children).map((c) => (c as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: EASE_IN, fill: 'forwards' }));
+    return (out[0]?.finished ?? Promise.resolve()).then(() => {
+      sheet.style.visibility = 'hidden';
+      const drop = playDrop(from, to, false);
+      void drop.finished.then(() => drop.remove());
+      const fade = root.animate([{ backgroundColor: getComputedStyle(root).backgroundColor }, { backgroundColor: 'transparent' }], { duration: 200, easing: EASE_IN, fill: 'forwards' });
+      return fade.finished.then(() => {}, () => {});
+    }, () => {});
+  }
+  sheet?.animate(
     [{ transform: 'none' }, { transform: 'translateY(14px) scale(0.97)' }],
     { duration: 170, easing: EASE_IN, fill: 'forwards' });
   const fade = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: EASE_IN, fill: 'forwards' });

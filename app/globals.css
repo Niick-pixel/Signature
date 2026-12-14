@@ -1389,6 +1389,10 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   Never put a filter, opacity < 1, mask or blend mode on an ancestor of glass: that ancestor becomes the
   glass's whole world (the backdrop root) and it refracts nothing.
 */
+/* A window of glass (the New trade window, and the drop it opens from): frosted and tinted enough to read through. */
+:root { --lg-window-tint: color-mix(in srgb, var(--bg-raised) 66%, transparent); }
+[data-capture-root] [data-sheet][data-lg-on] { --lg-tint: var(--lg-window-tint); }
+
 [data-lg-on] {
   --lg-tint: color-mix(in srgb, var(--glass-fill) 55%, transparent);
   --lg-glow: color-mix(in srgb, var(--glass-specular) 45%, transparent);
@@ -1416,6 +1420,18 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   transition: background-color 200ms ease;
 }
 [data-lg-on]:not(:hover)::before { --mx: -999px; }
+/*
+  Press swell: glass under a finger swells like a drop pushed from below, then springs back with a
+  wobble — the opposite of the ordinary press, which compresses. A transform, so nothing is rebuilt
+  (the engine sizes from offsetWidth). Reduce motion keeps it still (the rule further up).
+*/
+html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]) {
+  transition: transform 560ms cubic-bezier(0.25, 1.7, 0.45, 1), color 180ms ease;
+}
+html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(:disabled):active {
+  transform: scale(1.08);
+  transition-duration: 380ms;
+}
 [data-lg-on]::after {
   background: var(--lg-spec) 0 0 / 100% 100% no-repeat, var(--lg-shadow) 0 0 / 100% 100% no-repeat;
 }

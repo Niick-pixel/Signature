@@ -110,8 +110,47 @@ Glass that moves like liquid, and a background that moves under it.
 Done when: the New trade window opens as a drop and closes back into its button at 60 fps; segmented
 controls morph; the wallpaper moves under the title bar; e2e checks the open/close path and the fallback.
 
+### Phase 2 — what was built (Dec 14)
+
+- **Living wallpaper** (`lib/glass/wallpaper`, `components/glass/Wallpaper`; Settings → Appearance → Glass →
+  Behind the glass): Shapes (the default), Session light, Discipline glow, Plain. One canvas at half (shapes) or
+  a fifth (soft light) of the screen's pixels, scaled up; 30 fps at Full, 24 at Lens, 12 at Frost, one still
+  frame at Solid or under Reduce motion; stopped while hidden and while the New trade window is open. Not
+  behind the whiteboard, the Glass Lab, or your own background (which wins). The discipline glow reads only
+  `/api/today`'s prep and rules kept: its input type has no P&L field, and a test holds it to never green.
+  Per machine, in localStorage, like the glass level.
+- **The drop** (`lib/glass/drop` pure and tested, `lib/glass/dropPlayer` on screen): New trade leaves its
+  button as a clear drop, springs (overshoot, settle) into the window while it frosts over, and hands over to
+  the window, which is now glass itself (`data-liquid="22,1,7"`), once its own maps are on screen; then the
+  contents fade in. Closing: contents fade, the window runs back into the button, critically damped so it
+  never bounces out again; the drop outlives the navigation. Classic, Solid, Frost and Reduce motion keep the
+  old window exactly.
+- **Morphing selection**: every `Segmented` pill is a lens tinted with its option's colour, sliding on an
+  underdamped spring (ζ ≈ 0.54) so it stretches across and wobbles as it lands. A transform, so no rebuilds
+  mid-slide.
+- **Press swell**: glass controls swell to 108% under a press and spring back with a wobble.
+- **Pointer light** (`lib/glass/light`): the title bar's rims are lit from the pointer when it is near,
+  quantized to eight directions so a move re-lights a control only when it crosses into another eighth. Only
+  the title bar: on every pill of a busy screen, the first pass in each direction rebuilt dozens of maps at
+  once and held up the screen under the cursor.
+
+Lessons:
+- A surface whose shape changes every frame never showed while moving: each finished build was discarded
+  because a newer size was already wanted. The latest finished maps now always go on screen (the pump builds
+  the newer one next); drawn at the maps' own size and centred, the shape is never stretched.
+- Nothing that fades may contain the drop: it lives in `<body>`, above the tint (z 56), and the tint itself
+  fades by its colour, not its opacity.
+- A frosted window over a tinted page barely shows as it moves; the drop starts clear (frost 1, 24% tint)
+  and frosts to exactly the window's glass (frost 7, 66%), so the hand-over is invisible.
+
+Moved to Phase 3: **content under the title bar** (the bar leaves the page flow, which changes the height
+maths of every screen; it belongs with the layer pass), and **menus, popovers and the welcome as drops**
+(each opens its own way today; they move to the drop with the chrome inventory).
+
 ## Phase 3 — The whole app in glass, and perfected
 
+0. **Carried from Phase 2**: content passes under the glass title bar; menus, popovers, the account picker
+   and the welcome open and close as drops.
 1. **Layer pass**: content becomes solid paper (cards, rows, fields, the form's option rows); glass goes on
    chrome only — title bar, toolbars, segmented controls, Take/Pass bar, menus, popovers, toasts, the decision
    timer, sheets' frames. An inventory of every surface, signed off screen by screen.

@@ -4,6 +4,9 @@ import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { press, spring, springSoft } from '@/lib/motion';
 
+/** The pill's slide: livelier than springSoft (ζ ≈ 0.54), one visible overshoot. */
+const LIQUID_SLIDE = { type: 'spring', stiffness: 420, damping: 22, mass: 1 } as const;
+
 interface SegmentedProps<T extends string> {
   /** Null: nothing chosen yet — no option is highlighted. */
   value: T | null;
@@ -55,6 +58,11 @@ export function Segmented<T extends string>({
               <motion.span
                 layoutId={pill}
                 aria-hidden
+                // Liquid glass (components/glass/LiquidEngine): the pill is a lens tinted with its colour, and it
+                // travels on an underdamped spring, so it stretches across and wobbles as it lands — a drop
+                // moving, not a highlight jumping. Its size before transforms never changes mid-move: no rebuilds.
+                data-liquid="8"
+                style={{ ['--lg-tint' as string]: `rgb(${accent} / ${strong ? 0.26 : 0.14})` }}
                 className="absolute inset-0 rounded-[calc(12px*var(--rk))] border"
                 initial={false}
                 animate={{
@@ -62,7 +70,7 @@ export function Segmented<T extends string>({
                   borderColor: `rgb(${accent} / ${strong ? 0.85 : 0.5})`,
                   boxShadow: `0 0 18px rgb(${accent} / 0.22)`,
                 }}
-                transition={springSoft}
+                transition={{ ...springSoft, layout: LIQUID_SLIDE }}
               />
             )}
             <span className={`relative ${strong && active ? 'font-semibold' : ''}`}>{labelFor?.(option) ?? option}</span>

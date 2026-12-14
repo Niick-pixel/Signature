@@ -580,7 +580,19 @@ async function openNewTrade(prefs = {}) {
   await page.evaluate(() => localStorage.setItem('signature.lastAccount', 'Backtest (FX Replay)'));
   await page.locator('[data-new-trade]:visible').click();
   await page.waitForSelector('[data-decide-step]');
+  await windowSettled(page);
   return { page, errors };
+}
+/**
+ * The New trade window has opened: with Liquid glass it opens as a drop (lib/glass/dropPlayer), and its
+ * contents rise in after it lands, so a position measured before then is mid-animation.
+ */
+async function windowSettled(page) {
+  await page.waitForFunction(() => {
+    const s = document.querySelector('[data-sheet]');
+    return s && !document.querySelector('[data-glass-drop]') && getComputedStyle(s).visibility === 'visible'
+      && ![...s.children].some((c) => c.getAnimations().some((a) => a.playState === 'running'));
+  }, null, { timeout: 10000 });
 }
 /** The answers no key covers by default: the gate (G), a planned R of 2R, and a target type. */
 const pickTarget = async (page) => {
@@ -1432,8 +1444,15 @@ await check('Glass Lab: four live scenes, a frame meter, Measure sets the level 
   await page.waitForFunction(() => document.querySelectorAll('[data-glass-lab] [data-lg-on]').length === 4, null, { timeout: 15000 });
   expect(await page.locator('[data-lab-scene]').count() === 4, 'four scenes');
   await page.waitForFunction(() => /\d/.test(document.querySelector('[data-lab-fps]')?.textContent || ''), null, { timeout: 8000 });
-  const fits = await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1);
-  expect(fits, 'the lab fits the window');
+  const fits = await page.evaluate(() => {
+    const d = document.documentElement;
+    if (d.scrollHeight <= innerHeight + 1 && d.scrollWidth <= innerWidth + 1) return null;
+    const out = [...document.querySelectorAll('body *')].map((e) => ({ e, r: e.getBoundingClientRect() }))
+      .filter(({ r }) => r.bottom > innerHeight + 1 || r.right > innerWidth + 1).slice(-3)
+      .map(({ e, r }) => `${e.tagName}.${String(e.className).slice(0, 40)}[${Object.keys(e.dataset).join(',')}] ${Math.round(r.right)}×${Math.round(r.bottom)}`);
+    return `${d.scrollWidth}×${d.scrollHeight} in ${innerWidth}×${innerHeight}: ${out.join(' | ')}`;
+  });
+  expect(!fits, `the lab fits the window (${fits})`);
   await page.click('[data-lab-measure]');
   await page.waitForFunction(() => localStorage.getItem('signature:glass-measure'), null, { timeout: 12000 });
   const m = await page.evaluate(() => JSON.parse(localStorage.getItem('signature:glass-measure')));
@@ -1442,6 +1461,71 @@ await check('Glass Lab: four live scenes, a frame meter, Measure sets the level 
   const tier = await page.evaluate(() => document.documentElement.dataset.glassTier);
   expect(['full', 'lens', 'frost', 'solid'].includes(tier), `the app follows the measurement (${tier})`);
   await page.evaluate(() => { localStorage.removeItem('signature:glass-tier'); localStorage.removeItem('signature:glass-measure'); });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Living wallpaper: drawn behind the screens and moving, set in Settings, still under Reduce motion, never behind the whiteboard', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => localStorage.removeItem('signature:wallpaper'));
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('canvas[data-wallpaper="shapes"]', { timeout: 8000 });
+  const f0 = Number(await page.locator('canvas[data-wallpaper]').getAttribute('data-wallpaper-frame'));
+  await page.waitForTimeout(700);
+  const f1 = Number(await page.locator('canvas[data-wallpaper]').getAttribute('data-wallpaper-frame'));
+  expect(f1 > f0, `it moves (frames ${f0} → ${f1})`);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('canvas[data-wallpaper]')).zIndex) === '-1', 'behind everything');
+  // Settings → Appearance: the choice, under Liquid.
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.click('[data-settings-cat="appearance"]');
+  await page.click('[data-wallpaper-choice="session"]');
+  await page.waitForSelector('canvas[data-wallpaper="session"]', { timeout: 4000 });
+  await page.click('[data-wallpaper-choice="plain"]');
+  await page.waitForFunction(() => !document.querySelector('canvas[data-wallpaper]'), null, { timeout: 4000 });
+  await page.click('[data-wallpaper-choice="shapes"]');
+  await page.keyboard.press('Escape');
+  // Never behind the whiteboard.
+  await page.goto(`${BASE}/`);
+  await page.waitForTimeout(1200);
+  expect(await page.locator('canvas[data-wallpaper]').count() === 0, 'not on the whiteboard');
+  // Reduce motion: one still frame.
+  await page.evaluate(() => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), reduceMotion: true })); });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('canvas[data-wallpaper]', { timeout: 8000 });
+  expect(await page.locator('canvas[data-wallpaper]').getAttribute('data-wallpaper-fps') === '0', 'still under Reduce motion');
+  const s0 = await page.locator('canvas[data-wallpaper]').getAttribute('data-wallpaper-frame');
+  await page.waitForTimeout(600);
+  expect(await page.locator('canvas[data-wallpaper]').getAttribute('data-wallpaper-frame') === s0, 'no frames drawn while still');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('New trade opens as a glass drop from its button, the window is glass, and it closes back into the button; Classic keeps the old window', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(800);
+  await page.locator('[data-new-trade]:visible').first().click();
+  await page.waitForSelector('[data-glass-drop="open"]', { state: 'attached', timeout: 4000 });
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-sheet]')).visibility) === 'hidden', 'the window waits for the drop');
+  // The drop rests, the window takes over as glass, the drop goes.
+  await page.waitForFunction(() => !document.querySelector('[data-glass-drop]') && document.querySelector('[data-sheet]')?.dataset.lgOn, null, { timeout: 8000 });
+  const sheet = await page.evaluate(() => { const s = document.querySelector('[data-sheet]'); const b = getComputedStyle(s, '::before'); return { vis: getComputedStyle(s).visibility, filter: b.backdropFilter, liquid: s.dataset.liquid }; });
+  expect(sheet.vis === 'visible' && /url\(/.test(sheet.filter) && sheet.liquid, `the window is glass: ${JSON.stringify(sheet)}`);
+  expect(await page.evaluate(() => { const id = (getComputedStyle(document.querySelector('[data-sheet]'), '::before').backdropFilter.match(/#(lg\d+)/) || [])[1]; return Number(document.getElementById(id)?.querySelector('feGaussianBlur')?.getAttribute('stdDeviation')) >= 5; }), 'frosted enough to read through');
+  // Closing: back into the button, and on to the screen it came from.
+  await page.locator('[data-sheet] button:has-text("Trade without a plan")').click({ timeout: 2000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  await page.locator('[data-sheet] button:has-text("Close")').first().click();
+  await page.waitForSelector('[data-glass-drop="close"]', { state: 'attached', timeout: 4000 });
+  await page.waitForURL(/\/dashboard/, { timeout: 8000 });
+  await page.waitForFunction(() => !document.querySelector('[data-glass-drop]'), null, { timeout: 6000 });
+  // Classic: the old window, no drop.
+  await page.evaluate(() => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), glassStyle: 'classic' })); });
+  await page.reload(); await page.waitForTimeout(800);
+  await page.locator('[data-new-trade]:visible').first().click();
+  await page.waitForSelector('[data-sheet]', { timeout: 6000 });
+  await page.waitForTimeout(500);
+  expect(await page.locator('[data-glass-drop]').count() === 0 && !(await page.locator('[data-sheet]').getAttribute('data-liquid')), 'Classic: no drop, a solid window');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

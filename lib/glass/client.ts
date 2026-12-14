@@ -227,7 +227,10 @@ export class GlassSurface {
       // All four, not just the map: a mask still loading hides the whole surface for that frame, and a
       // shape changing every few frames would flicker in and out (the merging drops did).
       await Promise.all([built.displacement, built.mask, built.specular, built.shadow].map(decoded));
-      if (!this.alive || this.wanted !== want) { release(map); return; }
+      // A newer shape may already be wanted. These maps still go on screen: they are the latest that
+      // exist, and a surface that changes every frame (a drop opening) would otherwise never show at all.
+      // The pump builds the newer one next.
+      if (!this.alive) { release(map); return; }
       const boxW = w + 2 * margin, boxH = h + 2 * margin;
       const id = filterFor(map, built, boxW, boxH, p, tier);
       const st = this.el.style;

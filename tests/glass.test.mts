@@ -117,3 +117,108 @@ test('the committed map worker is built from its source (npm run glass:worker)',
   const { bundleWorker, WORKER_OUT } = await import('../scripts/build-glass-worker.mjs');
   assert.equal(fs.readFileSync(WORKER_OUT, 'utf8'), await bundleWorker(), 'public/glass-maps.worker.js is stale: run npm run glass:worker');
 });
+
+const W = await import('../lib/glass/wallpaper.ts');
+
+test('wallpaper: the session light follows the New York day and never jumps at a boundary', () => {
+  assert.equal(W.sessionLight(3 * 60).name, 'London');
+  assert.equal(W.sessionLight(9 * 60 + 45).name, 'NY AM');
+  assert.equal(W.sessionLight(12 * 60 + 30).name, 'NY Lunch');
+  assert.equal(W.sessionLight(15 * 60).name, 'NY PM');
+  assert.equal(W.sessionLight(23 * 60).name, 'Asia');
+  assert.equal(W.sessionLight(60).name, 'Asia', 'Asia wraps past midnight');
+  assert.equal(W.sessionLight(-60).name, W.sessionLight(1380).name, 'minutes wrap');
+  // Minute by minute, no colour moves more than a few degrees or points.
+  for (let m = 0; m < 1440; m++) {
+    const a = W.sessionLight(m).colours; const b = W.sessionLight(m + 1).colours;
+    for (let k = 0; k < 3; k++) {
+      let dh = Math.abs(a[k][0] - b[k][0]); dh = Math.min(dh, 360 - dh);
+      assert.ok(dh < 12 && Math.abs(a[k][1] - b[k][1]) < 6 && Math.abs(a[k][2] - b[k][2]) < 3, `a jump at minute ${m}`);
+    }
+  }
+});
+
+test('wallpaper: hues mix the short way round', () => {
+  assert.deepEqual(W.mixHsl([350, 50, 50], [10, 50, 50], 0.5).map((x: number) => Math.round(x)), [0, 50, 50]);
+  assert.equal(Math.round(W.mixHsl([10, 0, 0], [350, 0, 0], 0.25)[0]), 5);
+});
+
+test('wallpaper: the discipline glow follows the plan, is never green, and has no P&L input', () => {
+  const green = (h: number) => h > 85 && h < 165;
+  const none = W.disciplineTone(null);
+  const half = W.disciplineTone({ prepDone: 2, prepTotal: 4, trades: 0, kept: 0 });
+  const done = W.disciplineTone({ prepDone: 4, prepTotal: 4, trades: 2, kept: 2 });
+  const broke = W.disciplineTone({ prepDone: 4, prepTotal: 4, trades: 2, kept: 0 });
+  for (const t of [none, half, done, broke]) for (const c of t.colours) assert.ok(!green(c[0]), `green hue ${c[0]}`);
+  assert.ok(done.colours[0][1] > none.colours[0][1], 'a finished plan is more vivid than none');
+  assert.ok(done.energy > half.energy && half.energy > broke.energy, 'kept is the liveliest, broken the quietest');
+  assert.match(broke.label, /2 broken/);
+  // The input type carries only the plan: prep and rules.
+  assert.deepEqual(Object.keys({ prepDone: 0, prepTotal: 0, trades: 0, kept: 0 } satisfies import('../lib/glass/wallpaper.ts').PlanState).sort(), ['kept', 'prepDone', 'prepTotal', 'trades']);
+});
+
+test('wallpaper: shapes drift deterministically and stay on the screen', () => {
+  assert.deepEqual(W.blobsAt(12.5, 6, 1.6), W.blobsAt(12.5, 6, 1.6));
+  const a = W.blobsAt(0, 6, 1.6); const b = W.blobsAt(2, 6, 1.6);
+  assert.ok(a.some((x: { x: number }, i: number) => Math.abs(x.x - b[i].x) > 0.001), 'they move');
+  assert.ok(a.every((x: { x: number }, i: number) => Math.hypot(x.x - b[i].x, (x as { y: number }).y - (b[i] as { y: number }).y) < 0.15), 'slowly: under a seventh of the screen in two seconds');
+  for (let t = 0; t < 600; t += 7) for (const x of W.blobsAt(t, 6, 1.6)) assert.ok(x.x >= 0 && x.x <= 1.6 && x.y >= 0 && x.y <= 1);
+});
+
+test('wallpaper: frame rate follows the glass level, still under Reduce motion', () => {
+  assert.equal(W.wallpaperFps('full', false), 30);
+  assert.ok(W.wallpaperFps('frost', false) < W.wallpaperFps('lens', false));
+  assert.equal(W.wallpaperFps('solid', false), 0);
+  assert.equal(W.wallpaperFps('full', true), 0);
+  assert.ok(W.isWallpaper('session') && !W.isWallpaper('video'));
+});
+
+const D = await import('../lib/glass/drop.ts');
+
+test('drop: starts as the button, overshoots once, rests as the window', () => {
+  const from = { x: 30, y: 20, hw: 18, hh: 18, r: 18 };
+  const to = { x: 600, y: 400, hw: 420, hh: 300, r: 28 };
+  assert.deepEqual(D.dropAt(from, to, 0), { ...from, r: 18 });
+  const ws = Array.from({ length: 120 }, (_, i) => D.dropAt(from, to, i / 60).hw);
+  assert.ok(Math.max(...ws) > to.hw * 1.02, 'it overshoots the window a little');
+  assert.ok(Math.max(...ws) < to.hw * 1.25, 'but not wildly');
+  const end = D.dropAt(from, to, 1.6);
+  assert.ok(Math.abs(end.hw - to.hw) < 2 && Math.abs(end.y - to.y) < 2 && Math.abs(end.r - 28) < 0.1);
+  assert.ok(D.dropDone(1.6) && !D.dropDone(0.2));
+  for (let i = 0; i < 100; i++) { const b = D.dropAt(from, to, i / 60); assert.ok(b.r <= Math.min(b.hw, b.hh) && b.hw >= 6 && b.hh >= 6); }
+});
+
+test('drop: closing never bounces back out of the button, and ends smaller than it', () => {
+  const win = { x: 600, y: 400, hw: 420, hh: 300, r: 28 };
+  const btn = D.intoButton({ x: 30, y: 20, hw: 18, hh: 18, r: 18 });
+  assert.ok(btn.hw < 18);
+  let prev = Infinity;
+  for (let i = 0; i < 60; i++) {
+    const b = D.dropAt(win, btn, i / 60, D.CLOSE);
+    assert.ok(b.hw <= prev + 0.5, `grew again at frame ${i}`);
+    assert.ok(b.hw >= btn.hw - 1.5, 'no undershoot past the end size');
+    prev = b.hw;
+  }
+  assert.ok(D.dropDone(0.6, D.CLOSE), 'a closing drop is quick');
+});
+
+test('drop: a window taller than the screen is boxed to just below its edge', () => {
+  const b = D.boxOf({ left: 100, top: 60, width: 800, height: 2000 }, 28, 948);
+  assert.equal(b.hh * 2, 888);
+  assert.equal(b.y, 60 + 444);
+  assert.equal(D.boxOf({ left: 0, top: 0, width: 40, height: 40 }, 99).r, 20);
+});
+
+const L = await import('../lib/glass/light.ts');
+
+test('light: comes from the pointer when it is near, in eight directions; the room light otherwise', () => {
+  assert.deepEqual(L.lightFrom(100, 100, 200, 100), [1, 0], 'pointer to the right: lit from the right');
+  assert.deepEqual(L.lightFrom(100, 100, 100, 20), [0, -1], 'pointer above');
+  assert.deepEqual(L.lightFrom(100, 100, 60, 140), [-0.707, 0.707], 'below left');
+  assert.deepEqual(L.lightFrom(100, 100, 210, 108), L.lightFrom(100, 100, 210, 92), 'small moves stay in the same eighth');
+  assert.equal(L.lightFrom(100, 100, 900, 100), null, 'too far: the room light');
+  assert.equal(L.lightFrom(100, 100, null, null), null, 'no pointer');
+  assert.equal(L.lightFrom(100, 100, 101, 101), null, 'over the centre');
+  assert.equal(L.lightKey(null), 'room');
+  for (let a = 0; a < 360; a += 7) { const l = L.lightFrom(0, 0, Math.cos(a) * 100, Math.sin(a) * 100)!; assert.ok(Math.abs(Math.hypot(l[0], l[1]) - 1) < 0.002); }
+});
