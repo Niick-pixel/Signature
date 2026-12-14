@@ -59,6 +59,13 @@ export function Wallpaper() {
   const still = prefs.reduceMotion || osStill;
   const on = kind !== 'plain' && prefs.glassStyle === 'liquid' && base !== '/' && !base.startsWith('/lab') && !own && !contrast;
 
+  // The page knows a wallpaper is behind it: content panels turn to paper over it (globals.css, "Layers").
+  useEffect(() => {
+    const root = document.documentElement;
+    if (on) root.dataset.wallpaper = kind; else delete root.dataset.wallpaper;
+    return () => { delete root.dataset.wallpaper; };
+  }, [on, kind]);
+
   // The discipline glow reads the plan (prep and rules kept), refreshed when the journal changes.
   useEffect(() => {
     if (!on || kind !== 'discipline') return;

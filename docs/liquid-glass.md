@@ -184,6 +184,9 @@ Classic remain exactly as they are for anyone who prefers them.
   of screen DPI rebuilds the maps.
 - **Legibility**: labels on clear glass carry a soft halo in the page's ground, so they read over a bright
   blob or a dark row alike. Honest note: this is not per-pixel adaptive tint — the tint is per theme.
+- **Layers, first pass**: over a living wallpaper, content panels (`.glass` without `data-lg-on`) turn
+  near-solid paper (86% of the raised ground) while controls, the bar, menus and windows stay glass. Screenshots
+  of six themes showed a blurred wallpaper blob turning the dark themes' stat cards magenta under green figures.
 - **3.4 and What's new** (`lib/whatsNew.ts`, `components/shell/WhatsNew.tsx`): the desktop app shows the
   notes once on the first launch of a new release line (never on a fresh install), after the daily welcome
   and any dialog; Settings → Updates reopens them. CI versions builds 3.4.N.

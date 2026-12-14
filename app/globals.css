@@ -1416,6 +1416,16 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
 */
 html[data-glass='liquid'] :has([data-lg-on]) { backdrop-filter: none !important; }
 /*
+  Layers. Over a living wallpaper, content is paper and glass is chrome: cards, panels and rows turn
+  near-solid (a blurred blob behind a card turned the dark themes' stat cards magenta, with green figures
+  on top), while the controls, title bar, menus and windows stay glass. A hint of the colour still shows.
+*/
+:root[data-glass='liquid'][data-wallpaper] .glass:not([data-lg-on]) {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 14%, transparent), transparent 44%),
+    color-mix(in srgb, var(--bg-raised) 86%, transparent);
+}
+/*
   Legibility on clear glass. A control's label sits on whatever the lens is bending — a bright wallpaper
   blob one moment, a dark row the next. A soft halo in the page's own ground keeps it readable over both,
   without tinting the whole control. Windows and menus have enough tint of their own and skip it.
