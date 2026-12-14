@@ -98,3 +98,14 @@ test('Path: when "kept every rule" empties the pool, it says so instead of "No t
   const [v] = derivePath([{ ...(step as object), criteria: [{ ...(c as object), short: 'rule-following expectancy' }] } as never], [t]);
   assert.equal(v.headline, 'rule-following expectancy: none of 1 kept every rule', 'the banner reads as a sentence, not "None of 1 kept every rule rule-following expectancy"');
 });
+
+test('launch: the app opens straight on the start screen, no Trades-then-Home jump that wipes the welcome', async () => {
+  const { launchTarget } = await import('../lib/launch.ts');
+  assert.equal(launchTarget(undefined, 'dashboard'), '/dashboard');
+  assert.equal(launchTarget(undefined, 'board'), '/');
+  assert.equal(launchTarget(undefined), '/');
+  assert.equal(launchTarget(encodeURIComponent(JSON.stringify({ startScreen: 'dashboard' }))), '/dashboard');
+  assert.equal(launchTarget(JSON.stringify({ startScreen: 'board' })), '/');
+  assert.equal(launchTarget('%E0%A4%A'), '/', 'a broken cookie falls back to Trades');
+  assert.equal(launchTarget(JSON.stringify({ startScreen: 'board' }), 'dashboard'), '/dashboard', 'the small start cookie wins over the big prefs cookie');
+});

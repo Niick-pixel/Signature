@@ -396,7 +396,8 @@ function createWindow(port) {
   });
 
   let loadAttempts = 0;
-  const load = () => mainWindow?.loadURL(`http://127.0.0.1:${port}`);
+  // /?launch=1: the server sends it straight to the start screen (Settings → Open the app on), no Trades screen first.
+  const load = () => mainWindow?.loadURL(`http://127.0.0.1:${port}/?launch=1`);
 
   mainWindow.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
     if (!isMainFrame || !mainWindow || mainWindow.isDestroyed()) return;

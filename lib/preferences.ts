@@ -411,7 +411,8 @@ export function stepTextScale(scale: number, step: number): number {
 }
 
 export const PREFERENCES_KEY = 'signature:preferences';
-export const PREFERENCES_COOKIE = 'signature_prefs';
+export { PREFERENCES_COOKIE, START_COOKIE } from './launch';
+import { PREFERENCES_COOKIE, START_COOKIE } from './launch';
 
 export const DENSITY_SCALE: Record<Preferences['boardDensity'], number> = {
   compact: 0.78,
@@ -474,6 +475,9 @@ export function writePreferences(prefs: Preferences): void {
   // Mirrored in a cookie, which belongs to the host rather than the port, so
   // a restart on a different port keeps the settings too.
   document.cookie = `${PREFERENCES_COOKIE}=${encodeURIComponent(JSON.stringify(prefs))}; path=/; max-age=31536000; samesite=lax`;
+  // The start screen on its own, too: the whole set can outgrow a cookie's 4 KB (a wallpaper, a custom
+  // theme), and the browser then drops it without a word. The launch redirect (lib/launch) reads this one.
+  document.cookie = `${START_COOKIE}=${prefs.startScreen === 'dashboard' ? 'dashboard' : 'board'}; path=/; max-age=31536000; samesite=lax`;
   markStale(); // the server reads this cookie: cached screens are now out of date
   applyPreferences(prefs);
   window.dispatchEvent(new CustomEvent('signature:preferences', { detail: prefs }));

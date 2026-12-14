@@ -41,6 +41,8 @@ function note(why: string) {
 export function readWelcomeLog(): WelcomeLogLine[] {
   try { return JSON.parse(window.localStorage.getItem(WELCOME_LOG_KEY) ?? '[]') as WelcomeLogLine[]; } catch { return []; }
 }
+/** On screen this long, the welcome counts as seen for the day. */
+const SEEN_MS = 5000;
 const SLOW = [0.16, 1, 0.3, 1] as const; // a long, soft ease-out
 
 /** A number that counts from 0 to `to` over `ms`, starting after `delay`. */
@@ -88,6 +90,21 @@ export function DailyWelcome() {
   */
   const openRef = useRef(false);
   const fails = useRef(0);
+  /** The day this welcome is for, until it has been seen. */
+  const shownOn = useRef<string | null>(null);
+  const markSeen = useCallback((why: string) => {
+    const day = shownOn.current;
+    if (!day) return;
+    shownOn.current = null;
+    try { window.localStorage.setItem(WELCOME_KEY, day); } catch { /* fine */ }
+    note(why);
+  }, []);
+  // Seen: closed, or on screen for a few seconds. Anything that takes it away sooner shows it again.
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => markSeen('Seen'), SEEN_MS);
+    return () => window.clearTimeout(t);
+  }, [open, markSeen]);
   useEffect(() => { openRef.current = open; }, [open]);
   useEffect(() => {
     if (path?.startsWith('/cockpit')) return;
@@ -130,8 +147,10 @@ export function DailyWelcome() {
           d = { ...EMPTY_FIGURES, unavailable: true };
         }
         if (gone) { note('Left the page before it opened'); return; }
-        try { window.localStorage.setItem(WELCOME_KEY, today); } catch { /* fine */ }
+        // Not marked yet: the day counts once it has been seen (below). Marked here, a page load a second
+        // later — the app opening on Trades and then going Home — wiped it after it had already counted.
         note(`Shown${d.unavailable ? ' (without the figures)' : ''}`);
+        shownOn.current = today;
         setData(d); setOpen(true);
       } finally { busy.current = false; }
     };
@@ -155,7 +174,7 @@ export function DailyWelcome() {
     };
   }, [path]);
 
-  const close = useCallback(() => { note('Closed'); setOpen(false); }, []);
+  const close = useCallback(() => { markSeen('Seen'); note('Closed'); setOpen(false); }, [markSeen]);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };

@@ -1372,7 +1372,8 @@ await check('Daily welcome: once a day, the P&L counts up to its figure, the lin
   expect(Math.abs(num(last) - target) < 0.06 * Math.max(1, Math.abs(target)) && Math.abs(num(first)) < Math.abs(num(last)) + 0.0001, `counted up from ${first} to ${last} (want ${target})`);
   expect(await page.locator('[data-welcome-stats] > div').count() === 5, 'five figures');
   expect(await page.locator('[data-daily-welcome] button').count() === 1, 'one button');
-  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('signature:welcome-log') || '[]')[0] || {}).why === 'Shown'), 'the welcome logs that it showed');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('signature:welcome-log') || '[]').some((e) => e.why === 'Shown')), 'the welcome logs that it showed');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('signature:welcome-log') || '[]').some((e) => e.why === 'Seen')), 'and that it was seen, after five seconds on screen');
   await page.goto(`${BASE}/journal`); await page.evaluate(() => localStorage.removeItem('signature:welcome-day')); await page.reload();
   await page.waitForSelector('[data-daily-welcome]', { timeout: 8000 });
   await page.waitForTimeout(4500);
@@ -1387,6 +1388,21 @@ await check('Daily welcome: once a day, the P&L counts up to its figure, the lin
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Launch: /?launch=1 goes straight to the start screen on the server, so the welcome is never shown on Trades and then wiped', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  const host = new URL(BASE).hostname;
+  await page.context().addCookies([{ name: 'signature_start', value: 'dashboard', domain: host, path: '/' }]);
+  const res = await page.goto(`${BASE}/?launch=1`);
+  const chain = []; for (let r = res.request(); r; r = r.redirectedFrom()) chain.unshift(new URL(r.url()).pathname);
+  expect(new URL(page.url()).pathname === '/dashboard', `landed on ${page.url()}`);
+  expect(chain[0] === '/' && chain.at(-1) === '/dashboard', `one server redirect: ${chain.join(' → ')}`);
+  await page.context().addCookies([{ name: 'signature_start', value: 'board', domain: host, path: '/' }]);
+  await page.goto(`${BASE}/?launch=1`);
+  expect(new URL(page.url()).pathname === '/', 'a Trades start screen stays on Trades');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Daily welcome: figures that will not load never cost the day — it opens without them, on top', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', __welcome: true });
   await page.route('**/api/welcome?**', (route) => route.fulfill({ status: 500, body: 'boom' }));
@@ -1396,7 +1412,9 @@ await check('Daily welcome: figures that will not load never cost the day — it
   expect(await page.locator('[data-welcome-total]').count() === 0, 'no made-up figures');
   const top = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[data-daily-welcome]') != null);
   expect(top, 'the welcome is on top');
-  expect(await page.evaluate(() => localStorage.getItem('signature:welcome-day')) === await page.evaluate(() => new Date().toLocaleDateString('en-CA')), 'the day is marked once it showed');
+  expect(await page.evaluate(() => localStorage.getItem('signature:welcome-day')) == null, 'not marked the moment it opens: a launch redirect can still wipe it');
+  await page.waitForTimeout(5400);
+  expect(await page.evaluate(() => localStorage.getItem('signature:welcome-day')) === await page.evaluate(() => new Date().toLocaleDateString('en-CA')), 'the day is marked once it has been on screen');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
