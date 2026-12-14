@@ -6,6 +6,7 @@ import type { NodeProps } from '@xyflow/react';
 import { motion } from 'framer-motion';
 import { gradeLetter } from '@/lib/grade';
 import type { PositionedCluster } from '@/lib/layout';
+import { signed } from '@/lib/signed';
 
 export type ClusterNodeData = { cluster: PositionedCluster; accent: string; index: number };
 
@@ -95,7 +96,7 @@ function ClusterNodeInner({ data }: NodeProps) {
           <Stat label="Win rate" value={stats.winRate == null ? '—' : `${Math.round(stats.winRate * 100)}%`} />
           <Stat
             label="Total R"
-            value={`${stats.totalR > 0 ? '+' : ''}${stats.totalR.toFixed(1)}R`}
+            value={`${signed(stats.totalR, 1)}R`}
             tone={rTone ? `rgb(${rTone})` : undefined}
           />
           <Stat

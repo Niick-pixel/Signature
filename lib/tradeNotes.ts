@@ -9,6 +9,7 @@
  */
 import { isBacktest, isHypothetical, isTaken, type Outcome } from './domain';
 import { rubricFamily } from './decision';
+import { signed } from './signed';
 
 export interface TradeNote { id: string; title: string; body: string; tone?: 'win' | 'loss' | 'watch' }
 
@@ -65,7 +66,7 @@ export function tradeNotes(all: readonly T[], o: { world: 'backtest' | 'real'; e
       const wins = rs.filter((r) => r > 0.1).length; const losses = rs.filter((r) => r < -0.1).length;
       const avg = rs.reduce((a, b) => a + b, 0) / rs.length;
       out.push({ id: 'grade', title: `Graded ${label} before`, tone: avg >= 0 ? 'win' : 'loss',
-        body: `${same.length} trades · ${wins}W ${losses}L · ${avg >= 0 ? '+' : '−'}${Math.abs(avg).toFixed(2)}R a trade. Context, not a verdict on this one.` });
+        body: `${same.length} trades · ${wins}W ${losses}L · ${signed(avg, 2)}R a trade. Context, not a verdict on this one.` });
     }
   }
   return out;

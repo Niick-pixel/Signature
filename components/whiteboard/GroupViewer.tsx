@@ -10,6 +10,7 @@ import { Overlay } from '@/components/ui/Overlay';
 import { OUTCOME_COLOR } from './TradeNode';
 import type { Trade } from '@/lib/types';
 import { tradeDay } from '@/lib/when';
+import { signed, tradeR } from '@/lib/signed';
 
 const usd = (v: number) =>
   `${v < 0 ? '−' : '+'}$${Math.abs(v).toLocaleString(undefined, {
@@ -78,7 +79,7 @@ export function GroupViewer({
                     </span>
                   )}
                   <span className="tabular-nums">
-                    {totalR > 0 ? '+' : ''}{totalR.toFixed(1)}R
+                    {signed(totalR, 1)}R
                   </span>
                   {broken > 0 && (
                     <span style={{ color: 'rgb(var(--amber))' }}>
@@ -152,7 +153,7 @@ export function GroupViewer({
                         <span className="tabular-nums text-[13px] font-semibold"
                           style={{ color: `rgb(${OUTCOME_COLOR[t.outcome]})` }}>
                           {t.pnl_dollars != null ? usd(t.pnl_dollars)
-                            : t.r_multiple != null ? `${t.r_multiple > 0 ? '+' : ''}${t.r_multiple.toFixed(1)}R`
+                            : t.r_multiple != null ? `${tradeR(t.r_multiple)}`
                             : t.outcome}
                         </span>
                         {t.mistake_tags.length > 0 && (

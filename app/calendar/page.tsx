@@ -28,6 +28,7 @@ import { Mornings } from '@/components/money/Mornings';
 import { conditions } from '@/lib/conditions';
 import { BacktestCard, BacktestNote } from '@/components/money/BacktestCard';
 import { localDay } from '@/lib/day';
+import { signed } from '@/lib/signed';
 
 export const dynamic = 'force-dynamic';
 
@@ -238,7 +239,7 @@ export default async function CalendarPage(
               />
               <Stat
                 label="Month R"
-                value={`${summary.totalR > 0 ? '+' : ''}${summary.totalR.toFixed(1)}R`}
+                value={`${signed(summary.totalR, 1)}R`}
                 sub="R, whatever the size"
                 tone={summary.totalR > 0 ? 'win' : summary.totalR < 0 ? 'loss' : null}
               />
@@ -306,7 +307,7 @@ function SeveralCard({ rows, month }: { rows: Array<{ key: string; n: number; r:
           <li key={x.key} className="flex items-baseline justify-between gap-3 border-b pb-2 text-[13px] last:border-0" style={{ borderColor: 'var(--glass-stroke)' }} data-several-row={x.key}>
             <span className="min-w-0 truncate font-medium">{x.key.replace('|', ' · ')}{x.backtest && <span className="ml-1.5 text-[11px] font-normal" style={{ color: 'var(--text-faint)' }}>replayed</span>}</span>
             <span className="shrink-0 tabular-nums" style={{ color: 'var(--text-dim)' }}>{x.n} trade{x.n === 1 ? '' : 's'}</span>
-            <span className="w-16 shrink-0 text-right font-semibold tabular-nums" style={{ color: tone(x.r) }}>{x.r > 0 ? '+' : ''}{x.r.toFixed(1)}R</span>
+            <span className="w-16 shrink-0 text-right font-semibold tabular-nums" style={{ color: tone(x.r) }}>{signed(x.r, 1)}R</span>
             <span className="w-20 shrink-0 text-right tabular-nums" style={{ color: x.usd == null ? 'var(--text-faint)' : tone(x.usd) }}>{x.usd == null ? '—' : usd(x.usd)}</span>
           </li>
         ))}

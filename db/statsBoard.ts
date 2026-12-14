@@ -133,7 +133,10 @@ export function tooFewText(min: number, have: number, family: FamilyScope, other
   const mine = family === 'v2' ? 'Signature Grade' : 'Legacy-rubric';
   const other = otherCount();
   if (have === 0 && other > 0) {
-    return { text: `No ${mine} trades in this scope yet. It reads one rubric at a time; ${other} trade${other === 1 ? ' is' : 's are'} under the ${family === 'v2' ? 'Legacy rubric' : 'Signature Grade'}${toggle ? ': switch it above' : ''}.`, ...(family === 'v2' ? log : {}) };
+    // The way out comes first: a small tile clamps to three lines, and "switch it above" was the part cut off.
+    const theirs = family === 'v2' ? 'Legacy' : 'Signature Grade';
+    const where = toggle ? `: switch the rubric above to read your ${other} ${theirs} trade${other === 1 ? '' : 's'}` : `; ${other} trade${other === 1 ? ' is' : 's are'} under ${family === 'v2' ? 'the Legacy rubric' : 'Signature Grade'}`;
+    return { text: `No ${mine} trades in this scope yet${where}. It reads one rubric at a time.`, ...(family === 'v2' ? log : {}) };
   }
   return { text: `Needs ${more} graded under ${family === 'v2' ? 'Signature Grade' : 'the Legacy rubric'}.`, ...(family === 'v2' ? log : {}) };
 }

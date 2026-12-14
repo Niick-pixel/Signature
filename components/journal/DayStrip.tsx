@@ -6,6 +6,7 @@ import { GRADE_COLOR } from '@/lib/grade';
 import { OUTCOME_COLOR } from '@/components/whiteboard/TradeNode';
 import type { Outcome } from '@/lib/domain';
 import type { GradeLetter } from '@/lib/grade';
+import { signed, tradeR } from '@/lib/signed';
 
 /**
  * What the page's date actually contains.
@@ -71,7 +72,7 @@ export function DayStrip({ trades }: { trades: DayTradeSummary[] }) {
           </span>
         )}
         <span className="tabular-nums text-[12px]" style={{ color: 'var(--text-dim)' }}>
-          {totalR > 0 ? '+' : ''}{totalR.toFixed(1)}R
+          {signed(totalR, 1)}R
         </span>
       </div>
 
@@ -99,7 +100,7 @@ export function DayStrip({ trades }: { trades: DayTradeSummary[] }) {
             <span className="tabular-nums text-[11px] font-semibold"
               style={{ color: `rgb(${OUTCOME_COLOR[t.outcome]})` }}>
               {t.pnl_dollars != null ? usd(t.pnl_dollars)
-                : t.r_multiple != null ? `${t.r_multiple > 0 ? '+' : ''}${t.r_multiple.toFixed(1)}R`
+                : t.r_multiple != null ? `${tradeR(t.r_multiple)}`
                 : t.outcome}
             </span>
             {t.mistake_tags.length > 0 && (

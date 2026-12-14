@@ -37,6 +37,7 @@ import { EXIT_REASONS } from '@/lib/anatomy';
 import { REGRADE_HINT, regradeOptions, type GradeLetter } from '@/lib/grade';
 import { MIN_EXPLANATION, MIN_LESSON, MIN_PASS_EXPLANATION, type Trade } from '@/lib/types';
 import { playChime } from '@/lib/chime';
+import { signed } from '@/lib/signed';
 import {
   PASS_REASONS, decisionReplay, AUTO_MARKET_TAGS, MARKET_TAGS_V2, ME_TAGS, WORKED_TAGS_V2, autoMarketTags, overTime, tagBlocked,
   DECISION_LABEL, HTF_ORIGINS, SINGULAR_GAP_LABEL, SINGULAR_GAP_QUESTION, gapOf, type HtfOrigin, type SingularGap, LEG_HELP, LEG_LOCATIONS, OVERRIDE_PROMPT, ROWS, RUBRIC_V2_LABEL, SCENARIO_LABEL,
@@ -1331,7 +1332,7 @@ function RubricProgress() {
           {p.byTotal.map((b) => (
             <div key={b.total} className="contents">
               <span style={faint}>{b.total}/8</span>
-              <span style={{ color: (b.avgR ?? 0) >= 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))' }}>{b.avgR == null ? '—' : `${b.avgR >= 0 ? '+' : '−'}${Math.abs(b.avgR).toFixed(2)}R`}</span>
+              <span style={{ color: (b.avgR ?? 0) >= 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))' }}>{b.avgR == null ? '—' : `${signed(b.avgR, 2)}R`}</span>
               <span style={faint}>n {b.n}</span>
             </div>
           ))}
@@ -1715,7 +1716,7 @@ function FillsStrip({ trade, onUse }: { trade: Trade; onUse: (f: FillsSummary) =
       <span className="min-w-0 truncate" style={{ color: 'var(--text-dim)' }}>
         <b style={{ color: 'var(--text)' }}>From your fills</b> · {f.qty} contract{f.qty === 1 ? '' : 's'} · exit {f.exitAt.slice(11, 16)}
         {money && <> · <span className="tabular-nums" style={{ color: (f.net ?? 0) < 0 ? 'rgb(var(--outcome-loss))' : 'var(--text)' }}>{money} net</span></>}
-        {f.r != null ? <> · <span className="tabular-nums">{f.r > 0 ? '+' : ''}{f.r}R</span> <span style={{ color: 'var(--text-faint)' }}>({f.rFrom === 'risk' ? 'from the dollars risked' : 'from the stop'})</span></>
+        {f.r != null ? <> · <span className="tabular-nums">{signed(f.r, 2)}R</span> <span style={{ color: 'var(--text-faint)' }}>({f.rFrom === 'risk' ? 'from the dollars risked' : 'from the stop'})</span></>
           : <span style={{ color: 'var(--text-faint)' }}> · R: write it (no stop or risk on the trade)</span>}
       </span>
       <button type="button" onClick={() => { onUse(f); setUsed(true); }} disabled={used} data-fills-use

@@ -29,6 +29,7 @@ import { ShotGallery } from './ShotGallery';
 import { tradeWhen } from '@/lib/when';
 import { outcomeLabel, accountLabel } from '@/lib/domain';
 import { PLAN_LABEL, planDay, planMatch, type PlanMatch } from '@/lib/planMatch';
+import { signed, tradeR } from '@/lib/signed';
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -561,7 +562,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                               className="tabular-nums"
                               style={{ color: trade.r_left_on_table > 0 ? 'rgb(var(--outcome-loss))' : undefined }}
                             >
-                              {trade.r_left_on_table > 0 ? '+' : ''}{trade.r_left_on_table.toFixed(1)}R
+                              {signed(trade.r_left_on_table, 1)}R
                             </span>
                           )
                         }
@@ -609,7 +610,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                         <span className="tabular-nums text-[13px] font-semibold"
                           style={{ color: `rgb(${OUTCOME_COLOR[trade.outcome]})` }}>
                           {outcomeLabel(trade)}
-                          {trade.r_multiple != null && ` · ${trade.r_multiple > 0 ? '+' : ''}${trade.r_multiple.toFixed(1)}R`}
+                          {trade.r_multiple != null && ` · ${tradeR(trade.r_multiple)}`}
                         </span>
                         {v2 ? (
                           <a href={`/new?edit=${trade.id}`} className="outline-none" data-open-step2><Button tabIndex={-1}>Open Step 2</Button></a>
@@ -632,7 +633,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
             </motion.div>
           </div>
 
-          <TradeGallery trade={galleryAt != null ? { id: trade.id, title: `${trade.date.slice(0, 10)} · ${trade.setup_type} ${trade.direction === 'Long' ? '↗' : '↘'}${trade.r_multiple != null ? ` · ${trade.r_multiple > 0 ? '+' : ''}${trade.r_multiple.toFixed(1)}R` : ''}`, shots } : null}
+          <TradeGallery trade={galleryAt != null ? { id: trade.id, title: `${trade.date.slice(0, 10)} · ${trade.setup_type} ${trade.direction === 'Long' ? '↗' : '↘'}${trade.r_multiple != null ? ` · ${tradeR(trade.r_multiple)}` : ''}`, shots } : null}
             index={galleryAt ?? 0} onIndex={setGalleryAt} onClose={() => setGalleryAt(null)} onTrade={onStep} prevLabel={prevLabel} nextLabel={nextLabel} />
           <DeleteTradeDialog trade={trade} open={deleting} onClose={() => setDeleting(false)} onDone={deleted} />
         </>

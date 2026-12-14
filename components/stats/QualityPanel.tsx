@@ -2,6 +2,7 @@ import { ForestBar, Thumbs, VerdictChip, sR, pct, type Thumb } from './EdgeUI';
 import { Help } from '@/components/ui/Help';
 import type { Quality, GradeTable, Spread } from '@/lib/edge/quality';
 import { skillVerdict, type ScoreModel } from '@/lib/edge/scoreModel';
+import { signed } from '@/lib/signed';
 export { skillVerdict };
 
 const CHIP_TEXT = { earning: 'earning its points', overweighted: 'overweighted?', 'too-early': 'too early', none: 'no variation yet' } as const;
@@ -132,7 +133,7 @@ export function QualityPanel({ q, model, thumbs, weightsLocked }: { q: Quality; 
                     <td className="py-1.5">{name}</td>
                     <td className="text-right tabular-nums">{s.rho == null ? '—' : `${s.rho.toFixed(2)} (${s.lo80!.toFixed(2)} to ${s.hi80!.toFixed(2)})`}</td>
                     <td className="text-right tabular-nums">{pct(s.pPositive)}</td>
-                    <td className="text-right tabular-nums">{s.mseSkill == null ? '—' : `${s.mseSkill >= 0 ? '+' : '−'}${Math.abs(s.mseSkill * 100).toFixed(0)}%`}</td>
+                    <td className="text-right tabular-nums">{s.mseSkill == null ? '—' : `${signed(s.mseSkill * 100, 0)}%`}</td>
                     <td className="pl-2 text-right"><VerdictChip v={v} /></td>
                   </tr>
                 ))}

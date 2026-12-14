@@ -12,3 +12,12 @@ export function signed(v: number, dp: number): string {
   if (!(v < 0) && !(v > 0)) return s; // zero, and NaN, unsigned
   return Number(s) === 0 ? s : `${v < 0 ? '−' : '+'}${s}`;
 }
+
+/**
+ * One trade's R as text: "+1.5R", "−0.5R". When one decimal would round a
+ * real result to zero, two are shown instead ("−0.04R"): a single trade that
+ * lost money reads as a small loss, not "0.0R" beside a red outcome dot.
+ */
+export function tradeR(r: number): string {
+  return `${signed(r, r !== 0 && Math.abs(r) < 0.05 ? 2 : 1)}R`;
+}

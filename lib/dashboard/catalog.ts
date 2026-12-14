@@ -124,10 +124,10 @@ add({
     return { kind: 'kpi', value: P(m.winRate), tone: !ok ? 'neutral' : above ? (m.n >= 30 ? 'good' : 'watch') : 'bad',
       caption: 'of trades won', compare: m.breakevenWinRate != null ? `${P(m.breakevenWinRate)} to break even` : undefined,
       claim: { n: m.n, lo: m.winRateCI?.lo, hi: m.winRateCI?.hi, ci: 95, unit: '%' },
+      // One bar with break-even as a tick on it: the caption already names the number, and one row fits a short tile.
       chart: ok ? { kind: 'bars', items: [
         { label: 'You win', value: m.winRate!, display: P(m.winRate), tone: 'accent', lo: m.winRateCI?.lo, hi: m.winRateCI?.hi },
-        { label: 'Break even', value: m.breakevenWinRate!, display: P(m.breakevenWinRate), tone: 'muted' },
-      ], max: 1, horizontal: true } : undefined };
+      ], marker: { value: m.breakevenWinRate!, label: 'break even' }, max: 1, horizontal: true } : undefined };
   },
 });
 

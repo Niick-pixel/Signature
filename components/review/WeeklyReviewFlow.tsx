@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { ExplanationField } from '@/components/capture/ExplanationField';
 import { tradeDay } from '@/lib/when';
+import { tradeR } from '@/lib/signed';
 
 /** The three questions. Same three every week, so the answers are comparable. */
 const QUESTIONS = [
@@ -135,7 +136,7 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
                 <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>
                   {tradeDay(trade)} · {trade.checklist_score}/100
                   {' · '}{outcomeLabel(trade)}
-                  {trade.r_multiple != null && ` · ${trade.r_multiple > 0 ? '+' : '−'}${Math.abs(trade.r_multiple).toFixed(1)}R`}
+                  {trade.r_multiple != null && ` · ${tradeR(trade.r_multiple)}`}
                 </span>
                 <span className="ml-auto text-[11px] tabular-nums" style={{ color: 'var(--text-faint)' }}>
                   {i + 1} of {trades.length}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Overlay } from '@/components/ui/Overlay';
 import { Button } from '@/components/ui/Button';
 import type { PastLesson } from '@/lib/lessons';
+import { tradeR } from '@/lib/signed';
 
 const shortDate = (d: string) =>
   new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -16,7 +17,7 @@ const tone = (l: PastLesson) =>
 const result = (l: PastLesson) =>
   l.outcome === 'Not taken' ? 'passed'
     : l.r_multiple == null ? l.outcome.toLowerCase()
-      : `${l.r_multiple > 0 ? '+' : ''}${l.r_multiple.toFixed(1)}R`;
+      : `${tradeR(l.r_multiple)}`;
 
 /**
  * The last lessons written on this kind of setup.

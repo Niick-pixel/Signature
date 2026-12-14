@@ -3,6 +3,7 @@ import { pct } from './EdgeUI';
 import { TIERS, type Maturity } from '@/lib/edge/maturity';
 import { VERDICT_LABEL, type VerdictLevel, type Thresholds } from '@/lib/edge/verdict';
 import type { Brier, HitRate, StoredClaim } from '@/lib/edge/claims';
+import { signed } from '@/lib/signed';
 
 const STATUS_COLOR: Record<StoredClaim['status'], string> = { open: 'var(--text-faint)', held: 'rgb(var(--accent))', faded: 'var(--text-dim)', reversed: 'rgb(var(--amber))', retired: 'var(--text-faint)' };
 
@@ -59,7 +60,7 @@ export function HealthPanel({ claims, rates, brier, thresholds, base, changes, c
                 <td className="py-1.5"><span className="mr-1 rounded-full border px-1 text-[9.5px] font-semibold" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }} data-claim-family={c.family ?? 'legacy'}>{c.family === 'v2' ? 'v2' : 'Legacy'}</span>{labelOf(c.field)} = {c.level}: {c.direction === 'positive' ? 'better' : 'worse'} by {Math.abs(c.size).toFixed(2)}R</td>
                 <td>{VERDICT_LABEL[c.verdict as VerdictLevel] ?? c.verdict} · {c.created_at.slice(0, 10)}</td>
                 <td className="text-right tabular-nums">{c.n_at}</td>
-                <td className="pl-4" style={{ color: STATUS_COLOR[c.status] }}>{c.status === 'retired' ? 'closed — rubric retired' : c.status === 'open' ? 'waiting for 30 new trades' : `${c.status}${c.eval_size != null ? ` (${c.eval_size >= 0 ? '+' : '−'}${Math.abs(c.eval_size).toFixed(2)}R on ${c.eval_n})` : ''}`}</td>
+                <td className="pl-4" style={{ color: STATUS_COLOR[c.status] }}>{c.status === 'retired' ? 'closed — rubric retired' : c.status === 'open' ? 'waiting for 30 new trades' : `${c.status}${c.eval_size != null ? ` (${signed(c.eval_size, 2)}R on ${c.eval_n})` : ''}`}</td>
               </tr>
             ))}</tbody>
           </table></div>

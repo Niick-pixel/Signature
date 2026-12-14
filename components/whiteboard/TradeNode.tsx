@@ -19,6 +19,7 @@ import { isHindsight, type Outcome } from '@/lib/domain';
 import type { Trade } from '@/lib/types';
 import { hasOpenFlags } from '@/lib/flags';
 import { tradeDay } from '@/lib/when';
+import { tradeR } from '@/lib/signed';
 
 /** Border colour carries the outcome. Nothing else on the card does. */
 export const OUTCOME_COLOR: Record<Outcome, string> = {
@@ -247,7 +248,7 @@ function TradeNodeInner({ data }: NodeProps) {
             ? 'passed'
             : trade.r_multiple == null
               ? 'open'
-              : `${trade.r_multiple > 0 ? '+' : ''}${trade.r_multiple.toFixed(1)}R`}
+              : `${tradeR(trade.r_multiple)}`}
         </span>
       </div>
     </motion.div>

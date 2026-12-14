@@ -15,6 +15,7 @@ import { parsePlan, simulate, sizeFor, todayRoom } from '@/lib/propPlan';
 import { navigate } from '@/lib/nav';
 import { RulesForm, toDraft, type RulesDraft } from './RulesForm';
 import { Bar, Card, Chip, INPUT, INPUT_STYLE, PillButton, STATE_COLOR, STATUS_LABEL, tone, usd, usePropFetch } from './shared';
+import { signed } from '@/lib/signed';
 
 interface TradeLine { id: string; date: string; setup: string; direction: string; instrument: string; contracts: number | null; outcome: string; r: number | null; pnl: number | null; label: string | null }
 interface AccountData { account: PropAccount; standing: PropStanding; trades: TradeLine[]; payouts: PropPayout[]; costs: EvalPurchase[] }
@@ -469,7 +470,7 @@ function Trades({ data }: { data: AccountData }) {
                   <td className="py-1.5">{t.date.slice(0, 10)} {t.date.slice(11, 16)}</td>
                   <td>{t.setup} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: 'var(--text-faint)' }}>{t.instrument}</span></td>
                   <td>{t.contracts ?? '—'}</td>
-                  <td className="text-right" style={{ color: tone(t.r) }}>{t.r == null ? '—' : `${t.r > 0 ? '+' : ''}${t.r.toFixed(2)}R`}</td>
+                  <td className="text-right" style={{ color: tone(t.r) }}>{t.r == null ? '—' : `${signed(t.r, 2)}R`}</td>
                   <td className="text-right" style={{ color: tone(t.pnl) }} data-money="">{usd(t.pnl, true)}</td>
                 </tr>
               ))}

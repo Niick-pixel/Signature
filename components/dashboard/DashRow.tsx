@@ -21,6 +21,7 @@ import { StudyMeter } from '@/components/study/StudyMeter';
 import type { StudyTotals } from '@/lib/study';
 import { useLiveTick } from '@/lib/useLive';
 import { figuresLine } from '@/lib/news';
+import { signed } from '@/lib/signed';
 
 const WEEKDAY = ['M', 'T', 'W', 'T', 'F'];
 const faint = { color: 'var(--text-faint)' } as const;
@@ -316,7 +317,7 @@ function QuoteCard() {
             {label('Your last lesson')}
             <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-snug">{lesson.lesson}</p>
             <div className="mt-0.5 text-[10px] tabular-nums" style={faint}>
-              {lesson.date ? new Date(`${lesson.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'undated'} · {lesson.setup}{lesson.r != null ? ` · ${lesson.r > 0 ? '+' : ''}${lesson.r.toFixed(2)}R` : ''}
+              {lesson.date ? new Date(`${lesson.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'undated'} · {lesson.setup}{lesson.r != null ? ` · ${signed(lesson.r, 2)}R` : ''}
             </div>
           </button>
         )}

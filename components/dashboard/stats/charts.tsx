@@ -148,7 +148,8 @@ export function Sparkline({ values, tone = 'accent', zero = true }: { values: nu
 
 /** Bars, vertical or horizontal, with negative values around a zero line and optional intervals. */
 /** `flow`: rows at their natural height from the top (inside a scroll box), not spread to fill. */
-export function BarChart({ items, horizontal, marker, max, flow }: { items: BarItem[]; horizontal?: boolean; marker?: { value: number; label: string }; max?: number; flow?: boolean }) {
+/** `fit`: in a short fixed box, a row that does not fit whole wraps into a hidden second column instead of being cut through its text. */
+export function BarChart({ items, horizontal, marker, max, flow, fit }: { items: BarItem[]; horizontal?: boolean; marker?: { value: number; label: string }; max?: number; flow?: boolean; fit?: boolean }) {
   const [hov, setHov] = useState<{ i: number; at: Pt } | null>(null);
   const [pin, setPin] = useState<number | null>(null);
   if (!items.length) return null;
@@ -167,7 +168,7 @@ export function BarChart({ items, horizontal, marker, max, flow }: { items: BarI
       <div className="text-[15px] font-semibold tabular-nums" style={{ color: hue(items[focus].tone) }}>{items[focus].display}</div>
       {items[focus].sub && <div style={{ color: 'var(--text-dim)' }}>{items[focus].sub}</div>}
       {items[focus].lo != null && items[focus].hi != null && <TipRow label="Likely between" value={`${items[focus].lo!.toFixed(2)} and ${items[focus].hi!.toFixed(2)}`} />}
-      {marker && <TipRow label={`vs ${marker.label}`} value={(items[focus].value - marker.value).toFixed(2)} color={items[focus].value >= marker.value ? hue('good') : hue('bad')} />}
+      {marker && <TipRow label={`vs ${marker.label}`} value={max === 1 ? `${signed((items[focus].value - marker.value) * 100, 0)} pts` : signed(items[focus].value - marker.value, 2)} color={items[focus].value >= marker.value ? hue('good') : hue('bad')} />}
       {items.length > 1 && <TipRow label="Rank" value={`${[...items].sort((a, b) => b.value - a.value).findIndex((x) => x === items[focus]) + 1} of ${items.length}${items[focus].value === best ? ' · top' : ''}`} />}
     </FloatTip>
   );
@@ -178,10 +179,10 @@ export function BarChart({ items, horizontal, marker, max, flow }: { items: BarI
   const pos = (v: number) => ((v - lo) / (hi - lo)) * 100;
   if (horizontal) {
     return (
-      <div className={`flex flex-col ${flow ? 'gap-2 py-0.5' : 'h-full justify-center gap-[clamp(4px,1.6vh,12px)]'}`} data-chart="bars-h">
+      <div className={`flex flex-col ${flow ? 'gap-2 py-0.5' : `h-full justify-center ${fit ? 'flex-wrap content-start gap-x-8 overflow-hidden' : ''} gap-y-[clamp(4px,1.6vh,12px)]`}`} data-chart="bars-h">
         {tip}
         {items.map((it, i) => (
-          <div key={it.label} className="grid cursor-pointer items-center gap-3 rounded-[6px] transition-[opacity,background-color] duration-150" {...hand(i)}
+          <div key={it.label} className={`grid ${fit ? 'w-full' : ''} cursor-pointer items-center gap-3 rounded-[6px] transition-[opacity,background-color] duration-150`} {...hand(i)}
             style={{ gridTemplateColumns: 'minmax(5rem, 34%) 1fr auto', opacity: dim(i), background: focus === i ? 'var(--glass-fill)' : undefined }}>
             <span className="truncate text-[12px]" style={{ color: focus === i ? 'var(--text)' : 'var(--text-dim)', fontWeight: focus === i ? 600 : undefined }}>{it.label}{it.sub ? <span style={{ color: 'var(--text-faint)' }}> · {it.sub}</span> : null}</span>
             <div className={`relative ${flow ? 'h-2.5' : 'h-[clamp(8px,1.6vh,14px)]'} rounded-full`} style={{ background: 'var(--glass-fill-strong)' }}>

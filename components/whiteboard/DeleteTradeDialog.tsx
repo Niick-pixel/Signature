@@ -8,6 +8,7 @@ import { OUTCOME_COLOR } from '@/components/whiteboard/TradeNode';
 import { spring, springSoft } from '@/lib/motion';
 import type { Trade } from '@/lib/types';
 import { tradeDay } from '@/lib/when';
+import { tradeR } from '@/lib/signed';
 
 /** Why a trade is leaving the journal. The answer is kept with it in the Trash. */
 export const DELETE_REASONS = [
@@ -118,7 +119,7 @@ export function DeleteTradeDialog({ trade, open, onClose, onDone, mode = 'trash'
             {' · '}{trade.instrument} {trade.direction} · {trade.setup_type} · grade {trade.grade_letter}
           </span>
           <span className="shrink-0 font-semibold tabular-nums" style={{ color: `rgb(${OUTCOME_COLOR[trade.outcome]})` }}>
-            {trade.outcome}{r != null ? ` ${r > 0 ? '+' : ''}${r.toFixed(1)}R` : ''}
+            {trade.outcome}{r != null ? ` ${tradeR(r)}` : ''}
           </span>
         </div>
 

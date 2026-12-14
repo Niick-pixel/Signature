@@ -86,7 +86,7 @@ function Kpi({ vm, size, cfg }: { vm: KpiVM; size: SizeKey; cfg: WidgetCfg }) {
         {vm.spark && vm.spark.length > 1
           ? <div className="mt-auto h-[30%] min-h-[18px] pt-1"><Sparkline values={vm.spark} tone={vm.tone === 'bad' ? 'bad' : 'accent'} /></div>
           : vm.chart?.kind === 'bars' && vm.chart.horizontal && vm.chart.items.length <= 3
-            ? <div className="mt-auto min-h-0 flex-1 overflow-hidden pt-2"><BarChart items={vm.chart.items} horizontal marker={vm.chart.marker} max={vm.chart.max} /></div> : null}
+            ? <div className="mt-auto min-h-0 flex-1 pt-2"><BarChart items={vm.chart.items} horizontal fit marker={vm.chart.marker} max={vm.chart.max} /></div> : null}
       </div>
     );
   }

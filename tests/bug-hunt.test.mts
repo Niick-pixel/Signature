@@ -14,11 +14,11 @@ const { registry } = await import('../lib/dashboard/catalog');
 test('too early, one rubric at a time: no "1 more trade" to someone with a hundred under the other rubric', () => {
   assert.deepEqual(tooFewText(8, 3, 'all', () => 0, false), { text: 'Needs 5 more settled trades.', href: '/new', hrefLabel: 'Log a trade' });
   const none = tooFewText(1, 0, 'v2', () => 140, true);
-  assert.equal(none.text, 'No Signature Grade trades in this scope yet. It reads one rubric at a time; 140 trades are under the Legacy rubric: switch it above.');
+  assert.equal(none.text, 'No Signature Grade trades in this scope yet: switch the rubric above to read your 140 Legacy trades. It reads one rubric at a time.');
   assert.equal(none.href, '/new');
   // Legacy is frozen: logging a trade never adds to it, so no link to log one.
   const legacy = tooFewText(8, 0, 'legacy', () => 1, true);
-  assert.match(legacy.text, /^No Legacy-rubric trades in this scope yet\. .*1 trade is under the Signature Grade: switch it above\.$/);
+  assert.equal(legacy.text, 'No Legacy-rubric trades in this scope yet: switch the rubric above to read your 1 Signature Grade trade. It reads one rubric at a time.');
   assert.equal(legacy.href, undefined);
   assert.equal(tooFewText(8, 3, 'v2', () => 50, true).text, 'Needs 5 more settled trades graded under Signature Grade.');
   assert.equal(tooFewText(1, 0, 'v2', () => 0, true).text, 'Needs 1 more settled trade graded under Signature Grade.', 'nothing anywhere: just the count');
@@ -71,4 +71,18 @@ test('Risk under 10 trades is too early like every other tile, with the count st
   assert.match(early.tooEarly?.text ?? '', /^Needs 3 more settled trades\./);
   assert.equal(early.tooEarly?.href, '/new');
   assert.match((reg.get('point-risk')!.select(view(9), {} as never, undefined as never) as { tooEarly: { text: string } }).tooEarly.text, /^Needs 1 more settled trade\./);
+});
+
+test('One trade\'s R never reads "0.0R" when it made or lost something; the win-rate tile is one bar with break-even as its tick', async () => {
+  const { tradeR, signed } = await import('../lib/signed');
+  assert.equal(tradeR(-0.04), '−0.04R');
+  assert.equal(tradeR(0.02), '+0.02R');
+  assert.equal(tradeR(0), '0.0R');
+  assert.equal(tradeR(-0.5), '−0.5R');
+  assert.equal(tradeR(1.25), '+1.3R');
+  assert.equal(`${signed(-0.04, 1)}R`, '0.0R', 'totals still round to zero unsigned');
+  const w = registry.get('win-rate')!;
+  const vm = w.select({ metrics: { winRate: 0.33, breakevenWinRate: 0.81, n: 5, winRateCI: { lo: 0.1, hi: 0.7 } } } as never) as { chart?: { items: unknown[]; marker?: { value: number } } };
+  assert.equal(vm.chart?.items.length, 1);
+  assert.equal(vm.chart?.marker?.value, 0.81);
 });

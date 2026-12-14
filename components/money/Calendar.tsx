@@ -182,7 +182,7 @@ export function Calendar({
                   </div>
                   <div className="truncate text-[9px]" style={{ color: 'var(--text-faint)' }}>
                     {cell.pnl == null
-                      ? `${cell.taken} · ${cell.totalR > 0 ? '+' : ''}${cell.totalR.toFixed(1)}R`
+                      ? `${cell.taken} · ${signed(cell.totalR, 1)}R`
                       : `${cell.taken} · ${cell.wins}W ${cell.losses}L`}
                   </div>
                 </div>

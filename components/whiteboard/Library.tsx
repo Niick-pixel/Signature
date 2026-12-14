@@ -1,6 +1,6 @@
 'use client';
 
-import { signed } from '@/lib/signed';
+import { signed, tradeR } from '@/lib/signed';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { ReviewExport } from '@/components/money/ReviewExport';
@@ -62,7 +62,7 @@ const haystack = (t: Trade) => [
   ...(t.mistake_tags ?? []), ...(t.worked_tags ?? []), t.explanation, t.lesson, t.date.slice(0, 10),
 ].join(' ').toLowerCase();
 
-const signedR = (r: number) => `${signed(r, r % 1 === 0 ? 0 : 1)}R`;
+const signedR = (r: number) => (r % 1 === 0 ? `${signed(r, 0)}R` : tradeR(r));
 
 export function Library({ trades: initial }: { trades: Trade[] }) {
   const [trades, setTrades] = useState(initial);
@@ -378,7 +378,7 @@ function Group({ g, folded, onToggle, onOpen, onPeek }: {
         </span>
         <Stat label="Trades" value={String(s.count)} />
         <Stat label="Win rate" value={s.winRate == null ? '—' : `${Math.round(s.winRate * 100)}%`} />
-        <Stat label="Total R" value={`${s.totalR > 0 ? '+' : ''}${s.totalR.toFixed(1)}R`} color={tone ? `rgb(${tone})` : undefined} />
+        <Stat label="Total R" value={`${signed(s.totalR, 1)}R`} color={tone ? `rgb(${tone})` : undefined} />
         <Stat label="Avg grade" value={s.avgGrade == null ? '—' : gradeLetter(Math.round(s.avgGrade))} />
       </button>
       {!folded && (

@@ -4,6 +4,7 @@ import { GRADE_COLOR } from '@/lib/grade';
 import { OUTCOME_COLOR } from '@/components/whiteboard/TradeNode';
 import type { Trade } from '@/lib/types';
 import { tradeTime } from '@/lib/when';
+import { signed, tradeR } from '@/lib/signed';
 
 const usd = (v: number) =>
   `${v < 0 ? '−' : '+'}$${Math.abs(v).toLocaleString(undefined, {
@@ -43,7 +44,7 @@ export function DayTrades({ trades }: { trades: Trade[] }) {
           {priced.length === 0 ? '—' : usd(net)}
         </span>
         <span className="tabular-nums" style={{ color: 'var(--text-dim)' }}>
-          {totalR > 0 ? '+' : ''}{totalR.toFixed(1)}R
+          {signed(totalR, 1)}R
         </span>
         {priced.length < trades.length && (
           <span style={{ color: 'var(--text-faint)' }}>
@@ -84,7 +85,7 @@ export function DayTrades({ trades }: { trades: Trade[] }) {
                 {t.pnl_dollars != null ? usd(t.pnl_dollars) : '—'}
               </span>
               <span className="block tabular-nums text-[11px]" style={{ color: 'var(--text-faint)' }}>
-                {t.r_multiple != null ? `${t.r_multiple > 0 ? '+' : ''}${t.r_multiple.toFixed(1)}R` : t.outcome}
+                {t.r_multiple != null ? `${tradeR(t.r_multiple)}` : t.outcome}
               </span>
             </span>
           </Link>
