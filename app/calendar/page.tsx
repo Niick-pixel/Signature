@@ -239,8 +239,8 @@ export default async function CalendarPage(
               />
               <Stat
                 label="Month R"
-                value={`${signed(summary.totalR, 1)}R`}
-                sub="R, whatever the size"
+                value={summary.taken ? `${signed(summary.totalR, 1)}R` : '—'}
+                sub={summary.taken ? 'R, whatever the size' : 'Nothing traded'}
                 tone={summary.totalR > 0 ? 'win' : summary.totalR < 0 ? 'loss' : null}
               />
               <Stat

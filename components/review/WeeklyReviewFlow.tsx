@@ -87,7 +87,7 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
     <motion.div {...riseIn} transition={spring} className="glass rounded-[calc(28px*var(--rk))] p-7 sm:p-9">
       <InTitleBar
         merged={<MergedHeader title={<>Weekly review</>} sub={<>Week of {new Date(`${week}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}
-            {' · '}{trades.length} of {totalInWeek} trade{totalInWeek === 1 ? '' : 's'} worth arguing with</>} data="weekly-review">
+            {' · '}{totalInWeek ? <>{trades.length} of {totalInWeek} trade{totalInWeek === 1 ? '' : 's'} worth arguing with</> : 'no real trades'}</>} data="weekly-review">
         {headActions}
         </MergedHeader>}
         inline={<>
@@ -96,7 +96,7 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
           <h1 className="text-[22px] font-semibold tracking-tight">Weekly review</h1>
           <p className="mt-1 text-[13px]" style={{ color: 'var(--text-dim)' }}>
             Week of {new Date(`${week}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}
-            {' · '}{trades.length} of {totalInWeek} trade{totalInWeek === 1 ? '' : 's'} worth arguing with
+            {' · '}{totalInWeek ? <>{trades.length} of {totalInWeek} trade{totalInWeek === 1 ? '' : 's'} worth arguing with</> : 'no real trades'}
           </p>
         </div>
         {headActions}
@@ -105,8 +105,10 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
 
       {trades.length === 0 ? (
         <p className="text-[13px]" style={{ color: 'var(--text-dim)' }}>
-          Nothing under the standard and nothing flagged this week. That is the outcome you want —
-          there is no review to do.
+          {/* An empty week is not a clean one: praise only trades that were there to be judged. */}
+          {totalInWeek === 0
+            ? 'No real trades logged this week, so there is nothing to review. Backtests are not reviewed by the week they replay; the arrows above go to other weeks.'
+            : 'Nothing under the standard and nothing flagged this week. That is the outcome you want — there is no review to do.'}
         </p>
       ) : (
         <AnimatePresence mode="wait">

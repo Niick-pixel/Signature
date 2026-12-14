@@ -59,7 +59,7 @@ export function MonthApart({ data, month }: { data: Apart; month: string }) {
           {fig('Longest red', String(streak.longestRed), streak.longestRed ? LOSS : undefined, 'days')}
         </div>
         <p className="mt-auto pt-1.5 text-[10.5px]" style={{ color: data.ruleBreaks ? 'rgb(var(--amber))' : 'var(--text-faint)' }}>
-          {data.ruleBreaks ? `${data.ruleBreaks} rule break${data.ruleBreaks === 1 ? '' : 's'} this month` : 'No rule broken this month'}
+          {data.ruleBreaks ? `${data.ruleBreaks} rule break${data.ruleBreaks === 1 ? '' : 's'} this month` : data.avgPerDay == null ? 'Nothing traded this month' : 'No rule broken this month'}
         </p>
       </div>
     </div>
