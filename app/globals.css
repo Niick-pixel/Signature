@@ -1416,6 +1416,14 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
 */
 html[data-glass='liquid'] :has([data-lg-on]) { backdrop-filter: none !important; }
 /*
+  Legibility on clear glass. A control's label sits on whatever the lens is bending — a bright wallpaper
+  blob one moment, a dark row the next. A soft halo in the page's own ground keeps it readable over both,
+  without tinting the whole control. Windows and menus have enough tint of their own and skip it.
+*/
+[data-lg-on]:not([role='dialog']):not([role='listbox']):not([data-sheet]) {
+  text-shadow: 0 0 5px color-mix(in srgb, var(--bg) 75%, transparent), 0 0 1px color-mix(in srgb, var(--bg) 60%, transparent);
+}
+/*
   Content under the bar. With Liquid glass at Full or Lens, a page's scroller slides up beneath its title bar
   and pads itself back down, so what you scroll passes under the bar and is seen, bent and frosted, through
   it, instead of vanishing at a hard edge. The frost is the bar's ::before, a layer behind the controls:

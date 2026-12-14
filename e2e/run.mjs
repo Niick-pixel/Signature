@@ -1586,6 +1586,25 @@ await check('Dialogs and menus open as glass drops out of what opened them, and 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check("What's new: Settings → Updates opens the notes for this release as a glass window, and Got it closes them; a browser tab never opens them by itself", async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(2500);
+  expect(!(await page.locator('[data-whats-new]').count()), 'not shown on its own outside the desktop app');
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.click('[data-settings-cat="updates"]');
+  await page.click('[data-whats-new-open]');
+  await page.waitForFunction(() => { const d = document.querySelector('[data-whats-new]')?.closest('[role="dialog"]'); return d && getComputedStyle(d).visibility === 'visible' && !document.querySelector('[data-glass-drop]'); }, null, { timeout: 8000 });
+  const line = await page.getAttribute('[data-whats-new]', 'data-whats-new');
+  expect(/^\d+\.\d+$/.test(line ?? ''), `a release line: ${line}`);
+  expect((await page.locator('[data-whats-new] li').count()) >= 3, 'the points');
+  await page.click('[data-whats-new-close]');
+  await page.waitForFunction(() => !document.querySelector('[data-whats-new]'), null, { timeout: 6000 });
+  expect(await page.evaluate(() => localStorage.getItem('signature:whats-new-seen')) === line, 'closing marks it seen');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Glass edge cases: forced colours turn glass and the wallpaper off; the system Reduce motion stills the wallpaper; print shows neither', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => localStorage.setItem('signature:wallpaper', 'shapes'));

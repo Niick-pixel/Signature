@@ -1,6 +1,8 @@
 'use client';
 import { WelcomeLog } from './DailyWelcome';
 import { GlassChoice } from './GlassChoice';
+import { openWhatsNew } from './WhatsNew';
+import { currentNote } from '@/lib/whatsNew';
 import { GlassLevel } from '@/components/glass/GlassLevel';
 import { nyToLocal } from '@/lib/localTime';
 
@@ -728,6 +730,9 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
             </>)}
             {cat === 'updates' && (<>
+            <Section title={`What's new in ${currentNote()?.line ?? 'this version'}`} hint="The notes shown once after updating, again whenever you want them.">
+              <Button onClick={openWhatsNew} data-whats-new-open>Read what&rsquo;s new</Button>
+            </Section>
             {upd ? (
               <Section
                 title="Updates"

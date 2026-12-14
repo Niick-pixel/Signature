@@ -6,6 +6,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { BottomLeftControls } from '@/components/shell/SettingsPanel';
 import { DailyWelcome } from '@/components/shell/DailyWelcome';
+import { WhatsNew } from '@/components/shell/WhatsNew';
 import { GlassLight } from '@/components/shell/GlassLight';
 import { LiquidEngine } from '@/components/glass/LiquidEngine';
 import { ShareSheet } from '@/components/share/ShareSheet';
@@ -71,6 +72,8 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           <MorningCheckIn />
           {/* Once a day, when the app is the window in use: your P&L counting up, and two ways in. */}
           <DailyWelcome />
+          {/* Once, after updating to a new release line (lib/whatsNew.ts); Settings → Updates reopens it. */}
+          <WhatsNew />
           {/* Liquid glass: the light follows the pointer across the cards. */}
           <GlassLight />
           {/* Liquid glass: real refraction on the controls, at the level this machine can draw. */}

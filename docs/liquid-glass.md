@@ -167,6 +167,32 @@ maths of every screen; it belongs with the layer pass), and **menus, popovers an
 Done when: every screen passes the inventory; 60 fps on the drop open with the wallpaper moving; Solid and
 Classic remain exactly as they are for anyone who prefers them.
 
+### Phase 3 — what was built (Dec 14)
+
+- **Dialogs and menus as drops** (`components/glass/useGlassDrop.ts`): Overlay (every centred dialog),
+  Select's listbox and the account picker open out of what was pressed (`lastPressed()`, a capture-phase
+  pointerdown remembered for a second) and close back into it. Menus use their own spring (MENU: rests in
+  ~0.43 s, 2.5× quicker than a window) and an 86% tint instead of a window's 66%. A dialog with a solid
+  `surface` keeps the old rise-and-fade.
+- **Glass over glass**: any ancestor with its own `backdrop-filter` became the backdrop root of the glass
+  inside it (the Segmented pill turned into a grey slab). `:has([data-lg-on])` now drops that ancestor's
+  frost, and an e2e walks every screen for ancestors that would cut glass off.
+- **Content under the bar**: at Full or Lens the scroller slides up beneath a frosted title bar
+  (`--titlebar-h` measured by a ResizeObserver); Classic keeps the hard edge.
+- **Edge cases**: high contrast and forced colours turn glass, drops and the wallpaper off; the OS Reduce
+  motion stills the wallpaper and the drops; printing leaves out the glass layers and the wallpaper; a change
+  of screen DPI rebuilds the maps.
+- **Legibility**: labels on clear glass carry a soft halo in the page's ground, so they read over a bright
+  blob or a dark row alike. Honest note: this is not per-pixel adaptive tint — the tint is per theme.
+- **3.4 and What's new** (`lib/whatsNew.ts`, `components/shell/WhatsNew.tsx`): the desktop app shows the
+  notes once on the first launch of a new release line (never on a fresh install), after the daily welcome
+  and any dialog; Settings → Updates reopens them. CI versions builds 3.4.N.
+
+Still open: Analytics doesn't slide under the bar (its scroller has another shape); the nav tabs' mask at
+narrow widths can cut the tab pill; true adaptive tint sampled from what is behind; per-theme tuning with
+sliders in the Theme studio; maps pre-built at startup; the 60 fps target confirmed on real hardware
+(Glass Lab → Measure).
+
 ## Rules carried through
 
 - Glass never carries meaning by colour alone, and never colours a broken rule green.
