@@ -289,7 +289,7 @@ function Breakdowns({ rows, groups }: { rows: ReportRow[]; groups: Group[] }) {
             {([
               ['Average hold', mins(wl.winners.hold), mins(wl.losers.hold)],
               ['Average size', wl.winners.size?.toFixed(1) ?? '—', wl.losers.size?.toFixed(1) ?? '—'],
-              ['Minutes after the open', wl.winners.fromOpen?.toFixed(0) ?? '—', wl.losers.fromOpen?.toFixed(0) ?? '—'],
+              ['Minutes after the open', wl.winners.fromOpen != null ? signed(wl.winners.fromOpen, 0) : '—', wl.losers.fromOpen != null ? signed(wl.losers.fromOpen, 0) : '—'],
               ['Worst point against (MAE)', signedR(wl.winners.mae), signedR(wl.losers.mae)],
               ['Best point for (MFE)', signedR(wl.winners.mfe), signedR(wl.losers.mfe)],
               ['Confidence at entry', wl.winners.confidence?.toFixed(1) ?? '—', wl.losers.confidence?.toFixed(1) ?? '—'],

@@ -148,8 +148,11 @@ export function Sparkline({ values, tone = 'accent', zero = true }: { values: nu
 
 /** Bars, vertical or horizontal, with negative values around a zero line and optional intervals. */
 /** `flow`: rows at their natural height from the top (inside a scroll box), not spread to fill. */
-/** `fit`: in a short fixed box, a row that does not fit whole wraps into a hidden second column instead of being cut through its text. */
-export function BarChart({ items, horizontal, marker, max, flow, fit }: { items: BarItem[]; horizontal?: boolean; marker?: { value: number; label: string }; max?: number; flow?: boolean; fit?: boolean }) {
+/**
+ * `fit`: in a short fixed box, a row that does not fit whole wraps into a hidden second column instead of being cut through its text.
+ * `bare`: columns without their numbers and labels, for a small tile; the tooltip still names each one.
+ */
+export function BarChart({ items, horizontal, marker, max, flow, fit, bare }: { items: BarItem[]; horizontal?: boolean; marker?: { value: number; label: string }; max?: number; flow?: boolean; fit?: boolean; bare?: boolean }) {
   const [hov, setHov] = useState<{ i: number; at: Pt } | null>(null);
   const [pin, setPin] = useState<number | null>(null);
   if (!items.length) return null;
@@ -206,10 +209,10 @@ export function BarChart({ items, horizontal, marker, max, flow, fit }: { items:
           <div key={it.label} className="flex min-w-0 flex-1 cursor-pointer flex-col items-center transition-opacity duration-150" {...hand(i)} style={{ opacity: dim(i) }}>
             <div className="relative w-full flex-1">
               <div className="absolute rounded-[4px] transition-all duration-150" style={{ left: focus === i ? '6%' : '12%', right: focus === i ? '6%' : '12%', bottom: `${bottom}%`, height: `${Math.max(1, top - bottom)}%`, background: hue(it.tone, focus === i ? 1 : 0.8), boxShadow: focus === i ? `0 0 14px ${hue(it.tone, 0.45)}` : undefined }} />
-              <span className="absolute inset-x-0 text-center text-[10.5px] font-semibold tabular-nums" style={{ bottom: `calc(${top}% + 2px)` }}>{it.display}</span>
+              {!bare && <span className="absolute inset-x-0 text-center text-[10.5px] font-semibold tabular-nums" style={{ bottom: `calc(${top}% + 2px)` }}>{it.display}</span>}
               {marker && <div className="absolute inset-x-0 h-px" style={{ bottom: `${pos(marker.value)}%`, background: 'var(--text-faint)' }} />}
             </div>
-            <span className="mt-1 w-full truncate text-center text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{it.label}</span>
+            {!bare && <span className="mt-1 w-full truncate text-center text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{it.label}</span>}
           </div>
         );
       })}
