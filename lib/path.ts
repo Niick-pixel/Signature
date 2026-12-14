@@ -185,14 +185,20 @@ export function measure(c: Criterion, trades: readonly Trade[], step: PathStep):
   }
   const pool = criterionTrades(c, trades, step);
   const target = c.target ?? 0;
+  // Nothing left after "kept every rule" is not "no trades": say which filter emptied it.
+  const empty = (): string => {
+    if (!c.filter?.followed) return 'No trades yet';
+    const base = criterionTrades({ ...c, filter: { ...c.filter, followed: false } }, trades, step).length;
+    return base ? `None of ${base} kept every rule` : 'No trades yet';
+  };
   if (c.metric === 'expectancy') {
     const rs = pool.map((t) => t.r_multiple).filter((r): r is number => r != null);
-    if (!rs.length) return { criterion: c, value: null, n: 0, met: false, display: 'No trades yet' };
+    if (!rs.length) return { criterion: c, value: null, n: 0, met: false, display: empty() };
     const v = rs.reduce((s, r) => s + r, 0) / rs.length;
     return { criterion: c, value: v, n: rs.length, met: compare(v, c.op, target), display: `${signedR(v)} over ${rs.length}` };
   }
   if (c.metric === 'pct_pre_graded') {
-    if (!pool.length) return { criterion: c, value: null, n: 0, met: false, display: 'No trades yet' };
+    if (!pool.length) return { criterion: c, value: null, n: 0, met: false, display: empty() };
     const v = (pool.filter((t) => !t.graded_post_hoc).length / pool.length) * 100;
     return { criterion: c, value: v, n: pool.length, met: compare(v, c.op, target), display: `${Math.round(v)}% of ${pool.length}` };
   }
@@ -216,7 +222,7 @@ function nextActionFor(step: PathStep, progress: CriterionProgress[]): string {
     return `${left} more: ${label}.`;
   }
   if (c.metric === 'expectancy') {
-    return open.value == null ? `${c.label} — no trades to measure yet.`
+    return open.value == null ? `${c.label} — ${open.display === 'No trades yet' ? 'no trades to measure yet' : open.display.charAt(0).toLowerCase() + open.display.slice(1)}.`
       : `${c.label} — now ${signedR(open.value)} over ${open.n}.`;
   }
   return c.label;

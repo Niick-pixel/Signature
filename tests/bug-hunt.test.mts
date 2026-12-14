@@ -86,3 +86,12 @@ test('One trade\'s R never reads "0.0R" when it made or lost something; the win-
   assert.equal(vm.chart?.items.length, 1);
   assert.equal(vm.chart?.marker?.value, 0.81);
 });
+
+test('Path: when "kept every rule" empties the pool, it says so instead of "No trades yet"', async () => {
+  const { measure } = await import('../lib/path');
+  const step = { id: 's', position: 1, title: 'S', why: '', criteria: [], commitments: [], budget: null, started_at: null, manual_state: {} } as never;
+  const c = { id: 'exp', kind: 'auto', label: 'Expectancy', metric: 'expectancy', op: '>', target: 0, filter: { accounts: ['X'], followed: true } } as never;
+  const t = { outcome: 'Win', account: 'X', r_multiple: 1, graded_post_hoc: 0, deleted_at: null, mistake_tags: [], checklist_score: 0 } as never;
+  assert.equal(measure(c, [t], step).display, 'None of 1 kept every rule');
+  assert.equal(measure(c, [], step).display, 'No trades yet');
+});

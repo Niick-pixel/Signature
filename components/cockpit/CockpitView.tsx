@@ -129,7 +129,7 @@ export function CockpitView() {
             {[
               { k: 'trades', label: 'Trades', value: t ? `${t.trades}${t.maxTrades ? `/${t.maxTrades}` : ''}` : '—', tone: tradesTone },
               { k: 'losses', label: 'Losses', value: t ? `${t.losses}/${t.stopAfter}` : '—', tone: lossesTone },
-              { k: 'r', label: 'R', value: t ? `${signed(t.r, 1)}` : '—', tone: t && t.r < 0 ? LOSS : t && t.r > 0 ? WIN : null },
+              { k: 'r', label: 'R', value: t && t.trades ? signed(t.r, 1) : '—', tone: t && t.r < 0 ? LOSS : t && t.r > 0 ? WIN : null },
             ].map((x) => (
               <div key={x.k} className="rounded-[9px] border px-1.5 py-1 text-center" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-cockpit-stat={x.k}>
                 <div className="text-[9px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{x.label}</div>
@@ -181,7 +181,7 @@ export function CockpitView() {
           {[
             { k: 'trades', label: 'Trades', value: t ? `${t.trades}${t.maxTrades ? `/${t.maxTrades}` : ''}` : '—', tone: tradesTone, title: 'Taken today on real accounts, against the trades you planned this morning' },
             { k: 'losses', label: 'Losses', value: t ? `${t.losses}/${t.stopAfter}` : '—', tone: lossesTone, title: 'Losses today against your stop after N losses' },
-            { k: 'r', label: 'R today', value: t ? `${signed(t.r, 2)}` : '—', tone: t && t.r < 0 ? LOSS : t && t.r > 0 ? WIN : null, title: 'Net R today, real accounts' },
+            { k: 'r', label: 'R today', value: t && t.trades ? signed(t.r, 2) : '—', tone: t && t.r < 0 ? LOSS : t && t.r > 0 ? WIN : null, title: 'Net R today, real accounts' },
           ].map((x) => (
             <div key={x.k} title={x.title} className="rounded-[12px] border px-2 py-1.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-cockpit-stat={x.k}>
               <div className="text-[9.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{x.label}</div>
