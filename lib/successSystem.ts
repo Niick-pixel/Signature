@@ -1,3 +1,4 @@
+import { signed } from './signed';
 /**
  * Success, measured from the journal itself — the process, not the P&L.
  *
@@ -72,7 +73,7 @@ export interface SuccessContext {
 
 const round = (v: number, dp = 2) => Math.round(v * 10 ** dp) / 10 ** dp;
 const R = (t: Trade) => t.r_multiple ?? 0;
-const signedR = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`;
+const signedR = (v: number) => `${signed(v, 2)}R`;
 const mondayOf = (day: string) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 const avg = (xs: number[]) => (xs.length ? round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 const GOOD_GRADES = new Set(['A+', 'A', 'B']);

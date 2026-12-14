@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -20,7 +21,7 @@ import { legacyLabel } from '@/lib/dashboard/registry';
  * Every claim keeps its n and interval in the footer; ↗ opens it large.
  */
 
-const fmt = (v: number, unit: Claim['unit']) => (unit === '%' ? `${Math.round(v * 100)}%` : unit === 'R' ? `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R` : unit === '$' ? `$${v.toFixed(0)}` : v.toFixed(1));
+const fmt = (v: number, unit: Claim['unit']) => (unit === '%' ? `${Math.round(v * 100)}%` : unit === 'R' ? `${signed(v, 2)}R` : unit === '$' ? `$${v.toFixed(0)}` : v.toFixed(1));
 export function claimText(c: Claim): string {
   const parts = [`n ${c.n}`];
   if (c.lo != null && c.hi != null) parts.push(`${c.ci ?? 80}% ${fmt(c.lo, c.unit)} … ${fmt(c.hi, c.unit)}`);

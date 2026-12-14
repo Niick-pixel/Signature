@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -30,7 +31,7 @@ interface TodayData {
 
 const FOLD_KEY = 'signature:today-folded';
 const usd = (v: number) => `${v < 0 ? '−' : '+'}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const rr = (v: number | null) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`);
+const rr = (v: number | null) => (v == null ? '—' : `${signed(v, 2)}R`);
 
 /**
  * The Today panel, on the right: the process rings, the notifications (they

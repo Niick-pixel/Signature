@@ -1,3 +1,4 @@
+import { signed } from '../signed';
 /**
  * The Stats dashboard's widgets: every one a view over the engine's outputs
  * (db/statsEngine, lib/edge). A select never computes a statistic; it picks,
@@ -34,7 +35,7 @@ export interface View extends StatsEngine { source: Source; deck: () => Deck; de
 type Sel = (v: View, cfg: import('./types').WidgetCfg) => ViewModel;
 type Att = (v: View, today: string) => Attention | null;
 
-export const R = (v: number | null | undefined, dp = 2) => (v == null || Number.isNaN(v) ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(dp)}R`);
+export const R = (v: number | null | undefined, dp = 2) => (v == null || Number.isNaN(v) ? '—' : `${signed(v, dp)}R`);
 export const P = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 export const USD = (v: number | null | undefined) => (v == null ? '—' : `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : /(s|sh|ch|x)$/.test(w) ? 'es' : 's'}`;
@@ -437,8 +438,14 @@ add({
   help: 'Trades moved to breakeven, stopped out there, after which price went on to your target: what those breakevens gave up, in R.',
   select: (v) => {
     const b = v.exec.earlyBe;
+    // The sample is every breakeven stop looked at, not only the costly ones: "n 0" read as no data on a clean record.
+    const stops = v.settled.filter((t) => t.moved_to_be && t.moved_to_be !== 'No' && t.exit_reason === 'BE stop');
+    if (!stops.length) return { kind: 'kpi', value: '—', tone: 'neutral', caption: '',
+      tooEarly: { text: 'Shows once a trade moved to breakeven is stopped there.', ghost: 'number', ...LOG } };
+    const unchecked = stops.filter((t) => !t.target_hit_later).length;
     return { kind: 'kpi', value: R(-b.costR, 1), tone: b.ids.length ? 'bad' : 'neutral', caption: 'given up to early breakeven',
-      compare: `${plural(b.ids.length, 'trade')} hit the target after`, claim: { n: b.ids.length } };
+      compare: `${b.ids.length} of ${plural(stops.length, 'breakeven stop')} went on to the target${unchecked ? ` · ${unchecked} not checked` : ''}`,
+      claim: { n: stops.length } };
   },
 });
 

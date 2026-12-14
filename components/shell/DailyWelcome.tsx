@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -63,7 +64,7 @@ function useCountUp(to: number | null, ms: number, delay: number, run: boolean) 
 }
 
 const usd = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const sR = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(1)}R`;
+const sR = (v: number) => `${signed(v, 1)}R`;
 const tone = (v: number | null) => (v == null || Math.abs(v) < 0.005 ? 'var(--text)' : v > 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))');
 
 function greeting(d = new Date()) {

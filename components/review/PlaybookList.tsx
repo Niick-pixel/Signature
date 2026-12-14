@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -45,7 +46,7 @@ export function PlaybookList({ entries }: { entries: Entry[] }) {
   }
 
   const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
-  const r = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(1)}R`;
+  const r = (v: number) => `${signed(v, 1)}R`;
 
   return (
     <div className="space-y-3">

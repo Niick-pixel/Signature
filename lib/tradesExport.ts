@@ -1,3 +1,4 @@
+import { signed } from './signed';
 import { groupRows, table, tradeSection } from './monthly';
 import { replayDayLines, type ReplayDay } from './replay';
 import { aggregate, pnlOf } from './stats';
@@ -22,8 +23,8 @@ export interface TradesExportInput {
   replayDays?: ReplayDay[];
 }
 
-const r1 = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
-const r2 = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
+const r1 = (v: number) => `${signed(v, 1)}R`;
+const r2 = (v: number) => `${signed(v, 2)}R`;
 const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const usd = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toFixed(2)}`;
 

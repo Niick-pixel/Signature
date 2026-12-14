@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { Fragment, useEffect, useState } from 'react';
 import { useAnalyticsWorld } from './HubScope';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
@@ -7,7 +8,7 @@ import { openTrade } from '@/components/trade/openTrade';
 import { TILT_LABEL, WHAT_IF_RULES, type MistakeCost, type Tilt, type WhatIf, type WhatIfRule } from '@/lib/behaviour';
 import type { Preferences } from '@/lib/preferences';
 
-const signedR = (v: number | null | undefined) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`);
+const signedR = (v: number | null | undefined) => (v == null ? '—' : `${signed(v, 2)}R`);
 const usd = (v: number | null | undefined) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}$${Math.abs(Math.round(v)).toLocaleString()}`);
 const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const tone = (v: number | null | undefined) => (v == null || v === 0 ? 'var(--text)' : v > 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))');
@@ -56,7 +57,7 @@ export function MistakesTab({ m }: { m: MistakeCost }) {
         <p className="max-w-[46rem] text-[14px] font-medium leading-snug" data-mistakes-headline>{m.headline}</p>
         <SincePicker />
       </div>
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 @xl:grid-cols-4">
         <Card><Big label="Given up to mistakes" value={signedR(m.totalVsCleanR)} color={tone(m.totalVsCleanR)} sub={m.totalVsCleanMoney != null ? usd(m.totalVsCleanMoney) : 'no dollar figures'} /></Card>
         <Card><Big label="Clean trades" value={signedR(m.clean.avgR)} color={tone(m.clean.avgR)} sub={`each · ${m.clean.n} trades`} /></Card>
         <Card><Big label="Tagged trades" value={String(m.tagged)} sub={`of ${m.trades}${m.trades ? ` · ${pct(m.tagged / m.trades)}` : ''}`} /></Card>
@@ -146,7 +147,7 @@ export function WhatIfTab() {
       {!w ? <p className="text-[12px]" style={{ color: 'var(--text-faint)' }}>Working it out…</p> : (
         <>
           <p className="text-[14px] font-medium" data-whatif-line>{w.line}</p>
-          <div className="grid gap-4 sm:grid-cols-4">
+          <div className="grid gap-4 @xl:grid-cols-4">
             <Card><Big label="What you did" value={signedR(w.actual.netR)} color={tone(w.actual.netR)} sub={`${w.actual.n} trades · ${pct(w.actual.winRate)} won`} /></Card>
             <Card><Big label="With the rule" value={signedR(w.then.netR)} color={tone(w.then.netR)} sub={`${w.then.n} trades · ${pct(w.then.winRate)} won`} /></Card>
             <Card><Big label="Difference" value={signedR(Math.round((w.then.netR - w.actual.netR) * 100) / 100)} color={tone(w.then.netR - w.actual.netR)}
@@ -207,7 +208,7 @@ export function TiltTab({ t }: { t: Tilt }) {
   return (
     <div className="space-y-4" data-tilt>
       <p className="max-w-[50rem] text-[14px] font-medium" data-tilt-line>{t.line}</p>
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 @xl:grid-cols-4">
         <Card><Big label="Your usual wait" value={t.usualWait != null ? `${t.usualWait} min` : '—'} sub={t.usualWait != null ? 'between trades, after a non-loss' : 'needs 5 re-entries to know'} /></Card>
         <Card><Big label="Fast means under" value={`${t.fastUnder} min`} sub="after a loss" /></Card>
         <Card><Big label="Tilted re-entries" value={signedR(t.tilted.avgR)} color={tone(t.tilted.avgR)} sub={`${t.tilted.n} trades · ${pct(t.tilted.winRate)} won`} /></Card>

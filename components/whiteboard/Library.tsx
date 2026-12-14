@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { ReviewExport } from '@/components/money/ReviewExport';
@@ -61,7 +62,7 @@ const haystack = (t: Trade) => [
   ...(t.mistake_tags ?? []), ...(t.worked_tags ?? []), t.explanation, t.lesson, t.date.slice(0, 10),
 ].join(' ').toLowerCase();
 
-const signedR = (r: number) => `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(r % 1 === 0 ? 0 : 1)}R`;
+const signedR = (r: number) => `${signed(r, r % 1 === 0 ? 0 : 1)}R`;
 
 export function Library({ trades: initial }: { trades: Trade[] }) {
   const [trades, setTrades] = useState(initial);

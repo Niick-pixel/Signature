@@ -1,3 +1,4 @@
+import { signed } from '@/lib/signed';
 import type { Bucket, MonthApart as Apart } from '@/lib/calendar';
 
 /*
@@ -7,7 +8,7 @@ import type { Bucket, MonthApart as Apart } from '@/lib/calendar';
 */
 const WIN = 'rgb(var(--outcome-win))';
 const LOSS = 'rgb(var(--outcome-loss))';
-const sR = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
+const sR = (v: number) => `${signed(v, 1)}R`;
 
 function Bars({ title, rows, empty }: { title: string; rows: Bucket[]; empty: string }) {
   const max = Math.max(0.0001, ...rows.map((b) => Math.abs(b.r)));

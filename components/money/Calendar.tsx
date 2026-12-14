@@ -1,3 +1,4 @@
+import { signed } from '@/lib/signed';
 import Link from 'next/link';
 import type { DayCell } from '@/lib/calendar';
 
@@ -8,7 +9,7 @@ const money = (v: number) =>
   })}`;
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const r1 = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
+const r1 = (v: number) => `${signed(v, 1)}R`;
 
 /** Seven days and a week's total, per row. */
 const COLS = 'grid-cols-[repeat(7,minmax(0,1fr))_minmax(4.75rem,0.85fr)]';

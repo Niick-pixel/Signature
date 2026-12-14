@@ -1,3 +1,4 @@
+import { signed as signedNum } from './signed';
 /**
  * The week, pre-written: what a weekly review page starts with, so it is
  * edited rather than started blank. Pure — the numbers, the patterns found
@@ -83,7 +84,7 @@ export function weekReview(trades: readonly Trade[], monday: string, ctxFor: (da
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const signed = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`;
+const signed = (v: number) => `${signedNum(v, 2)}R`;
 const worldLine = (label: string, w: WorldWeek) => (w.n ? `<li>${label}: ${w.n} trade${w.n === 1 ? '' : 's'}, ${w.wins}W / ${w.losses}L, <b>${signed(w.netR)}</b></li>` : '');
 
 function tradeBlock(label: string, t: TradeLine): string {

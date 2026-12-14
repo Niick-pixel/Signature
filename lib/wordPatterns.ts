@@ -1,3 +1,4 @@
+import { signed as signedNum } from './signed';
 /**
  * The words you write, measured. Pure: every word and two-word phrase in
  * the explanations and lessons is pulled out automatically (no list to keep
@@ -61,7 +62,7 @@ export interface WordStat {
 export interface WordMap { read: number; avgR: number; words: WordStat[]; cost: WordStat[]; pay: WordStat[]; rising: WordStat[] }
 
 const round = (v: number, dp = 2) => Math.round(v * 10 ** dp) / 10 ** dp;
-const signed = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`;
+const signed = (v: number) => `${signedNum(v, 2)}R`;
 const addDays = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 export function wordMap(trades: readonly Trade[], opts: { minN?: number; limit?: number } = {}): WordMap {

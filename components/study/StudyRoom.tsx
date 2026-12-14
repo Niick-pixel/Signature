@@ -1,4 +1,5 @@
 'use client';
+import { signed } from '@/lib/signed';
 import { BarButton } from '@/components/ui/BarButton';
 
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
@@ -32,7 +33,7 @@ const TAB_KEY = 'signature:study-tab';
 interface LinkedTrade { id: string; role: 'example' | 'counter'; date: string; undated: boolean; setup: string; direction: string; account: string; outcome: string; r: number | null; grade: string; shot: string | null }
 interface Detail { note: StudyNote; trades: LinkedTrade[]; marks: VideoMark[] }
 
-const signedR = (v: number | null) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`);
+const signedR = (v: number | null) => (v == null ? '—' : `${signed(v, 2)}R`);
 const tone = (v: number | null) => (v == null || v === 0 ? 'var(--text)' : v > 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))');
 const INPUT = 'w-full rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[12.5px] outline-none';
 const ST = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' } as const;

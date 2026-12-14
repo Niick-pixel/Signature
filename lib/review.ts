@@ -1,3 +1,4 @@
+import { signed as signedNum } from './signed';
 /**
  * The review engine: which of my rules a trade or a day broke, how that is
  * trending, and what to read before the next session and after this one.
@@ -382,7 +383,7 @@ export function sessionClose(session: readonly Trade[], history: readonly Trade[
   return lines.sort((a, b) => b.score - a.score).slice(0, 3);
 }
 
-const signed = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(1)}R`;
+const signed = (v: number) => `${signedNum(v, 1)}R`;
 
 /** A session's trades are all settled: nothing in it is still Planned or Live. */
 export const allSettled = (session: readonly Trade[]) => session.length > 0 && session.every((t) => t.status === 'Settled');

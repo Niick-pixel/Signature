@@ -1,3 +1,4 @@
+import { signed } from './signed';
 /**
  * Signature Grade (4 rows) — the New trade form as a timed decision, then an outcome.
  *
@@ -457,7 +458,7 @@ export const onOldScale = (t: { rubric_version?: number | null }): boolean => ru
 
 /* ───────────────────────── for the Markdown exports ───────────────────────── */
 
-const sR = (v: number | null | undefined) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`);
+const sR = (v: number | null | undefined) => (v == null ? '—' : `${signed(v, 1)}R`);
 
 /** Which rubric graded the trade, as the exports name it. */
 export const rubricName = (t: { rubric_version?: number | null }): string =>

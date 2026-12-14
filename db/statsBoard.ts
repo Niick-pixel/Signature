@@ -101,12 +101,47 @@ function makeViews(filters: Record<string, string>) {
     views.set(key, v);
     return v;
   };
-  return { viewFor, has };
+  /**
+   * How many settled trades a scope holds, for a too-early line only. Kept out of the views, so it
+   * never takes one of a board's MAX_SCOPES and leaves a real widget without its scope.
+   */
+  const counts = new Map<string, number>();
+  const settledCount = (s: Source, period: string | undefined, lastN: number | null, family: FamilyScope): number => {
+    const key = `${s}|${period ?? ''}|${lastN ?? ''}|${family}`;
+    if (views.has(key)) return views.get(key)?.settled.length ?? 0;
+    if (counts.has(key)) return counts.get(key)!;
+    const picked = filters.accts ? [...new Set(filters.accts.split(',').map((k) => k.split('|')[0]).filter((a) => (accounts as string[]).includes(a)))].join(',') : '';
+    const account = picked || (s === 'real' ? realAccounts.join(',') : s === 'backtest' ? BACKTEST : 'All');
+    const n = !account || (s === 'backtest' && !has.backtest) ? 0
+      : statsEngine({ ...filters, account, ...(period ? { period } : {}), ...(lastN ? { last: String(lastN) } : {}), ...(family !== 'all' ? { family } : {}) }, undefined).settled.length;
+    counts.set(key, n);
+    return n;
+  };
+  return { viewFor, settledCount, has };
+}
+
+/**
+ * The too-early line. A widget that reads one rubric at a time and finds none
+ * of its rubric's trades says so, rather than asking for "1 more trade" from
+ * someone with a hundred under the other rubric; where it has the Signature |
+ * Legacy switch, it points at it.
+ */
+export function tooFewText(min: number, have: number, family: FamilyScope, otherCount: () => number, toggle: boolean): { text: string; href?: string; hrefLabel?: string } {
+  const log = { href: '/new', hrefLabel: 'Log a trade' };
+  const more = `${min - have} more settled trade${min - have === 1 ? '' : 's'}`;
+  if (family === 'all') return { text: `Needs ${more}.`, ...log };
+  const mine = family === 'v2' ? 'Signature Grade' : 'Legacy-rubric';
+  const other = otherCount();
+  if (have === 0 && other > 0) {
+    return { text: `No ${mine} trades in this scope yet. It reads one rubric at a time; ${other} trade${other === 1 ? ' is' : 's are'} under the ${family === 'v2' ? 'Legacy rubric' : 'Signature Grade'}${toggle ? ': switch it above' : ''}.`, ...(family === 'v2' ? log : {}) };
+  }
+  return { text: `Needs ${more} graded under ${family === 'v2' ? 'Signature Grade' : 'the Legacy rubric'}.`, ...(family === 'v2' ? log : {}) };
 }
 
 /** One widget's state over its scope: the too-early gate, its select, or the error in its own tile. */
 function widgetState(def: WidgetMeta, itCfg: import('../lib/dashboard/types').WidgetCfg, boardScope: { source: Source; period: string },
-  viewFor: ReturnType<typeof makeViews>['viewFor'], has: { real: boolean; backtest: boolean }, today?: string): WidgetState & { attention?: Attention | null } {
+  viewFor: ReturnType<typeof makeViews>['viewFor'], has: { real: boolean; backtest: boolean }, today?: string,
+  settledCount?: ReturnType<typeof makeViews>['settledCount']): WidgetState & { attention?: Attention | null } {
   const cfg = withDefaults(def, itCfg);
   const scope = scopeFor(boardScope, cfg, def.settings.scope === true, () => false);
   // Rubric-dependent widgets read one rubric family (v2 by default, or Legacy, saved with the widget); the rest every trade.
@@ -119,7 +154,7 @@ function widgetState(def: WidgetMeta, itCfg: import('../lib/dashboard/types').Wi
       : scope.source === 'backtest' && !has.backtest ? { text: 'No backtests yet.', href: '/new', hrefLabel: 'Log a backtest' }
         : { text: `This board reads more than ${MAX_SCOPES} different scopes; move this widget to another board or remove its override.` });
   } else if (def.minTrades && view.settled.length < def.minTrades) {
-    vm = early(def, { text: `Needs ${def.minTrades - view.settled.length} more settled trade${def.minTrades - view.settled.length === 1 ? '' : 's'}.`, href: '/new', hrefLabel: 'Log a trade' });
+    vm = early(def, tooFewText(def.minTrades, view.settled.length, family, () => settledCount?.(scope.source, scope.period === 'all' ? undefined : scope.period, scope.lastN, family === 'v2' ? 'legacy' : 'v2') ?? 0, def.settings.family === 'toggle'));
   } else {
     try { vm = def.select(view as never, cfg, scope) as ViewModel; } catch (e) {
       vm = early(def, { text: `This widget could not be drawn: ${(e as Error).message}` });
@@ -143,8 +178,8 @@ export function galleryPreviews(params: StatsParams): Record<string, WidgetState
     : board && !board.settings.sourceSet && board.id === 'stats' ? busiestSource(listTrades().filter((t) => !t.deleted_at))
       : board?.settings.source ?? 'real';
   const filters = sharedFilters(params);
-  const { viewFor, has } = makeViews(filters);
-  return Object.fromEntries(registry.all().map((d) => [d.id, widgetState(d, {}, { source, period: filters.period ?? 'all' }, viewFor, has)]));
+  const { viewFor, settledCount, has } = makeViews(filters);
+  return Object.fromEntries(registry.all().map((d) => [d.id, widgetState(d, {}, { source, period: filters.period ?? 'all' }, viewFor, has, undefined, settledCount)]));
 }
 
 export function boardPage(params: StatsParams): BoardPage {
@@ -161,7 +196,7 @@ export function boardPage(params: StatsParams): BoardPage {
       : board.settings.source;
   const filters = sharedFilters(params);
 
-  const { viewFor, has } = makeViews(filters);
+  const { viewFor, settledCount, has } = makeViews(filters);
   const states: Record<string, WidgetState> = {};
   const rotate: BoardPage['rotate'] = {};
   const boardScope = { source, period: filters.period ?? 'all' };
@@ -172,7 +207,7 @@ export function boardPage(params: StatsParams): BoardPage {
     for (const it of t.items) {
       const def = registry.get(it.widget);
       if (!def) { attn.push(null); continue; }
-      const { attention, ...st } = widgetState(def, it.cfg, boardScope, viewFor, has, smart ? today : undefined);
+      const { attention, ...st } = widgetState(def, it.cfg, boardScope, viewFor, has, smart ? today : undefined, settledCount);
       states[it.uid] = st;
       attn.push(attention ?? null);
     }
@@ -183,7 +218,7 @@ export function boardPage(params: StatsParams): BoardPage {
     id: d.id, title: d.title, help: d.help, kind: d.kind, view: d.view, sizes: d.sizes, category: d.category, claims: !!d.claims, settings: d.settings, defaultSize: d.defaultSize, tier: d.tier ?? 3, lean: d.lean ?? null,
   }]));
   const openDef = registry.get(one(params.open) ?? '');
-  const open = openDef ? { widget: openDef.id, state: widgetState(openDef, {}, boardScope, viewFor, has) } : null;
+  const open = openDef ? { widget: openDef.id, state: widgetState(openDef, {}, boardScope, viewFor, has, undefined, settledCount) } : null;
   return { boards: boards.map((b) => ({ id: b.id, name: b.name })), board, source, filters, widgets, states, rotate, open, has, accounts: filterAccounts(listTrades()) };
 }
 
@@ -208,7 +243,7 @@ export function analyticsPage(params: StatsParams): AnalyticsPage {
   const srcAsked = SOURCES.includes(src as Source);
   const source: Source = srcAsked ? (src as Source) : busiestSource(listTrades().filter((t) => !t.deleted_at));
   const filters = sharedFilters(params);
-  const { viewFor, has } = makeViews(filters);
+  const { viewFor, settledCount, has } = makeViews(filters);
   const boardScope = { source, period: filters.period ?? 'all' };
   const states: Record<string, WidgetState> = {};
   const used = new Set<string>();
@@ -217,7 +252,7 @@ export function analyticsPage(params: StatsParams): AnalyticsPage {
       const def = registry.get(it.widget);
       if (!def) continue;
       used.add(def.id);
-      states[it.uid] = widgetState(def, it.cfg, boardScope, viewFor, has);
+      states[it.uid] = widgetState(def, it.cfg, boardScope, viewFor, has, undefined, settledCount);
     }
   }
   // Only the widgets this tab draws cross to the browser.

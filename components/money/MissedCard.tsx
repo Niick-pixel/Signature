@@ -1,3 +1,4 @@
+import { signed } from '@/lib/signed';
 import type { Trade } from '@/lib/types';
 import { isTaken } from '@/lib/domain';
 import { money } from '@/lib/stats';
@@ -5,7 +6,7 @@ import { CountUp } from '@/components/ui/CountUp';
 
 const usd = (v: number) =>
   `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const r = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
+const r = (v: number) => `${signed(v, 1)}R`;
 
 /**
  * What hesitation cost — or saved.

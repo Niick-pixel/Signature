@@ -1,10 +1,11 @@
+import { signed } from '@/lib/signed';
 import Link from 'next/link';
 import { MIN_DAYS, type ConditionFactor, type ConditionRow, type Conditions } from '@/lib/conditions';
 
 const WIN = 'rgb(var(--outcome-win))';
 const LOSS = 'rgb(var(--outcome-loss))';
 
-const r = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
+const r = (v: number) => `${signed(v, 2)}R`;
 const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 
 /**

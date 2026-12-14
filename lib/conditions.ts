@@ -1,3 +1,4 @@
+import { signed } from './signed';
 import { aggregate, type Aggregate } from './stats';
 import { adherenceOf } from './adherence';
 import { isTaken } from './domain';
@@ -82,7 +83,7 @@ const NEWS: Bucket<string>[] = [
   { label: 'Nothing major', test: (n) => n === 'None' },
 ];
 
-const r = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
+const r = (v: number) => `${signed(v, 2)}R`;
 
 function row(label: string, days: DailyReview[], byDay: Map<string, Trade[]>): ConditionRow {
   const trades = days.flatMap((d) => byDay.get(d.day) ?? []);

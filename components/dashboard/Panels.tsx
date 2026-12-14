@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { springSoft } from '@/lib/motion';
@@ -21,7 +22,7 @@ import { overallScore, SCORE_AXES, type DashboardData, type ScoreAxes, type Tile
 export const usd = (v: number | null, sign = true) => (v == null ? '—'
   : `${sign ? (v < 0 ? '−' : v > 0 ? '+' : '') : (v < 0 ? '−' : '')}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const usd0 = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-export const rr = (v: number | null, dp = 2) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(dp)}R`);
+export const rr = (v: number | null, dp = 2) => (v == null ? '—' : `${signed(v, dp)}R`);
 const pct = (v: number | null) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
 export const tone = (v: number | null) => (v == null ? 'var(--text-faint)' : v > 0 ? 'rgb(var(--outcome-win))' : v < 0 ? 'rgb(var(--outcome-loss))' : 'var(--text)');
 const WIN = 'rgb(var(--outcome-win))';

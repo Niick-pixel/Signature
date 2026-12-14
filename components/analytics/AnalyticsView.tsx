@@ -1,4 +1,5 @@
 'use client';
+import { signed } from '@/lib/signed';
 import { localToNy, nyToLocal } from '@/lib/localTime';
 import { BarButton } from '@/components/ui/BarButton';
 
@@ -27,7 +28,7 @@ interface Data {
   news: NewsView & { monday: string; settings: { currencies: string[]; marksRed: boolean; ffAuto: boolean; window: { from: string; to: string }; syncedAt: string | null }; total: number };
 }
 
-const signedR = (v: number | null | undefined) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`);
+const signedR = (v: number | null | undefined) => (v == null ? '—' : `${signed(v, 2)}R`);
 const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const tone = (v: number | null | undefined) => (v == null || v === 0 ? 'var(--text)' : v > 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))');
 const heat = (avg: number | null, n: number, max: number) => (!n || avg == null ? 'transparent'
@@ -63,7 +64,7 @@ export function AnalyticsView({ initialTab, embed = false }: { initialTab: Analy
         </div>
   </>);
   return (
-    <div className={embed ? '' : 'mx-auto w-full max-w-[var(--page-wide)] px-6 pb-24 pt-4'} data-analytics={tab}>
+    <div className={embed ? '@container' : '@container mx-auto w-full max-w-[var(--page-wide)] px-6 pb-24 pt-4'} data-analytics={tab}>
       {!embed && (
       <InTitleBar
         merged={<MergedHeader title={<>Analytics</>} sub={<>{data ? `${data.count} settled trades · ${{ real: 'real accounts', backtest: 'backtests', all: 'real and backtest' }[data.world as 'real']}` : 'Reading…'} · fewer than {prefs.analyticsMinN} trades is an early signal, never a verdict.</>} data="analytics">
@@ -167,9 +168,9 @@ function Time({ v, minN, clock }: { v: TimeView; minN: number; clock: Preference
   const maxHeat = Math.max(0.5, ...v.heat.rows.flatMap((r) => r.cells.filter((c) => c.n).map((c) => Math.abs(c.avgR ?? 0))));
   const clockName = 'your clock';
   return (
-    <div className="grid gap-4 lg:grid-cols-5">
-      {!!v.noReplayDate && <p className="text-[11.5px] lg:col-span-5" style={{ color: 'var(--text-faint)' }} data-no-replay-date>{v.noReplayDate} backtest{v.noReplayDate === 1 ? '' : 's'} left out — no replay date (Calendar → Backtest → Fix replay dates).</p>}
-      <Card title="24-hour dial" note="Your clock" className="lg:col-span-2">
+    <div className="grid gap-4 @5xl:grid-cols-5">
+      {!!v.noReplayDate && <p className="text-[11.5px] @5xl:col-span-5" style={{ color: 'var(--text-faint)' }} data-no-replay-date>{v.noReplayDate} backtest{v.noReplayDate === 1 ? '' : 's'} left out — no replay date (Calendar → Backtest → Fix replay dates).</p>}
+      <Card title="24-hour dial" note="Your clock" className="@5xl:col-span-2">
         <svg viewBox="0 0 320 320" className="mx-auto w-full max-w-[22rem]" role="img" aria-label="Average R by half-hour of the day" onMouseLeave={() => setHover(null)} data-dial>
           {SESSION_RANGES.map((s) => (
             <path key={s.id} d={arc(((s.from + shift) % 1440 + 1440) % 1440, ((s.to + shift) % 1440 + 1440) % 1440 || 1440, RS - 4, RS)} fill="rgb(var(--accent) / 0.45)">
@@ -192,7 +193,7 @@ function Time({ v, minN, clock }: { v: TimeView; minN: number; clock: Preference
           <p className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Outer ring: the sessions, on your clock. Faded slices have fewer than {minN} trades.</p>
         </div>
       </Card>
-      <div className="space-y-4 lg:col-span-3">
+      <div className="space-y-4 @5xl:col-span-3">
         <Card title="Hour by weekday" note={`${clockName} · average R, shade by size`}>
           <div className="overflow-x-auto">
             <table className="w-full text-[10.5px] tabular-nums" data-heatmap>
@@ -242,7 +243,7 @@ function Confluences({ rows }: { rows: ConfluenceRow[] }) {
     <div className="space-y-4">
       {top.length > 0 && (
         <Card title="Confluences that pay">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 @xl:grid-cols-3">
             {top.map((r) => (
               <div key={r.id} className="rounded-[calc(14px*var(--rk))] border px-4 py-3" style={{ borderColor: 'rgb(var(--outcome-win) / 0.3)' }}>
                 <div className="text-[12px] font-medium">{r.label}</div>
@@ -257,7 +258,7 @@ function Confluences({ rows }: { rows: ConfluenceRow[] }) {
         <Seg value={sort} onChange={setSort} options={['delta', 'avg', 'n'] as const} label={(s) => ({ delta: 'Edge over without', avg: 'Average R', n: 'Most used' }[s])} />
         <label className="flex items-center gap-1.5 text-[11.5px]" style={{ color: 'var(--text-faint)' }}><input type="checkbox" checked={showEarly} onChange={(e) => setShowEarly(e.target.checked)} />Show early signals</label>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2" data-confluences={shown.length}>
+      <div className="grid gap-4 @5xl:grid-cols-2" data-confluences={shown.length}>
         {groups.map((g) => {
           const list = shown.filter((r) => r.group === g).sort(sorter);
           if (!list.length) return null;
@@ -293,14 +294,14 @@ function Psych({ p, lateHour }: { p: Psychology; lateHour: number }) {
   ));
   const { prefs } = usePreferences();
   return (
-    <div className="grid gap-4 lg:grid-cols-2" data-psychology>
+    <div className="grid gap-4 @5xl:grid-cols-2" data-psychology>
       {table('Confidence at entry', p.confidence)}
       {table('After the last result', p.afterResult, 'the trade before, same day')}
       {table('Trades in a day', p.nth)}
       {table('Late trading', p.late, `journal clock, from ${lateHour}:00`)}
       {table('Graded honestly', p.honesty)}
       {table('Path promises', p.promises)}
-      <Card title="In your own words" note="words from Settings → Analytics" className="lg:col-span-2">
+      <Card title="In your own words" note="words from Settings → Analytics" className="@5xl:col-span-2">
         {!p.words.length ? <p className="text-[12px]" style={{ color: 'var(--text-faint)' }}>None of the words show up in your writing yet.</p> : (
           <ul className="space-y-3" data-words={p.words.length}>
             {p.words.map((w) => (
@@ -367,10 +368,10 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
   const input = 'rounded-[calc(10px*var(--rk))] border px-2 py-1 text-[12px] outline-none';
   const st = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' } as const;
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <div className="space-y-4 lg:col-span-2">
+    <div className="grid gap-4 @5xl:grid-cols-3">
+      <div className="space-y-4 @5xl:col-span-2">
         <Card title={`Week of ${monday}`} note={<span className="flex gap-3"><button type="button" onClick={() => shift(-1)} aria-label="Previous week">←</button><button type="button" onClick={() => shift(1)} aria-label="Next week">→</button></span>}>
-          <div className="grid gap-2 sm:grid-cols-7" data-news-week>
+          <div className="grid gap-2 @xl:grid-cols-7" data-news-week>
             {v.week.map((d) => (
               <div key={d.day} className="min-h-[7rem] rounded-[calc(12px*var(--rk))] border p-2" style={{ borderColor: d.events.some((e) => e.impact === 'High') ? 'rgb(var(--outcome-loss) / 0.45)' : 'var(--glass-stroke)' }}>
                 <div className="flex justify-between text-[10.5px]" style={{ color: 'var(--text-faint)' }}>
@@ -393,7 +394,7 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
           <p className="mt-2 text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Times on your clock. {v.total} events stored.</p>
         </Card>
         <Card title="How news days go">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 @xl:grid-cols-2">
             {cmp('Red-folder days', v.redDays, v.otherDays, 'Red', 'Other')}
             {cmp('Near a high-impact release', v.nearEvents, v.awayFromEvents, 'Near', 'Away')}
           </div>
@@ -411,8 +412,8 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
           <p className="mb-2 text-[11.5px]" style={{ color: 'var(--text-dim)' }}>ForexFactory&apos;s weekly CSV export, or any .ics calendar (Google, Outlook, an economic-calendar feed you saved).</p>
           <div className="flex flex-wrap items-center gap-2">
             <Pill onClick={() => file.current?.click()}>Choose file</Pill>
-            <label className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-faint)' }}>CSV clock
-              <select value={zone} onChange={(e) => setZone(e.target.value as SourceZone)} className={input} style={st}>{SOURCE_ZONES.map((z) => <option key={z} value={z}>{SOURCE_ZONE_LABEL[z]}</option>)}</select></label>
+            <label className="flex min-w-0 items-center gap-1 text-[11px]" style={{ color: 'var(--text-faint)' }}>CSV clock
+              <select value={zone} onChange={(e) => setZone(e.target.value as SourceZone)} className={`${input} min-w-0 max-w-full`} style={st}>{SOURCE_ZONES.map((z) => <option key={z} value={z}>{SOURCE_ZONE_LABEL[z]}</option>)}</select></label>
           </div>
           {msg && <p className="mt-2 text-[11.5px]" style={{ color: msg.ok ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))' }}>{msg.text}</p>}
         </Card>
@@ -420,12 +421,12 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
           <div className="space-y-2" data-news-add>
             <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="CPI m/m" className={`${input} w-full`} style={st} aria-label="Event" />
             <div className="flex gap-2">
-              <input type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} className={`${input} flex-1`} style={st} aria-label="Day" />
-              <input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className={input} style={st} aria-label="Time" />
+              <input type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} className={`${input} min-w-0 flex-1`} style={st} aria-label="Day" />
+              <input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className={`${input} min-w-0`} style={st} aria-label="Time" />
             </div>
             <div className="flex gap-2">
-              <input value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase().slice(0, 3) })} className={`${input} w-16`} style={st} aria-label="Currency" />
-              <select value={form.impact} onChange={(e) => setForm({ ...form, impact: e.target.value })} className={`${input} flex-1`} style={st} aria-label="Impact">
+              <input value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase().slice(0, 3) })} className={`${input} w-16 shrink-0`} style={st} aria-label="Currency" />
+              <select value={form.impact} onChange={(e) => setForm({ ...form, impact: e.target.value })} className={`${input} min-w-0 flex-1`} style={st} aria-label="Impact">
                 {['High', 'Medium', 'Low', 'Holiday'].map((i) => <option key={i}>{i}</option>)}
               </select>
               <Pill accent onClick={add}>Add</Pill>

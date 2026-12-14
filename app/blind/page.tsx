@@ -1,3 +1,4 @@
+import { signed } from '@/lib/signed';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { listTrades } from '@/db/trades';
 import { listBlindGrades } from '@/db/edge';
@@ -24,7 +25,7 @@ export default async function BlindPage() {
   const counter = blindCounter(graded, today);
   const withR = all.filter((t) => t.blind_grade && t.r_multiple != null);
   const table = gradeTable(withR, (t) => t.blind_grade);
-  const sR = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`;
+  const sR = (v: number) => `${signed(v, 2)}R`;
   return (
     <div className="flex h-dvh flex-col">
       <TitleBar />

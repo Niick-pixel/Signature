@@ -1,3 +1,4 @@
+import { signed } from './signed';
 /**
  * The Path: ordered steps toward a funded account.
  *
@@ -142,7 +143,7 @@ export interface StepView extends PathStep {
   headline: string;
 }
 
-const signedR = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
+const signedR = (v: number) => `${signed(v, 2)}R`;
 
 /** The grade a trade is held to: the honest re-grade wins when there is one (it can only be harsher). */
 export const effectiveGrade = (t: Pick<Trade, 'grade_letter' | 'regrade' | 'rubric_version'>): string => (rubricFamily(t) === 'v2' ? t.grade_letter : t.regrade ?? t.grade_letter);

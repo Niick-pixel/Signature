@@ -1,3 +1,4 @@
+import { signed } from './signed';
 /**
  * The analytics tabs and "Ask your journal". Pure: the page hands in the
  * trades (one world at a time, missed and planned out) and the news, and
@@ -264,7 +265,7 @@ export const SUGGESTED_QUESTIONS = [
 
 const STOP = new Set('the a an and or but of in on at to for with my me i am is are was were be do does did what when where how why which who have has had it its this that these those from about any all can should would could most more less best worst than then just really very much many my your our trade trades trading'.split(' '));
 
-const signedR = (v: number | null) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`);
+const signedR = (v: number | null) => (v == null ? '—' : `${signed(v, 2)}R`);
 const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const statLine = (s: Stat) => `${s.n} trade${s.n === 1 ? '' : 's'}, ${pct(s.winRate)} won, ${signedR(s.avgR)} a trade, ${signedR(s.netR)} in all`;
 

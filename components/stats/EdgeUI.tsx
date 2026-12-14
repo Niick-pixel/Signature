@@ -1,9 +1,10 @@
+import { signed } from '@/lib/signed';
 import Link from 'next/link';
 import { Help } from '@/components/ui/Help';
 import { ShotImg } from './ShotImg';
 import { VERDICT_LABEL, type Verdict, type VerdictLevel } from '@/lib/edge/verdict';
 
-export const sR = (v: number | null | undefined, dp = 2) => (v == null || Number.isNaN(v) ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(dp)}R`);
+export const sR = (v: number | null | undefined, dp = 2) => (v == null || Number.isNaN(v) ? '—' : `${signed(v, dp)}R`);
 export const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 
 /** Chip colours by evidence, never by good or bad: grey, soft, medium, strong. */

@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { memo, useMemo, useRef } from 'react';
 import type { CurvePoint } from '@/lib/stats';
 
@@ -140,7 +141,7 @@ export function EquityChart({ followed, broken, all, cone }: { followed: CurvePo
 
 // A typographic minus, matching every other R value in the app. JavaScript's
 // own hyphen is narrower than a digit and breaks the tabular alignment.
-const fmt = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(1)}R`;
+const fmt = (v: number) => `${signed(v, 1)}R`;
 
 type Geo = { maxLen: number; lo: number; hi: number; span: number; x: (i: number) => number; y: (v: number) => number };
 

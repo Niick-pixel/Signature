@@ -1,5 +1,6 @@
 'use client';
 
+import { signed as signedNum } from '@/lib/signed';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import { BarButton } from '@/components/ui/BarButton';
 import { CopyWeekForDiscussion } from './CopyForDiscussion';
 import type { ReportTrade, WeeklyReport } from '@/lib/weeklyReport';
 
-const signed = (v: number | null | undefined, dp = 2) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(dp)}R`);
+const signed = (v: number | null | undefined, dp = 2) => (v == null ? '—' : `${signedNum(v, dp)}R`);
 const usd = (v: number | null) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const rTone = (v: number | null | undefined) => (v == null || v === 0 ? 'var(--text)' : v > 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))');
 /** For a trade shown because of a rule or a re-watch: a loss stays red, a gain is never green (it would reward the break). */

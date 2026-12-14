@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { useEffect, useMemo, useState } from 'react';
 import { ShotWithDrawing } from '@/components/drawing/ShotWithDrawing';
 import { openTrade } from '@/components/trade/openTrade';
@@ -8,7 +9,7 @@ import type { GalleryGroup, GalleryItem } from '@/lib/playbookGallery';
 
 type World = 'all' | 'real' | 'backtest';
 type Grade = 'all' | 'A+' | 'A';
-const signedR = (v: number | null) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`);
+const signedR = (v: number | null) => (v == null ? '—' : `${signed(v, 2)}R`);
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 function Chips<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: ReadonlyArray<readonly [T, string]>; label: string }) {

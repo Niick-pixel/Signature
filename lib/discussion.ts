@@ -1,5 +1,6 @@
 import { countsInStats, isBacktest, isHypothetical, isTaken } from './domain';
 import { aggregate, edge, money, pnlOf } from './stats';
+import { signed } from './signed';
 import type { Trade } from './types';
 
 /**
@@ -48,10 +49,7 @@ export const shortDay = (day: string) => {
   return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MONTHS[m - 1]}`;
 };
 /** Signed R; what rounds to zero carries no sign ("0.0R", never "−0.0R"). */
-const signedR = (v: number, digits: number) => {
-  const s = Math.abs(v).toFixed(digits);
-  return `${Number(s) === 0 ? '' : v > 0 ? '+' : '−'}${s}R`;
-};
+const signedR = (v: number, digits: number) => `${signed(v, digits)}R`;
 const r1 = (v: number) => signedR(v, 1);
 const r2 = (v: number | null) => (v == null ? '—' : signedR(v, 2));
 const usd = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}$${Math.abs(Math.round(v)).toLocaleString('en-US')}`;

@@ -1,3 +1,4 @@
+import { signed } from './signed';
 import { isBacktest, isHypothetical, isTaken } from './domain';
 import { replayDayLines, type ReplayDay } from './replay';
 import { RUBRIC_V2_EXPLAINER, isRubricV2, rubricName, v2Result } from './decision';
@@ -41,7 +42,7 @@ const longDate = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
   return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MONTHS[m - 1]} ${y}`;
 };
-const r1 = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
+const r1 = (v: number) => `${signed(v, 1)}R`;
 const oneLine = (s: string, max = 400) => {
   const t = s.replace(/\s+/g, ' ').trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;

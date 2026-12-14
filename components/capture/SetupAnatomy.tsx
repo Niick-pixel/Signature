@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
 import { Disclosure } from '@/components/ui/Disclosure';
@@ -179,7 +180,7 @@ export interface SimilarResult { n: number; k: number; pool: number; meanR: numb
   /** Signature Grade: matched against v2 trades only, and how many matched of the ten it needs. */
   v2?: { have: number; need: number } }
 
-const sR = (v: number | null) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`);
+const sR = (v: number | null) => (v == null ? '—' : `${signed(v, 2)}R`);
 
 /** Shown at the moment the outcome fields open: what setups like this one did. Kept, so the engine can score it later. */
 export function SimilarCard({ s, loading }: { s: SimilarResult | null; loading: boolean }) {

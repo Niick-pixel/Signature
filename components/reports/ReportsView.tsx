@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { HubScope, HubScopeNote } from '@/components/analytics/HubScope';
 
@@ -20,7 +21,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
 interface Group { id: string; name: string; tags: Array<{ id: string; name: string }> }
 interface Data { rows: ReportRow[]; days: DayCell[]; groups: Group[] }
 
-const signedR = (v: number | null | undefined, dp = 2) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(dp)}R`);
+const signedR = (v: number | null | undefined, dp = 2) => (v == null ? '—' : `${signed(v, dp)}R`);
 const usd = (v: number | null | undefined, sign = true) => (v == null ? '—' : `${sign && v < 0 ? '−' : sign && v > 0 ? '+' : ''}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const tone = (v: number | null | undefined) => (v == null || v === 0 ? 'var(--text)' : v > 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))');
@@ -47,7 +48,7 @@ export function ReportsView({ initialTab, embed = false }: { initialTab: Tab; em
         {tab !== 'heatmap' && !hub && <Seg value={world} onChange={setWorld} options={['real', 'backtest', 'all'] as const} label={(v) => ({ real: 'Real', backtest: 'Backtest', all: 'Both' }[v])} />}
   </>);
   return (
-    <div className={embed ? '' : 'mx-auto w-full max-w-[var(--page-wide)] px-6 pb-24 pt-4'} data-reports={tab}>
+    <div className={embed ? '@container' : '@container mx-auto w-full max-w-[var(--page-wide)] px-6 pb-24 pt-4'} data-reports={tab}>
       {!embed && (
       <InTitleBar
         merged={<MergedHeader title={<>Reports</>} sub={<>{data ? `${rows.length} settled trades` : 'Reading…'}</>} data="reports">
@@ -163,7 +164,7 @@ function Compare({ rows, groups }: { rows: ReportRow[]; groups: Group[] }) {
         {PRESETS.map((p) => <button key={p.label} type="button" onClick={() => { setA(p.a); setB(p.b); setNames(p.names); }} className="rounded-full border px-2.5 py-0.5 text-[11.5px]"
           style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-compare-preset>{p.label}</button>)}
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 @3xl:grid-cols-2">
         <FilterCard name={names[0]} onName={(n) => setNames([n, names[1]])} hue="var(--accent)" f={a} onChange={setA} opts={opts} groups={groups} n={sa.n} />
         <FilterCard name={names[1]} onName={(n) => setNames([names[0], n])} hue="var(--text-dim)" f={b} onChange={setB} opts={opts} groups={groups} n={sb.n} />
       </div>
@@ -302,7 +303,7 @@ function Breakdowns({ rows, groups }: { rows: ReportRow[]; groups: Group[] }) {
           </tbody>
         </table>
       </Card>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 @3xl:grid-cols-2">
         {list.map((b) => {
           const max = Math.max(0.5, ...b.rows.map((r) => Math.abs(r.netR)));
           return (
@@ -345,7 +346,7 @@ function Fees({ rows }: { rows: ReportRow[] }) {
   const maxWeek = Math.max(1, ...f.weeks.map((w) => w.fees));
   return (
     <div className="space-y-4" data-fees>
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 @xl:grid-cols-4">
         <Card><Big label="Fees paid" value={usd(f.total.fees, false)} sub={`${f.total.trades - f.missing} trades with fees`} /></Card>
         <Card><Big label="Of gross P&L" value={pct(f.total.share)} sub={f.total.gross != null ? `on ${usd(f.total.gross)} gross` : 'no gross figures'} /></Card>
         <Card><Big label="Per trade" value={usd(f.perTrade, false)} /></Card>

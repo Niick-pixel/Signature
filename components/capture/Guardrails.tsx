@@ -1,5 +1,6 @@
 'use client';
 
+import { signed as signedNum } from '@/lib/signed';
 import { useLiveTick } from '@/lib/useLive';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -35,7 +36,7 @@ export function useGuardContext(account: string, day: string | null, exclude: st
   return ctx;
 }
 
-const signed = (r: number) => `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(2)}R`;
+const signed = (r: number) => `${signedNum(r, 2)}R`;
 export const recordLine = (r: Record3) =>
   `${r.w}W / ${r.l}L${r.be ? ` / ${r.be}BE` : ''}, ${signed(r.totalR)}`;
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 /**
  * The Stats board's chart kit: one set of charts every widget draws with, so
  * axes, colours, labels and dark mode match everywhere. Colours come from a
@@ -86,7 +87,7 @@ export function LineChart({ series, band, band2, zero, style = 'line', unit = 'R
   // Labels that would overlap are pushed apart.
   ends.sort((a, b) => a.top - b.top);
   for (let i = 1; i < ends.length; i++) if (ends[i].top - ends[i - 1].top < 9) ends[i].top = ends[i - 1].top + 9;
-  const fmt = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(1)}${unit}`;
+  const fmt = (v: number) => `${signed(v, 1)}${unit}`;
   const focus = pin ?? hov?.i ?? null;
   const pickAt = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();

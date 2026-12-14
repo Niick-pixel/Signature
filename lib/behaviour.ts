@@ -1,3 +1,4 @@
+import { signed } from './signed';
 /**
  * Three reads on behaviour, not setups. Pure: the page hands in analysable
  * trades (settled, with an R, one world) and gets numbers and sentences.
@@ -42,7 +43,7 @@ export interface MistakeCost {
   headline: string;
 }
 
-const signedR = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`;
+const signedR = (v: number) => `${signed(v, 2)}R`;
 const usd = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(Math.round(v)).toLocaleString('en-US')}`;
 const addMonths = (day: string, n: number) => { const d = new Date(`${day.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
 

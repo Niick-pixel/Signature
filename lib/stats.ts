@@ -1,3 +1,4 @@
+import { signed } from './signed';
 import {
   ACCOUNT_VALUES, accountLabel, isDated, isHypothetical, isReal, isSeparate, CHECKLIST_ITEMS, CONFIDENCE_LEVELS, GRADE_BANDS, MIN_SAMPLE, REASONS,
   RETIRED_TARGET_TYPES, SKIP_REASONS, SWEEP_TIERS, SWEEP_TIER_SPEC, TAKE_IT_THRESHOLD, TARGET_TYPES,
@@ -1003,7 +1004,7 @@ export function deliveryOnlyVerdict(trades: Trade[], missed: Trade[] = []): {
  * first 30 — and says so.
  */
 export function trialLine(rubric: number, v: { n: number; avgR: number | null; ready: boolean; positive: boolean | null }): string {
-  const sR = (x: number) => `${x < 0 ? '−' : x > 0 ? '+' : ''}${Math.abs(x).toFixed(2)}R`;
+  const sR = (x: number) => `${signed(x, 2)}R`;
   const count = v.ready ? `${TRIAL_SAMPLE}/${TRIAL_SAMPLE} reached · ${v.n} logged` : `${v.n}/${TRIAL_SAMPLE} setups`;
   const avg = v.avgR != null ? `, ${sR(v.avgR)} avg` : '';
   const verdict = v.ready ? ` — verdict on all ${v.n} setups: ${v.positive ? 'promote' : 'drop'}.` : '.';

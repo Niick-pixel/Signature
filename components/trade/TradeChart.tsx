@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -13,7 +14,7 @@ const WIN = 'rgb(var(--outcome-win))'; const LOSS = 'rgb(var(--outcome-loss))'; 
 type View = { from: number; to: number };
 type Tag = { y: number; text: string; color: string; solid?: boolean };
 
-const fmtR = (v: number | null) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`);
+const fmtR = (v: number | null) => (v == null ? '—' : `${signed(v, 2)}R`);
 const hhmm = (t: string) => t.slice(11, 16);
 
 /** Price pills on the right-hand axis, nudged apart so none sits on another. */

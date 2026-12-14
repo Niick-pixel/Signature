@@ -1,3 +1,4 @@
+import { signed as signedNum } from './signed';
 import { countsInStats, isHypothetical, isReal, isTaken, SESSIONS, SKIP_REASONS } from './domain';
 import { GRADE_LETTERS } from './grade';
 import type { DailyReview, Trade } from './types';
@@ -58,7 +59,7 @@ export interface MissedPatterns {
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
+const signed = (v: number) => `${signedNum(v, 1)}R`;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** What happened earlier the same day, among the trades actually taken. */

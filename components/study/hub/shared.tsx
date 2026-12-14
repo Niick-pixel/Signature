@@ -1,6 +1,7 @@
 'use client';
 
-export const signedR = (v: number | null) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}R`);
+import { signed } from '@/lib/signed';
+export const signedR = (v: number | null) => (v == null ? '—' : `${signed(v, 2)}R`);
 export const rTone = (v: number | null) => (v == null || Math.abs(v) < 0.05 ? 'var(--text-dim)' : v > 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))');
 export const shotSrc = (shot: string, w = 900) => `/api/screenshots/${shot}?w=${w}`;
 

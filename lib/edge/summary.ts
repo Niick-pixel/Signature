@@ -1,3 +1,4 @@
+import { signed } from '../signed';
 /**
  * The Stats page in plain words: the handful of things worth acting on,
  * built from what the engine already computed. Each point is one headline,
@@ -19,7 +20,7 @@ export interface KeyPoint {
 }
 export interface Summary { line: string; points: KeyPoint[] }
 
-const R = (v: number | null | undefined, dp = 2) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(dp)}R`);
+const R = (v: number | null | undefined, dp = 2) => (v == null ? '—' : `${signed(v, dp)}R`);
 /** An amount with no sign — the words around it say which way. */
 const A = (v: number) => `${Math.abs(v).toFixed(2)}R`;
 const P = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v * 100)}%`);

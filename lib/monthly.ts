@@ -1,3 +1,4 @@
+import { signed } from './signed';
 import { adherenceOf } from './adherence';
 import { isRubricV2, rubricName, v2Lines, v2Result } from './decision';
 import type { PathEvent } from './path';
@@ -63,8 +64,8 @@ export interface MonthlyReview {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
   'October', 'November', 'December'];
 
-const r1 = (v: number | null | undefined) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`);
-const r2 = (v: number | null | undefined) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`);
+const r1 = (v: number | null | undefined) => (v == null ? '—' : `${signed(v, 1)}R`);
+const r2 = (v: number | null | undefined) => (v == null ? '—' : `${signed(v, 2)}R`);
 const usd = (v: number | null | undefined) => (v == null ? '—'
   : `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v * 100)}%`);

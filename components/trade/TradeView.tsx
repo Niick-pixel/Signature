@@ -1,4 +1,5 @@
 'use client';
+import { signed } from '@/lib/signed';
 import { BarButton, type BarKind } from '@/components/ui/BarButton';
 
 import { V2Summary } from '@/components/whiteboard/V2Summary';
@@ -27,7 +28,7 @@ import { TradeTags } from './TradeTags';
 
 const usd = (v: number | null, sign = true) => (v == null ? '—'
   : `${sign ? (v < 0 ? '−' : v > 0 ? '+' : '') : ''}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-const rr = (v: number | null, dp = 2) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(dp)}R`);
+const rr = (v: number | null, dp = 2) => (v == null ? '—' : `${signed(v, dp)}R`);
 const held = (m: number | null) => (m == null ? '—' : m < 1 ? `${Math.round(m * 60)}s` : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)}h ${Math.round(m % 60)}m`);
 const tone = (v: number | null | undefined) => (v == null || v === 0 ? 'var(--text)' : v > 0 ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))');
 

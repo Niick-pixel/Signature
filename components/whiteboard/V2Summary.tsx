@@ -1,5 +1,6 @@
 'use client';
 
+import { signed } from '@/lib/signed';
 import { useEffect, useState } from 'react';
 import {
   AUTO_MARKET_TAGS, DECISION_LABEL, ROWS, SCENARIO_LABEL, SINGULAR_GAP_LABEL, V2_ENTRIES, V2_LETTER_OF, V2_MEASURE, V2_TARGETS,
@@ -65,7 +66,7 @@ function Chips({ items, tone, auto = [] }: { items: readonly string[]; tone: str
 }
 
 const label = (list: ReadonlyArray<{ value: string; label: string }>, v: string | null | undefined) => (v ? list.find((x) => x.value === v)?.label ?? v : null);
-const signedR = (r: number | null | undefined) => (r == null ? null : `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(2)}R`);
+const signedR = (r: number | null | undefined) => (r == null ? null : `${signed(r, 2)}R`);
 
 /** The grade block for the panel's header: letter, total, rubric. */
 export function V2GradeBlock({ trade }: { trade: Trade }) {

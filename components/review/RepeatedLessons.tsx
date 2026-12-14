@@ -1,10 +1,11 @@
+import { signed } from '@/lib/signed';
 import Link from 'next/link';
 import type { LessonGroup } from '@/lib/lessons';
 
 const shortDate = (d: string) =>
   new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
-const r = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
+const r = (v: number) => `${signed(v, 1)}R`;
 
 /** How many groups to show. The top of this list is the point; the tail is noise. */
 const SHOW = 6;
