@@ -121,10 +121,20 @@ await check('side rail: the edge handle and Ctrl+B open and close it, the page f
   await page.goto(`${BASE}/stats`); await page.waitForTimeout(600);
   const w = () => page.evaluate(() => ({ rail: Math.round(document.querySelector('[data-side-rail]').getBoundingClientRect().width), pad: parseFloat(getComputedStyle(document.body).paddingLeft) }));
   expect((await w()).rail === 64, 'starts as icons');
-  await page.hover('[data-side-rail]'); await page.click('[data-rail-toggle]');
-  await page.waitForTimeout(90); const mid = await w();
-  expect(mid.rail > 64 && mid.rail < 184, `it glides, not jumps (mid-way ${mid.rail}px)`);
-  await page.waitForTimeout(600); const wide = await w();
+  await page.hover('[data-side-rail]');
+  // Every frame's width, from before the click until it settles: a glide passes through widths in between,
+  // a jump never does. (One sample at a fixed delay raced a slow runner, catching the rail before it had begun.)
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-side-rail]'); const seen = []; const t0 = performance.now();
+    window.__railFrames = seen;
+    const tick = () => { seen.push(Math.round(el.getBoundingClientRect().width)); if (performance.now() - t0 < 2000 && seen[seen.length - 1] !== 184) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  await page.click('[data-rail-toggle]');
+  await page.waitForFunction(() => window.__railFrames.at(-1) === 184, null, { timeout: 3000 }).catch(() => {});
+  const frames = await page.evaluate(() => window.__railFrames);
+  expect(frames.some((x) => x > 64 && x < 184), `it glides, not jumps (widths seen: ${[...new Set(frames)].join(', ')})`);
+  await page.waitForTimeout(200); const wide = await w();
   expect(wide.rail === 184 && Math.round(wide.pad) === 184, `opens to 184px and the page follows: ${JSON.stringify(wide)}`);
   await page.mouse.move(900, 400); await page.keyboard.press('Control+b'); await page.waitForTimeout(600);
   expect((await w()).rail === 64, 'Ctrl+B closes it');
