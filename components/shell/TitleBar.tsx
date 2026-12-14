@@ -45,6 +45,19 @@ export function TitleBar() {
   const pill = useRef<HTMLSpanElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLElement>(null);
+
+  // Its height, for the pages that slide under it with Liquid glass (globals.css, "Content under the bar").
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty('--titlebar-h', `${bar.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, []);
   /*
     Wide windows centre the tabs on the window — but only while that leaves them clear of the
     wordmark and the chips (an account name, the update chip, the check-in come and go). When it
@@ -142,6 +155,7 @@ export function TitleBar() {
 
   return (
     <header
+      ref={barRef}
       className="titlebar-drag relative flex min-h-11 shrink-0 flex-wrap items-center xl:h-11 xl:flex-nowrap"
       style={{
         // macOS draws its traffic lights on the left; Windows and Linux draw

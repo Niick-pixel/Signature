@@ -53,7 +53,9 @@ export function LiquidEngine() {
     let tier = currentTier();
     root.dataset.glassTier = tier;
 
-    const on = () => root.dataset.glass === 'liquid' && (tier === 'full' || tier === 'lens');
+    // High contrast and forced colours (Windows contrast themes) want plain, solid surfaces: no glass at all.
+    const contrast = window.matchMedia('(prefers-contrast: more), (forced-colors: active)');
+    const on = () => root.dataset.glass === 'liquid' && (tier === 'full' || tier === 'lens') && !contrast.matches;
 
     const fit = (el: HTMLElement) => {
       const s = surfaces.get(el);
@@ -109,6 +111,17 @@ export function LiquidEngine() {
       later();
     });
     attrs.observe(root, { attributes: true, attributeFilter: ['data-glass', 'data-theme', 'data-mode', 'data-text-scale'] });
+    // Moved to a screen of another pixel density (or zoomed): the maps were built for the old one.
+    let dpr: MediaQueryList | null = null;
+    const rebuildAll = () => { for (const s of surfaces.values()) s.dispose(); surfaces.clear(); later(); };
+    const watchDpr = () => {
+      dpr?.removeEventListener('change', onDpr);
+      dpr = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      dpr.addEventListener('change', onDpr);
+    };
+    function onDpr() { watchDpr(); rebuildAll(); }
+    watchDpr();
+    contrast.addEventListener('change', rebuildAll);
     const offTier = onTierChange(() => {
       tier = currentTier();
       root.dataset.glassTier = tier;
@@ -124,6 +137,7 @@ export function LiquidEngine() {
       window.removeEventListener('pointermove', move);
       document.documentElement.removeEventListener('pointerleave', leave);
       dom.disconnect(); attrs.disconnect(); resize.disconnect(); offTier();
+      dpr?.removeEventListener('change', onDpr); contrast.removeEventListener('change', rebuildAll);
       for (const s of surfaces.values()) s.dispose();
       surfaces.clear();
     };

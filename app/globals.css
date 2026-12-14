@@ -1415,6 +1415,38 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   grey-brown slab). Whatever holds liquid glass gives up its own frost; the glass shows the page instead.
 */
 html[data-glass='liquid'] :has([data-lg-on]) { backdrop-filter: none !important; }
+/*
+  Content under the bar. With Liquid glass at Full or Lens, a page's scroller slides up beneath its title bar
+  and pads itself back down, so what you scroll passes under the bar and is seen, bent and frosted, through
+  it, instead of vanishing at a hard edge. The frost is the bar's ::before, a layer behind the controls:
+  never the bar itself, which would cut its own glass controls off from the page. Pages are a column of
+  [title bar, scroller]; only that shape matches, so any other page stays exactly as it was.
+*/
+html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']):not([data-capture]) header.titlebar-drag {
+  z-index: 30; /* above the page under it; with New trade open it keeps its z 56 above the tint */
+}
+html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) header.titlebar-drag::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -10px 0;
+  z-index: -1;
+  pointer-events: none;
+  backdrop-filter: blur(14px) saturate(1.5);
+  background: color-mix(in srgb, var(--bg) 52%, transparent);
+  /* Fades out over its last few pixels: the bar has no hard bottom edge, the page just goes under it. */
+  mask: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+}
+html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) header.titlebar-drag + div.overflow-y-auto {
+  margin-top: calc(var(--titlebar-h, 44px) * -1);
+  padding-top: var(--titlebar-h, 44px);
+  scroll-padding-top: var(--titlebar-h, 44px);
+}
+
+/* Printed (a report, a page saved as PDF): plain surfaces, never the glass or a drop in flight. */
+@media print {
+  [data-lg-on]::before, [data-lg-on]::after, [data-glass-drop] { display: none !important; }
+  [data-lg-on] { background: var(--bg-raised) !important; }
+}
 
 [data-lg-on]::before,
 [data-lg-on]::after {

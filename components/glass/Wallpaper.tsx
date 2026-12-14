@@ -45,7 +45,19 @@ export function Wallpaper() {
   const [base, setBase] = useState(path);
   if (path !== '/new' && path !== base) setBase(path);
   const own = !!prefs.background && base !== '/' && (prefs.bgWhere === 'pages' || base === '/dashboard');
-  const on = kind !== 'plain' && prefs.glassStyle === 'liquid' && base !== '/' && !base.startsWith('/lab') && !own;
+  // High contrast: no wallpaper. The system's Reduce motion holds it still, like the app's own setting.
+  const [contrast, setContrast] = useState(false);
+  const [osStill, setOsStill] = useState(false);
+  useEffect(() => {
+    const c = window.matchMedia('(prefers-contrast: more), (forced-colors: active)');
+    const m = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => { setContrast(c.matches); setOsStill(m.matches); };
+    sync();
+    c.addEventListener('change', sync); m.addEventListener('change', sync);
+    return () => { c.removeEventListener('change', sync); m.removeEventListener('change', sync); };
+  }, []);
+  const still = prefs.reduceMotion || osStill;
+  const on = kind !== 'plain' && prefs.glassStyle === 'liquid' && base !== '/' && !base.startsWith('/lab') && !own && !contrast;
 
   // The discipline glow reads the plan (prep and rules kept), refreshed when the journal changes.
   useEffect(() => {
@@ -67,7 +79,7 @@ export function Wallpaper() {
     const ctx = el?.getContext('2d');
     if (!on || !el || !ctx) return;
     const root = document.documentElement;
-    const fps = wallpaperFps(tier, prefs.reduceMotion);
+    const fps = wallpaperFps(tier, still);
     const shapes = kind === 'shapes';
     const scale = shapes ? 0.5 : 0.2;
     let frame = 0; let raf = 0; let last = 0;
@@ -130,11 +142,11 @@ export function Wallpaper() {
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', start);
     };
-  }, [on, kind, tier, plan, prefs.reduceMotion]);
+  }, [on, kind, tier, plan, still]);
 
   if (!on) return null;
   return (
-    <canvas ref={canvas} aria-hidden data-wallpaper={kind} data-wallpaper-fps={wallpaperFps(tier, prefs.reduceMotion)}
-      className="pointer-events-none fixed inset-0 z-[-1] size-full" />
+    <canvas ref={canvas} aria-hidden data-wallpaper={kind} data-wallpaper-fps={wallpaperFps(tier, still)}
+      className="pointer-events-none fixed inset-0 z-[-1] size-full print:hidden" />
   );
 }

@@ -1586,6 +1586,47 @@ await check('Dialogs and menus open as glass drops out of what opened them, and 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Glass edge cases: forced colours turn glass and the wallpaper off; the system Reduce motion stills the wallpaper; print shows neither', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => localStorage.setItem('signature:wallpaper', 'shapes'));
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 3 && document.querySelector('canvas[data-wallpaper]'), null, { timeout: 10000 });
+  // Printed: no wallpaper, no glass layers.
+  await page.emulateMedia({ media: 'print' });
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('canvas[data-wallpaper]')).display === 'none'
+    && getComputedStyle(document.querySelector('[data-lg-on]'), '::before').display === 'none'), 'print: plain surfaces');
+  await page.emulateMedia({ media: 'screen' });
+  // The system's Reduce motion: the wallpaper holds one still frame.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => document.querySelector('canvas[data-wallpaper]')?.dataset.wallpaperFps === '0', null, { timeout: 4000 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Forced colours (a Windows contrast theme): no glass, no wallpaper.
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.waitForFunction(() => !document.querySelector('[data-lg-on]') && !document.querySelector('canvas[data-wallpaper]'), null, { timeout: 6000 });
+  await page.emulateMedia({ forcedColors: 'none' });
+  await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 3, null, { timeout: 10000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Content under the bar: with Liquid glass a page scrolls beneath a frosted title bar; Classic keeps the hard edge', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/goals`);
+  await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 2, null, { timeout: 10000 });
+  const at = () => page.evaluate(() => {
+    const h = document.querySelector('header.titlebar-drag'); const n = h.nextElementSibling;
+    return { bar: h.offsetHeight, top: n.getBoundingClientRect().top, pad: parseFloat(getComputedStyle(n).paddingTop), frost: getComputedStyle(h, '::before').backdropFilter, z: getComputedStyle(h).zIndex };
+  });
+  const l = await at();
+  expect(l.top === 0 && l.pad === l.bar && /blur/.test(l.frost) && l.z === '30', `the page starts under the bar, padded back down: ${JSON.stringify(l)}`);
+  await page.evaluate(() => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), glassStyle: 'classic' })); });
+  await page.reload(); await page.waitForTimeout(1200);
+  const c = await at();
+  expect(c.top === c.bar && c.frost === 'none', `Classic: below the bar, as before: ${JSON.stringify(c)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Launch: /?launch=1 goes straight to the start screen on the server, so the welcome is never shown on Trades and then wiped', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
   const host = new URL(BASE).hostname;

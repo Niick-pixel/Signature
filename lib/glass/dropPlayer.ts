@@ -20,6 +20,7 @@ export const WINDOW_LIQUID = `${WINDOW_GLASS.bezel},${WINDOW_GLASS.refraction},$
 export function dropsAllowed(): boolean {
   const root = document.documentElement;
   if (root.dataset.reduceMotion === 'true' || root.dataset.glass !== 'liquid') return false;
+  if (window.matchMedia('(prefers-contrast: more), (forced-colors: active), (prefers-reduced-motion: reduce)').matches) return false;
   const t = currentTier();
   return (t === 'full' || t === 'lens') && refractionSupported();
 }
