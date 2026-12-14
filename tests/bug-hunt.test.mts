@@ -47,3 +47,28 @@ test('signed: a zero never carries a minus, whatever rounded it there', async ()
   const { R } = await import('../lib/dashboard/catalog');
   assert.deepEqual([R(-0.03, 1), R(-0.3, 1), R(null)], ['0.0R', '−0.3R', '—']);
 });
+
+test('The first flaw card is never blank, so the board keeps no hole; the others still step aside', async () => {
+  const { noFlaw, registry: reg } = await import('../lib/dashboard/catalog');
+  const none = noFlaw(0) as { tooEarly?: { text: string; href?: string } };
+  assert.match(none.tooEarly?.text ?? '', /trades to compare/);
+  assert.equal(none.tooEarly?.href, '/new');
+  const few = noFlaw(6) as { headline: string; body: string; tone: string };
+  assert.deepEqual([few.headline, few.tone], ['No flaw stands out yet', 'neutral'], 'a clean-looking record is not a win to colour');
+  assert.match(few.body, /^6 settled trades: little to compare/);
+  assert.match((noFlaw(1) as { body: string }).body, /^1 settled trade:/);
+  assert.match((noFlaw(80) as { body: string }).body, /costs enough, often enough/);
+  const view = { settled: [], deck: () => ({ flaws: [] }) } as never;
+  assert.notEqual(reg.get('flaw-1')!.select(view, {} as never, undefined as never).kind, 'none');
+  assert.equal(reg.get('flaw-2')!.select(view, {} as never, undefined as never).kind, 'none');
+});
+
+test('Risk under 10 trades is too early like every other tile, with the count still needed', async () => {
+  const { registry: reg } = await import('../lib/dashboard/catalog');
+  const point = { id: 'risk', title: 'Risk', tone: 'neutral', headline: 'Needs 10 trades', body: '' };
+  const view = (n: number) => ({ rs: Array(n).fill(0.5), settled: Array(n).fill({}), summary: { points: [point] }, focus: {} }) as never;
+  const early = reg.get('point-risk')!.select(view(7), {} as never, undefined as never) as { tooEarly?: { text: string; href?: string } };
+  assert.match(early.tooEarly?.text ?? '', /^Needs 3 more settled trades\./);
+  assert.equal(early.tooEarly?.href, '/new');
+  assert.match((reg.get('point-risk')!.select(view(9), {} as never, undefined as never) as { tooEarly: { text: string } }).tooEarly.text, /^Needs 1 more settled trade\./);
+});

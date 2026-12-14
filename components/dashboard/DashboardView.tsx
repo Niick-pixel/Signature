@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { ReplayDayControl } from '@/components/replay/ReplayPlan';
 import { Reveal } from '@/components/ui/Motion';
@@ -101,8 +102,9 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
       <JournalFilterPanel filter={jf} accounts={accounts} open={open} />
 
       {d.total.trades === 0 ? (
-        <div className="glass rounded-[calc(24px*var(--rk))] p-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }}>
-          No trades in {scope.toLowerCase()} yet.
+        <div className="glass rounded-[calc(24px*var(--rk))] p-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }} data-dash-empty>
+          <p>Nothing logged in this view yet <span style={{ color: 'var(--text-faint)' }}>· {scope}</span></p>
+          <Link href="/new" className="mt-2 inline-block text-[12px] font-medium" style={{ color: 'rgb(var(--accent))' }}>Log a trade →</Link>
         </div>
       ) : (
         // One screen: three rows, the middle one takes what is left.

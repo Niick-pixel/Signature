@@ -98,10 +98,10 @@ export function WeeklyReportView({ report: w, note, reviewedIds, thisWeek }: { r
       {pdf && <p className="mt-2 text-[11.5px]" style={{ color: 'var(--text-dim)' }} data-noprint>Saved: {pdf}</p>}
 
       <div className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-4">
-        <Kpi label="Real" value={signed(real.netR)} tone={rTone(real.netR)} sub={real.n ? `${plural(real.n, 'trade')} · ${real.wins}W / ${real.losses}L` : 'No real trades'} />
+        <Kpi label="Real" value={real.n ? signed(real.netR) : '—'} tone={real.n ? rTone(real.netR) : undefined} sub={real.n ? `${plural(real.n, 'trade')} · ${real.wins}W / ${real.losses}L` : 'No real trades'} />
         <Kpi label="P&L" value={usd(w.money.net)} tone={rTone(w.money.net)} sub={w.money.fees != null ? `after ${usd(w.money.fees).replace('+', '')} fees` : 'No dollars written'} />
         <Kpi label="Plan kept" value={plannedOf ? `${w.plan.in} of ${plannedOf}` : '—'} sub={w.plan.none ? `${w.plan.none} with no plan written` : plannedOf ? 'Trades on planned days' : 'No plan to compare with'} />
-        <Kpi label="Backtest" value={signed(bt.netR)} tone={rTone(bt.netR)} sub={bt.n ? `${plural(bt.n, 'trade')} · ${bt.wins}W / ${bt.losses}L` : 'No backtests'} />
+        <Kpi label="Backtest" value={bt.n ? signed(bt.netR) : '—'} tone={bt.n ? rTone(bt.netR) : undefined} sub={bt.n ? `${plural(bt.n, 'trade')} · ${bt.wins}W / ${bt.losses}L` : 'No backtests'} />
       </div>
 
       <div className="mt-2.5 grid gap-2.5 md:grid-cols-2">
@@ -112,7 +112,7 @@ export function WeeklyReportView({ report: w, note, reviewedIds, thisWeek }: { r
                 <span className="font-medium">{b.short}</span><span style={{ color: 'var(--text-faint)' }}>×{b.trades.length}</span>
                 {b.trades.slice(0, 4).map((t) => <Chip key={t.id} t={t} />)}
               </li>))}
-          </ul> : <Empty>Every rule the record can check was kept.</Empty>}
+          </ul> : <Empty>{real.n + bt.n ? 'Every rule the record can check was kept.' : 'No trades this week to check.'}</Empty>}
           {w.plan.reasons.length > 0 && <p className="mt-2 text-[11.5px]" style={{ color: 'var(--text-dim)' }}>
             Off plan: {w.plan.reasons.map((r) => `${r.text}${r.n > 1 ? ` ×${r.n}` : ''}`).join(' · ')}</p>}
         </Card>

@@ -56,10 +56,10 @@ function TooEarlyState({ t, size }: { t: TooEarly; size: SizeKey }) {
   const ghost = t.ghost === 'line' ? <LineChart series={[{ label: '', values: [0, 0.4, 0.2, 0.7, 0.5, 0.9, 0.8, 1.2], tone: 'muted' }]} labels={false} />
     : t.ghost === 'bars' ? <BarChart items={[3, 5, 2, 6, 4].map((v, i) => ({ label: '', value: v, display: '', tone: 'muted' as const, sub: String(i) })).map((x, i) => ({ ...x, label: ' '.repeat(i + 1) }))} />
       : t.ghost === 'rings' ? <div className="flex h-full items-center justify-around"><Ring share={0.6} tone="muted" size={64} /><Ring share={0.3} tone="muted" size={64} /></div>
-        : t.ghost === 'number' ? <div className="text-[44px] font-semibold">+0.00R</div> : null;
+        : t.ghost === 'number' ? <div className="text-[56px] font-semibold leading-none">—</div> : null;
   return (
     <div className="relative h-full min-h-0" data-too-early>
-      {ghost && <div className={`pointer-events-none absolute inset-0 opacity-[0.09] ${t.ghost === 'number' ? 'grid place-items-center' : ''}`} aria-hidden>{ghost}</div>}
+      {ghost && <div className={`pointer-events-none absolute inset-0 opacity-[0.09] ${t.ghost === 'number' ? 'flex items-center justify-end pr-3' : ''}`} aria-hidden>{ghost}</div>}
       <div className={`relative flex h-full flex-col justify-center ${small(size) ? 'gap-1' : 'gap-2'}`}>
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--text-faint)' }}>Too early</span>
         <p className={`${size === 'W' ? 'line-clamp-1' : 'line-clamp-3'} text-[13px]`} style={{ color: 'var(--text-dim)' }}>{t.text}</p>

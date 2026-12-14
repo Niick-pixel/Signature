@@ -20,7 +20,8 @@ import { rHistogram, riskSizing, whenHeatmap } from '../stats';
 import { routineSummary, type DayRings, type Streak } from '../consistency';
 import { packRows } from '../edge/ruleLab';
 import { sourceOf } from '../edge/fields';
-import { DATA_GROUPS, fillsGroup } from '../edge/flaws';
+import { DATA_GROUPS, fillsGroup, RECENT } from '../edge/flaws';
+import { MIN_MC } from '../edge/montecarlo';
 import { trialLine } from '../stats';
 import { drillMilestone, flawNews, integrityNews, ruleToday, type Attention } from './attention';
 import { TRIAL_RUBRIC } from '../rubric';
@@ -863,6 +864,10 @@ const point = (id: 'fix' | 'keep' | 'rules' | 'risk', title: string, help: strin
   select: (v) => {
     const p = v.summary.points.find((x) => x.id === id);
     if (!p) return { kind: 'none' };
+    // Risk reads 10,000 reshuffles of your trades: under MIN_MC it is too early like any other tile, not a headline.
+    if (id === 'risk' && v.rs.length < MIN_MC) { const more = MIN_MC - v.rs.length;
+      return { kind: 'text', headline: '', tone: 'neutral', tooEarly: { ghost: 'text', ...LOG,
+        text: `Needs ${more} more settled trade${more === 1 ? '' : 's'}. From ${MIN_MC}, your drawdown is set against 10,000 reshuffles of your own results.` } }; }
     const item = id === 'fix' ? v.focus.leak : id === 'keep' ? v.focus.strength : null;
     return { kind: 'text', headline: p.headline, body: p.body, tone: p.tone,
       meter: p.meter?.kind === 'share' ? { kind: 'share', value: p.meter.value } : p.meter?.kind === 'gauge' ? { kind: 'range', lo: p.meter.lo, hi: p.meter.hi, mid: p.meter.value, min: p.meter.min, max: p.meter.max } : undefined,
@@ -931,11 +936,20 @@ function flawVM(v: View, deck: Deck, f: DeckFlaw, index: number): FlawVM {
   };
 }
 
+/** The first flaw card is never blank: an empty tile would leave a hole in the board. */
+export function noFlaw(settled: number): ViewModel {
+  if (!settled) return { kind: 'text', headline: '', tone: 'neutral', tooEarly: { ghost: 'text',
+    text: 'Flaws show once there are trades to compare: each is a habit in your record set against the trades without it.', href: '/new', hrefLabel: 'Log a trade' } };
+  return { kind: 'text', headline: 'No flaw stands out yet', tone: 'neutral',
+    body: settled < RECENT ? `${settled} settled trade${settled === 1 ? '' : 's'}: little to compare yet. Every new trade is read again.`
+      : 'Nothing in your record costs enough, often enough, to rank. Every new trade is read again.' };
+}
+
 for (let k = 1; k <= 5; k++) add({
   id: `flaw-${k}`, title: k === 1 ? 'Your worst flaw' : `Flaw #${k}`, category: 'flaw', kind: 'flaw', sizes: ['M', 'L'], defaultSize: 'L', claims: true, minTrades: 0,
   settings: {},
   help: 'One of the few things costing you most, ranked by how sure the engine is × what it costs each time × how often it happened in your last 20 trades. Its drill is yours to rewrite; "Work on this" makes it the one drill you track.',
-  select: (v) => { const d = v.deck(); const f = d.flaws[k - 1]; return f ? flawVM(v, d, f, k - 1) : { kind: 'none' }; },
+  select: (v) => { const d = v.deck(); const f = d.flaws[k - 1]; return f ? flawVM(v, d, f, k - 1) : k === 1 ? noFlaw(v.settled.length) : { kind: 'none' }; },
   attention: (v) => flawNews(v.deck().flaws[k - 1], v.settled.map((t) => t.id)),
 });
 
