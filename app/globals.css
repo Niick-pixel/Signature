@@ -1373,3 +1373,60 @@ html[data-reduce-motion='true'][data-glass='liquid'] :is([data-dashboard] sectio
 @keyframes chart-candle-in { from { opacity: 0; transform: scaleY(0.2); } to { opacity: 1; transform: none; } }
 html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
 @media (prefers-reduced-motion: reduce) { .chart-candle-in { animation: none; } }
+
+/*
+  LIQUID GLASS — the lens (docs/liquid-glass.md, Phase 1; lib/glass/client, components/glass/LiquidEngine).
+
+  An element with [data-lg-on] is drawn as glass by two layers that reach past it by --lg-m, so the rim can
+  see what sits next to it:
+    ::before  the glass. Its backdrop-filter is an SVG filter that bends what is behind it at the rim (and
+              splits the colours, at the Full level); the mask cuts it to the shape; a tint and the pointer's
+              glow fill it.
+    ::after   the rim light, and the shadow — outside the shape only, so the glass never refracts it.
+  The element's own fill, border and shadow step aside. Nothing here applies until the engine has built the
+  maps, so a control is never left without a background.
+
+  Never put a filter, opacity < 1, mask or blend mode on an ancestor of glass: that ancestor becomes the
+  glass's whole world (the backdrop root) and it refracts nothing.
+*/
+[data-lg-on] {
+  --lg-tint: color-mix(in srgb, var(--glass-fill) 55%, transparent);
+  --lg-glow: color-mix(in srgb, var(--glass-specular) 45%, transparent);
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+  isolation: isolate;
+}
+[data-lg-on]::before,
+[data-lg-on]::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--lg-m, 0px) * -1);
+  pointer-events: none;
+  border-radius: 0;
+}
+[data-lg-on]::before {
+  z-index: -1;
+  backdrop-filter: var(--lg-filter);
+  background:
+    radial-gradient(5.5rem 4rem at calc(var(--mx, -999px) + var(--lg-m, 0px)) calc(var(--my, -999px) + var(--lg-m, 0px)), var(--lg-glow), transparent 70%),
+    var(--lg-tint);
+  mask: var(--lg-mask) 0 0 / 100% 100% no-repeat;
+  transition: background-color 200ms ease;
+}
+[data-lg-on]:not(:hover)::before { --mx: -999px; }
+[data-lg-on]::after {
+  background: var(--lg-spec) 0 0 / 100% 100% no-repeat, var(--lg-shadow) 0 0 / 100% 100% no-repeat;
+}
+:root[data-mode='dark'] [data-lg-on] { --lg-tint: color-mix(in srgb, var(--glass-fill-strong) 70%, transparent); }
+[data-lg-on]:hover { --lg-tint: color-mix(in srgb, var(--glass-fill) 75%, transparent); }
+[data-lg-on]:focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
+/* The title bar's controls: the selected one and the primary keep their colour, as tinted glass. */
+.bar-ctl { position: relative; }
+.bar-ctl[data-on][data-lg-on] { --lg-tint: rgb(var(--accent) / 0.16); }
+.bar-ctl[data-bar='primary'][data-lg-on] { --lg-tint: rgb(var(--accent) / 0.86); --lg-glow: rgb(255 255 255 / 0.28); }
+.bar-ctl[data-bar='primary'][data-lg-on]:hover { --lg-tint: rgb(var(--accent) / 0.94); }
+
+/* The levels below Lens (lib/glass/tier): Solid takes the blur off every glass surface. */
+:root[data-glass='liquid'][data-glass-tier='solid'] { --glass-blur: none; }

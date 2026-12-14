@@ -7,7 +7,7 @@ import type { Preferences } from '@/lib/preferences';
 type Glass = Preferences['glassStyle'];
 
 const CHOICES: { id: Glass; label: string; line: string }[] = [
-  { id: 'liquid', label: 'Liquid', line: 'Frosted, catches the light' },
+  { id: 'liquid', label: 'Liquid', line: 'Refracts, catches the light' },
   { id: 'classic', label: 'Classic', line: 'Each theme as drawn' },
   { id: 'solid', label: 'Solid', line: 'Flat and opaque' },
 ];

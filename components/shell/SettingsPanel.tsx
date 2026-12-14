@@ -1,6 +1,7 @@
 'use client';
 import { WelcomeLog } from './DailyWelcome';
 import { GlassChoice } from './GlassChoice';
+import { GlassLevel } from '@/components/glass/GlassLevel';
 import { nyToLocal } from '@/lib/localTime';
 
 import { SwapIn } from '@/components/ui/Motion';
@@ -425,9 +426,10 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
             <Section
               title="Glass"
-              hint="How the panels are drawn, over any theme. Liquid frosts them, lets the light follow your pointer and lifts a card as you hover it. Classic keeps each theme as it was drawn. Solid is flat and opaque: the calmest, and the lightest for the computer."
+              hint="How the panels are drawn, over any theme. Liquid bends what is behind the controls at their rim, lets the light follow your pointer and lifts a card as you hover it. Classic keeps each theme as it was drawn. Solid is flat and opaque: the calmest, and the lightest for the computer."
             >
               <GlassChoice value={prefs.glassStyle} onChange={(glassStyle) => update({ glassStyle })} />
+              {prefs.glassStyle === 'liquid' && <GlassLevel onOpenLab={onClose} />}
             </Section>
 
             <Section

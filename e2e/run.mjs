@@ -408,7 +408,8 @@ await check('Copy for discussion: the week and the Trades list go on the clipboa
   const { page, errors } = await open();
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
   const sent = [];
-  page.on('request', (r) => { if (!r.url().startsWith(BASE)) sent.push(r.url()); });
+  // blob: and data: are images made in this window (the glass maps), never a request off the machine.
+  page.on('request', (r) => { const u = r.url(); if (!u.startsWith(BASE) && !u.startsWith(`blob:${BASE}/`) && !u.startsWith('data:')) sent.push(u); });
   // A week with trades in it: the seed's last trade.
   const lastDay = await page.evaluate(async () => (await (await fetch('/api/trades')).json()).map?.((t) => t.created_at?.slice(0, 10)).sort().pop() ?? null).catch(() => null);
   await page.goto(`${BASE}/review/week${lastDay ? `?week=${lastDay}` : ''}`);
@@ -1384,6 +1385,63 @@ await check('Daily welcome: once a day, the P&L counts up to its figure, the lin
   // A window left open overnight: the next day's welcome comes on the next focus, without a reload.
   await page.evaluate(() => { localStorage.setItem('signature:welcome-day', '2000-01-01'); window.dispatchEvent(new Event('focus')); });
   expect(await page.waitForSelector('[data-daily-welcome]', { timeout: 6000 }).then(() => true, () => false), 'a new day, the same window: welcomed on focus');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Liquid glass: the title bar controls refract; Classic and the Frost level leave them as they were', async () => {
+  const { page, errors } = await open({ width: 1600, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 3, null, { timeout: 10000 });
+  const glass = await page.evaluate(() => [...document.querySelectorAll('[data-lg-on]')].map((e) => ({
+    filter: getComputedStyle(e, '::before').backdropFilter, mask: getComputedStyle(e, '::before').maskImage,
+    bg: getComputedStyle(e).backgroundColor, id: (getComputedStyle(e, '::before').backdropFilter.match(/#(lg\d+)/) || [])[1] })));
+  expect(glass.every((g) => /url\(/.test(g.filter) && /url\(/.test(g.mask)), `every control is glass: ${JSON.stringify(glass.slice(0, 2))}`);
+  expect(await page.evaluate((ids) => ids.every((id) => document.getElementById(id)?.querySelector('feDisplacementMap')), glass.map((g) => g.id)), 'each filter refracts (a displacement map)');
+  expect(await page.evaluate((ids) => ids.every((id) => { const im = document.getElementById(id).querySelector('feImage'); return Number(im.getAttribute('width')) > 0 && !/%/.test(im.getAttribute('width')); }), glass.map((g) => g.id)), 'the map is sized in pixels, never "100%" of the hidden svg');
+  expect(await page.evaluate(() => document.documentElement.dataset.glassTier) === 'full', 'unmeasured: Full');
+  // Classic: back to exactly what it was.
+  await page.evaluate(() => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), glassStyle: 'classic' })); });
+  await page.reload(); await page.waitForTimeout(1500);
+  expect(await page.locator('[data-lg-on]').count() === 0, 'Classic: no refraction');
+  // Liquid at the Frost level (a slow machine): none either, and the level is on the page for the stylesheet.
+  await page.evaluate(() => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), glassStyle: 'liquid' })); localStorage.setItem('signature:glass-tier', 'frost'); });
+  await page.reload(); await page.waitForTimeout(1500);
+  expect(await page.locator('[data-lg-on]').count() === 0, 'Frost: no refraction');
+  expect(await page.evaluate(() => document.documentElement.dataset.glassTier) === 'frost', 'the level is on the page');
+  // Lens: refraction without dispersion (one displacement, not three).
+  await page.evaluate(() => localStorage.setItem('signature:glass-tier', 'lens'));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 3, null, { timeout: 10000 });
+  expect(await page.evaluate(() => { const id = (getComputedStyle(document.querySelector('[data-lg-on]'), '::before').backdropFilter.match(/#(lg\d+)/) || [])[1]; return document.getElementById(id).querySelectorAll('feDisplacementMap').length; }) === 1, 'Lens: one channel');
+  await page.evaluate(() => localStorage.removeItem('signature:glass-tier'));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Glass Lab: four live scenes, a frame meter, Measure sets the level for this machine; opened from Settings', async () => {
+  const { page, errors } = await open({ width: 1600, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.removeItem('signature:glass-tier'); localStorage.removeItem('signature:glass-measure'); });
+  await page.goto(`${BASE}/dashboard`);
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.click('[data-settings-cat="appearance"]');
+  await page.locator('[data-open-glass-lab]').scrollIntoViewIfNeeded();
+  expect(/Not measured on this machine yet/.test(await page.locator('[data-glass-level]').innerText()), 'Settings says it has not been measured');
+  await page.click('[data-open-glass-lab]');
+  await page.waitForURL(/\/lab\/glass/, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelectorAll('[data-glass-lab] [data-lg-on]').length === 4, null, { timeout: 15000 });
+  expect(await page.locator('[data-lab-scene]').count() === 4, 'four scenes');
+  await page.waitForFunction(() => /\d/.test(document.querySelector('[data-lab-fps]')?.textContent || ''), null, { timeout: 8000 });
+  const fits = await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1);
+  expect(fits, 'the lab fits the window');
+  await page.click('[data-lab-measure]');
+  await page.waitForFunction(() => localStorage.getItem('signature:glass-measure'), null, { timeout: 12000 });
+  const m = await page.evaluate(() => JSON.parse(localStorage.getItem('signature:glass-measure')));
+  expect(m.fps > 0 && m.p95 > 0, `measured ${JSON.stringify(m)}`);
+  expect(/Last run: \d+ fps/.test(await page.locator('[data-lab-measured]').innerText()), 'the run is reported');
+  const tier = await page.evaluate(() => document.documentElement.dataset.glassTier);
+  expect(['full', 'lens', 'frost', 'solid'].includes(tier), `the app follows the measurement (${tier})`);
+  await page.evaluate(() => { localStorage.removeItem('signature:glass-tier'); localStorage.removeItem('signature:glass-measure'); });
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

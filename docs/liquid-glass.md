@@ -46,6 +46,18 @@ Lessons the lab paid for:
 - Cost: rebuilding maps on the main thread is 20–50 ms a frame (headless, no GPU). Build only when the shape
   changes, never when it only moves; move generation off the main thread.
 
+More, from building Phase 1 into the app:
+- A shadow that fades exponentially never reaches zero; where its box ends it draws a faint rectangle around
+  every control. It is windowed to zero inside the margin (tested).
+- Turbopack ships `new Worker(new URL('./x.ts', import.meta.url))` as the raw TypeScript file in a production
+  build. The worker is compiled by `scripts/build-glass-worker.mjs` into `public/glass-maps.worker.js`,
+  committed, and a unit test fails when it drifts from its source (`npm run glass:worker`).
+- Where the time goes: in a browser without a GPU, four lab surfaces cost 11 fps against 43 without them,
+  moving or still — the filters, not the maps (built off the main thread and mostly reused). On a GPU these
+  filters run in Skia's GPU backend; the Glass Lab's Measure is what decides, per machine.
+- Glass is attached with pseudo-elements, so no React tree is touched: any element with `[data-liquid]` (or a
+  title-bar `.bar-ctl`) gets a surface from `components/glass/LiquidEngine`.
+
 ## Phase 1 — The lens engine
 
 The physics, one surface type, and a lab inside the app to tune and measure it.

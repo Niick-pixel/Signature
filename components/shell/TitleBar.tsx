@@ -187,6 +187,7 @@ export function TitleBar() {
                     // Slides in from the previous tab — see the layout effect above.
                     <span
                       ref={pill}
+                      data-liquid=""
                       className="absolute inset-0 rounded-full"
                       style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)', transformOrigin: 'left center' }}
                     />
