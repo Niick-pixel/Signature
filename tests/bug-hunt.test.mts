@@ -94,4 +94,7 @@ test('Path: when "kept every rule" empties the pool, it says so instead of "No t
   const t = { outcome: 'Win', account: 'X', r_multiple: 1, graded_post_hoc: 0, deleted_at: null, mistake_tags: [], checklist_score: 0 } as never;
   assert.equal(measure(c, [t], step).display, 'None of 1 kept every rule');
   assert.equal(measure(c, [], step).display, 'No trades yet');
+  const { derivePath } = await import('../lib/path');
+  const [v] = derivePath([{ ...(step as object), criteria: [{ ...(c as object), short: 'rule-following expectancy' }] } as never], [t]);
+  assert.equal(v.headline, 'rule-following expectancy: none of 1 kept every rule', 'the banner reads as a sentence, not "None of 1 kept every rule rule-following expectancy"');
 });

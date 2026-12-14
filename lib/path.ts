@@ -232,7 +232,9 @@ function headlineFor(progress: CriterionProgress[]): string {
   const p = progress.find((x) => !x.met) ?? progress[0];
   if (!p) return '';
   const short = p.criterion.short ?? p.criterion.label;
-  return p.criterion.kind === 'manual' ? `${short}: ${p.display.toLowerCase()}` : `${p.display} ${short}`;
+  // A number reads before its label ("14 / 50 graded before outcome"); a sentence after it ("…expectancy: none of 80 kept every rule").
+  return p.criterion.kind === 'manual' ? `${short}: ${p.display.toLowerCase()}`
+    : p.value == null ? `${short}: ${p.display.charAt(0).toLowerCase()}${p.display.slice(1)}` : `${p.display} ${short}`;
 }
 
 /** Every step with its status and progress, in order. */
