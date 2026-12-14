@@ -1,0 +1,191 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  * { box-sizing:border-box; margin:0; }
+  body { width:1500px; height:840px; display:grid; grid-template-columns:750px 750px; grid-template-rows:420px 420px; font-family:system-ui, sans-serif; overflow:hidden; background:#ddd; }
+  .scene { position:relative; overflow:hidden; }
+  .tag { position:absolute; left:10px; bottom:8px; z-index:50; font:600 11px system-ui; letter-spacing:.08em; text-transform:uppercase; background:#fffc; color:#222; padding:3px 7px; border-radius:5px; }
+  .abs { position:absolute; }
+  .glass { position:absolute; z-index:10; -webkit-mask-size:100% 100%; mask-size:100% 100%; mask-repeat:no-repeat; }
+  .glass .spec { position:absolute; inset:0; background-size:100% 100%; mix-blend-mode:plus-lighter; pointer-events:none; }
+  .shadow { position:absolute; z-index:9; background-size:100% 100%; pointer-events:none; }
+
+  /* A */
+  #A { background:linear-gradient(135deg,#efe9e1,#e6e6ec 60%,#ecdfe4); }
+  #A .word { left:0; right:0; text-align:center; font:900 150px/0.9 system-ui; letter-spacing:-.04em; color:#151515; top:70px; }
+  /* B */
+  #B { background:
+      linear-gradient(#0000 calc(100% - 1px), #0002 0) 0 0/150px 150px,
+      linear-gradient(90deg,#0000 calc(100% - 1px), #0002 0) 0 0/150px 150px,
+      linear-gradient(110deg,#f2f2f4,#c9ccd3 70%,#8d929c); }
+  /* C */
+  #C { background:#000; }
+  #C .key { position:absolute; width:92px; height:52px; border-radius:26px; background:#333; color:#fff; display:grid; place-items:center; font:500 24px system-ui; }
+  #C .key.op { background:#f39a2c; }
+  #C .key.fn { background:#5a5a5a; }
+  /* D */
+  #D { background:#e9e2d4; }
+  #D .card { position:absolute; border-radius:14px; background:#fbf7ee; padding:12px; font:600 14px system-ui; color:#2b2418; box-shadow:0 8px 20px -14px #0006; }
+  .blob { position:absolute; border-radius:50%; }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+
+<div class="scene" id="A"><div class="abs word">Liquid<br>Glass</div><div class="tag">Lens + dispersion over moving solids</div></div>
+<div class="scene" id="B"><div class="tag">Two drops merging (one surface)</div></div>
+<div class="scene" id="C"><div class="tag">Press bubble catches the orange next to it</div></div>
+<div class="scene" id="D">
+  <div class="card" style="left:30px;top:30px;width:220px;height:110px">Today<div style="font:800 30px system-ui;color:#2f7d5b;margin-top:6px">+$1,284.50</div></div>
+  <div class="card" style="left:270px;top:30px;width:440px;height:110px">NQ · Long · A <span style="float:right;color:#2f7d5b">+2.1R</span><br><br>NQ · Short · B <span style="float:right;color:#b4483a">−1.0R</span></div>
+  <div class="card" style="left:30px;top:160px;width:680px;height:200px">Swept PDL, inverted the 5m gap, targeted session high. The quick brown fox jumps over the lazy dog. Session: NY AM. Planned 2R.</div>
+  <div class="tag">New trade opens as a drop</div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const defs = document.getElementById('defs');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+// ---- signed distance shapes (negative inside), in box CSS px ----
+const sdCircle = (x, y, cx, cy, r) => Math.hypot(x - cx, y - cy) - r;
+function sdRRect(x, y, cx, cy, hw, hh, r) {
+  r = Math.min(r, hw, hh);
+  const qx = Math.abs(x - cx) - hw + r, qy = Math.abs(y - cy) - hh + r;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+function smin(a, b, k) { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return lerp(b, a, h) - k * h * (1 - h); }
+
+let uid = 0;
+class Glass {
+  constructor(parent, o = {}) {
+    this.o = Object.assign({ bezel: 22, strength: 1, dispersion: 0.05, frost: 0.6, tint: 'rgba(255,255,255,.06)', q: 0.5, light: [-0.6, -0.8] }, o);
+    this.id = 'g' + uid++;
+    const f = document.createElementNS(NS, 'filter');
+    f.setAttribute('id', this.id); f.setAttribute('x', 0); f.setAttribute('y', 0); f.setAttribute('width', '100%'); f.setAttribute('height', '100%');
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    f.innerHTML = `
+      <feGaussianBlur in="SourceGraphic" stdDeviation="${this.o.frost}" result="src"/>
+      <feImage result="map" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%"/>
+      <feDisplacementMap in="src" in2="map" xChannelSelector="R" yChannelSelector="G" result="dr"/>
+      <feDisplacementMap in="src" in2="map" xChannelSelector="R" yChannelSelector="G" result="dg"/>
+      <feDisplacementMap in="src" in2="map" xChannelSelector="R" yChannelSelector="G" result="db"/>
+      <feColorMatrix in="dr" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="r"/>
+      <feColorMatrix in="dg" type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="g"/>
+      <feColorMatrix in="db" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="b"/>
+      <feComposite in="r" in2="g" operator="arithmetic" k2="1" k3="1" result="rg"/>
+      <feComposite in="rg" in2="b" operator="arithmetic" k2="1" k3="1" result="rgb"/>
+      <feColorMatrix in="rgb" type="saturate" values="1.5"/>`;
+    defs.appendChild(f);
+    this.img = f.querySelector('feImage');
+    this.disp = [...f.querySelectorAll('feDisplacementMap')];
+    this.shadow = document.createElement('div'); this.shadow.className = 'shadow';
+    this.el = document.createElement('div'); this.el.className = 'glass';
+    this.el.style.backdropFilter = `url(#${this.id})`;
+    this.el.style.background = this.o.tint;
+    this.spec = document.createElement('div'); this.spec.className = 'spec'; this.el.appendChild(this.spec);
+    parent.append(this.shadow, this.el);
+    this.cv = document.createElement('canvas'); this.cx = this.cv.getContext('2d');
+  }
+  // sdf(x, y) in CSS px relative to the box; box = {x, y, w, h} in the parent
+  render(box, sdf, key) {
+    const place = () => { for (const e of [this.el, this.shadow]) Object.assign(e.style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' }); };
+    key = key ?? null; if (key != null && key === this.key) { place(); return; } this.key = key;
+    const { bezel, q, strength, dispersion } = this.o;
+    const W = Math.max(8, Math.ceil(box.w * q)), H = Math.max(8, Math.ceil(box.h * q));
+    const field = new Float32Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) field[j * W + i] = sdf((i + 0.5) / q, (j + 0.5) / q);
+    const at = (i, j) => field[clamp(j, 0, H - 1) * W + clamp(i, 0, W - 1)];
+    // displacement (R,G), mask (A of a second canvas), specular (third)
+    const map = new ImageData(W, H), mask = new ImageData(W, H), spec = new ImageData(W, H), shad = new ImageData(W, H);
+    const [lx, ly] = this.o.light; const S = bezel * 1.6 * strength; // max sampling shift, px
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = (j * W + i) * 4, d = field[j * W + i];
+      let gx = (at(i + 1, j) - at(i - 1, j)), gy = (at(i, j + 1) - at(i, j - 1)); const gl = Math.hypot(gx, gy) || 1; gx /= gl; gy /= gl;
+      const inside = -d; // px from the edge, inward
+      const t = clamp(inside / bezel, 0, 1);
+      // Rim: a squircle dome's slope, steep at the edge and flat inside -> looking through the rim you see what lies beyond it.
+      const a = inside > 0 ? Math.pow(1 - t, 2.4) : 0;
+      map.data[k] = 128 + gx * a * 127; map.data[k + 1] = 128 + gy * a * 127; map.data[k + 2] = 128; map.data[k + 3] = 255;
+      const alpha = clamp(0.5 - d * q, 0, 1) ; mask.data[k + 3] = alpha * 255;
+      // Specular: a thin rim lit from the light direction, and a weaker one on the far side (light passing through).
+      const rim = Math.exp(-inside / 1.6) * alpha * 1.25, facing = gx * lx + gy * ly;
+      const s = rim * (Math.max(0, facing) ** 1.5 * 0.95 + Math.max(0, -facing) ** 2 * 0.4) + Math.pow(1 - t, 6) * alpha * 0.08;
+      spec.data[k] = spec.data[k + 1] = spec.data[k + 2] = 255; spec.data[k + 3] = clamp(s, 0, 1) * 255;
+      // Shadow: the shape dropped 8px and softened, drawn only where the glass is not.
+      if (alpha < 1) { const ds = Math.max(0, sdf((i + 0.5) / q, (j + 0.5) / q - 8)); shad.data[k + 3] = (1 - alpha) * 70 * Math.exp(-ds / 12); }
+    }
+    const url = (im) => { this.cv.width = W; this.cv.height = H; this.cx.putImageData(im, 0, 0); return this.cv.toDataURL(); };
+    const mapURL = url(map), maskURL = url(mask), specURL = url(spec), shadURL = url(shad);
+    // A map that has not loaded reads as "shift everything by -S/2". Decode first, then swap it in
+    // (double buffered: until then the previous map and box stay, so nothing jumps).
+    const token = this.token = (this.token || 0) + 1;
+    const pre = new Image(); pre.src = mapURL;
+    pre.decode().then(() => {
+      if (token !== this.token) return;
+      this.img.setAttribute('href', mapURL);
+      this.img.setAttribute('width', box.w); this.img.setAttribute('height', box.h); // px: "100%" would be of the 0x0 <svg>
+      this.disp[0].setAttribute('scale', S); this.disp[1].setAttribute('scale', S * (1 - dispersion)); this.disp[2].setAttribute('scale', S * (1 - 2 * dispersion));
+      place();
+      this.el.style.maskImage = this.el.style.webkitMaskImage = `url(${maskURL})`;
+      this.shadow.style.backgroundImage = `url(${shadURL})`;
+      this.spec.style.backgroundImage = `url(${specURL})`;
+    });
+  }
+}
+
+// ---------- time ----------
+const params = new URLSearchParams(location.search);
+const fixed = params.has('t') ? Number(params.get('t')) : null;
+const start = performance.now();
+const T = () => fixed ?? (performance.now() - start) / 1000;
+
+// ---------- A: lens over text and moving solids ----------
+const A = document.getElementById('A');
+const solidsA = [['#f39a2c', 70], ['#2f9d6b', 54], ['#3a6ff0', 44], ['#e2445c', 36]].map(([c, r]) => { const b = document.createElement('div'); b.className = 'blob'; Object.assign(b.style, { width: r * 2 + 'px', height: r * 2 + 'px', background: c }); A.appendChild(b); return { b, r }; });
+const lensA = new Glass(A, { bezel: 34, dispersion: 0.08, frost: 0.3, tint: 'rgba(255,255,255,.08)', q: 1 });
+// ---------- B: merging drops ----------
+const B = document.getElementById('B');
+const ballB = document.createElement('div'); ballB.className = 'blob'; Object.assign(ballB.style, { width: '90px', height: '90px', background: '#f39a2c' }); B.appendChild(ballB);
+const dropB = new Glass(B, { bezel: 26, dispersion: 0.1, frost: 0.8, tint: 'rgba(255,255,255,.08)', q: 0.75 });
+// ---------- C: calculator ----------
+const C = document.getElementById('C');
+const keys = [['C', 'fn'], ['±', 'fn'], ['%', 'fn'], ['÷', 'op'], ['7'], ['8'], ['9'], ['×', 'op'], ['4'], ['5'], ['6'], ['−', 'op'], ['1'], ['2'], ['3'], ['+', 'op']];
+const keyPos = keys.map(([l, c], n) => { const k = document.createElement('div'); k.className = 'key ' + (c || ''); k.textContent = l; const x = 190 + (n % 4) * 100, y = 60 + Math.floor(n / 4) * 64; Object.assign(k.style, { left: x + 'px', top: y + 'px' }); C.appendChild(k); return { x, y }; });
+const pressC = new Glass(C, { bezel: 20, dispersion: 0.08, frost: 0.4, tint: 'rgba(255,255,255,.04)', light: [-0.5, -0.86], q: 1 });
+// ---------- D: drop that opens into a window ----------
+const D = document.getElementById('D');
+const blobsD = [['#f39a2c', 60], ['#2f9d6b', 46], ['#7a6cc4', 40]].map(([c, r]) => { const b = document.createElement('div'); b.className = 'blob'; Object.assign(b.style, { width: r * 2 + 'px', height: r * 2 + 'px', background: c, opacity: .9 }); D.insertBefore(b, D.firstChild); return { b, r }; });
+const winD = new Glass(D, { bezel: 30, dispersion: 0.1, frost: 1.2, tint: 'rgba(255,252,245,.10)', q: 0.3 });
+// damped spring 0 -> 1
+const spring = (t, w = 11, z = 0.55) => t <= 0 ? 0 : 1 - Math.exp(-z * w * t) * (Math.cos(w * Math.sqrt(1 - z * z) * t) + z / Math.sqrt(1 - z * z) * Math.sin(w * Math.sqrt(1 - z * z) * t));
+
+const frames = [];
+function frame() {
+  const t = T(), t0 = performance.now();
+  // A
+  solidsA.forEach(({ b, r }, n) => { const x = 375 + Math.cos(t * (0.35 + n * 0.12) + n * 1.7) * (260 - n * 30) - r, y = 210 + Math.sin(t * (0.5 + n * 0.1) + n) * (120 - n * 10) - r; b.style.transform = `translate(${x}px,${y}px)`; });
+  { const R = 95, cx = 375 + Math.sin(t * 0.6) * 170, cy = 205 + Math.sin(t * 1.1) * 30, m = 40;
+    lensA.render({ x: cx - R - m, y: cy - R - m, w: 2 * (R + m), h: 2 * (R + m) }, (x, y) => sdCircle(x, y, R + m, R + m, R), 'lens'); }
+  // B
+  ballB.style.transform = `translate(${330 + Math.sin(t * 0.7) * 280}px, ${160 + Math.cos(t * 0.9) * 110}px)`;
+  { const m = 40, bx = 40, by = 110, bw = 620, bh = 200, sep = 30 + Math.sin(t * 0.8) * 55; // circle drifts in and out of the capsule
+    dropB.render({ x: bx - m, y: by - m, w: bw + 2 * m, h: bh + 2 * m }, (x, y) => { x -= m; y -= m; return smin(sdCircle(x, y, 210 - sep, 100, 82), sdRRect(x, y, 440, 100, 170, 82, 82), 46); }, Math.round(sep * 2)); }
+  // C: the bubble rides from "6" over to "−" and swells on the way
+  { const p = (Math.sin(t * 0.9) + 1) / 2, a = keyPos[10], b = keyPos[11];
+    const cx = lerp(a.x, b.x, p) + 46, cy = a.y + 26, sw = 1 + 0.32 * Math.sin(p * Math.PI) + 0.12, m = 34;
+    const hw = 46 * sw * 1.15, hh = 26 * sw * 1.15;
+    pressC.render({ x: cx - hw - m, y: cy - hh - m, w: 2 * (hw + m), h: 2 * (hh + m) }, (x, y) => sdRRect(x, y, hw + m, hh + m, hw, hh, hh), Math.round(hw * 2) + ':' + Math.round(hh * 2)); }
+  // D: from the "+" drop (bottom right) to a window, on a 3.2s loop
+  blobsD.forEach(({ b, r }, n) => { b.style.transform = `translate(${375 + Math.cos(t * (0.4 + n * .15) + n * 2) * 300 - r}px, ${210 + Math.sin(t * (0.55 + n * .1) + n) * 160 - r}px)`; });
+  { const lt = (t % 3.2) - 0.25, px = spring(lt, 10, 0.5), py = spring(lt - 0.05, 9, 0.42); // y lags x: jelly
+    const from = { x: 690, y: 370, r: 22 }, to = { x: 375, y: 205, hw: 300, hh: 165, r: 30 };
+    const cx = lerp(from.x, to.x, px), cy = lerp(from.y, to.y, py), hw = Math.max(4, lerp(from.r, to.hw, px)), hh = Math.max(4, lerp(from.r, to.hh, py)), rr = lerp(from.r, to.r, Math.min(1, px));
+    const m = 36;
+    winD.render({ x: cx - hw - m, y: cy - hh - m, w: 2 * (hw + m), h: 2 * (hh + m) }, (x, y) => sdRRect(x, y, hw + m, hh + m, hw, hh, rr), Math.round(hw) + ':' + Math.round(hh) + ':' + Math.round(rr)); }
+  frames.push(performance.now() - t0);
+  if (fixed == null) requestAnimationFrame(frame);
+}
+frame();
+window.__frames = frames;
+</script>
+</body></html>

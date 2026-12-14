@@ -1,0 +1,124 @@
+# Liquid Glass — the plan
+
+The goal: glass that behaves like glass. It bends what is behind it, splits light at its rim, catches the colour
+of what sits next to it, grows and merges like a liquid, and has something moving behind it worth seeing.
+Three phases, each shipped and usable on its own, each ending with the app visibly different.
+
+## What we have, and why it does not read as glass
+
+- `.glass` is a translucent fill + `backdrop-filter: blur() saturate()` + a top highlight (globals.css), and
+  `GlassLight` moves a glow under the pointer. That is frost, not glass: nothing is refracted.
+- The glass is on the wrong layer. Cards, chips and every option pill are glass, so nothing stands out.
+  Apple's rule: glass is the control layer floating over content; content is solid.
+- Nothing behind it. Cream has `--glass-blur: none` and a flat ground; the New trade window and the Home
+  column switch blur off entirely (frames of 200–300 ms when they had it).
+- Nothing moves under it (the no-scroll layout), so even real glass would show a still picture.
+
+## The technique (proven in the lab, Dec 14)
+
+Chromium — which Electron is — accepts an SVG filter as a `backdrop-filter`. The filter:
+
+1. `feGaussianBlur` (frost, 0–3 px).
+2. `feImage` loads a **displacement map** generated from the shape: neutral grey inside, and at the rim the
+   outward normal of the shape, strongest at the edge and fading over the bezel (a squircle dome's slope).
+   Looking through the rim you see what lies *beyond* it — the lens compresses the outside in.
+3. Three `feDisplacementMap`s at slightly different scales, one per colour channel, recombined with
+   `feComposite arithmetic`: **dispersion**, the rainbow fringe at the rim.
+4. `saturate` to make colour behind it glow.
+
+Around it: the element's box is the shape **plus a margin**, and a mask clips it to the shape. The margin is
+what lets the rim sample what sits *next to* the glass — the calculator's orange bleeding into its neighbour.
+
+Shapes are **signed distance fields**. A rounded rect, a circle, and the smooth union of two (`smin`) all
+feed the same map generator, so a drop growing into a window, or two drops merging, is one code path.
+
+Lessons the lab paid for:
+- `feImage` width/height must be **pixels**. `100%` is of the hidden 0×0 `<svg>`; a map with no size reads as
+  "shift everything by −scale/2" — the whole interior slides up-left and fringes everything.
+- Decode a map before swapping it in (double buffer), or a frame draws with no map.
+- The drop shadow must exist **only outside** the shape. Under it, the glass refracts its own shadow and
+  turns grey.
+- An ancestor with `filter`, `opacity < 1`, `mask`, `clip-path` or `mix-blend-mode` becomes the backdrop root:
+  glass inside it sees only that ancestor. Entrance animations must animate the glass itself (shape, scale
+  of the map), never fade a wrapper.
+- Small surfaces need full-resolution maps (half resolution shows stair-steps in the fringe); big ones can
+  use 0.3×, the rim is soft anyway.
+- Cost: rebuilding maps on the main thread is 20–50 ms a frame (headless, no GPU). Build only when the shape
+  changes, never when it only moves; move generation off the main thread.
+
+## Phase 1 — The lens engine
+
+The physics, one surface type, and a lab inside the app to tune and measure it.
+
+1. **`lib/glass/sdf.ts`** (pure, tested): circle, rounded rect, capsule, smooth union/blend, gradient.
+2. **`lib/glass/maps.ts`** (pure, tested): displacement, mask, specular and outer-shadow fields from an SDF and a
+   bezel profile (squircle / circle / lip). Tests: interior exactly neutral; rim normal points out; map
+   symmetric for a symmetric shape; no shadow inside the shape.
+3. **Map worker**: generation in a Web Worker with `OffscreenCanvas.convertToBlob`; a cache keyed by shape and
+   quantised size, so the same chip size is built once per session.
+4. **`<LiquidGlass>`**: one component owning the filter, mask, rim light, outer shadow and margin;
+   props for shape, bezel, refraction, dispersion, frost, tint. Double-buffered map swaps.
+5. **Light**: a rim highlight lit from a light direction, a dimmer back-rim, and the light follows the pointer
+   (the desktop version of tilting the phone).
+6. **Glass Lab** (Settings → Appearance → Glass → Open the lab): the four lab scenes — lens over moving solids,
+   merging drops, the calculator, the opening window — with sliders and a frame-time meter. Your machine's
+   numbers decide the budgets.
+7. **Fallback ladder**, chosen once from measured frame time and re-checked: full (refraction + dispersion) →
+   refraction only → frost (today's) → solid. Reduce motion and battery saver step down. Never a stutter.
+8. First real surfaces: the title bar as a floating capsule, the account chip, the plan chip, the New trade
+   button.
+
+Done when: the lab runs at 60 fps on your machine with four surfaces; the title bar bends what passes under
+it; no test regresses; lint and type checks clean.
+
+## Phase 2 — Liquid motion
+
+Glass that moves like liquid, and a background that moves under it.
+
+1. **Spring physics** (pure, tested): damped springs with separate x/y stiffness for a jelly lag; one spring
+   drives the shape, so the map is rebuilt only while it moves.
+2. **Drop open/close**: the New trade window starts as a drop at the button that opened it, springs into the
+   full window (overshoot, a wobble, settle), and its contents fade in only after it settles. Closing runs it
+   back into the button. The same for menus, popovers, the account picker and the welcome.
+3. **Morphing selection**: segmented controls (Backtest/Demo/Live, sessions, instruments, Long/Short, 0/1/2
+   rows) get one glass blob that **slides and stretches** between options, merging and splitting like
+   mercury, instead of a highlight that jumps.
+4. **Press response**: a pressed control swells into a lens for a moment (the calculator), magnifying its
+   label and catching the colour around it.
+5. **Living wallpaper** (Settings → Appearance → Background):
+   - **Shapes**: slow solid shapes and colours drifting — the test scene, and a calm option.
+   - **Session light**: colour moving through Asia → London → NY AM → Lunch → PM, a clock of the day.
+   - **Discipline glow**: warms as today's plan is followed; never reacts to P&L, so it never rewards a
+     broken rule.
+   - **Your image**: a local file in `./data`, never uploaded.
+   - **Plain**.
+   Drawn on one canvas, GPU-composited, paused when the window is hidden, frozen under Reduce motion.
+6. **Content passes under the glass**: page changes slide beneath the title bar; the equity line draws under it.
+
+Done when: the New trade window opens as a drop and closes back into its button at 60 fps; segmented
+controls morph; the wallpaper moves under the title bar; e2e checks the open/close path and the fallback.
+
+## Phase 3 — The whole app in glass, and perfected
+
+1. **Layer pass**: content becomes solid paper (cards, rows, fields, the form's option rows); glass goes on
+   chrome only — title bar, toolbars, segmented controls, Take/Pass bar, menus, popovers, toasts, the decision
+   timer, sheets' frames. An inventory of every surface, signed off screen by screen.
+2. **Adaptive tint**: glass darkens over dark content and lightens over light content (the wallpaper is
+   ours, so we know what is under it); labels on glass keep contrast in both.
+3. **Edge cases**: glass over glass (never refract a refraction), scaling with text size, multi-monitor DPI
+   changes, window resize, high-contrast mode, printing and share cards (solid).
+4. **Every theme**: Cream, Espresso, Sage, Nightfall and the rest tuned for refraction, tint and rim light;
+   the Theme studio gets glass sliders.
+5. **Performance hardening**: a budget per surface; maps pre-built for common sizes at startup; profiling on
+   the build machine; the fallback ladder tested in e2e.
+6. **3.4 release**: a "What's new" sheet on the first launch after updating, with before/after.
+
+Done when: every screen passes the inventory; 60 fps on the drop open with the wallpaper moving; Solid and
+Classic remain exactly as they are for anyone who prefers them.
+
+## Rules carried through
+
+- Glass never carries meaning by colour alone, and never colours a broken rule green.
+- Classic and Solid stay one click away; nothing here is forced.
+- Local only: no network, no telemetry; your wallpaper image stays in `./data`.
+- Each phase ships with tests for the pure parts (SDF, maps, springs) and e2e for the visible paths.
