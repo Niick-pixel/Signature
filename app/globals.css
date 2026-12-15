@@ -787,6 +787,72 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 0 10px rgb(var(--accent) / 0.55);
 }
 
+/*
+  The Slider (components/ui/Slider.tsx): a groove, a fill to the value, a glass thumb. The native input sits
+  invisible over all of it and takes the pointer and keys. The thumb's left is calc'd from --p (0..100) so its
+  centre follows the native thumb (22px wide) exactly.
+*/
+.lq-slider {
+  --slider-fill: rgb(var(--accent));
+  position: relative;
+  /* flex, not inline-flex: inline it sat on a text line and the line's descent made it taller than drawn. */
+  display: flex;
+  align-items: center;
+  height: 20px;
+  min-width: 4rem;
+  vertical-align: middle;
+}
+.lq-slider > input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.lq-slider > input[type='range']::-webkit-slider-thumb { width: 22px; height: 20px; }
+.lq-slider > input[type='range']::-moz-range-thumb { width: 22px; height: 20px; }
+.lq-slider-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.10);
+}
+.lq-slider-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(11px + (100% - 22px) * var(--p) / 100);
+  border-radius: inherit;
+  background: var(--slider-fill);
+}
+.lq-slider-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc((100% - 22px) * var(--p) / 100);
+  width: 22px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0.5px 1.5px rgb(0 0 0 / 0.18), 0 3px 8px -2px rgb(0 0 0 / 0.22);
+  pointer-events: none;
+  transition: scale 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Held: it swells into a drop of glass you can see the groove through. */
+.lq-slider[data-held] .lq-slider-thumb { scale: 1.55 1.45; }
+.lq-slider > input:focus-visible ~ .lq-slider-thumb,
+.lq-slider-thumb:has(~ input:focus-visible) { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
+:root[data-glass='liquid'] .lq-slider-thumb[data-lg-on] { --lg-tint: rgb(255 255 255 / 0.82); }
+:root[data-glass='liquid'] .lq-slider[data-held] .lq-slider-thumb[data-lg-on] { --lg-tint: rgb(255 255 255 / 0.10); }
+:root[data-mode='dark'] .lq-slider-thumb { background: #f4f3f1; }
+:root[data-glass='liquid'][data-mode='dark'] .lq-slider-thumb[data-lg-on] { --lg-tint: rgb(244 243 241 / 0.78); }
+
 /* Native date pickers: make the calendar glyph match the theme instead of
    staying black on a dark surface. */
 input[type='date']::-webkit-calendar-picker-indicator,
@@ -1404,6 +1470,10 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
 }
 [role='listbox'][data-lg-on] { --lg-tint: var(--lg-menu-tint); }
 [data-capture-root] [data-sheet][data-lg-on], [role='dialog'][data-lg-on] { --lg-tint: var(--lg-window-tint); }
+/* The Settings window keeps a window's shadow, not a button's. */
+/* The Settings window keeps a window's shadow, not a button's, and is read for long: more ground under the
+   text (at a New trade window's 62% the rows behind ghosted through the settings). */
+[data-settings-window][data-lg-on] { box-shadow: var(--shadow-panel) !important; --lg-tint: color-mix(in srgb, var(--bg-raised) 90%, transparent); }
 
 [data-lg-on] {
   /* Clear: a breath of tint, so the glass is the bending and the light on it, not a fill. */
@@ -1703,9 +1773,17 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
   box-shadow: var(--lq-groove);
 }
 :root[data-glass='liquid'] :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']), textarea, select).border:not([data-lg-on]) {
-  background-color: var(--lq-groove-fill);
-  border-color: transparent;
+  background: var(--lq-groove-fill) !important;
+  border-color: transparent !important;
 }
+:root[data-glass='liquid'] [data-field] {
+  background: var(--lq-groove-fill) !important;
+  border-color: transparent !important;
+  box-shadow: var(--lq-groove) !important;
+  backdrop-filter: none !important;
+}
+:root[data-glass='liquid'] [data-field]::before { display: none; }
+:root[data-glass='liquid'] [data-field]:focus-within { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45) !important; }
 :root[data-glass='liquid'] :is(input, textarea, select):focus-visible { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45); }
 
 /*

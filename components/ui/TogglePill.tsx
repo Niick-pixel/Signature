@@ -33,6 +33,9 @@ export function TogglePill({ checked, onChange, label, hint, accent = 'var(--gra
       }}
       transition={spring}
       className="glass flex items-center gap-2.5 rounded-full py-2.5 pl-3 pr-4 text-[13px] font-medium"
+      // A lens with Liquid glass; when on, a little of its colour in the glass.
+      data-liquid=""
+      style={{ ['--lg-tint' as string]: checked ? `rgb(${accent} / 0.14)` : undefined }}
     >
       <span className="relative grid size-[18px] shrink-0 place-items-center">
         <motion.span

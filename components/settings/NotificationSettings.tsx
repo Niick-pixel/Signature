@@ -8,6 +8,7 @@ import { DEFAULT_NOTIFY, REMINDER_KINDS, type NotifySettings } from '@/lib/notif
 import { DEFAULT_SOUNDS, SOUND_IDS, SOUND_LABEL, playSound, type SoundId } from '@/lib/sounds';
 import { Select } from '@/components/ui/Select';
 import { enableDesktopNotifications, sendTestNotification } from '@/components/shell/Reminders';
+import { Slider } from '@/components/ui/Slider';
 
 type SectionComp = (p: { title: string; hint?: string; children: React.ReactNode }) => React.ReactElement;
 
@@ -79,7 +80,7 @@ export function NotificationSettings({ Section }: { Section: SectionComp }) {
             <TogglePill checked={s.sound} onChange={(sound) => save({ sound })} label="Play a sound with each reminder" />
             <label className="flex items-center gap-2 text-[11.5px]" style={{ color: 'var(--text-dim)' }}>
               Volume
-              <input type="range" min={0} max={100} step={5} value={s.volume} aria-label="Reminder volume" data-notify-volume
+              <Slider min={0} max={100} step={5} value={s.volume} aria-label="Reminder volume" data-notify-volume
                 onChange={(e) => setS({ ...s, volume: Number(e.target.value) })}
                 onPointerUp={(e) => { const v = Number((e.target as HTMLInputElement).value); save({ volume: v }); playSound('bell', v / 100); }}
                 onKeyUp={(e) => save({ volume: Number((e.target as HTMLInputElement).value) })}

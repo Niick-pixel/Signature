@@ -12,6 +12,7 @@ import { THEMES, applyTheme, currentTheme } from '@/lib/themes';
 import { captureLook, lookPatch } from '@/lib/looks';
 import { openThemeStudio } from '@/components/shell/ThemeStudio';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
+import { Slider } from '@/components/ui/Slider';
 
 type SectionComp = (p: { title: string; hint?: string; children: React.ReactNode }) => React.ReactElement;
 interface BgFile { name: string; kind: 'image' | 'video'; size: number }
@@ -79,7 +80,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
           {prefs.background && (
             <div className="mt-3 space-y-2">
               <label className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--text-faint)' }}>
-                Veil <input type="range" min={0} max={90} step={5} value={prefs.bgDim} onChange={(e) => update({ bgDim: Number(e.target.value) })} aria-label="Veil" className="flex-1" />
+                Veil <Slider min={0} max={90} step={5} value={prefs.bgDim} onChange={(e) => update({ bgDim: Number(e.target.value) })} aria-label="Veil" className="flex-1" />
                 <span className="w-8 tabular-nums">{prefs.bgDim}%</span>
               </label>
               <Segmented<Preferences['bgWhere']> value={prefs.bgWhere} onChange={(bgWhere) => update({ bgWhere })} options={['pages', 'dashboard']}
@@ -107,7 +108,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
           </div>
           {prefs.welcomeWallpaper && (
             <label className="mt-3 flex items-center gap-3 text-[11px]" style={{ color: 'var(--text-faint)' }}>
-              Veil <input type="range" min={0} max={90} step={5} value={prefs.welcomeDim} onChange={(e) => update({ welcomeDim: Number(e.target.value) })} aria-label="Welcome veil" className="flex-1" />
+              Veil <Slider min={0} max={90} step={5} value={prefs.welcomeDim} onChange={(e) => update({ welcomeDim: Number(e.target.value) })} aria-label="Welcome veil" className="flex-1" />
               <span className="w-8 tabular-nums">{prefs.welcomeDim}%</span>
             </label>
           )}

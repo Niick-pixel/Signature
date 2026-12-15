@@ -14,6 +14,7 @@ import type { BoardSettings, SizeKey, Tile, WidgetCfg, WidgetInstance } from '@/
 import { SIZES } from '@/lib/dashboard/types';
 import { PERIODS } from '@/lib/statsScope';
 import { WidgetBody } from './renderers';
+import { Slider as Range } from '@/components/ui/Slider';
 
 export const CATEGORY_LABEL: Record<string, string> = { kpi: 'Numbers', chart: 'Charts', insight: 'In plain words', flaw: 'Flaws and drills', list: 'Lists', data: 'Data' };
 export const TIER_LABEL: Record<1 | 2 | 3, { title: string; hint: string }> = {
@@ -80,7 +81,7 @@ function Swatches({ value, onChange, allowNone }: { value: string | null | undef
 function Slider({ value, min, max, step, onChange, fmt }: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; fmt?: (v: number) => string }) {
   return (
     <div className="flex items-center gap-3">
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="flex-1" style={{ accentColor: 'rgb(var(--accent))' }} />
+      <Range min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="flex-1" style={{ accentColor: 'rgb(var(--accent))' }} />
       <span className="w-12 text-right text-[12px] tabular-nums" style={{ color: 'var(--text-dim)' }}>{fmt ? fmt(value) : value}</span>
     </div>
   );

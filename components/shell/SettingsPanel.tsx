@@ -20,6 +20,7 @@ import { usePreferences } from './PreferencesProvider';
 import { TEXT_SCALE, TEXT_SIZES, textSizeOf, type Preferences } from '@/lib/preferences';
 import { ThemeGrid } from './ThemeGrid';
 import { openThemeStudio } from './ThemeStudio';
+import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
 import { DashboardSettings } from '@/components/settings/DashboardSettings';
 import { TradeSettings } from '@/components/settings/TradeSettings';
 import { PropSettings } from '@/components/settings/PropSettings';
@@ -317,6 +318,8 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             exit={{ opacity: 0, y: 8, scale: 0.98, transition: exitQuick }}
             transition={springSoft}
             role="dialog" aria-label="Settings" data-settings-window
+            // With Liquid glass the window is a lens like the New trade window: clear, bent at the rim.
+            data-liquid={WINDOW_LIQUID}
             style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}
             className="fixed inset-0 z-[70] m-auto flex h-[min(46rem,90vh)] w-[min(64rem,94vw)] overflow-hidden rounded-[calc(24px*var(--rk))] border"
           >
@@ -335,9 +338,15 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                     <div className="px-2.5 pb-0.5 pt-1.5 text-[9.5px] font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--text-faint)' }}>{g}</div>
                     {items.map((c) => (
                       <button key={c.id} type="button" onClick={() => setCat(c.id)} data-settings-cat={c.id} aria-current={cat === c.id}
-                        className="block w-full rounded-[10px] px-2.5 py-1.5 text-left text-[12.5px] font-medium"
-                        style={cat === c.id ? { background: 'rgb(var(--accent) / 0.13)', color: 'rgb(var(--accent))' } : { color: 'var(--text-dim)' }}>
-                        {c.label}
+                        className="relative block w-full rounded-[10px] px-2.5 py-1.5 text-left text-[12.5px] font-medium"
+                        style={cat === c.id ? { color: 'rgb(var(--accent))' } : { color: 'var(--text-dim)' }}>
+                        {/* The chosen category: a glass pill that slides to the next one (a lens with Liquid glass). */}
+                        {cat === c.id && (
+                          <motion.span layoutId="settings-cat" data-liquid="8" data-lg-sel aria-hidden
+                            className="absolute inset-0 rounded-[10px]" style={{ background: 'rgb(var(--accent) / 0.13)' }}
+                            transition={spring} />
+                        )}
+                        <span className="relative">{c.label}</span>
                       </button>
                     ))}
                   </div>

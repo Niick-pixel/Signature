@@ -12,6 +12,7 @@ import { applyTheme, currentTheme, THEMES } from '@/lib/themes';
 import {
   ACCENT_PRESETS, FONT_CHOICES, FONT_LABEL, FONT_STACK, TEXT_SCALE, TEXT_SIZES, textSizeOf, type Look, type Preferences,
 } from '@/lib/preferences';
+import { Slider } from '@/components/ui/Slider';
 import {
   STUDIO_PRESETS, accentWarning, captureLook, currentParts, lookChanges, lookMatches, lookPatch, presetMatches, presetPatch,
   themeById, type LookParts, type Preset,
@@ -204,7 +205,7 @@ function Studio({ onClose }: { onClose: () => void }) {
                 ))}
                 {prefs.background && (
                   <label className="flex min-w-[12rem] flex-1 items-center gap-2 text-[11px]" style={{ color: 'var(--text-faint)' }}>
-                    Veil <input type="range" min={0} max={90} step={5} value={prefs.bgDim} onChange={(e) => update({ bgDim: Number(e.target.value) })} aria-label="Veil" className="flex-1" />
+                    Veil <Slider min={0} max={90} step={5} value={prefs.bgDim} onChange={(e) => update({ bgDim: Number(e.target.value) })} aria-label="Veil" className="flex-1" />
                     <span className="w-8 tabular-nums">{prefs.bgDim}%</span>
                   </label>
                 )}

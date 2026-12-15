@@ -98,6 +98,7 @@ export function Input({
     <motion.div
       animate={glow.animate}
       transition={glow.transition}
+      data-field
       className={`glass overflow-hidden rounded-[calc(14px*var(--rk))] ${className}`}
     >
       <input

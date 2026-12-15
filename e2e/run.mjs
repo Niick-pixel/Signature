@@ -1443,9 +1443,11 @@ await check('Glass Lab: four live scenes, a frame meter, Measure sets the level 
   expect(/Not measured on this machine yet/.test(await page.locator('[data-glass-level]').innerText()), 'Settings says it has not been measured');
   await page.click('[data-open-glass-lab]');
   await page.waitForURL(/\/lab\/glass/, { timeout: 8000 });
-  await page.waitForFunction(() => document.querySelectorAll('[data-glass-lab] [data-lg-on]').length === 4, null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelectorAll('[data-glass-lab] [data-lab-scene] [data-lg-on]').length === 4, null, { timeout: 15000 });
   expect(await page.locator('[data-lab-scene]').count() === 4, 'four scenes');
   await page.waitForFunction(() => /\d/.test(document.querySelector('[data-lab-fps]')?.textContent || ''), null, { timeout: 8000 });
+  // Measured once the lab has landed: its entrance rises 10px, slow in a software-rendered browser.
+  await page.waitForFunction(() => { const t = getComputedStyle(document.querySelector('[data-glass-lab]')).transform; return t === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t); }, null, { timeout: 10000 }).catch(() => {});
   const fits = await page.evaluate(() => {
     const d = document.documentElement;
     if (d.scrollHeight <= innerHeight + 1 && d.scrollWidth <= innerWidth + 1) return null;

@@ -8,6 +8,7 @@ import { quantize } from '@/lib/glass/spring';
 import { OPEN, droplet, poseAt } from '@/lib/glass/drop';
 import { TIER_LABEL, summarize, tierFor, type GlassTier, type TierChoice } from '@/lib/glass/tier';
 import { currentTier, onTierChange, readChoice, readMeasure, setChoice, setMeasure } from '@/lib/glass/tierStore';
+import { Slider } from '@/components/ui/Slider';
 
 /**
  * The Glass Lab (Settings → Appearance → Glass): the four scenes the engine was proven on, live, with the
@@ -166,7 +167,7 @@ export function GlassLab() {
       <span className="flex justify-between text-[11.5px]" style={{ color: 'var(--text-dim)' }}>
         <span>{label}</span><span className="tabular-nums">{fmt(optics[key])}</span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={optics[key]} aria-label={label} className="w-full"
+      <Slider min={min} max={max} step={step} value={optics[key]} aria-label={label} className="w-full"
         onChange={(e) => setOptics((o) => ({ ...o, [key]: Number(e.target.value) }))} />
     </label>
   );
@@ -183,7 +184,7 @@ export function GlassLab() {
   const verdict = measured ? tierFor(measured) : null;
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_292px]" data-glass-lab>
+    <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_292px] lg:grid-rows-[minmax(0,1fr)]" data-glass-lab>
       <div className="grid min-h-[560px] grid-cols-2 grid-rows-2 gap-3 lg:min-h-0">
         {/* A */}
         <div ref={sceneA} className="relative overflow-hidden rounded-[18px]" data-lab-scene="lens"

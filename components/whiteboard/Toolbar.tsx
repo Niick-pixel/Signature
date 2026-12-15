@@ -11,6 +11,7 @@ import type { Trade } from '@/lib/types';
 import { press, spring, springBouncy } from '@/lib/motion';
 import { useGlowState } from '@/components/ui/Field';
 import { OUTCOME_COLOR } from './TradeNode';
+import { Slider } from '@/components/ui/Slider';
 
 export interface Filters {
   from: string;
@@ -183,10 +184,10 @@ export function Toolbar({
         >
           {filters.minGrade}
         </motion.span>
-        <input
+        <Slider
           // Every weight in the checklist is a multiple of 5, so no score
           // between the steps is reachable.
-          type="range" min={0} max={GRADE_MAX} step={5} value={filters.minGrade}
+          min={0} max={GRADE_MAX} step={5} value={filters.minGrade}
           onChange={(e) => onChange({ ...filters, minGrade: Number(e.target.value) })}
           className="w-24"
         />

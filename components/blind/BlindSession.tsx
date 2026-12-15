@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { Slider } from '@/components/ui/Slider';
 
 export interface BlindItem { id: string; shot: string; x: number }
 const GRADES = ['A+', 'A', 'B', 'C', 'F'] as const;
@@ -45,7 +46,7 @@ export function BlindSession({ items }: { items: BlindItem[] }) {
       </div>
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-[12px]" style={{ color: 'var(--text-dim)' }}>
-          Checklist score <input type="range" min={0} max={100} step={5} value={score} onChange={(e) => setScore(Number(e.target.value))} data-blind-score />
+          Checklist score <Slider min={0} max={100} step={5} value={score} onChange={(e) => setScore(Number(e.target.value))} data-blind-score />
           <b className="w-8 tabular-nums" style={{ color: 'var(--text)' }}>{score}</b>
         </label>
         <div className="flex gap-1.5">

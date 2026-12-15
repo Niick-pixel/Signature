@@ -339,3 +339,17 @@ bordered chips carried a white linear sheen the lenses don't have.
 - **Cards** share the rim, so a card and a button read as one material at two thicknesses.
 
 The rail's theme button now opens the Theme studio; T still opens the quick grid of six.
+
+## Settings, buttons, toggles and a glass slider (after 3.4.260)
+
+- **Button** (components/ui/Button) is a lens everywhere: a primary keeps its colour as the glass's tint
+  (`--lg-tint: rgb(accent / .88)`), a danger button a breath of red, a plain one is clear.
+- **TogglePill** is a lens; on, its colour tints the glass (inline `--lg-tint`, which beats the hover rule).
+- **Fields** (`Input` in components/ui/Field, marked `data-field`) are grooves, with a focus ring.
+- **Settings** is a window lens like New trade, at 90% ground (at 62% the rows behind ghosted through the text),
+  with a sliding glass pill for the chosen category.
+- **Slider** (components/ui/Slider): the native range input stays, invisible, on top (keys, drag, screen readers);
+  the groove, the fill and the thumb are drawn. The thumb is a lens; held, it swells (scale 1.55 × 1.45) and
+  clears to 10% tint, so the groove and fill show through it bent, the way iOS 26's slider thumb does.
+- **The pointer light lets go**: GlassLight clears `--mx/--my` on the element it lit when the pointer moves to
+  another, or out of the window. Before, the glow stayed where the pointer left the button.
