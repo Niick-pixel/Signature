@@ -229,6 +229,11 @@ test('Step 1 can be edited once: the answers and the grade change, the original 
   assert.equal(D.step1EditedAfterOutcome({ step1_edited_at: '2026-11-13T10:00:00Z', outcome_at: '2026-11-13T11:00:00Z' }), false);
   const base = { rubric_version: 5, decided_at: 'd', outcome_at: '2026-11-13T11:00:00Z' };
   assert.equal(D.v2SampleCount([base, { ...base, step1_edited_at: '2026-11-13T12:00:00Z' }, { ...base, step1_edited_at: '2026-11-13T10:00:00Z' }]), 2);
+  assert.equal(D.v2EditedOutCount([base, { ...base, step1_edited_at: '2026-11-13T12:00:00Z' }]), 1);
+  // An honest re-grade keeps the trade in the sample: the locked grade is the one read, and honesty is never a reason to drop it.
+  assert.equal(D.v2SampleCount([base, { ...base, regrade: 'B' }, { ...base, regrade: 'A+' }]), 3);
+  // Pending (no outcome), deleted and legacy trades stay out.
+  assert.equal(D.v2SampleCount([{ ...base, outcome_at: null }, { ...base, deleted_at: 'x' }, { ...base, rubric_version: 3 }]), 0);
 });
 
 test('a pass or a miss needs its hypothetical outcome once Step 2 is written', () => {

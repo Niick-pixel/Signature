@@ -874,6 +874,35 @@ await check('Rubric v2: a pass shows "Why I passed" instead of the tags; a reaso
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Rubric v2: a taken trade with an honest re-grade, Step 2 written and saved, counts in the Graded sample', async () => {
+  const { page, errors } = await openNewTrade({ decisionSeconds: 90 });
+  const before = await page.evaluate(async () => (await (await fetch('/api/path?summary=1')).json()).v2);
+  for (const k of ['2', '2', '2', '2', 'l', 'a']) await page.keyboard.press(k);
+  await gateAndR(page);
+  await page.keyboard.press('t');
+  await page.waitForSelector('[data-outcome-step][data-decision="take"]');
+  const mid = await page.evaluate(async () => (await (await fetch('/api/path?summary=1')).json()).v2);
+  await page.locator('[data-outcome-step] button', { hasText: /^Win$/ }).first().click();
+  await page.fill('[data-field="r"]', '2');
+  const areas = page.locator('[data-outcome-step] textarea');
+  const long = 'Swept the low, inverted the gap and ran clean to the target. I waited for the close, entered on the retrace and held to the plan without touching the stop at all. ';
+  await areas.nth(0).fill(long + long);
+  await areas.nth(1).fill(long + long);
+  // The honest re-grade used to drop the trade from the sample: "0 / 50" for a journal that reviews every trade.
+  await page.locator('[data-outcome-step] button', { hasText: /^A-$/ }).first().click();
+  await page.click('[data-save-outcome]');
+  const gone = await page.waitForSelector('[data-outcome-step]', { state: 'detached', timeout: 6000 }).then(() => true, () => false);
+  const alert = gone ? '' : await page.locator('[data-outcome-step] [role="alert"]').innerText().catch(() => '');
+  expect(gone, `saved: ${alert}`);
+  const after = await page.evaluate(async () => (await (await fetch('/api/path?summary=1')).json()).v2);
+  const t = await page.evaluate(async () => (await (await fetch('/api/trades')).json()).filter((x) => x.rubric_version === 5 && x.decision === 'take').sort((a, b) => (a.decided_at < b.decided_at ? -1 : 1)).pop());
+  const info = JSON.stringify({ before, mid, after, t: t && { at: t.outcome_at, d: t.decided_at, rg: t.regrade, e: t.step1_edited_at, o: t.outcome, s: t.status, ph: t.graded_post_hoc, acct: t.account } });
+  expect(t && t.regrade === 'A-', `re-graded: ${t && t.regrade}`);
+  expect(after.n === before.n + 1 && mid.pending === before.pending + 1 && after.pending === before.pending, info);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Replay plan: Step 1 shows the day\'s A and B above the chart; the matching card is outlined, never picked', async () => {
   const { page, errors } = await openNewTrade({ decisionSeconds: 90 });
   await page.waitForSelector('[data-plan-strip]');

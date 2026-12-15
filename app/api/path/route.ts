@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server';
 import { listEvents, listPurchases, saveSteps, syncPath, type StepEdit } from '@/db/path';
 import { summarise } from '@/lib/pathSummary';
 import { listTrades } from '@/db/trades';
-import { V2_SAMPLE_TARGET, v2PendingCount, v2SampleCount } from '@/lib/decision';
+import { V2_SAMPLE_TARGET, v2EditedOutCount, v2PendingCount, v2SampleCount } from '@/lib/decision';
 
 // Waiting on Step 2 counts beside the sample: listed with the pending records, which the default list leaves out.
-const v2Sample = () => ({ n: v2SampleCount(listTrades()), target: V2_SAMPLE_TARGET, pending: v2PendingCount(listTrades({ pending: true })) });
+const v2Sample = () => {
+  const written = listTrades();
+  return { n: v2SampleCount(written), target: V2_SAMPLE_TARGET, pending: v2PendingCount(listTrades({ pending: true })), edited: v2EditedOutCount(written) };
+};
 import type { Commitment, Criterion } from '@/lib/path';
 
 /** The path, settled. ?summary=1 for the banner's few fields. */

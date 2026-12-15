@@ -7,10 +7,10 @@ export interface PathSummary {
   step: { id: string; title: string; index: number; headline: string; nextAction: string } | null;
   held: HeldCommitment[];
   /** Signature Grade's own sample, beside the step's counter (lib/decision v2SampleCount). */
-  v2?: { n: number; target: number; pending?: number };
+  v2?: { n: number; target: number; pending?: number; edited?: number };
 }
 
-export function summarise(views: StepView[], v2?: { n: number; target: number; pending?: number }): PathSummary {
+export function summarise(views: StepView[], v2?: { n: number; target: number; pending?: number; edited?: number }): PathSummary {
   const a = activeStep(views);
   return {
     ...(v2 ? { v2 } : {}),

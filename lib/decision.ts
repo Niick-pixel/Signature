@@ -439,13 +439,24 @@ export function scenarioFromPlan(direction: string | null, plans: { aDir: string
   return a && !b ? 'A' : b && !a ? 'B' : null;
 }
 
-/** Signature Grade's sample on the Path: v2 trades locked at the decision, outcome written, never re-graded, Step 1 not edited after the outcome. */
+/**
+ * Signature Grade's sample on the Path: v2 trades locked at the decision, outcome written, Step 1 not edited after the outcome.
+ * An honest re-grade stays in: on v2 it is stored beside the locked grade and never replaces it (lib/path effectiveGrade),
+ * so the grade the sample reads was still given before the outcome. Leaving re-graded trades out punished the honesty the
+ * re-grade exists for: a journal where every trade got its review read "0 / 50" for ever.
+ */
 export const V2_SAMPLE_TARGET = 50;
 /** The v2 learned score (a later pass) is fitted only from this many settled v2 trades; until then it says n/100. */
 export const V2_SCORE_UNLOCK = 100;
 // A Step 1 edited after the outcome (049) is out: its grade was given knowing the result.
-export function v2SampleCount(trades: ReadonlyArray<{ rubric_version?: number | null; decided_at?: string | null; outcome_at?: string | null; regrade?: string | null; deleted_at?: string | null; step1_edited_at?: string | null }>): number {
-  return trades.filter((t) => rubricFamily(t) === 'v2' && t.decided_at && t.outcome_at && !t.regrade && !t.deleted_at && !step1EditedAfterOutcome(t)).length;
+type SampleTrade = { rubric_version?: number | null; decided_at?: string | null; outcome_at?: string | null; deleted_at?: string | null; step1_edited_at?: string | null };
+const v2Written = (t: SampleTrade): boolean => rubricFamily(t) === 'v2' && !!t.decided_at && !!t.outcome_at && !t.deleted_at;
+export function v2SampleCount(trades: ReadonlyArray<SampleTrade>): number {
+  return trades.filter((t) => v2Written(t) && !step1EditedAfterOutcome(t)).length;
+}
+/** Written v2 trades left out of the sample because Step 1 was edited after the outcome: said beside the count, never hidden. */
+export function v2EditedOutCount(trades: ReadonlyArray<SampleTrade>): number {
+  return trades.filter((t) => v2Written(t) && step1EditedAfterOutcome(t)).length;
 }
 
 /** Signature Grade trades decided at Step 1 whose outcome (Step 2) is still to write: not in the sample yet. */
