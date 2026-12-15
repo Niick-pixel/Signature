@@ -148,16 +148,18 @@ function Studio({ onClose }: { onClose: () => void }) {
             </Part>
 
             <Part label="Accent" hint="Links, the active tab, focus rings. Never the colour of a win or a loss.">
-              <div className="flex flex-wrap items-center gap-2" data-studio-accents>
-                <button type="button" onClick={() => update({ accent: null })} className="rounded-full border px-2.5 py-1 text-[11px]"
+              <div className="flex items-center gap-3" data-studio-accents>
+                <button type="button" onClick={() => update({ accent: null })} className="shrink-0 rounded-full border px-2.5 py-1 text-[11px]"
                   aria-pressed={!prefs.accent} style={{ borderColor: !prefs.accent ? 'rgb(var(--accent))' : 'var(--glass-stroke)' }}>The theme&apos;s</button>
-                {ACCENT_PRESETS.map((c) => (
-                  <button key={c} type="button" onClick={() => update({ accent: c })} aria-label={`Accent ${ACCENT_NAMES[c] ?? c}`} title={ACCENT_NAMES[c]} aria-pressed={prefs.accent === c}
-                    className="size-6 rounded-full border-2" style={{ background: c, borderColor: prefs.accent?.toLowerCase() === c ? 'var(--text)' : 'transparent' }} />
-                ))}
-                <label className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }}>Any
-                  <input type="color" value={prefs.accent ?? theme.preview.accent} onChange={(e) => update({ accent: e.target.value })} aria-label="Custom accent"
-                    className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent" /></label>
+                <div className="grid gap-1" style={{ gridTemplateColumns: 'repeat(16, 20px)' }}>
+                  {ACCENT_PRESETS.map((c) => (
+                    <button key={c} type="button" onClick={() => update({ accent: c })} aria-label={`Accent ${ACCENT_NAMES[c] ?? c}`} title={ACCENT_NAMES[c]} aria-pressed={prefs.accent === c}
+                      className="size-5 rounded-full border-2" style={{ background: c, borderColor: prefs.accent?.toLowerCase() === c ? 'var(--text)' : 'transparent' }} />
+                  ))}
+                  <label className="col-span-8 flex items-center gap-1.5 pl-1 text-[11px]" style={{ color: 'var(--text-faint)' }}>Any
+                    <input type="color" value={prefs.accent ?? theme.preview.accent} onChange={(e) => update({ accent: e.target.value })} aria-label="Custom accent"
+                      className="h-5 w-8 cursor-pointer rounded border-0 bg-transparent" /></label>
+                </div>
               </div>
               {warning && <p className="mt-1.5 text-[11px] leading-snug" style={{ color: 'rgb(var(--grade-c))' }} data-studio-accent-warning>{warning}</p>}
             </Part>
@@ -173,10 +175,10 @@ function Studio({ onClose }: { onClose: () => void }) {
             </div>
 
             <Part label="Type" hint="Faces already on this computer, so nothing is downloaded">
-              <div className="flex flex-wrap gap-1.5" data-studio-fonts>
+              <div className="flex gap-1" data-studio-fonts>
                 {FONT_CHOICES.map((f) => (
                   <button key={f} type="button" onClick={() => update({ font: f })} aria-pressed={prefs.font === f} data-studio-font={f}
-                    className="rounded-[10px] border px-2.5 py-1 text-[12px]"
+                    className="min-w-0 truncate whitespace-nowrap rounded-[10px] border px-2 py-1 text-[11.5px]"
                     style={{ borderColor: prefs.font === f ? 'rgb(var(--accent))' : 'var(--glass-stroke)', fontFamily: f === 'theme' ? undefined : FONT_STACK[f] }}>
                     {FONT_LABEL[f]} <span style={{ color: 'var(--text-faint)' }}>1.5R</span>
                   </button>
