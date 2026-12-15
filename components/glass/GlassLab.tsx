@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { DEFAULT_PARAMS, GlassSurface, glassStats, refractionSupported, type GlassParams } from '@/lib/glass/client';
 import type { Shape } from '@/lib/glass/sdf';
-import { quantize, spring } from '@/lib/glass/spring';
+import { quantize } from '@/lib/glass/spring';
+import { OPEN, droplet, poseAt } from '@/lib/glass/drop';
 import { TIER_LABEL, summarize, tierFor, type GlassTier, type TierChoice } from '@/lib/glass/tier';
 import { currentTier, onTierChange, readChoice, readMeasure, setChoice, setMeasure } from '@/lib/glass/tierStore';
 
@@ -129,16 +130,15 @@ export function GlassLab() {
       // D: New trade opening as a drop from its button, springing into the window, resting, and again.
       {
         const sc = sceneD.current!, W = sc.clientWidth, H = sc.clientHeight, plus = plusD.current!;
-        const lt = (t % 3.6) - 0.3;
-        const px = spring(lt, 10, 0.5), py = spring(lt - 0.05, 9, 0.42);
-        const from = { x: plus.offsetLeft + plus.offsetWidth / 2, y: plus.offsetTop + plus.offsetHeight / 2, r: plus.offsetWidth / 2 };
-        const to = { x: W / 2, y: H / 2, hw: W * 0.4, hh: H * 0.36 };
-        const hw = quantize(Math.max(6, from.r + (to.hw - from.r) * px), 2), hh = quantize(Math.max(6, from.r + (to.hh - from.r) * py), 2);
-        const cx = from.x + (to.x - from.x) * px, cy = from.y + (to.y - from.y) * py;
-        const radius = Math.min(hw, hh, from.r + (22 - from.r) * Math.min(1, px));
-        // A window is a frosted pane (you type into it), refracting at its rim: frost and tint scale up from the sliders.
-        sD.set(2 * hw, 2 * hh, tierNow, paramsFrom(o, 26, { frost: 4 + o.frost * 5 }), undefined, radius);
-        place(sD, winD.current!, cx - hw, cy - hh, 2 * hw, 2 * hh);
+        // The same flight as the real window (lib/glass/drop): bud, leave small, grow — every 4.4 s.
+        const lt = (t % 4.4) - 0.3;
+        const from = droplet({ x: plus.offsetLeft + plus.offsetWidth / 2, y: plus.offsetTop + plus.offsetHeight / 2, hw: plus.offsetWidth / 2, hh: plus.offsetHeight / 2, r: plus.offsetWidth / 2 });
+        const pose = poseAt(from, { x: W / 2, y: H / 2, hw: W * 0.4, hh: H * 0.36, r: 22 }, Math.max(0, lt), OPEN);
+        const hw = quantize(pose.w / 2, 2), hh = quantize(pose.h / 2, 2);
+        const radius = Math.min(hw, hh, pose.r);
+        // A window: lightly frosted (you type into it), bending clearly at its thick rim.
+        sD.set(2 * hw, 2 * hh, tierNow, paramsFrom(o, 24, { frost: o.frost * 4 }), undefined, radius);
+        place(sD, winD.current!, pose.x - hw, pose.y - hh, 2 * hw, 2 * hh);
         // visibility, not opacity: opacity < 1 would cut the glass off from what is behind it (the backdrop root).
         winD.current!.style.visibility = lt < 0 ? 'hidden' : 'visible';
         blobsD.current.forEach((b, n) => {

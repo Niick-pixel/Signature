@@ -15,8 +15,10 @@ export interface DropMotion {
   /** The growth spring (angular frequency, damping ratio). */
   stiffness: number;
   damping: number;
-  /** How long the droplet swells at the button before it leaves (s). */
+  /** How long the droplet buds out of the button before it leaves (s). */
   detach: number;
+  /** When the droplet starts growing into the window (s): after it has left, so it travels small. */
+  growDelay: number;
   /** How far the height trails the width (s): the jelly. */
   axisLag: number;
   /** The travel spring. */
@@ -24,12 +26,16 @@ export interface DropMotion {
   travelDamping: number;
 }
 
-/** Opening a window: a droplet that swells, leaves, grows with one soft overshoot and settles. */
-export const OPEN: DropMotion = { stiffness: 11, damping: 0.62, detach: 0.07, axisLag: 0.035, travel: 13, travelDamping: 0.8 };
-/** A menu: the same liquid, about three times as quick — a menu is waited on. */
-export const MENU: DropMotion = { stiffness: 30, damping: 0.68, detach: 0.02, axisLag: 0.012, travel: 34, travelDamping: 0.86 };
-/** Closing: quick and critically damped, so it never bounces back out of the button. */
-export const CLOSE: DropMotion = { stiffness: 22, damping: 1, detach: 0, axisLag: 0.015, travel: 22, travelDamping: 1 };
+/**
+ * Opening a window, in three beats you can follow: a small droplet buds out of the button (~0.25 s), lets go
+ * and travels while still small, then swells into the window with one soft overshoot — open at ~1.2 s,
+ * at rest by ~2 s. Unhurried on purpose: a window is a place you go to, and the eye should see where from.
+ */
+export const OPEN: DropMotion = { stiffness: 4.8, damping: 0.68, detach: 0.24, growDelay: 0.42, axisLag: 0.04, travel: 5.2, travelDamping: 0.86 };
+/** A menu: the same liquid, far quicker — "the bubble simply pops open" right where you pressed. */
+export const MENU: DropMotion = { stiffness: 24, damping: 0.7, detach: 0.03, growDelay: 0.03, axisLag: 0.015, travel: 28, travelDamping: 0.86 };
+/** Closing: critically damped, so it never bounces back out of the button. */
+export const CLOSE: DropMotion = { stiffness: 15, damping: 1, detach: 0, growDelay: 0, axisLag: 0.02, travel: 15, travelDamping: 1 };
 
 /** The window at a moment: centre, visible size, corner, and how far its contents are up (0..1). */
 export interface Pose { x: number; y: number; w: number; h: number; r: number; content: number }
@@ -57,11 +63,13 @@ function travelAt(t: number, m: DropMotion) { return spring(t - m.detach, m.trav
  * and are already gone (the player faded them) on the way back.
  */
 export function poseAt(from: Box, to: Box, t: number, m: DropMotion = OPEN, opening = true): Pose {
-  const gx = spring(t, m.stiffness, m.damping);
-  const gy = spring(t - m.axisLag, m.stiffness * 0.94, m.damping * 0.9);
+  const gx = spring(t - m.growDelay, m.stiffness, m.damping);
+  const gy = spring(t - m.growDelay - m.axisLag, m.stiffness * 0.94, m.damping * 0.9);
   const p = travelAt(t, m);
-  let w = Math.max(8, 2 * (from.hw + (to.hw - from.hw) * gx));
-  let h = Math.max(8, 2 * (from.hh + (to.hh - from.hh) * gy));
+  // The bud: an opening droplet comes out of the button from a third of its size, with a little swell.
+  const bud = opening && m.detach > 0.1 ? 0.35 + 0.65 * spring(t, 16, 0.55) : 1;
+  let w = Math.max(8, 2 * (from.hw * bud + (to.hw - from.hw * bud) * gx));
+  let h = Math.max(8, 2 * (from.hh * bud + (to.hh - from.hh * bud) * gy));
   // Stretched along the way it moves, squeezed across it (the volume stays), by how fast it is going — while
   // it is small: a droplet is all surface tension and gives; a window-sized drop is heavy and keeps its shape.
   const dt = 1 / 240;
@@ -75,25 +83,34 @@ export function poseAt(from: Box, to: Box, t: number, m: DropMotion = OPEN, open
     h *= 1 + k * (uy - 0.5 * ux);
   }
   const grown = clamp(Math.min(gx, gy), 0, 1);
-  const r = Math.min(w / 2, h / 2, from.r + (to.r - from.r) * grown);
-  // The contents rise with the growth, but never faster than over ~200 ms (a quick menu would pop them in).
-  const content = opening ? smooth(0, 1, Math.min((Math.min(gx, gy) - 0.05) / 0.85, t / 0.2)) : 0;
+  const r = Math.min(w / 2, h / 2, from.r * bud + (to.r - from.r * bud) * grown);
+  // The contents rise as it grows — a beat after the growth starts, up before it reaches full size — and never
+  // faster than over 200 ms (a quick menu would pop them in).
+  const lead = 0.6 / m.stiffness, rise = Math.max(0.2, 2.2 / m.stiffness);
+  const content = opening ? smooth(0, 1, (t - m.growDelay - lead) / rise) : 0;
   return { x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p, w, h, r, content };
 }
 
 /** Whether the flight has come to rest (size and travel), or has run long enough that it should stop anyway. */
+export const LONGEST = 3.2;
 export function dropDone(t: number, m: DropMotion = OPEN): boolean {
-  return t > 1.6 || (
-    settled(t, m.stiffness, m.damping, 0.004)
-    && settled(t - m.axisLag, m.stiffness * 0.94, m.damping * 0.9, 0.004)
+  return t > LONGEST || (
+    settled(t - m.growDelay, m.stiffness, m.damping, 0.004)
+    && settled(t - m.growDelay - m.axisLag, m.stiffness * 0.94, m.damping * 0.9, 0.004)
     && settled(t - m.detach, m.travel, m.travelDamping, 0.004)
   );
 }
 
 /** How long a flight takes to rest, in seconds (a dialog stays mounted this long as it closes). */
 export function flightSeconds(m: DropMotion): number {
-  for (let t = 0; t < 1.6; t += 1 / 120) if (dropDone(t, m)) return t;
-  return 1.6;
+  for (let t = 0; t < LONGEST; t += 1 / 120) if (dropDone(t, m)) return t;
+  return LONGEST;
+}
+
+/** When the window first reaches (within 2%) its full size: "open", as the eye reads it. */
+export function openSeconds(from: Box, to: Box, m: DropMotion = OPEN): number {
+  for (let t = 0; t < LONGEST; t += 1 / 240) { const p = poseAt(from, to, t, m); if (p.w >= to.hw * 2 * 0.98 && p.h >= to.hh * 2 * 0.98) return t; }
+  return LONGEST;
 }
 
 /** A box from a rectangle on screen. */

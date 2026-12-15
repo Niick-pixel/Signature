@@ -79,10 +79,10 @@ export const THEMES: readonly ThemeInfo[] = [
     chrome: { color: '#141517', symbolColor: '#b4b8bf' },
   },
   {
-    id: 'smoke', name: 'Smoke', mode: 'light',
-    blurb: 'Between light and dark: a light-mid gray like an overcast day, ink type, deep warm accent — easy on the eyes all session.',
-    preview: { bg: '#b3b6bb', raised: '#c2c5c9', text: '#121417', accent: '#5a3300', stroke: 'rgba(18,20,23,0.14)', radius: 12 },
-    chrome: { color: '#b3b6bb', symbolColor: '#272a2f' },
+    id: 'smoke', name: 'Smoke', mode: 'dark',
+    blurb: 'A dark theme without the black: a lighter slate gray, soft white type, warm silver accent — easy on the eyes all session.',
+    preview: { bg: '#53575e', raised: '#5a5e65', text: '#fbfaf8', accent: '#faeace', stroke: 'rgba(251,250,248,0.17)', radius: 12 },
+    chrome: { color: '#53575e', symbolColor: '#e4e2dd' },
   },
 ];
 

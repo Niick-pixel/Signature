@@ -258,7 +258,9 @@ export function Heatmap({ rows, cols, cells, minN = 5 }: { rows: string[]; cols:
             <div key={`${r}${c}`} className="grid min-h-0 cursor-pointer place-items-center rounded-[6px] text-[10.5px] font-semibold tabular-nums transition-[transform,opacity,box-shadow] duration-150"
               onMouseMove={(e) => setHov({ r: ri, c: ci, at: pointer(e) })} onMouseLeave={() => setHov(null)}
               onClick={() => setPin((p) => (p && p.r === ri && p.c === ci ? null : { r: ri, c: ci }))} data-heat-focus={on ? '' : undefined}
-              style={{ background: cell.value >= 0 ? hue('accent', a) : hue('bad', a), opacity: (cell.n < minN ? 0.35 : 1) * (f && !line ? 0.55 : 1),
+              // --heat-k: a theme whose outcome colours are light pastels on a mid ground (Smoke) scales the fill
+              // down, or its own light type would sit on a light cell.
+              style={{ background: `rgb(var(${cell.value >= 0 ? '--accent' : '--sem-bad'}) / calc(${a.toFixed(3)} * var(--heat-k, 1)))`, opacity: (cell.n < minN ? 0.35 : 1) * (f && !line ? 0.55 : 1),
                 color: 'var(--text)',
                 transform: on ? 'scale(1.08)' : undefined, boxShadow: on ? '0 0 0 2px var(--text), 0 6px 16px -6px rgb(0 0 0 / 0.4)' : undefined, zIndex: on ? 2 : undefined }}>
               {cell.display}

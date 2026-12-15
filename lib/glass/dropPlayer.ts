@@ -6,11 +6,11 @@
  * empty until it landed), and its contents ride inside it from the first frame.
  */
 import { refractionSupported } from './client';
-import { CLOSE, MENU, OPEN, boxOf, droplet, dropDone, flightSeconds, intoButton, poseAt, type Box, type DropMotion } from './drop';
+import { CLOSE, LONGEST, MENU, OPEN, boxOf, droplet, flightSeconds, intoButton, poseAt, type Box, type DropMotion } from './drop';
 import { currentTier } from './tierStore';
 
-/** The window's glass: frosted (you read and type through it), refracting at its rim. */
-export const WINDOW_GLASS = { bezel: 22, refraction: 1, frost: 7 } as const;
+/** The window's glass: lightly frosted (you read and type on it), bending clearly at its thick rim. */
+export const WINDOW_GLASS = { bezel: 24, refraction: 1.4, frost: 3.5 } as const;
 export const WINDOW_LIQUID = `${WINDOW_GLASS.bezel},${WINDOW_GLASS.refraction},${WINDOW_GLASS.frost}`;
 
 /** How long a closing window or menu stays mounted for its flight back (ms). */
@@ -102,45 +102,39 @@ function riders(panel: HTMLElement, kind: 'window' | 'menu'): Rider[] {
   return out;
 }
 
-/** One frame of a flight: the pose as a transform of the window's own box. Returns its two scales. */
-function place(panel: HTMLElement, home: Box, pose: ReturnType<typeof poseAt>): [number, number] {
+type Pose = ReturnType<typeof poseAt>;
+/** A pose as the window's styles: a transform of its own box, the corner undoing the scale, the rim's scale. */
+function styleOf(home: Box, pose: Pose) {
   const sx = pose.w / (2 * home.hw), sy = pose.h / (2 * home.hh);
-  const st = panel.style;
-  st.transform = `translate(${(pose.x - home.x).toFixed(2)}px, ${(pose.y - home.y).toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-  // The corner, undoing the scale so the droplet is round. A corner change repaints the window's layer, so it
-  // is written only when what is on screen would otherwise be more than 0.75px off.
-  const last = corners.get(panel);
-  if (!last || Math.abs(last[0] * sx - pose.r) > 0.75 || Math.abs(last[1] * sy - pose.r) > 0.75) {
-    const rx = pose.r / sx, ry = pose.r / sy;
-    corners.set(panel, [rx, ry]);
-    st.borderRadius = `${rx.toFixed(1)}px / ${ry.toFixed(1)}px`;
-  }
-  st.setProperty('--lg-ix', (1 / sx).toFixed(3));
-  st.setProperty('--lg-iy', (1 / sy).toFixed(3));
-  // Clear while it is a droplet, a window's tint once it is window-sized (eased by globals.css).
-  const droplet = Math.max(pose.w, pose.h) < 180;
-  if (droplet !== ('droplet' in panel.dataset)) { if (droplet) panel.dataset.droplet = ''; else delete panel.dataset.droplet; }
-  return [sx, sy];
+  return {
+    sx, sy,
+    transform: `translate(${(pose.x - home.x).toFixed(2)}px, ${(pose.y - home.y).toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
+    borderRadius: `${(pose.r / sx).toFixed(1)}px / ${(pose.r / sy).toFixed(1)}px`,
+    ix: (1 / sx).toFixed(3), iy: (1 / sy).toFixed(3),
+    even: `scale(${(Math.min(sx, sy) / sx).toFixed(4)}, ${(Math.min(sx, sy) / sy).toFixed(4)})`,
+    droplet: Math.max(pose.w, pose.h) < 180,
+  };
 }
-const corners = new WeakMap<HTMLElement, [number, number]>();
+
+/** Puts the window at one pose with inline styles (the first frame, before the flight's animations start). */
+function place(panel: HTMLElement, home: Box, pose: Pose, rs: Rider[]) {
+  const v = styleOf(home, pose), st = panel.style;
+  st.transformOrigin = '50% 50%';
+  st.transform = v.transform; st.borderRadius = v.borderRadius;
+  st.setProperty('--lg-ix', v.ix); st.setProperty('--lg-iy', v.iy);
+  if (v.droplet) panel.dataset.droplet = ''; else delete panel.dataset.droplet;
+  for (const r of rs) { r.el.style.opacity = pose.content.toFixed(3); if (r.even) r.el.style.transform = v.even; }
+}
 
 /*
   The contents ride on their own layers in flight, so fading them and the corner changing never repaint
-  them (a repaint of a whole form, every frame, is what made a flight stutter). Only in flight: opacity
-  on a layer cuts any glass inside it off from what it refracts, so it is all cleared when the window rests.
+  them. Only in flight: opacity on a layer cuts any glass inside it off from what it refracts, so it is all
+  cleared when the window rests.
 */
 function lift(rs: Rider[]) { for (const r of rs) r.el.style.willChange = r.even ? 'opacity, transform' : 'opacity'; }
 function rest(rs: Rider[]) { for (const r of rs) { const st = r.el.style; st.opacity = ''; st.willChange = ''; if (r.even) { st.transform = ''; st.transformOrigin = ''; } } }
-/** The contents at a moment: how far up they are, and scaled to even out the glass's two scales. */
-function ride(rs: Rider[], content: number | null, [sx, sy]: [number, number]) {
-  const o = content === null ? null : content.toFixed(3);
-  const u = Math.min(sx, sy);
-  const even = `scale(${(u / sx).toFixed(4)}, ${(u / sy).toFixed(4)})`;
-  for (const r of rs) { if (o !== null) r.el.style.opacity = o; if (r.even) r.el.style.transform = even; }
-}
 
 function land(panel: HTMLElement) {
-  corners.delete(panel);
   delete panel.dataset.droplet;
   const st = panel.style;
   st.removeProperty('--lg-ix'); st.removeProperty('--lg-iy');
@@ -148,23 +142,53 @@ function land(panel: HTMLElement) {
   delete panel.dataset.glassDrop;
 }
 
-function run(panel: HTMLElement, from: Box, to: Box, home: Box, motion: DropMotion, opening: boolean, onFrame: (content: number, scales: [number, number]) => void, onEnd: () => void): Flight {
-  let raf = 0; let over = false; let start = -1;
-  // Timed by the frames' own clock (the first frame is t = 0), so every pose lands on the frame it is drawn in.
-  const frame = (now: number) => {
-    if (start < 0) start = now;
-    const t = (now - start) / 1000;
-    const pose = poseAt(from, to, t, motion, opening);
-    onFrame(pose.content, place(panel, home, pose));
-    if (dropDone(t, motion)) { finish(); return; }
-    raf = requestAnimationFrame(frame);
-  };
-  const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); onEnd(); };
-  panel.style.transformOrigin = '50% 50%';
+/** Keyframes per second of flight. The compositor interpolates between them at the display's own rate. */
+const RATE = 100;
+
+/*
+  The whole flight, sampled once into keyframes and handed to the browser: the window's transform and its
+  contents' fade and evening-out run on the compositor, so they keep the display's own rate (60, 144 or
+  280 Hz) even while the main thread is busy mounting the form — which is what made a requestAnimationFrame
+  flight jump straight to a half-grown window. Only the corner and the rim's scale are main-thread
+  animations; if those lag a frame the shape is off by a pixel, never the motion.
+*/
+function run(panel: HTMLElement, from: Box, to: Box, home: Box, motion: DropMotion, opening: boolean, rs: Rider[], onEnd: () => void): Flight {
+  const T = flightSeconds(motion), n = Math.max(2, Math.ceil(T * RATE));
+  const last = poseAt(from, to, LONGEST, motion, opening);
+  const exact: Pose = { x: to.x, y: to.y, w: to.hw * 2, h: to.hh * 2, r: to.r, content: last.content };
+  const move: Keyframe[] = [], shape: Keyframe[] = [], kids: Keyframe[] = [], fade: Keyframe[] = [];
+  const flips: [number, boolean][] = [];
+  let wasDroplet: boolean | null = null;
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * T, offset = i / n;
+    let pose = poseAt(from, to, t, motion, opening);
+    // Eased onto the exact end over the last stretch, so the hand-over to the resting window is seamless.
+    const b = Math.max(0, Math.min(1, (offset - 0.8) / 0.2));
+    if (b > 0) { const k = b * b * (3 - 2 * b); pose = { x: pose.x + (exact.x - pose.x) * k, y: pose.y + (exact.y - pose.y) * k, w: pose.w + (exact.w - pose.w) * k, h: pose.h + (exact.h - pose.h) * k, r: pose.r + (exact.r - pose.r) * k, content: pose.content + (exact.content - pose.content) * k }; }
+    const v = styleOf(home, pose);
+    move.push({ offset, transform: v.transform });
+    shape.push({ offset, borderRadius: v.borderRadius, '--lg-ix': v.ix, '--lg-iy': v.iy } as Keyframe);
+    kids.push({ offset, transform: v.even, opacity: pose.content.toFixed(3) });
+    fade.push({ offset, opacity: pose.content.toFixed(3) });
+    if (v.droplet !== wasDroplet) { flips.push([t, v.droplet]); wasDroplet = v.droplet; }
+  }
+  const opts: KeyframeAnimationOptions = { duration: T * 1000, fill: 'both', easing: 'linear' };
   panel.style.willChange = 'transform';
-  const p0 = poseAt(from, to, 0, motion, opening);
-  onFrame(p0.content, place(panel, home, p0));
-  raf = requestAnimationFrame(frame);
+  const anims: Animation[] = [panel.animate(move, { ...opts, id: 'lg-drop' }), panel.animate(shape, opts)];
+  if (opening) for (const r of rs) anims.push(r.el.animate(r.even ? kids : fade, opts));
+  const timers: number[] = [];
+  let over = false;
+  const finish = () => {
+    if (over) return; over = true;
+    for (const id of timers) clearTimeout(id);
+    for (const a of anims) a.cancel();
+    onEnd();
+  };
+  void anims[0].ready.then(() => {
+    if (over) return;
+    for (const [t, on] of flips) timers.push(window.setTimeout(() => { if (on) panel.dataset.droplet = ''; else delete panel.dataset.droplet; }, t * 1000));
+  }).catch(() => {});
+  anims[0].finished.then(finish, () => {});
   return { stop: finish };
 }
 
@@ -184,7 +208,7 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
   panel.dataset.glassDrop = 'open';
   // Placed at the droplet straight away (no frame of the full window), hidden until its glass is there.
   lift(rs);
-  ride(rs, 0, place(panel, home, poseAt(from, home, 0, motion)));
+  place(panel, home, poseAt(from, home, 0, motion), rs);
   panel.style.visibility = 'hidden';
   let flight: Flight | null = null; let alive = true; let wait = 0;
   const t0 = performance.now();
@@ -193,9 +217,7 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
     if (!panel.dataset.lgOn && performance.now() - t0 < 260) { wait = requestAnimationFrame(go); return; }
     panel.style.visibility = '';
     if (!(origin && 'hw' in origin)) recoil(origin as Element | null, true);
-    flight = run(panel, from, home, home, motion, true,
-      (c, scales) => ride(rs, c, scales),
-      () => { rest(rs); land(panel); flying.delete(panel); });
+    flight = run(panel, from, home, home, motion, true, rs, () => { rest(rs); land(panel); flying.delete(panel); });
   };
   go();
   const stop = () => { alive = false; cancelAnimationFrame(wait); panel.style.visibility = ''; if (flight) flight.stop(); else { rest(rs); land(panel); } flying.delete(panel); };
@@ -219,7 +241,8 @@ export function dropClose(panel: HTMLElement, origin: Element | Box | null): Pro
   for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: 90, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
   panel.dataset.glassDrop = 'close';
   return new Promise<void>((resolve) => {
-    const flight = run(panel, home, to, home, CLOSE, false, () => {}, () => {
+    place(panel, home, poseAt(home, to, 0, CLOSE, false), []);
+    const flight = run(panel, home, to, home, CLOSE, false, rs, () => {
       panel.style.visibility = 'hidden';
       flying.delete(panel);
       if (!(origin && 'hw' in origin)) recoil(origin as Element | null, false);

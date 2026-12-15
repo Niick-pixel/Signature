@@ -47,36 +47,27 @@ export function dome(t: number): number {
   return Math.pow(1 - Math.pow(1 - u, 4), 0.25);
 }
 
-/** Refractive index of the glass, and its thickness as a share of the bezel width. */
-const N = 1.5;
-const THICK = 0.6;
 const SAMPLES = 128;
 
 /**
- * The lateral shift of a vertical ray through the dome at depth t, by Snell's law, before normalising:
- * the angle the surface makes, the angle the ray leaves at, and the glass it still has to cross.
+ * The shift profile across the bezel (t = 0 at the edge, 1 where the glass turns flat), peak 1. The first
+ * version followed Snell's law through the dome and then eased the onset so much that the bend was a thin
+ * band a few pixels in: calm, but it read as plain frosted glass, and a solid passing under the rim showed
+ * twice (unshifted at the edge, shifted just inside). Now it is what a thick drop looks like:
+ *   - a short lip (the first tenth): what is behind is squeezed hard into the rim, the bright, compressed
+ *     edge Apple's glass has;
+ *   - then the shift eases off all the way to the flat middle: content there is magnified, the lens look,
+ *     strongest halfway across the bezel.
+ * It falls everywhere slower than 1 px per px at any allowed strength (scaleFor caps it), so the mapping
+ * never folds: nothing behind the glass is ever shown twice or torn.
  */
-function rawShift(t: number): number {
-  if (t <= 0 || t >= 1) return 0;
-  const d = 1e-4;
-  const slope = ((dome(Math.min(1, t + d)) - dome(Math.max(0, t - d))) / (Math.min(1, t + d) - Math.max(0, t - d))) * THICK;
-  const a1 = Math.atan(slope);
-  const a2 = Math.asin(Math.sin(a1) / N);
-  return dome(t) * THICK * Math.tan(a1 - a2);
-}
-
-/**
- * The shift profile, normalised so its peak is 1 (precomputed once: the dome never changes). Pure Snell
- * through a squircle peaks within 2% of the edge — a jump from nothing to everything in under a pixel, which
- * read as a hard, flickering line. Real glass has a rounded lip there: the onset is eased over the first
- * fifth of the bezel, so the strongest bend sits a few pixels in and every step of it is gradual.
- */
-const LIP = 0.22;
+const LIP = 13 / SAMPLES; // on a sample, so the peak is exactly 1
 const PROFILE = (() => {
-  const ease = (t: number) => { const u = clamp(t / LIP, 0, 1); return u * u * (3 - 2 * u); };
-  const raw = Array.from({ length: SAMPLES + 1 }, (_, i) => rawShift(i / SAMPLES) * ease(i / SAMPLES));
-  const peak = Math.max(...raw);
-  return raw.map((v) => v / peak);
+  const ss = (u: number) => { const v = clamp(u, 0, 1); return v * v * (3 - 2 * v); };
+  return Array.from({ length: SAMPLES + 1 }, (_, i) => {
+    const t = i / SAMPLES;
+    return t < LIP ? ss(t / LIP) : 1 - ss((t - LIP) / (1 - LIP));
+  });
 })();
 
 /** How far the rim shifts what is behind it at depth t (0 edge, 1 end of the bezel), from 0 to 1 at its peak. */
@@ -87,10 +78,13 @@ export function bend(t: number): number {
 }
 
 /** Where the shift peaks, as a share of the bezel. */
-export const BEND_PEAK_AT = /* @__PURE__ */ (() => PROFILE.indexOf(1) / SAMPLES)();
+export const BEND_PEAK_AT = LIP;
 
-/** The peak shift as a share of the bezel, at refraction 1: a lens, not a funhouse mirror. */
-export const PEAK_SHIFT = 0.3;
+/** The peak shift as a share of the bezel, at refraction 1. */
+export const PEAK_SHIFT = 0.25;
+/** The most the shift may be, as a share of the bezel: beyond it the lens would fold (show things twice). */
+// The profile falls at most (3/2) / (1 − LIP) per unit of t; the shift times that stays under 0.85 px per px.
+export const MAX_SHIFT = /* @__PURE__ */ (() => (0.85 * (1 - LIP)) / 1.5)();
 
 /** A free shape's margin: room for its shadow. Nothing outside the shape is sampled any more. */
 export function marginFor(bezel: number, refraction: number, vector = false): number {
@@ -99,7 +93,7 @@ export function marginFor(bezel: number, refraction: number, vector = false): nu
 
 /** feDisplacementMap's scale: the largest shift, in px, is scale / 2. */
 export function scaleFor(bezel: number, refraction: number): number {
-  return Math.max(0, 2 * bezel * PEAK_SHIFT * refraction);
+  return Math.max(0, 2 * bezel * Math.min(MAX_SHIFT, PEAK_SHIFT * refraction));
 }
 
 export function buildMaps(spec: MapSpec): Maps {

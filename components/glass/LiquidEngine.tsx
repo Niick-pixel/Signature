@@ -25,7 +25,8 @@ function paramsFor(el: HTMLElement, h: number): GlassParams {
   const [bezel, refraction, frost] = (el.dataset.liquid ?? '').split(',').map((v) => (v === '' ? NaN : Number(v)));
   return {
     ...DEFAULT_PARAMS,
-    bezel: Number.isFinite(bezel) && bezel > 0 ? bezel : Math.max(6, Math.min(16, h * 0.45)),
+    // A capsule curves all the way across its height, as a drop does: the bezel is half of it.
+    bezel: Number.isFinite(bezel) && bezel > 0 ? bezel : Math.max(6, Math.min(20, h * 0.5)),
     refraction: Number.isFinite(refraction) && refraction >= 0 ? refraction : DEFAULT_PARAMS.refraction,
     frost: Number.isFinite(frost) && frost >= 0 ? frost : DEFAULT_PARAMS.frost,
   };

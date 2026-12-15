@@ -1509,15 +1509,15 @@ await check('New trade opens as a glass drop from its button, the window is glas
   await page.locator('[data-new-trade]:visible').first().click();
   await page.waitForSelector('[data-glass-drop="open"]', { state: 'attached', timeout: 4000 });
   // The window itself is the drop: in flight it is moved by a transform, its contents riding in it.
-  const mid = await page.waitForFunction(() => { const s = document.querySelector('[data-sheet][data-glass-drop]'); return s && getComputedStyle(s).visibility === 'visible' && s.style.transform ? s.style.transform : null; }, null, { timeout: 4000, polling: 'raf' });
-  expect(/scale\(/.test(await mid.jsonValue()), 'the window flies by transform');
+  const mid = await page.waitForFunction(() => { const s = document.querySelector('[data-sheet][data-glass-drop]'); const a = s?.getAnimations().find((x) => x.id === 'lg-drop'); const m = s && getComputedStyle(s).transform; return s && a && getComputedStyle(s).visibility === 'visible' && m && m !== 'none' ? m : null; }, null, { timeout: 4000, polling: 'raf' });
+  expect(/matrix\(/.test(await mid.jsonValue()), 'the window flies by transform');
   expect(await page.locator('[data-glass-drop]').count() === 1, 'no separate drop element');
   // It rests, and every flight style is gone.
   await page.waitForFunction(() => !document.querySelector('[data-glass-drop]') && document.querySelector('[data-sheet]')?.dataset.lgOn, null, { timeout: 8000 });
   expect(await page.evaluate(() => { const s = document.querySelector('[data-sheet]'); return !s.style.transform && !s.style.borderRadius && [...s.children].every((c) => !c.style.opacity); }), 'the flight leaves nothing behind');
   const sheet = await page.evaluate(() => { const s = document.querySelector('[data-sheet]'); const b = getComputedStyle(s, '::before'); return { vis: getComputedStyle(s).visibility, filter: b.backdropFilter, liquid: s.dataset.liquid }; });
   expect(sheet.vis === 'visible' && /url\(/.test(sheet.filter) && sheet.liquid, `the window is glass: ${JSON.stringify(sheet)}`);
-  expect(await page.evaluate(() => { const id = (getComputedStyle(document.querySelector('[data-sheet]'), '::before').backdropFilter.match(/#(lg\d+)/) || [])[1]; return Number(document.getElementById(id)?.querySelector('feGaussianBlur')?.getAttribute('stdDeviation')) >= 5; }), 'frosted enough to read through');
+  expect(await page.evaluate(() => { const id = (getComputedStyle(document.querySelector('[data-sheet]'), '::before').backdropFilter.match(/#(lg\d+)/) || [])[1]; return Number(document.getElementById(id)?.querySelector('feGaussianBlur')?.getAttribute('stdDeviation')) >= 3; }), 'lightly frosted: clear enough to see the page bend, enough to read through');
   // Closing: back into the button, and on to the screen it came from.
   await page.locator('[data-sheet] button:has-text("Trade without a plan")').click({ timeout: 2000 }).catch(() => {});
   await page.waitForTimeout(300);
@@ -1584,7 +1584,7 @@ await check('Dialogs and menus open as glass drops out of what opened them, and 
   await page.waitForFunction((sel) => { const m = document.querySelector(sel); return m?.dataset.lgOn && getComputedStyle(m).visibility === 'visible' && !document.querySelector('[data-glass-drop]'); }, list, { timeout: 8000 });
   const ms = Date.now() - t0;
   const tints = await page.evaluate((sel) => [getComputedStyle(document.querySelector(sel)).getPropertyValue('--lg-tint'), getComputedStyle(document.documentElement).getPropertyValue('--lg-window-tint')], list);
-  expect(/86%/.test(tints[0]) && /66%/.test(tints[1]), `a menu is tinted more than a window: ${tints.join(' / ')}`);
+  expect(/86%/.test(tints[0]) && /62%/.test(tints[1]), `a menu is tinted more than a window: ${tints.join(' / ')}`);
   expect(ms < 6000, `the menu landed (${ms} ms in this slow browser)`);
   await page.keyboard.press('Escape');
   await page.waitForFunction((sel) => !document.querySelector(sel), list, { timeout: 4000 });
@@ -1618,8 +1618,9 @@ await check('Tabs move as a liquid drop (front first, stretched, landing on the 
     await host.locator('[data-option-index="0"]').click();
     await page.waitForTimeout(700);
     await host.locator('[data-option-index="1"]').click();
-    const n = await host.evaluate((h) => h.querySelector('[data-segmented-pill]')?.getAnimations()[0]?.effect.getKeyframes().length ?? 0);
-    expect(n > 20, `a Segmented pill moves as a drop (${n} keyframes)`);
+    const n = await host.evaluate((h) => { const a = h.querySelector('[data-segmented-pill]')?.getAnimations().find((x) => x.effect.getKeyframes().length > 2) ?? h.querySelector('[data-segmented-pill]')?.getAnimations()[0]; return a?.effect.getKeyframes().length ?? 0; });
+    const all = await host.evaluate((h) => (h.querySelector('[data-segmented-pill]')?.getAnimations() ?? []).map((a) => `${a.constructor.name}:${a.transitionProperty ?? a.id}:${a.effect.getKeyframes().length}`).join(','));
+    expect(n > 20, `a Segmented pill moves as a drop (${n} keyframes; ${all})`);
   }
   // An ordinary bordered control is glass: a lit rim and a sheen over its own colours, and a squeeze on press.
   const ctl = await page.evaluate(() => {

@@ -471,49 +471,52 @@
     radial-gradient(46rem 36rem at 62% 96%, rgba(100, 108, 120, 0.12), transparent 62%);
 }
 
-/* SMOKE — between light and dark: a light-mid gray, like an overcast day, with ink type. A light theme
-   (data-mode light), but every colour that carries meaning is deepened for the grayer ground: checked at
-   4.5:1 or better on a card and 4:1 on the bare ground (text, accent, outcomes, grades, series). */
+/* SMOKE — a dark theme that is not black: a lighter, slate-mid gray ground (lighter than the old #4a4d52,
+   which still felt too dark) with soft white type, so the eye never meets a black field or a bright page.
+   Every colour that carries meaning is a light pastel, checked at 4.5:1 or better on a card and 5:1 on
+   the bare ground (text, accent, outcomes, grades, series; the quiet "passed" at 4.2:1). */
 :root[data-theme='smoke'] {
-  --bg: #b3b6bb;
-  --bg-raised: #c2c5c9;
-  --text: #121417;
-  --text-dim: #272a2f;
-  --text-faint: #34373d;
-  --glass-fill: rgba(206, 209, 213, 0.55);
-  --glass-fill-strong: rgba(212, 215, 219, 0.85);
-  --glass-stroke: rgba(18, 20, 23, 0.14);
-  --glass-specular: rgba(246, 247, 249, 0.72);
-  --glass-blur: blur(18px) saturate(108%);
-  --node-fill: rgba(198, 201, 205, 0.97);
-  --shadow-card: 0 1px 2px rgba(18, 20, 23, 0.10), 0 8px 20px -10px rgba(18, 20, 23, 0.30);
-  --shadow-panel: 0 3px 8px rgba(18, 20, 23, 0.12), 0 40px 96px -28px rgba(18, 20, 23, 0.40);
-  --accent: 90 51 0;
-  --series-a: 13 70 130;
-  --series-b: 106 61 0;
-  --grade-aplus: 4 90 62;
-  --grade-a: 11 90 43;
-  --grade-b: 102 68 0;
-  --grade-c: 119 55 0;
-  --grade-f: 134 26 18;
-  --outcome-win: 11 90 43;
-  --outcome-loss: 134 26 18;
-  --outcome-neutral: 70 60 46;
-  --outcome-passed: 82 72 58;
-  --amber: 110 64 0;
-  --board-dots: rgba(18, 20, 23, 0.16);
-  --mark-ground: #c2c5c9;
-  --mark-ink: #121417;
-  --mark-gap: color-mix(in srgb, #5a3300 26%, transparent);
-  --scrollbar: rgba(18, 20, 23, 0.22);
-  --scrollbar-hover: rgba(18, 20, 23, 0.36);
-  --rk: 1.15;
+  --bg: #53575e;
+  --bg-raised: #5a5e65;
+  --text: #fbfaf8;
+  --text-dim: #e4e2dd;
+  --text-faint: #e0ddd8;
+  --glass-fill: rgba(251, 250, 248, 0.06);
+  --glass-fill-strong: rgba(251, 250, 248, 0.10);
+  --glass-stroke: rgba(251, 250, 248, 0.17);
+  --glass-specular: rgba(252, 251, 249, 0.42);
+  --glass-blur: blur(20px) saturate(112%);
+  --node-fill: rgba(94, 98, 105, 0.97);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.20), 0 6px 18px -8px rgba(0, 0, 0, 0.30);
+  --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.20), 0 40px 96px -24px rgba(0, 0, 0, 0.40);
+  --accent: 250 234 206;
+  --on-accent: #26282b;
+  --series-a: 190 218 250;
+  --series-b: 244 212 140;
+  --grade-aplus: 150 236 208;
+  --grade-a: 176 240 190;
+  --grade-b: 244 224 140;
+  --grade-c: 255 208 160;
+  --grade-f: 255 204 194;
+  --outcome-win: 176 240 190;
+  --outcome-loss: 255 204 194;
+  --outcome-neutral: 230 220 204;
+  --outcome-passed: 216 208 196;
+  --amber: 255 222 164;
+  --board-dots: rgba(251, 250, 248, 0.14);
+  --mark-ground: #5a5e65;
+  --mark-ink: #fbfaf8;
+  --mark-gap: color-mix(in srgb, #faeace 28%, transparent);
+  --scrollbar: rgba(251, 250, 248, 0.22);
+  --scrollbar-hover: rgba(251, 250, 248, 0.36);
+  --reason-12: 196 210 236;
+  --heat-k: 0.55;
 }
 :root[data-theme='smoke'] body::before {
   background:
-    radial-gradient(42rem 34rem at 16% 6%, rgba(214, 216, 220, 0.45), transparent 62%),
-    radial-gradient(38rem 30rem at 88% 20%, rgba(200, 186, 164, 0.18), transparent 62%),
-    radial-gradient(46rem 36rem at 60% 98%, rgba(150, 154, 162, 0.22), transparent 62%);
+    radial-gradient(42rem 34rem at 16% 6%, rgba(120, 125, 133, 0.40), transparent 62%),
+    radial-gradient(38rem 30rem at 88% 20%, rgba(150, 138, 118, 0.14), transparent 62%),
+    radial-gradient(46rem 36rem at 60% 98%, rgba(64, 67, 73, 0.30), transparent 62%);
 }
 
 /*
@@ -1395,7 +1398,7 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
 */
 /* A window of glass (the New trade window, and the drop it opens from): frosted and tinted enough to read through. */
 :root {
-  --lg-window-tint: color-mix(in srgb, var(--bg-raised) 66%, transparent);
+  --lg-window-tint: color-mix(in srgb, var(--bg-raised) 62%, transparent);
   /* A menu is read at a glance, often over rows of its own kind: more ground, less see-through. */
   --lg-menu-tint: color-mix(in srgb, var(--bg-raised) 86%, transparent);
 }
@@ -1403,12 +1406,13 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
 [data-capture-root] [data-sheet][data-lg-on], [role='dialog'][data-lg-on] { --lg-tint: var(--lg-window-tint); }
 
 [data-lg-on] {
-  --lg-tint: color-mix(in srgb, var(--glass-fill) 55%, transparent);
+  /* Clear: a breath of tint, so the glass is the bending and the light on it, not a fill. */
+  --lg-tint: color-mix(in srgb, var(--glass-fill) 16%, transparent);
   --lg-glow: color-mix(in srgb, var(--glass-specular) 22%, transparent);
   background: transparent !important;
   border-color: transparent !important;
-  /* Lifted off the page a touch: a contact shadow and a soft one under it (outside the box, never refracted). */
-  box-shadow: 0 0.5px 1px rgb(0 0 0 / 0.10), 0 6px 14px -8px rgb(0 0 0 / 0.28) !important;
+  /* Floating above the page: a contact shadow and a wide, soft one below (outside the box, never refracted). */
+  box-shadow: 0 0.5px 1.5px rgb(0 0 0 / 0.10), 0 6px 18px -6px rgb(0 0 0 / 0.20), 0 2px 5px -2px rgb(0 0 0 / 0.08) !important;
   filter: none !important;
   /* Its own frost would make it the backdrop root of its ::before, which would then refract nothing. */
   backdrop-filter: none !important;
@@ -1454,8 +1458,9 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
   inset: 0 0 -10px 0;
   z-index: -1;
   pointer-events: none;
-  backdrop-filter: blur(14px) saturate(1.5);
-  background: color-mix(in srgb, var(--bg) 52%, transparent);
+  /* Light: what scrolls under the bar should still be there for its glass controls to bend. */
+  backdrop-filter: blur(5px) saturate(1.4);
+  background: color-mix(in srgb, var(--bg) 46%, transparent);
   /* Fades out over its last few pixels: the bar has no hard bottom edge, the page just goes under it. */
   mask: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
@@ -1487,30 +1492,36 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
   border-radius: inherit;
 }
 [data-lg-on] {
-  --lg-rim-a: color-mix(in srgb, var(--glass-specular) 92%, transparent);
-  --lg-rim-b: color-mix(in srgb, var(--glass-specular) 34%, transparent);
-  --lg-edge: rgb(0 0 0 / 0.07);
+  /* The rim: lit hard where it faces the light (top left) and where light leaves through it (bottom right),
+     and never quite dark anywhere between — thick glass catches some light all the way round. */
+  --lg-rim-a: var(--glass-specular);
+  --lg-rim-b: color-mix(in srgb, var(--glass-specular) 75%, transparent);
+  --lg-rim-mid: color-mix(in srgb, var(--glass-specular) 22%, transparent);
+  --lg-edge: rgb(0 0 0 / 0.10);
+  --lg-inner: color-mix(in srgb, var(--glass-specular) 30%, transparent);
 }
-:root[data-mode='dark'] [data-lg-on] { --lg-edge: rgb(255 255 255 / 0.05); }
+:root[data-mode='dark'] [data-lg-on] { --lg-edge: rgb(255 255 255 / 0.07); --lg-rim-mid: color-mix(in srgb, var(--glass-specular) 16%, transparent); --lg-inner: color-mix(in srgb, var(--glass-specular) 14%, transparent); }
 [data-lg-on]::before {
   z-index: -1;
   backdrop-filter: var(--lg-filter);
   background:
     radial-gradient(3.6rem 2.6rem at var(--mx, -999px) var(--my, -999px), var(--lg-glow), transparent 70%),
     var(--lg-tint);
-  /* The body of the glass: a soft inner light along the top, a little depth along the bottom. */
+  /* The body of the glass: its thickness glowing just inside the rim (light caught in the curve), brighter
+     along the lit top left and the far bottom right, and a hairline where it meets the page. */
   box-shadow:
-    inset 0 1px 1px color-mix(in srgb, var(--glass-specular) 38%, transparent),
-    inset 0 -1px 1.5px rgb(0 0 0 / 0.05),
+    inset 1.5px 1.5px 1px -0.5px color-mix(in srgb, var(--glass-specular) 55%, transparent),
+    inset -1px -1.5px 1px -0.5px color-mix(in srgb, var(--glass-specular) 30%, transparent),
+    inset 0 0 7px 0 var(--lg-inner),
     inset 0 0 0 0.5px var(--lg-edge);
   transition: background-color 200ms ease;
 }
 [data-lg-on]::after {
   padding: 1px;
-  background: linear-gradient(150deg, var(--lg-rim-a), transparent 34%, transparent 64%, var(--lg-rim-b));
+  background: linear-gradient(140deg, var(--lg-rim-a), var(--lg-rim-mid) 30%, var(--lg-rim-mid) 70%, var(--lg-rim-b));
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: 0.85;
+  opacity: 0.9;
   transition: opacity 220ms ease;
 }
 [data-lg-on]:hover::after { opacity: 1; }
@@ -1577,8 +1588,9 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
   transition-duration: 380ms;
 }
 /* Controls only: a window or a menu keeps its own tint (read through it), hovered or not, in either mode. */
-:root[data-mode='dark'] [data-lg-on]:where(:not([role='dialog'], [role='listbox'], [data-sheet])) { --lg-tint: color-mix(in srgb, var(--glass-fill-strong) 70%, transparent); }
-[data-lg-on]:where(:not([role='dialog'], [role='listbox'], [data-sheet])):hover { --lg-tint: color-mix(in srgb, var(--glass-fill) 75%, transparent); }
+:root[data-mode='dark'] [data-lg-on]:where(:not([role='dialog'], [role='listbox'], [data-sheet])) { --lg-tint: color-mix(in srgb, var(--glass-fill-strong) 26%, transparent); }
+/* Hover: the glass "energises with light" (WWDC25) — a little brighter, never filled in. */
+[data-lg-on]:where(:not([role='dialog'], [role='listbox'], [data-sheet])):hover { --lg-tint: color-mix(in srgb, var(--glass-fill) 34%, transparent); }
 [data-lg-on]:focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
 /* The title bar's controls: the selected one and the primary keep their colour, as tinted glass. */
 .bar-ctl { position: relative; }

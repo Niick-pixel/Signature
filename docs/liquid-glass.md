@@ -278,3 +278,46 @@ the remaining part). The Glass Lab's meter on the user's machine is the number t
 - Classic and Solid stay one click away; nothing here is forced.
 - Local only: no network, no telemetry; your wallpaper image stays in `./data`.
 - Each phase ships with tests for the pure parts (SDF, maps, springs) and e2e for the visible paths.
+
+## Clear glass, a compositor drop (after 3.4.258, Dec 15)
+
+Feedback on 3.4.258: the New trade drop still popped and stuttered on a 280 Hz screen, was too quick to
+follow, and the glass read as frosted plastic next to Apple's ("Meet Liquid Glass", WWDC25 session 219).
+
+**What the session says, and what we took from it**
+
+- *Lensing, not scattering*: "previous materials scattered light; this one bends, shapes and concentrates
+  it". The controls lost their frost (0.6 → 0) and most of their tint (55% → 16% of the glass fill), so
+  they are clear lenses, and the rim profile changed (below) so what is under them visibly warps.
+- *Highlights respond to geometry*: the rim is lit hard where it faces the light (top left) and where light
+  leaves (bottom right), and is never fully dark between; an inner glow just inside the rim gives the
+  material thickness.
+- *Shadows for separation*: a contact shadow plus a wide soft one, so a control floats.
+- *Bigger glass is thicker*: windows keep some frost (3.5) and a stronger rim (refraction 1.4).
+- *Materialise, don't fade*: windows grow out of their button as a drop.
+- Not done (browser limits): shadows that change with what is behind, tint that adapts to content
+  brightness, light that follows device motion.
+
+**The lens profile.** The Snell-through-a-squircle profile with a wide eased onset peaked a few pixels in
+and fell to nothing by 0.7 of the bezel: calm, but almost invisible, and a solid passing under the rim
+showed twice (unshifted at the very edge, shifted just inside). Now: a short lip (the first ~10% of the
+bezel) that squeezes the backdrop into a bright, compressed edge, then a smooth fall all the way to the
+flat middle that magnifies. `scaleFor` caps the strength at `MAX_SHIFT`, so x + shift(x) always increases:
+the mapping can never fold, and nothing is shown twice or torn (tested at refraction up to 10). Still
+inward only: a backdrop-filter has nothing outside its box to sample.
+
+**The drop on the compositor.** The flight used to be drawn by requestAnimationFrame, so when React
+mounted the form the main thread missed frames and the next frame jumped to a half-grown window. Now
+`poseAt` is sampled once (100 keyframes a second) into Web Animations: the window's transform and its
+contents' fade and counter-scale are compositor animations and keep the display's own rate (60, 144 or
+280 Hz) whatever the main thread does. Only the corner radius and the rim's scale are main-thread
+animations; if they lag a frame the shape is off by a pixel, never the motion. The last fifth eases onto
+the exact resting pose, so the hand-over is seamless.
+
+**Three beats, about three times slower.** A bud comes out of the button at a third of the droplet's size
+(~0.25 s), leaves and travels while still small, then swells into the window from 0.42 s with one soft
+overshoot: open at ~1.06 s (was ~0.35 s), at rest by ~2.6 s. Its contents come up as it grows, fully up
+before it is full size. Menus stay quick (~0.17 s); closing takes ~0.5 s.
+
+**Smoke** is a dark theme again, on a lighter slate gray (#53575e) than the first dark Smoke (#4a4d52),
+with soft white type and pastel meaning colours, all ≥ 4.5:1 on a card.

@@ -76,7 +76,7 @@ export const STUDIO_PRESETS: readonly Preset[] = [
   { id: 'focus', name: 'Quiet focus', line: 'Soft gray, drawn solid', theme: 'mist', accent: null, font: 'humanist', glass: 'solid' },
   { id: 'clean', name: 'Clean desk', line: 'White, the system face', theme: 'paper', accent: null, font: 'system', glass: 'classic' },
   { id: 'night', name: 'After hours', line: 'Ink-blue and brass', theme: 'nightfall', accent: null, font: 'theme', glass: 'liquid' },
-  { id: 'smoke', name: 'Long session', line: 'Light-mid gray, easy on eyes', theme: 'smoke', accent: null, font: 'theme', glass: 'solid' },
+  { id: 'smoke', name: 'Long session', line: 'Dark, in a lighter gray', theme: 'smoke', accent: null, font: 'theme', glass: 'solid' },
 ];
 
 /** The preferences a starting point sets (the theme, again, goes through applyTheme). */

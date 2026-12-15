@@ -31,7 +31,9 @@ export interface GlassParams {
   q?: number;          // map resolution; chosen by size when omitted
 }
 
-export const DEFAULT_PARAMS: GlassParams = { bezel: 14, refraction: 1, dispersion: 0.035, frost: 0.6, saturate: 1.6 };
+/* Clear, not frosted: a control is a lens you see through (Apple's "Regular" glass is clear over plain ground),
+   bending the rim strongly enough that text passing under it visibly warps. */
+export const DEFAULT_PARAMS: GlassParams = { bezel: 14, refraction: 1.7, dispersion: 0.035, frost: 0, saturate: 1.5 };
 
 interface Built { W: number; H: number; displacement: string; mask: string; specular: string; shadow: string }
 

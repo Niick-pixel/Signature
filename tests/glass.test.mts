@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { sd, smin, normal, boxShape, shapeKey, translate } = await import('../lib/glass/sdf.ts');
-const { buildMaps, bend, dome, marginFor, scaleFor, mapKey, BEND_PEAK_AT, PEAK_SHIFT } = await import('../lib/glass/maps.ts');
+const { buildMaps, bend, dome, marginFor, scaleFor, mapKey, BEND_PEAK_AT, PEAK_SHIFT, MAX_SHIFT } = await import('../lib/glass/maps.ts');
 const { tierFor, stepDown, resolveTier, summarize } = await import('../lib/glass/tier.ts');
 
 test('shapes: negative inside, zero on the edge, positive outside', () => {
@@ -42,20 +42,27 @@ test('the cache key is stable under sub-half-pixel jitter and changes with the s
   assert.notEqual(shapeKey(boxShape(100, 40, 20)), shapeKey(boxShape(104, 40, 20)));
 });
 
-test('the lens: a convex squircle; the bend is nothing at the very edge, peaks a little inside it, and is gone past the bezel', () => {
+test('the lens: nothing at the very edge, a squeezed lip, then a long magnifying fall that never folds', () => {
   assert.equal(dome(0), 0); assert.equal(dome(1), 1);
   for (let t = 0; t < 1; t += 0.05) assert.ok(dome(t + 0.05) >= dome(t), 'the glass only gets thicker towards the middle');
   assert.equal(bend(0), 0, 'the very edge shifts nothing: no hard line');
   assert.equal(bend(1), 0); assert.equal(bend(2), 0); assert.equal(bend(-1), 0);
-  assert.ok(BEND_PEAK_AT > 0.08 && BEND_PEAK_AT < 0.3, `the peak sits a few pixels in (${BEND_PEAK_AT})`);
+  assert.ok(BEND_PEAK_AT > 0.05 && BEND_PEAK_AT < 0.2, `the peak sits a pixel or two in (${BEND_PEAK_AT})`);
   assert.ok(Math.abs(bend(BEND_PEAK_AT) - 1) < 1e-9);
   // Smooth: no step bigger than a small share of the peak between neighbouring samples (no flickering line).
   let worst = 0;
   for (let t = 0; t <= 1; t += 1 / 256) worst = Math.max(worst, Math.abs(bend(t + 1 / 256) - bend(t)));
   assert.ok(worst < 0.06, `gradual everywhere (largest step ${worst.toFixed(3)})`);
-  assert.ok(bend(0.7) < 0.06, 'fades out well before the flat middle');
+  for (let t = BEND_PEAK_AT; t < 1; t += 0.05) assert.ok(bend(t + 0.05) <= bend(t) + 1e-9, 'falls all the way to the middle');
+  assert.ok(bend(0.5) > 0.3, 'the magnifying fall reaches well in');
   assert.equal(scaleFor(20, 1), 2 * 20 * PEAK_SHIFT, 'the largest shift is a share of the bezel');
-  assert.ok(PEAK_SHIFT <= 0.35, 'a lens, not a funhouse mirror');
+  // Never folds: x + shift(x) only increases, at any strength the sliders allow (the scale is capped).
+  for (const refraction of [1, 1.7, 3, 10]) {
+    const s = scaleFor(20, refraction) / 2;
+    let prev = -Infinity;
+    for (let x = 0; x <= 20; x += 0.05) { const v = x + s * bend(x / 20); assert.ok(v > prev, `folds at ${x} (refraction ${refraction})`); prev = v; }
+  }
+  assert.ok(MAX_SHIFT < 0.6);
   assert.equal(marginFor(20, 1, true), 0, 'a rounded rect samples nothing outside itself');
 });
 
@@ -73,7 +80,7 @@ test('maps: the middle moves nothing; the rim shifts INWARD (never samples outsi
   const left = at(m, m.displacement, 20 + peak, 50);
   assert.ok(left[0] > 226, `left rim: inward, to the right (${left[0]})`);
   assert.ok(Math.abs((128 - right[0]) - (left[0] - 128)) <= 3, 'symmetric');
-  assert.ok(Math.abs(at(m, m.displacement, 20 + 119, 50)[0] - 128) < 20, 'right at the edge: almost nothing');
+  assert.ok(Math.abs(at(m, m.displacement, 20 + 119, 50)[0] - 128) < 40, 'right at the edge: a fraction of the peak (the lip eases in)');
   const outside = at(m, m.displacement, 5, 5);
   assert.deepEqual([...outside.slice(0, 3)], [128, 128, 128], 'outside the shape: neutral');
   assert.equal(at(m, m.mask, 80, 50)[3], 255);
@@ -203,23 +210,30 @@ test('drop: a round droplet swells at the button, leaves it, and rests as the wi
   assert.equal(from.hw, from.hh, 'round');
   assert.ok(from.hw * 2 >= 24 && from.hw * 2 <= 56, 'about the button\'s height');
   const p0 = D.poseAt(from, win, 0);
-  assert.ok(Math.abs(p0.x - button.x) < 0.01 && Math.abs(p0.y - button.y) < 0.01 && Math.abs(p0.w - from.hw * 2) < 0.01);
-  // It swells before it moves: growing at the button through the detach, still there.
+  assert.ok(Math.abs(p0.x - button.x) < 0.01 && Math.abs(p0.y - button.y) < 0.01 && p0.w < from.hw * 2 * 0.5, 'a bud, smaller than the droplet');
+  // It buds before it moves: growing at the button through the detach, still there.
   const early = D.poseAt(from, win, D.OPEN.detach * 0.9);
-  assert.ok(early.w > p0.w && Math.hypot(early.x - button.x, early.y - button.y) < 1, 'swells in place first');
-  const ws = Array.from({ length: 150 }, (_, i) => D.poseAt(from, win, i / 60).w);
-  assert.ok(Math.max(...ws) > win.hw * 2 * 1.02 && Math.max(...ws) < win.hw * 2 * 1.2, 'one soft overshoot');
-  const end = D.poseAt(from, win, 1.6);
+  assert.ok(early.w > p0.w * 2 && Math.hypot(early.x - button.x, early.y - button.y) < 1, 'buds in place first');
+  // Then it travels while still small: a third of the way there, it is no bigger than a few droplets.
+  let third = 0; for (let t = 0; t < 2; t += 1 / 240) { const p = D.poseAt(from, win, t); if (Math.hypot(p.x - button.x, p.y - button.y) > Math.hypot(win.x - button.x, win.y - button.y) / 3) { third = p.w; break; } }
+  assert.ok(third > 0 && third < 160, `small as it leaves: ${third.toFixed(0)} px`);
+  const ws = Array.from({ length: 200 }, (_, i) => D.poseAt(from, win, i / 60).w);
+  assert.ok(Math.max(...ws) > win.hw * 2 * 1.02 && Math.max(...ws) < win.hw * 2 * 1.12, 'one soft overshoot');
+  const end = D.poseAt(from, win, 3);
   assert.ok(Math.abs(end.w - 840) < 2 && Math.abs(end.h - 600) < 2 && Math.abs(end.x - 600) < 1 && Math.abs(end.r - 28) < 0.5);
-  assert.ok(D.dropDone(1.6) && !D.dropDone(0.2));
+  assert.ok(D.dropDone(3.2) && !D.dropDone(0.8));
+  // Unhurried: about a second to open (three times the old ~0.35 s), at rest within three.
+  const open = D.openSeconds(from, win);
+  assert.ok(open > 0.85 && open < 1.4, `open at ${open.toFixed(2)} s`);
+  assert.ok(D.flightSeconds(D.OPEN) < 3, `rests by ${D.flightSeconds(D.OPEN).toFixed(2)} s`);
 });
 
 test('drop: its contents ride in it, rising as it grows, and are up well before it rests', () => {
   const from = D.droplet(button);
   assert.equal(D.poseAt(from, win, 0).content, 0);
   const at = (c: number) => { for (let t = 0; t < 2; t += 1 / 240) if (D.poseAt(from, win, t).content >= c) return t; return 2; };
-  assert.ok(at(0.05) < 0.12, `contents show from ${at(0.05).toFixed(3)} s`);
-  assert.ok(at(0.99) < 0.3, `and are fully up by ${at(0.99).toFixed(3)} s`);
+  assert.ok(at(0.05) > D.OPEN.growDelay && at(0.05) < 0.8, `contents show as it grows, from ${at(0.05).toFixed(3)} s`);
+  assert.ok(at(0.99) < D.openSeconds(from, win), `and are fully up by ${at(0.99).toFixed(3)} s, before it is full size`);
   assert.ok(at(0.99) < D.flightSeconds(D.OPEN) * 0.6, 'long before the wobble ends');
 });
 
@@ -230,7 +244,7 @@ test('drop: every frame is a small step — no jumps, no flicker — and the cor
     // so nothing jumps, stutters or snaps back — a flicker shows up as a spike here.
     const span = Math.max(to.hw * 2, Math.hypot(to.x - from.x, to.y - from.y));
     let prev = D.poseAt(from, to, 0, m); let dw = 0, dh = 0, dp = 0;
-    for (let i = 1; i < 200; i++) {
+    for (let i = 1; i < 360; i++) {
       const p = D.poseAt(from, to, i / 120, m);
       const w = Math.abs(p.w - prev.w), h = Math.abs(p.h - prev.h), q = Math.hypot(p.x - prev.x, p.y - prev.y);
       assert.ok(Math.abs(w - dw) < span / 15 && Math.abs(h - dh) < span / 15, `size jump at ${i}`);
@@ -245,10 +259,10 @@ test('drop: every frame is a small step — no jumps, no flicker — and the cor
 test('drop: it stretches along the way it travels, a little, and is round again at rest', () => {
   const from = D.droplet({ x: 30, y: 400, hw: 16, hh: 16, r: 16 });
   const to = { x: 900, y: 400, hw: 20, hh: 20, r: 20 }; // a horizontal throw, same size: only the stretch shapes it
-  const ratios = Array.from({ length: 80 }, (_, i) => { const p = D.poseAt(from, to, i / 120); return p.w / p.h; });
+  const ratios = Array.from({ length: 200 }, (_, i) => { const p = D.poseAt(from, to, i / 120); return p.w / p.h; });
   assert.ok(Math.max(...ratios) > 1.08, 'longer than tall while it flies sideways');
   assert.ok(Math.max(...ratios) < 1.45, 'but never a streak');
-  const end = D.poseAt(from, to, 1.6);
+  const end = D.poseAt(from, to, 3);
   assert.ok(Math.abs(end.w / end.h - 1) < 0.01);
 });
 
@@ -263,12 +277,12 @@ test('drop: closing never bounces back out of the button, ends smaller than it, 
     assert.equal(p.content, 0);
     prev = p.w;
   }
-  assert.ok(D.flightSeconds(D.CLOSE) < 0.7, `a closing drop is quick: ${D.flightSeconds(D.CLOSE).toFixed(2)} s`);
+  assert.ok(D.flightSeconds(D.CLOSE) < 0.6, `a closing drop is quick: ${D.flightSeconds(D.CLOSE).toFixed(2)} s`);
 });
 
 test('drop: a menu lands about three times as fast as a window', () => {
-  assert.ok(D.flightSeconds(D.MENU) < 0.45, `a menu rests by ${D.flightSeconds(D.MENU).toFixed(2)} s`);
-  assert.ok(D.flightSeconds(D.OPEN) > 2.5 * D.flightSeconds(D.MENU));
+  assert.ok(D.flightSeconds(D.MENU) < 0.55, `a menu rests by ${D.flightSeconds(D.MENU).toFixed(2)} s`);
+  assert.ok(D.flightSeconds(D.OPEN) > 4 * D.flightSeconds(D.MENU));
   assert.equal(D.boxOf({ left: 0, top: 0, width: 40, height: 40 }, 99).r, 20);
 });
 

@@ -41,30 +41,17 @@
 
   // lib/glass/maps.ts
   var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
-  function dome(t) {
-    const u = clamp2(t, 0, 1);
-    return Math.pow(1 - Math.pow(1 - u, 4), 0.25);
-  }
-  var N = 1.5;
-  var THICK = 0.6;
   var SAMPLES = 128;
-  function rawShift(t) {
-    if (t <= 0 || t >= 1) return 0;
-    const d = 1e-4;
-    const slope = (dome(Math.min(1, t + d)) - dome(Math.max(0, t - d))) / (Math.min(1, t + d) - Math.max(0, t - d)) * THICK;
-    const a1 = Math.atan(slope);
-    const a2 = Math.asin(Math.sin(a1) / N);
-    return dome(t) * THICK * Math.tan(a1 - a2);
-  }
-  var LIP = 0.22;
+  var LIP = 13 / SAMPLES;
   var PROFILE = (() => {
-    const ease = (t) => {
-      const u = clamp2(t / LIP, 0, 1);
-      return u * u * (3 - 2 * u);
+    const ss = (u) => {
+      const v = clamp2(u, 0, 1);
+      return v * v * (3 - 2 * v);
     };
-    const raw = Array.from({ length: SAMPLES + 1 }, (_, i) => rawShift(i / SAMPLES) * ease(i / SAMPLES));
-    const peak = Math.max(...raw);
-    return raw.map((v) => v / peak);
+    return Array.from({ length: SAMPLES + 1 }, (_, i) => {
+      const t = i / SAMPLES;
+      return t < LIP ? ss(t / LIP) : 1 - ss((t - LIP) / (1 - LIP));
+    });
   })();
   function bend(t) {
     if (t <= 0 || t >= 1) return 0;
