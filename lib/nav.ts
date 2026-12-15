@@ -60,7 +60,8 @@ function direction(from: string, to: string): number {
 function contentOf(path: string): HTMLElement | null {
   return (path === '/'
     ? document.querySelector('[data-board-layer]')
-    : document.querySelector('header.titlebar-drag')?.nextElementSibling) as HTMLElement | null;
+    // The title bar is pinned in the root layout now; each page keeps a spacer under it (TitleBarSpace).
+    : document.querySelector('[data-titlebar-space]')?.nextElementSibling) as HTMLElement | null;
 }
 
 /**
@@ -94,6 +95,9 @@ export function boardUnderneath(): boolean { return underneath === '/'; }
  */
 export function closeCapture(): void { navigate(underneath && underneath !== '/new' ? underneath : '/'); }
 
+/** New trade to open again once the screen underneath has arrived (navigate). */
+let reopen: string | null = null;
+
 /** The board's entrance already played on the click (navigate), not on arrival. */
 let enteredEarly = false;
 
@@ -103,6 +107,7 @@ export function registerNavigator(p: Push) { push = p; }
 /** Called by <NavTransitions/> when the new path has rendered — before it is painted. */
 export function arrived() {
   arrive?.(); arrive = null;
+  if (reopen && window.location.pathname !== '/new') { const href = reopen; reopen = null; navigate(href); return; }
   if (entering) {
     if (!enteredEarly) enter(entering, enterDir);
     entering = null; enteredEarly = false;
@@ -130,6 +135,15 @@ export function navigate(href: string): void {
   const from = window.location.pathname;
   const to = pathOf(href);
   const start = (document as Document & { startViewTransition?: StartVT }).startViewTransition?.bind(document);
+  /*
+    Still on /new with no window open: a close that never got to move away. A second press on New trade was
+    then "the same screen" and did nothing until a tab switch. Go back underneath, then open it again.
+  */
+  if (to === '/new' && from === '/new' && !document.querySelector('[data-capture-root], [data-sheet]')) {
+    reopen = href;
+    push(underneath && underneath !== '/new' ? underneath : '/');
+    return;
+  }
   if (to === from || !start || still()) { push(href); return; }
 
   // New trade opens over the current screen (components/capture/CaptureSheet
@@ -225,6 +239,13 @@ function enter(to: string, dir = 0) {
 function closeSheet(): Promise<void> {
   const root = document.querySelector<HTMLElement>('[data-capture-root]');
   if (!root) return Promise.resolve();
+  // Closing: it no longer takes a click (a New trade press during the flight reaches the button), and the
+  // move away happens even if an animation never reports back.
+  root.style.pointerEvents = 'none';
+  const cap = new Promise<void>((r) => window.setTimeout(r, 900));
+  return Promise.race([closing(root), cap]);
+}
+function closing(root: HTMLElement): Promise<void> {
   const sheet = root.querySelector<HTMLElement>('[data-sheet]');
   if (sheet?.dataset.lgOn && dropsAllowed()) {
     const tint = getComputedStyle(root).backgroundColor;

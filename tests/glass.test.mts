@@ -328,23 +328,29 @@ test('liquid slide: a move down a wrapped row stretches vertically and thins sid
   assert.ok(Math.max(...frames.map((f) => f.height)) > 33 && Math.min(...frames.map((f) => f.width)) < 80);
 });
 
-test('the New trade window grows out of its button\'s corner, smallest to biggest, in its own proportions', async () => {
-  const { growPose, GROW_OPEN_S, GROW_CLOSE_S } = await import('../lib/glass/drop');
-  const button = { x: 1530, y: 18, hw: 50, hh: 14, r: 14 };
-  const win = { x: 800, y: 540, hw: 776, hh: 480, r: 24 };
-  const start = growPose(button, win, 0, true), end = growPose(button, win, GROW_OPEN_S, true);
-  assert.equal(start.w, 100, 'the button\'s width');
-  assert.ok(Math.abs(start.w / start.h - win.hw / win.hh) < 1e-9, 'in the window\'s proportions');
-  assert.deepEqual([start.x + start.w / 2, Math.round(start.y - start.h / 2)], [1580, 4], 'its corner on the button\'s corner');
-  assert.deepEqual([Math.round(end.w), Math.round(end.h), Math.round(end.x), Math.round(end.y), end.content], [1552, 960, 800, 540, 1], 'ends as the window');
-  let peak = 0;
-  for (let i = 1; i <= 40; i++) {
-    const p = growPose(button, win, (i / 40) * GROW_OPEN_S, true);
-    assert.ok(Math.abs(p.w / p.h - win.hw / win.hh) < 1e-9, 'one shape all the way');
-    assert.ok(p.w >= peak - 1552 * 0.015, 'grows, with no more than a soft settle'); peak = Math.max(peak, p.w);
-  }
-  assert.ok(peak <= 1552 * 1.015, `a ~1% overshoot at most: ${peak}`);
-  assert.ok(GROW_OPEN_S < 0.5 && GROW_CLOSE_S < GROW_OPEN_S, 'quick, and quicker closing');
-  const gone = growPose(button, win, GROW_CLOSE_S, false);
-  assert.deepEqual([Math.round(gone.w), Math.round(gone.x + gone.w / 2)], [100, 1580], 'closes back into the button\'s corner');
+test('the New trade window opens with the menu drop, out of its button, and always closes', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../lib/glass/dropPlayer.ts', import.meta.url), 'utf8');
+  assert.match(src, /openNewTrade = [^\n]*motion: MENU/, 'New trade uses the menu drop');
+  assert.match(src, /finished\.then\(finish, finish\)/, 'a cancelled flight still ends, so closing always resolves');
+});
+
+/*
+  "Please don't lose it again": every menu opens with the liquid drop (useGlassDrop, or DropReveal for a
+  panel opened in place). A file that draws a popup menu, or a button of the menu kind, must use one.
+*/
+test('every menu and drop-down opens with the liquid drop', async () => {
+  const fs = await import('node:fs'); const path = await import('node:path');
+  const root = new URL('..', import.meta.url).pathname;
+  const files: string[] = [];
+  const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith('.tsx')) files.push(p); } };
+  walk(path.join(root, 'components')); walk(path.join(root, 'app'));
+  // Not popups: the radar chart's axes are a listbox you arrow through in place.
+  const notPopups = ['components/dashboard/Panels.tsx'];
+  const missing = files.filter((f) => {
+    const rel = path.relative(root, f), src = fs.readFileSync(f, 'utf8');
+    if (notPopups.includes(rel) || rel.startsWith('components/ui/FilterBar') || rel.startsWith('components/ui/BarButton')) return false;
+    const popup = /role="(menu|listbox)"|kind="menu"|<FilterPanel\b/.test(src);
+    return popup && !/useGlassDrop|DropReveal|<FilterPanel\b|<Select\b/.test(src);
+  });
+  assert.deepEqual(missing.map((f) => path.relative(root, f)), [], 'these open a menu without the liquid drop');
 });

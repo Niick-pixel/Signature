@@ -390,21 +390,29 @@ and tap (about 3x the input delay, measured with the Event Timing API). With foc
 only the bend at its rim; its buttons and pills keep theirs. It lands bending, and bends again once focus
 leaves it.
 
-## The New trade window grows from its button
+## The New trade window drops like a menu (after 3.4.266)
 
-The New trade window no longer flies as a droplet. It zooms out of the New trade button's corner (top right
-with the tabs on top, the left with the side menu) into the whole window: one shape in the window's own
-proportions all the way, starting at the button's width, on a soft spring that settles within about 1%
-(`growPose`, `growSpring` in lib/glass/drop.ts; 0.46 s open, 0.22 s back into the button). A first version
-stretched the button's flat pill into the tall window and read as stretching rather than opening; it also
-began with the clear droplet look and popped to the window's tint, so the grow path keeps the window's own
-material from the first frame. The page's tint starts on the frame the window starts moving. Settings and
-menus keep the drop.
+The corner zoom of 3.4.265–266 is gone. You picked the "Discuss these trades with Claude" menu as the
+motion to keep, so New trade now uses that exact drop (`MENU`): a droplet pops out of the New trade
+button and swells into the window, then closes back into the button (`CLOSE`). Only one thing differs
+from a menu. The window's contents scale evenly ('window' riders), so text is never squashed while it
+settles. `openNewTrade` / `closeNewTrade` in `lib/glass/dropPlayer.ts`; a unit test pins `motion: MENU`.
 
-Every tab pill (title bar, Study, Analytics, check-in, Settings, glass choice) is one material: the default
-lens (`data-liquid=""`) with the selection tint (`data-lg-sel`). In-page tab bars sit in a groove (`data-track`).
+A close can no longer strand the app on /new:
+- A flight cancelled from outside now counts as done.
+- Closing gives up waiting after 900 ms and moves anyway.
+- The closing layer stops taking clicks.
+- If the address is ever on /new with no window, New trade goes back underneath and opens it again.
+
+e2e covers three open/close rounds and that lost state.
 
 ## Every menu drops out of its button
+
+Do not lose this again: `tests/glass.test.mts` fails if a file draws a popup menu (`role="menu"`,
+`role="listbox"`, a `kind="menu"` button) without `useGlassDrop`, and an e2e check opens Filters,
+Cards, the theme grid and Discuss with Claude and expects each to arrive as a drop. Panels a menu
+button opens in place (Filters, Dashboard → Cards) use `DropReveal` (components/ui/Motion): the page
+pushes down as before while the card itself drops out of the button.
 
 The account menu was the only menu wired to `useGlassDrop(open, {kind: 'menu'})`,
 which is why it alone had the liquid drop. The hook is one line per menu, so it now

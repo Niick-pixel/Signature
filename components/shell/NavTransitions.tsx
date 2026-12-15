@@ -28,7 +28,9 @@ export function NavTransitions() {
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin || url.pathname.startsWith('/api/')) return;
       // Same screen (a filter, a month): let the link do its own thing.
-      if (url.pathname === window.location.pathname) return;
+      // (New trade when no window is open is not: lib/nav.ts recovers a close that never moved away.)
+      const lost = url.pathname === '/new' && !document.querySelector('[data-capture-root], [data-sheet]');
+      if (url.pathname === window.location.pathname && !lost) return;
       e.preventDefault();
       navigate(url.pathname + url.search + url.hash);
     };

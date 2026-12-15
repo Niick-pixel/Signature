@@ -1513,6 +1513,29 @@ await check('Living wallpaper: drawn behind the screens and moving, set in Setti
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Every menu drops out of its button: Filters, Cards, the theme grid, Discuss with Claude', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`); await page.waitForTimeout(800);
+  const drops = async (click, sel, name) => {
+    await click();
+    await page.waitForSelector(`${sel}[data-glass-drop="open"]`, { state: 'attached', timeout: 4000 }).then(() => {}, () => expect(false, `${name}: no drop`));
+    await page.waitForFunction((q) => { const m = document.querySelector(q); return m?.dataset.lgOn && !m.dataset.glassDrop; }, sel, { timeout: 8000 }).catch(() => expect(false, `${name}: not glass at rest`));
+  };
+  await drops(() => page.locator('[data-filter-chip]:visible').first().click(), '[data-filter-panel]', 'Filters');
+  await page.locator('[data-filter-chip]:visible').first().click();
+  await page.waitForSelector('[data-filter-panel]', { state: 'detached', timeout: 4000 });
+  await drops(() => page.locator('[data-dash-action="cards"]:visible').first().click(), '[data-dash-arrange]', 'Cards');
+  await page.locator('[data-dash-action="cards"]:visible').first().click();
+  await page.waitForSelector('[data-dash-arrange]', { state: 'detached', timeout: 4000 });
+  await drops(() => page.keyboard.press('t'), '[role="dialog"][aria-label="Theme"]', 'Theme grid');
+  await page.keyboard.press('Escape');
+  await page.goto(`${BASE}/journal`); await page.waitForTimeout(900);
+  const discuss = page.locator('button:has-text("with Claude"):visible').first();
+  if (await discuss.count()) await drops(() => discuss.click(), '[role="menu"]', 'Discuss with Claude');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('New trade opens as a glass drop from its button, the window is glass, and it closes back into the button; Classic keeps the old window', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/dashboard`);
@@ -1536,6 +1559,22 @@ await check('New trade opens as a glass drop from its button, the window is glas
   await page.waitForSelector('[data-glass-drop="close"]', { state: 'attached', timeout: 4000 });
   await page.waitForURL(/\/dashboard/, { timeout: 8000 });
   await page.waitForFunction(() => !document.querySelector('[data-glass-drop]'), null, { timeout: 6000 });
+  // Again and again: a close never leaves New trade unable to open (it once needed a tab switch).
+  for (let i = 0; i < 3; i++) {
+    await page.locator('[data-new-trade]:visible').first().click();
+    await page.waitForSelector('[data-sheet]', { timeout: 6000 });
+    await page.waitForFunction(() => !document.querySelector('[data-glass-drop]'), null, { timeout: 8000 });
+    await page.locator('[data-sheet] button:has-text("Trade without a plan")').click({ timeout: 1000 }).catch(() => {});
+    await page.locator('[data-sheet] button:has-text("Close")').first().click();
+    await page.waitForURL(/\/dashboard/, { timeout: 8000 });
+    await page.waitForSelector('[data-capture-root]', { state: 'detached', timeout: 6000 });
+  }
+  // And if a close ever did leave the address on /new with no window, New trade still opens.
+  await page.evaluate(() => history.pushState(null, '', '/new'));
+  await page.waitForTimeout(300);
+  await page.locator('[data-new-trade]:visible').first().click();
+  await page.waitForSelector('[data-sheet]', { timeout: 8000 });
+  await page.goto(`${BASE}/dashboard`);
   // Classic: the old window, no drop.
   await page.evaluate(() => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), glassStyle: 'classic' })); });
   await page.reload(); await page.waitForTimeout(800);

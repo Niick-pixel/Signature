@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Reveal } from '@/components/ui/Motion';
+import { DropReveal } from '@/components/ui/Motion';
 import { press, spring, springSnappy } from '@/lib/motion';
 import { BarInner, barAttrs } from './BarButton';
 
@@ -25,8 +25,8 @@ export function FilterChip({ open, count, onClick, title = 'Filter what this pag
 /** The panel: rows of taps, and Clear when anything is filtered. */
 export function FilterPanel({ open, onClear, count, children, className = '' }: { open: boolean; onClear?: () => void; count: number; children: React.ReactNode; className?: string }) {
   return (
-    <Reveal open={open}>
-      <div className={`glass mb-3 grid gap-x-6 gap-y-2.5 rounded-[calc(18px*var(--rk))] px-4 py-3 sm:grid-cols-[auto_1fr] ${className}`} data-filter-panel>
+    // Opens out of the Filters chip, as every menu (DropReveal).
+    <DropReveal open={open} card="mb-3 rounded-[calc(18px*var(--rk))]" inner={`grid gap-x-6 gap-y-2.5 px-4 py-3 sm:grid-cols-[auto_1fr] ${className}`} data-filter-panel>
         {children}
         {onClear && (
           <div className="flex items-center justify-between gap-3 border-t pt-2 sm:col-span-2" style={{ borderColor: 'var(--glass-stroke)' }}>
@@ -34,8 +34,7 @@ export function FilterPanel({ open, onClear, count, children, className = '' }: 
             {count > 0 && <button type="button" onClick={onClear} className="text-[11.5px] font-medium underline-offset-2 hover:underline" style={{ color: 'rgb(var(--accent))' }} data-filter-clear>Clear filters</button>}
           </div>
         )}
-      </div>
-    </Reveal>
+    </DropReveal>
   );
 }
 

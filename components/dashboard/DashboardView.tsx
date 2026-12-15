@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { ReplayDayControl } from '@/components/replay/ReplayPlan';
-import { Reveal } from '@/components/ui/Motion';
+import { DropReveal } from '@/components/ui/Motion';
 import { BarButton } from '@/components/ui/BarButton';
 import { JournalFilterChip, JournalFilterPanel, useJournalFilter } from '@/components/filters/JournalFilters';
 import { useEffect, useState } from 'react';
@@ -93,11 +93,9 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
       {/* In the title bar there is no room for the quote of the day: it heads the page instead. */}
       {merged && prefs.quoteOnDashboard && <QuoteOfDay inline className="mb-2 max-w-[44rem]" />}
 
-      <Reveal open={arranging}>
-        <div className="glass mb-3 rounded-[calc(18px*var(--rk))] px-4 py-3" data-dash-arrange>
-          <DashRowEditor />
-        </div>
-      </Reveal>
+      <DropReveal open={arranging} card="mb-3 rounded-[calc(18px*var(--rk))]" inner="px-4 py-3" data-dash-arrange>
+        <DashRowEditor />
+      </DropReveal>
 
       <JournalFilterPanel filter={jf} accounts={accounts} open={open} />
 

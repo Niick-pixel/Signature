@@ -9,6 +9,7 @@ import { THEME_TOGGLE } from './Shortcuts';
 import { usePreferences } from './PreferencesProvider';
 import { RAIL_ROW, railRowStyle } from './railRow';
 import { openThemeStudio } from './ThemeStudio';
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 
 /**
  * The theme button: opens the Theme studio. T still opens the quick grid of six, right where it sits.
@@ -22,6 +23,9 @@ export function ThemeToggle() {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'light' | 'dark'>('light');
   const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  // The quick grid (T) drops out of the theme button, as every menu.
+  const { attach: dropAttach, liquid: dropLiquid, liquidProps: dropProps, exit: dropExit } = useGlassDrop(open, { kind: 'menu', from: button });
 
   useEffect(() => {
     const t = currentTheme();
@@ -67,16 +71,17 @@ export function ThemeToggle() {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={dropAttach} {...dropProps}
             // Marked as a dialog so screen-level Escape handlers leave it be.
             role="dialog"
             aria-modal="true"
             aria-label="Theme"
-            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+            initial={dropLiquid ? false : { opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.12 } }}
+            exit={dropLiquid ? dropExit : { opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.12 } }}
             transition={springSoft}
-            style={{ transformOrigin: 'bottom left' }}
-            className="glass absolute bottom-full left-0 z-50 mb-3 w-[21rem] rounded-[calc(20px*var(--rk))] p-3.5"
+            style={dropLiquid ? { ['--lg-tint' as string]: 'var(--lg-menu-tint)' } : { transformOrigin: 'bottom left' }}
+            className={`${dropLiquid ? '' : 'glass '}absolute bottom-full left-0 z-50 mb-3 w-[21rem] rounded-[calc(20px*var(--rk))] p-3.5`}
           >
             <p className="mb-2.5 px-0.5 text-[11px] font-medium uppercase tracking-[0.07em]" style={{ color: 'var(--text-faint)' }}>
               Theme
@@ -94,6 +99,7 @@ export function ThemeToggle() {
       </AnimatePresence>
 
       <motion.button
+        ref={button}
         type="button"
         // A click opens the Theme studio itself (theme, accent, glass, type, saved looks); the quick
         // grid of six stays on T for switching from the keyboard.
