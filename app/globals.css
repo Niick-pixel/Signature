@@ -1632,6 +1632,16 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
 [data-glass-drop][data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
 [data-glass-drop] [data-lg-on]::before { backdrop-filter: none !important; }
 /*
+  A window you are working in frosts too. Its own displacement is redrawn on every frame anything inside it
+  changes (a letter typed, a pill picked, a countdown tick), and over a whole window that is an SVG filter run
+  on the CPU — the input lag on the New trade window. With focus anywhere inside it the window keeps the
+  same frost and tint, drops only the bend at its rim; its buttons and pills keep theirs. It lands bending,
+  and bends again once you click away.
+*/
+:is([data-sheet], [role='dialog'], [data-settings-window])[data-lg-on]:focus-within::before {
+  backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important;
+}
+/*
   The rim stays a crisp ring on screen at any size of the flight: the player passes the inverse of the
   window's two scales (registered, not inherited: only the window and its rim restyle, never its contents),
   so a droplet a few percent of the window's size still has its bright edge, as a drop of water does.

@@ -30,7 +30,7 @@ export function SessionStripView({ strip, onHide }: { strip: SessionStrip | null
       style={{ background: 'color-mix(in srgb, var(--bg-raised) 95%, transparent)' }}>
       {strip.trades > 0 && chip(done ? '--outcome-loss' : '--accent', <>{done ? 'Done for today · ' : 'Today · '}{strip.trades}/{strip.maxTrades} trades · {strip.streak}/{strip.limit} losses in a row</>, 'losses')}
       {cooling && chip('--amber', <>Cooldown {mmss(until - now)}</>, 'cool')}
-      {strip.redFolder && chip('--outcome-loss', <>Red folder day</>, 'news')}
+      {strip.redFolder && chip('--outcome-loss', <>FOMC day</>, 'news')}
       <CloseX onClick={onHide} label="Hide for today" />
     </div>
   );

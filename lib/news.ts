@@ -143,16 +143,17 @@ export function parseNewsFile(text: string, zone: SourceZone): { events: NewsEve
 }
 
 /**
- * High impact, but not a no-trade day: CPI can turn the day's direction, it
- * does not leave the day unreadable the way FOMC or NFP does. It still shows
- * on the calendar, in the prep and in the news stats — it just never breaks
- * the red-folder rule.
+ * The one release that makes a no-trade day: an FOMC meeting — the rate
+ * decision, the statement, the projections and the press conference. Every
+ * other release (CPI, PPI, NFP, a Fed speaker, the minutes weeks later) still
+ * shows on the calendar, in the prep and in the news stats; it just never
+ * breaks the red-folder rule.
  */
-export const NOT_RED_FOLDER = /\bcpi\b|consumer price/i;
-/** Breaks the red-folder rule: high impact, and not one of NOT_RED_FOLDER. */
-export const isRedFolder = (e: Pick<NewsEvent, 'impact' | 'title'>): boolean => e.impact === 'High' && !NOT_RED_FOLDER.test(e.title);
+export const FOMC_MEETING = /federal funds rate|\bfomc\b(?!.*\b(minutes|member|speaks?|chair)\b)/i;
+/** Breaks the red-folder rule: an FOMC meeting release, whatever the feed called its colour. */
+export const isRedFolder = (e: Pick<NewsEvent, 'impact' | 'title'>): boolean => e.impact !== 'Holiday' && FOMC_MEETING.test(e.title);
 
-/** The days that are red-folder days from the events: a high-impact event in a counted currency (CPI aside). */
+/** The red-folder days from the events: an FOMC meeting in a counted currency. */
 export function redDays(events: readonly Pick<NewsEvent, 'at' | 'currency' | 'impact' | 'title'>[], currencies: readonly string[]): Set<string> {
   const want = new Set(currencies.map((c) => c.toUpperCase()));
   return new Set(events.filter((e) => isRedFolder(e) && want.has(e.currency.toUpperCase())).map((e) => e.at.slice(0, 10)));

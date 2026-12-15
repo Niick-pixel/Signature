@@ -101,18 +101,19 @@ test('day rules: the third trade after two losses, the 10-minute cooldown, the n
   const e = d('11:00', { outcome: 'Loss', r_multiple: -1, exit_time: '11:20' });
   const f = d('11:25');
   assert.deepEqual(checkDay([e, f]).find((r) => r.id === 'cooldown')?.tradeIds, [f.id]);
-  // Red-folder day: from the morning check-in, or a trade's own checklist.
+  // FOMC day: from the calendar or the morning check-in, or — with no calendar for the day — a trade's own checklist.
   assert.deepEqual(checkDay([d('09:50')], DEFAULT_RULE_CONFIG, { redFolder: true })[0].id, 'news-day');
   const g = d('09:50', { chk_no_news: false }); const h = d('10:10');
   assert.deepEqual(checkDay([g, h]).find((r) => r.id === 'news-day')?.tradeIds, [g.id, h.id]);
+  assert.equal(checkDay([g, h], DEFAULT_RULE_CONFIG, { calendar: true }).find((r) => r.id === 'news-day'), undefined, 'the calendar for the day decides');
   // Three trades: the third breaks "at most 2 a day" as well.
   assert.deepEqual(day.find((r) => r.id === 'max-trades')?.tradeIds, [c.id]);
   assert.equal(DAY_RULES.length, 4);
   // Losses in a row: a win in between resets the run (two losses in the day, not in a row, is not the stop).
   const l1 = d('09:31', { outcome: 'Loss', r_multiple: -1 }); const w1 = d('09:50', { outcome: 'Win', r_multiple: 2 }); const l2 = d('10:05', { outcome: 'Loss', r_multiple: -1 }); const x = d('10:40');
   assert.equal(checkDay([l1, w1, l2, x], { ...DEFAULT_RULE_CONFIG, maxTrades: 10 }).find((r) => r.id === 'stop-after-losses'), undefined);
-  // A first Friday with no calendar is very likely NFP.
-  assert.deepEqual(checkDay([d('09:50')], DEFAULT_RULE_CONFIG, { nfpGuess: true })[0].id, 'news-day');
+  // A first Friday with no calendar is very likely NFP: shown, never a broken rule (FOMC only).
+  assert.equal(checkDay([d('09:50')], DEFAULT_RULE_CONFIG, { nfpGuess: true }).find((r) => r.id === 'news-day'), undefined);
 });
 
 test('backtests skip the day rules, session or not: a replay evening is not a trading day', () => {

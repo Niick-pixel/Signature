@@ -380,3 +380,12 @@ What it cost, and what changed:
 Consistency: MultiSegmented is a groove with a lens per pick; the check-in tabs are a groove; placeholder rows
 ("Pick a side first") are grooves; the Filters panel's rows are grooves with lens picks (`[data-filter-pill]`).
 Accents: 24 named swatches (`ACCENT_NAMES`), deep ones for light themes and light ones for dark themes.
+
+## Windows frost while you work in them
+
+A window's own displacement is an SVG filter over its whole area, run on the CPU, and it is redrawn on
+every frame anything inside the window changes. On the New trade window that was most of each keystroke
+and tap (about 3x the input delay, measured with the Event Timing API). With focus anywhere inside a window
+(`:focus-within` on `[data-sheet]`, dialogs and the settings window) it keeps its frost and tint and drops
+only the bend at its rim; its buttons and pills keep theirs. It lands bending, and bends again once focus
+leaves it.

@@ -47,7 +47,7 @@ export function tradeStates(trades: readonly Trade[], ctxFor: (day: string) => D
         // A replay's times are when it was logged, not market time.
         minutesSinceLastLoss: !session && lastLossAt ? Math.round((Date.parse(t.date) - Date.parse(lastLossAt)) / 60_000) : null,
         after: !prev ? 'first' : prev.r_multiple == null ? null : ({ W: 'win', L: 'loss', BE: 'be' } as const)[resultClass(prev.r_multiple)],
-        newsConflict: session ? null : Boolean(ctx.redFolder || ctx.nfpGuess),
+        newsConflict: session ? null : Boolean(ctx.redFolder),
       });
       const c = t.r_multiple == null ? null : resultClass(t.r_multiple);
       run = c === 'L' ? run + 1 : c == null ? run : 0;

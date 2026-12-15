@@ -63,10 +63,12 @@ export interface TradeRule {
 
 /** What a day rule needs to know beyond the trades: the news that day. */
 export interface DayContext {
-  /** A red-folder (high-impact) day, from the morning check-in. */
+  /** An FOMC day: from the news calendar, or the morning check-in when there is no calendar for the day. */
   redFolder?: boolean;
+  /** The news calendar covers this day, so it alone decides; the trade checklist's news box is then not asked. */
+  calendar?: boolean;
   maxLosses?: number;
-  /** The first Friday of the month with no news calendar for that day: very likely NFP. */
+  /** The first Friday of the month with no news calendar for that day: very likely NFP. Shown, never a broken rule. */
   nfpGuess?: boolean;
   /** A replay session rather than a market day: no clock times, no news. */
   backtest?: boolean;
@@ -255,13 +257,13 @@ export const DAY_RULES: DayRule[] = [
   },
   {
     id: 'news-day', scope: 'day', short: 'No red-folder day',
-    text: 'No trade on a red-folder (NFP / FOMC) day. CPI is not one: it can turn the direction, it does not leave the day unreadable.',
+    text: 'No trade on an FOMC day. CPI, PPI, NFP and the rest can turn the direction; they do not leave the day unreadable.',
     broken: (day, _cfg, ctx) => {
       if (ctx.backtest) return [];
-      // The morning check-in or the news calendar said high-impact news, a
-      // trade's own checklist said there was a conflict, or it is the first
-      // Friday with no calendar for the day — NFP, nearly always.
-      const conflict = ctx.redFolder === true || ctx.nfpGuess === true || day.some((t) => t.chk_no_news === false);
+      // The news calendar has an FOMC meeting that day, or — with no calendar
+      // for the day — the morning check-in said red folder or a trade's own
+      // checklist said there was an FOMC conflict.
+      const conflict = ctx.redFolder === true || (!ctx.calendar && day.some((t) => t.chk_no_news === false));
       return conflict ? day.map((t) => t.id) : [];
     },
   },

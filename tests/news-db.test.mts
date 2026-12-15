@@ -25,20 +25,21 @@ test('a calendar file imports once; a hand-entered event needs a time and a name
   assert.equal(D.listNews('2026-10-14', '2026-10-16').length, 3);
 });
 
-test('high-impact events in counted currencies mark red-folder days for the rules; off means off', () => {
-  assert.equal(reviewInputs().ctxFor('2026-10-14').redFolder, true, 'USD NFP');
-  assert.equal(reviewInputs().ctxFor('2026-10-15').redFolder, false, 'EUR does not count by default');
+test('only an FOMC meeting in a counted currency marks the day for the rules; off means off', async () => {
+  assert.equal(reviewInputs().ctxFor('2026-10-14').redFolder, false, 'USD NFP is not a no-trade day');
+  assert.equal(reviewInputs().ctxFor('2026-10-14').calendar, true, 'but the calendar covers the day, so it decides');
   assert.equal(reviewInputs().ctxFor('2026-10-16').redFolder, false, 'medium impact does not count');
-  D.saveNewsSettings({ currencies: ['USD', 'EUR'] });
-  assert.equal(reviewInputs().ctxFor('2026-10-15').redFolder, true);
+  assert.equal((await route.POST(json({ at: '2026-10-28T13:00', title: 'FOMC Statement', impact: 'High' }))).status, 201);
+  assert.equal(reviewInputs().ctxFor('2026-10-28').redFolder, true, 'USD FOMC');
   D.saveNewsSettings({ marksRed: false });
-  assert.equal(reviewInputs().ctxFor('2026-10-14').redFolder, false);
+  assert.equal(reviewInputs().ctxFor('2026-10-28').redFolder, false);
+  D.saveNewsSettings({ marksRed: true });
 });
 
 test('backup restores events once', () => {
   const dump = D.exportNews();
   for (const e of D.listNews()) D.deleteNews(e.id);
-  assert.equal(D.restoreNews(dump), 3);
+  assert.equal(D.restoreNews(dump), 4);
   assert.equal(D.restoreNews(dump), 0);
 });
 

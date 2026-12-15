@@ -73,7 +73,7 @@ A trade **followed the rules** when the rule book (`lib/ruleBook.ts`) finds noth
   - the right side of the range
   - inside the killzone
   - confidence at the minimum
-- **Day rules:** done after 2 losses, 10 minutes after a loss, no red-folder day.
+- **Day rules:** done after 2 losses, 10 minutes after a loss, no FOMC day.
 
 **Adherence** = trades with nothing broken ÷ trades. The equity chart, the habit table and the trade panel all use this one definition.
 
@@ -230,7 +230,7 @@ Both count toward *broke the plan* (section 5), and the same rule found both way
 - **At most 2 trades** a day (setting `maxTrades`). The 3rd trade and later are flagged.
 - **No trade after 2 losses in a row.** This used to count any 2 losses that day; now a win or a breakeven resets the run.
 - **Risk at most 1%** (setting `maxRiskPct`).
-- **News day:** a red-folder event, the box "no news" left unticked, or the first Friday of the month with no news saved (probably NFP).
+- **News day:** an FOMC meeting (rate decision, statement, projections, press conference) in the news calendar. CPI, PPI, NFP, Fed speakers and the minutes never break it. When the calendar has releases for the day, it alone decides; without one, the morning check-in's "High" or the trade's "No FOMC conflict" box left unticked does. Rules are worked out when shown, so a change here re-counts past trades on the next load.
 
 **Backtests are left out of the day rules** and of the state below. A replay evening is not a trading day: three replayed setups in one sitting are not "more than 2 trades". Backtests keep every check on the trade itself. *(Earlier versions grouped them by replay session; that was dropped.)*
 
@@ -245,7 +245,7 @@ The day strip on Review counts real trades only and shows "X/2 trades · Y/2 los
 | R before | R already made or lost that day before this trade |
 | Minutes since last loss | from the last loss's exit time (or entry if no exit time); real days only |
 | After | first of the day, after a win, after a loss, after a breakeven |
-| News conflict | red-folder or probable-NFP day; real days only |
+| News conflict | FOMC day; real days only |
 
 All of these are known before the entry, so they are registered as *pre* fields and the explorer (section 14) can test them like any setup field.
 

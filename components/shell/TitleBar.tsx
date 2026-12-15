@@ -66,6 +66,8 @@ export function TitleBar() {
     Measured, not assumed: nine tabs and a full set of chips overlapped at 1280px.
   */
   const [crowded, setCrowded] = useState(false);
+  /** The least the check-in chip shrinks to with the tabs still centred: its icons and a few words of the plan line. */
+  const CHECKIN_MIN = 150;
   /*
     Whether the tabs overflow and scroll sideways. Only then do the strip's ends fade: the fade is a mask,
     and a masked strip is the backdrop root of the active tab's glass, which then bends nothing.
@@ -80,9 +82,15 @@ export function TitleBar() {
       const box = header.getBoundingClientRect();
       const mark = header.querySelector<HTMLElement>('[data-title-wordmark]')?.getBoundingClientRect();
       const left = mark && mark.width ? mark.right - box.left : 0;
-      const right = box.right - chips.getBoundingClientRect().left;
       const side = (box.width - inner.scrollWidth) / 2;
-      setCrowded(side < Math.max(left, right) + 12);
+      // The tabs stay centred; the chips get what is right of them and the long ones (the check-in's
+      // plan line) truncate into it. Only when even that is too little do the tabs give up the centre.
+      const room = side - 12 - (parseFloat(getComputedStyle(header).paddingRight) || 0);
+      header.style.setProperty('--chips-max', `${Math.max(0, Math.floor(room))}px`);
+      // What the chips need at least: all but the check-in at their size, and a readable stub of its line.
+      const ci = chips.querySelector<HTMLElement>('[data-checkin-chip]');
+      const need = chips.getBoundingClientRect().width - (ci?.getBoundingClientRect().width ?? 0) + (ci ? CHECKIN_MIN : 0);
+      setCrowded(side < left + 12 || room < need);
       setScrolls(nav.scrollWidth > nav.clientWidth + 1);
     };
     check();
@@ -226,7 +234,7 @@ export function TitleBar() {
       <div ref={setTitleSlot} data-title-slot className="mr-2 hidden min-w-0 flex-1 items-center" />
 
       {/* Right-hand side, clear of the window buttons (see the padding above). */}
-      <div ref={chipsRef} className="relative ml-auto flex items-center">
+      <div ref={chipsRef} className={`relative ml-auto flex min-w-0 items-center justify-end ${crowded ? '' : 'xl:max-w-[var(--chips-max)]'}`}>
         {/* useSearchParams needs a Suspense boundary on statically rendered pages. */}
         <UpdateChip />
         <Suspense fallback={null}><AccountPicker /></Suspense>

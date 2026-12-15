@@ -50,7 +50,8 @@ test('state: backtests carry no day state (a replay evening is not a trading day
 
 test('state: news from the day context', () => {
   const x = t({ date: '2026-09-04T09:40' });
-  assert.equal(tradeStates([x], () => ({ nfpGuess: true })).get(x.id)!.newsConflict, true);
+  assert.equal(tradeStates([x], () => ({ nfpGuess: true })).get(x.id)!.newsConflict, false, 'a likely NFP is not an FOMC day');
+  assert.equal(tradeStates([x], () => ({ redFolder: true })).get(x.id)!.newsConflict, true);
 });
 
 test('tilt: cells by losses × trade number, shrunk toward the mean; sequences only where a tilt rule broke', () => {

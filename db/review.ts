@@ -4,7 +4,7 @@ import { getDailyReview } from './reviews';
 import { getRuleSettings } from './rules';
 import { listTrades } from './trades';
 import { getDb } from './index';
-import { listNews, newsRedDays } from './news';
+import { getNewsSettings, listNews, newsRedDays } from './news';
 import { countsInStats } from '../lib/domain';
 import { stopAfterFor } from '../lib/rules';
 import { DEFAULT_RULE_CONFIG, isFirstFriday, type DayContext, type RuleConfig } from '../lib/ruleBook';
@@ -21,11 +21,18 @@ export function reviewInputs(): { trades: Trade[]; ctxFor: (day: string) => DayC
   const cache = new Map<string, DayContext>();
   // A high-impact event in a counted currency (the News tab) marks the day too.
   const newsRed = newsRedDays();
+  const news = getNewsSettings();
+  const want = new Set(news.currencies.map((c) => c.toUpperCase()));
   const ctxFor = (day: string): DayContext => {
     if (!cache.has(day)) {
       const prep = getPrep(day)?.data ?? null;
+      // With the calendar on and releases stored for the day, the calendar
+      // decides (FOMC only), so a morning answer of "High" for PPI or CPI
+      // does not make it a no-trade day. Without one, the morning answer does.
+      const calendar = news.marksRed && listNews(day, day).some((e) => want.has(e.currency.toUpperCase()));
       cache.set(day, {
-        redFolder: getDailyReview(day)?.news === 'High' || newsRed.has(day),
+        redFolder: calendar ? newsRed.has(day) : getDailyReview(day)?.news === 'High',
+        calendar,
         maxLosses: stopAfterFor(prep, settings),
         // No calendar for a first Friday: NFP, nearly always.
         nfpGuess: isFirstFriday(day) && listNews(day, day).length === 0,

@@ -207,7 +207,7 @@ function CheckInForm({ day, existing, onDone, onSaved, onChart }: {
       // The pull failed and nothing is stored for today: say so rather than guess.
       if (!j.events?.length && (j.error || !j.syncedAt)) { if (j.auto) setNewsFrom('Couldn’t reach ForexFactory just now — pick it by hand.'); return; }
       const ev = j.events ?? [];
-      // "High" makes the day a red-folder day for the rules; CPI alone does not (lib/news NOT_RED_FOLDER).
+      // "High" only for an FOMC meeting — the one no-trade day (lib/news FOMC_MEETING); CPI, PPI and the rest are "Medium".
       const level: NewsLevel = ev.some((e) => isRedFolder(e as never)) ? 'High' : ev.length ? 'Medium' : 'None';
       setNews((cur) => cur ?? level);
       if (ev.length) setNewsNote((cur) => cur || ev.map((e) => `${e.currency} ${e.title} ${e.at.slice(11, 16)}${figuresLine(e, true) ? ` (${figuresLine(e, true)})` : ''}`).join(', '));
@@ -390,7 +390,7 @@ export function CheckInChip() {
       animate={{ opacity: 1, y: 0 }}
       transition={spring}
       title={done ? 'Today’s plan — tap a scenario to trade it (M for the morning, P for the chart)' : 'Four questions, then the chart, before the session (M)'}
-      className="bar-ctl max-w-[24rem]" data-bar="window" data-on={done ? undefined : ''}
+      className="bar-ctl min-w-0 max-w-[24rem]" style={{ flexShrink: 1 }} data-bar="window" data-on={done ? undefined : ''}
     >
       <BarGlyph kind="window" />
       {done ? (
@@ -403,7 +403,7 @@ export function CheckInChip() {
           <span className="relative size-2 rounded-full" style={{ background: 'rgb(var(--accent))' }} />
         </span>
       )}
-      <span className="truncate">{done ? (line || 'Checked in') : 'Morning check-in'}</span>
+      <span className="min-w-0 truncate">{done ? (line || 'Checked in') : 'Morning check-in'}</span>
     </motion.button>
   );
 }
