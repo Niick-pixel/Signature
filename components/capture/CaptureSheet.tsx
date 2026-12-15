@@ -2,7 +2,7 @@
 
 import { createContext, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { EASE_BOUNCE, EASE_SOFT } from '@/lib/motion';
-import { WINDOW_LIQUID, dropOpen, dropsAllowed, newTradeBox } from '@/lib/glass/dropPlayer';
+import { WINDOW_LIQUID, dropsAllowed, openNewTrade } from '@/lib/glass/dropPlayer';
 
 /**
  * The New trade window, opened over the screen you were on.
@@ -19,9 +19,9 @@ import { WINDOW_LIQUID, dropOpen, dropsAllowed, newTradeBox } from '@/lib/glass/
  *
  * With Liquid glass at the Full or Lens level the window is glass itself
  * (data-liquid, components/glass/LiquidEngine), and it opens as a drop
- * (lib/glass/dropPlayer): a small drop leaves the New trade button, springs
- * into the window's size and place, and the window takes over from it once
- * its own glass is drawn; only then do its contents fade in. Nothing on the
+ * (lib/glass/dropPlayer): the window itself swells out of the New trade
+ * button as a round droplet, leaves it and grows into its place with its
+ * contents in it, rising as it grows; transforms only. Nothing on the
  * way may fade the window itself (opacity on glass or above it cuts it off
  * from what it refracts), so it is shown and hidden with visibility.
  */
@@ -38,7 +38,7 @@ export const CAPTURE_OUTSIDE = 'signature:capture-outside';
 /** The drop (lib/glass/dropPlayer), from the New trade button; the tint comes up with it, by its colour. */
 function openAsDrop(root: HTMLElement, sheet: HTMLElement): () => void {
   root.animate([{ backgroundColor: 'transparent' }, { backgroundColor: getComputedStyle(root).backgroundColor }], { duration: 260, easing: EASE_SOFT });
-  return dropOpen(sheet, newTradeBox());
+  return openNewTrade(sheet);
 }
 
 export function CaptureSheet({ children }: { children: ReactNode }) {

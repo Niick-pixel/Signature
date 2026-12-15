@@ -15,7 +15,7 @@ import { currentTier, onTierChange, readChoice, readMeasure, setChoice, setMeasu
  */
 
 type Optics = { refraction: number; bezel: number; dispersion: number; frost: number; tint: number };
-const DEFAULT_OPTICS: Optics = { refraction: 1, bezel: 1, dispersion: 0.06, frost: 0.6, tint: 8 };
+const DEFAULT_OPTICS: Optics = { refraction: 1, bezel: 1, dispersion: 0.035, frost: 0.6, tint: 8 };
 const MEASURE_MS = 5000;
 
 const SOLIDS_A = [['#f39a2c', 0.2], ['#2f9d6b', 0.16], ['#3a6ff0', 0.13], ['#e2445c', 0.11]] as const;

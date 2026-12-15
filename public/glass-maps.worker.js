@@ -41,9 +41,37 @@
 
   // lib/glass/maps.ts
   var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
-  function bend(t) {
+  function dome(t) {
     const u = clamp2(t, 0, 1);
-    return u >= 1 ? 0 : Math.pow(1 - u, 2.4);
+    return Math.pow(1 - Math.pow(1 - u, 4), 0.25);
+  }
+  var N = 1.5;
+  var THICK = 0.6;
+  var SAMPLES = 128;
+  function rawShift(t) {
+    if (t <= 0 || t >= 1) return 0;
+    const d = 1e-4;
+    const slope = (dome(Math.min(1, t + d)) - dome(Math.max(0, t - d))) / (Math.min(1, t + d) - Math.max(0, t - d)) * THICK;
+    const a1 = Math.atan(slope);
+    const a2 = Math.asin(Math.sin(a1) / N);
+    return dome(t) * THICK * Math.tan(a1 - a2);
+  }
+  var LIP = 0.22;
+  var PROFILE = (() => {
+    const ease = (t) => {
+      const u = clamp2(t / LIP, 0, 1);
+      return u * u * (3 - 2 * u);
+    };
+    const raw = Array.from({ length: SAMPLES + 1 }, (_, i) => rawShift(i / SAMPLES) * ease(i / SAMPLES));
+    const peak = Math.max(...raw);
+    return raw.map((v) => v / peak);
+  })();
+  function bend(t) {
+    if (t <= 0 || t >= 1) return 0;
+    const x = t * SAMPLES;
+    const i = Math.floor(x);
+    const f = x - i;
+    return PROFILE[i] * (1 - f) + PROFILE[Math.min(SAMPLES, i + 1)] * f;
   }
   function buildMaps(spec) {
     const { w, h, margin: m, q, bezel } = spec;
@@ -51,10 +79,12 @@
     const shape = translate(spec.shape, m, m);
     const W = Math.max(2, Math.ceil((w + 2 * m) * q));
     const H = Math.max(2, Math.ceil((h + 2 * m) * q));
+    const vector = !!spec.vector;
     const displacement = new Uint8ClampedArray(W * H * 4);
-    const mask = new Uint8ClampedArray(W * H * 4);
-    const specular = new Uint8ClampedArray(W * H * 4);
-    const shadow = new Uint8ClampedArray(W * H * 4);
+    const extra = vector ? 0 : W * H * 4;
+    const mask = new Uint8ClampedArray(extra);
+    const specular = new Uint8ClampedArray(extra);
+    const shadow = new Uint8ClampedArray(extra);
     const sh = spec.shadow === void 0 ? { dy: 3, spread: 5, alpha: 0.14 } : spec.shadow;
     const boxW = w + 2 * m, boxH = h + 2 * m;
     const px = 1 / q;
@@ -69,14 +99,17 @@
         let r = 128, g = 128;
         if (inside > 0 && inside < bezel) {
           const a = bend(inside / bezel);
-          const [nx, ny] = normal(shape, x, y);
-          r = Math.round(128 + nx * a * 127);
-          g = Math.round(128 + ny * a * 127);
+          if (a > 0) {
+            const [nx, ny] = normal(shape, x, y);
+            r = Math.round(128 - nx * a * 127);
+            g = Math.round(128 - ny * a * 127);
+          }
         }
         displacement[k] = r;
         displacement[k + 1] = g;
         displacement[k + 2] = 128;
         displacement[k + 3] = 255;
+        if (vector) continue;
         mask[k] = mask[k + 1] = mask[k + 2] = 0;
         mask[k + 3] = Math.round(alpha * 255);
         if (alpha > 0) {
@@ -114,9 +147,9 @@
         return canvas.convertToBlob({ type: "image/png" });
       };
       const displacement = await encode(m.displacement);
-      const mask = await encode(m.mask);
-      const specular = await encode(m.specular);
-      const shadow = await encode(m.shadow);
+      const mask = m.mask.length ? await encode(m.mask) : null;
+      const specular = m.specular.length ? await encode(m.specular) : null;
+      const shadow = m.shadow.length ? await encode(m.shadow) : null;
       ctx.postMessage({ id, ok: true, W: m.W, H: m.H, displacement, mask, specular, shadow, ms: performance.now() - t0 });
     } catch (err) {
       ctx.postMessage({ id, ok: false, error: String(err) });

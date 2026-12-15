@@ -79,7 +79,7 @@ function AccountMenu({ value, options, label, onChange }: {
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   // Opens as a quick drop out of the pill (components/glass/useGlassDrop), with Liquid glass.
-  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open, { z: 80, kind: 'menu', from: button });
+  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open, { kind: 'menu', from: button });
 
   useEffect(() => {
     if (!open) return;

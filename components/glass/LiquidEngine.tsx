@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { DEFAULT_PARAMS, GlassSurface, type GlassParams } from '@/lib/glass/client';
 import { currentTier, onTierChange } from '@/lib/glass/tierStore';
-import { lightFrom, lightKey } from '@/lib/glass/light';
 
 /**
  * Liquid glass on the controls (docs/liquid-glass.md, Phase 1). Every element matching TARGETS gets a
@@ -16,8 +15,9 @@ import { lightFrom, lightKey } from '@/lib/glass/light';
  * An element can tune its glass with data-liquid="bezel,refraction,frost" (each optional), e.g. data-liquid="18,1.2"
  * or, for a window you read through, data-liquid="22,1,7".
  *
- * The title bar's rims are lit from the pointer when it comes near (lib/glass/light), in eight directions,
- * so moving across the bar walks the light round each control; far away, and everywhere else, the room.
+ * The rims are lit from one fixed room light (top left), drawn in CSS. They used to follow the pointer in
+ * eight steps, and moving near the title bar walked the highlight round every control — it read as the
+ * border spinning.
  */
 const TARGETS = 'header.titlebar-drag .bar-ctl, [data-liquid]';
 
@@ -40,16 +40,6 @@ export function LiquidEngine() {
   useEffect(() => {
     const root = document.documentElement;
     const surfaces = new Map<HTMLElement, GlassSurface>();
-    const lit = new Map<HTMLElement, string>();
-    let px: number | null = null; let py: number | null = null;
-    // Only the title bar's glass follows the pointer: a dozen controls, each re-lit once per eighth. On
-    // every pill of a busy screen the first pass in each direction meant dozens of rebuilds at once, and
-    // the decoding held up the screen under the cursor (a chart's tooltip).
-    const lightOf = (el: HTMLElement) => {
-      if (!el.closest('header.titlebar-drag')) return null;
-      const r = el.getBoundingClientRect();
-      return lightFrom(r.left + r.width / 2, r.top + r.height / 2, px, py, Math.max(220, r.width * 1.5));
-    };
     let tier = currentTier();
     root.dataset.glassTier = tier;
 
@@ -65,32 +55,15 @@ export function LiquidEngine() {
       const w = el.offsetWidth, h = el.offsetHeight;
       if (!w || !h) return;
       if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-      const light = lightOf(el);
-      lit.set(el, lightKey(light));
-      s.set(w, h, tier, { ...paramsFor(el, h), ...(light ? { light } : {}) }, undefined, radiusOf(el, w, h));
+      s.set(w, h, tier, paramsFor(el, h), undefined, radiusOf(el, w, h));
     };
-
-    // The pointer's light: on a move, re-light only the glass whose eighth changed (once a frame at most).
-    let lightFrame = 0;
-    const relight = () => {
-      lightFrame = 0;
-      for (const el of surfaces.keys()) if (lit.get(el) !== lightKey(lightOf(el))) fit(el);
-    };
-    const move = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
-      px = e.clientX; py = e.clientY;
-      if (!lightFrame) lightFrame = requestAnimationFrame(relight);
-    };
-    const leave = () => { px = py = null; if (!lightFrame) lightFrame = requestAnimationFrame(relight); };
-    window.addEventListener('pointermove', move, { passive: true });
-    document.documentElement.addEventListener('pointerleave', leave);
 
     const resize = new ResizeObserver((entries) => { for (const e of entries) fit(e.target as HTMLElement); });
 
     const scan = () => {
       const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS))) : new Set<HTMLElement>();
       for (const [el, s] of surfaces) {
-        if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); lit.delete(el); resize.unobserve(el); }
+        if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); resize.unobserve(el); }
       }
       for (const el of want) {
         if (surfaces.has(el)) continue;
@@ -133,9 +106,6 @@ export function LiquidEngine() {
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
-      if (lightFrame) cancelAnimationFrame(lightFrame);
-      window.removeEventListener('pointermove', move);
-      document.documentElement.removeEventListener('pointerleave', leave);
       dom.disconnect(); attrs.disconnect(); resize.disconnect(); offTier();
       dpr?.removeEventListener('change', onDpr); contrast.removeEventListener('change', rebuildAll);
       for (const s of surfaces.values()) s.dispose();

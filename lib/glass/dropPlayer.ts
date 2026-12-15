@@ -1,20 +1,20 @@
 /**
- * Plays lib/glass/drop on screen: a fixed glass element above the New trade tint, a GlassSurface
- * reshaped every frame along the spring. Maps for a growing window are built at a lower resolution
- * while it moves (a frosted pane in motion needs no fine rim), and the element is always drawn at the
- * size of the maps it has, centred where the drop is, so the shape is never stretched.
+ * Plays lib/glass/drop on screen. The window itself is the drop: its glass is built once, for its own
+ * size, by the engine (data-liquid), and the flight moves it with a transform alone — translate and scale,
+ * the corner kept round by an elliptical border-radius that undoes the scale. Nothing is rebuilt and
+ * nothing is swapped while it moves (a drop that re-made its maps every few frames flickered, and was
+ * empty until it landed), and its contents ride inside it from the first frame.
  */
-import { DEFAULT_PARAMS, GlassSurface, refractionSupported, resolutionFor } from './client';
-import { CLOSE, MENU, OPEN, boxOf, dropAt, dropDone, intoButton, type Box, type DropMotion } from './drop';
-import { quantize } from './spring';
+import { refractionSupported } from './client';
+import { CLOSE, MENU, OPEN, boxOf, droplet, dropDone, flightSeconds, intoButton, poseAt, type Box, type DropMotion } from './drop';
 import { currentTier } from './tierStore';
 
-/** The window's glass: frosted (you read and type through it), refracting at its rim. Shared with the sheet. */
+/** The window's glass: frosted (you read and type through it), refracting at its rim. */
 export const WINDOW_GLASS = { bezel: 22, refraction: 1, frost: 7 } as const;
-/** How much of the raised ground tints a window, and a menu (read at a glance, over busy rows): globals.css. */
-export const WINDOW_TINT = 66;
-export const MENU_TINT = 86;
 export const WINDOW_LIQUID = `${WINDOW_GLASS.bezel},${WINDOW_GLASS.refraction},${WINDOW_GLASS.frost}`;
+
+/** How long a closing window or menu stays mounted for its flight back (ms). */
+export const CLOSE_MS = Math.ceil(flightSeconds(CLOSE) * 1000) + 30;
 
 /** Whether windows may open as drops here: Liquid glass, Full or Lens level, refraction supported, motion on. */
 export function dropsAllowed(): boolean {
@@ -25,84 +25,15 @@ export function dropsAllowed(): boolean {
   return (t === 'full' || t === 'lens') && refractionSupported();
 }
 
-/** The New trade button on screen (title bar or side rail), as a drop. */
+/** The New trade button on screen (title bar or side rail), as a box. */
 export function newTradeBox(): Box | null {
   for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-new-trade]'))) {
     const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0 && el.offsetParent !== null) {
-      return boxOf(r, Math.min(r.width, r.height) / 2);
-    }
+    if (r.width > 0 && r.height > 0 && el.offsetParent !== null) return boxOf(r, Math.min(r.width, r.height) / 2);
   }
   return null;
 }
-
-/** A window's box on screen, stopped a little below the bottom edge when it is taller than the screen. */
-export function windowBox(el: HTMLElement): Box {
-  const r = el.getBoundingClientRect();
-  const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 22;
-  return boxOf(r, radius, window.innerHeight + 48);
-}
-
-export interface Drop { finished: Promise<void>; remove(): void }
-
-const active = new Map<HTMLElement, () => void>();
-
-/** Runs a drop from one box to another; resolves when it rests (opening) or has gone into the button (closing). */
-export function playDrop(from: Box, to: Box, opening: boolean, z = 56, open: DropMotion = OPEN, tint = WINDOW_TINT): Drop {
-  const tier = currentTier();
-  const el = document.createElement('div');
-  el.dataset.glassDrop = opening ? 'open' : 'close';
-  el.setAttribute('aria-hidden', 'true');
-  el.style.cssText = `position:fixed;left:0;top:0;z-index:${z};pointer-events:none;visibility:hidden;will-change:transform`;
-  document.body.appendChild(el);
-  const glass = new GlassSurface(el);
-  const motion = opening ? open : CLOSE;
-  const target = opening ? to : intoButton(to);
-  const win = opening ? to : from; const btn = opening ? from : to;
-  const windowness = (hw: number) => Math.max(0, Math.min(1, (hw - btn.hw) / Math.max(1, win.hw - btn.hw)));
-  let raf = 0; let done!: () => void; let over = false;
-  const finished = new Promise<void>((r) => { done = r; });
-  const start = performance.now();
-
-  const end = () => {
-    if (over) return;
-    over = true;
-    cancelAnimationFrame(raf);
-    done();
-  };
-  const frame = (now: number) => {
-    const t = (now - start) / 1000;
-    const b = dropAt(from, target, t, motion);
-    const w = quantize(b.hw * 2, 4); const h = quantize(b.hh * 2, 4);
-    // Clear as a drop, frosted as a window: frost and tint follow the size, ending exactly at the
-    // window's own glass, so the hand-over is invisible.
-    const k = windowness(b.hw);
-    el.style.setProperty('--lg-tint', `color-mix(in srgb, var(--bg-raised) ${Math.round(24 + (tint - 24) * k)}%, transparent)`);
-    glass.set(w, h, tier, {
-      ...DEFAULT_PARAMS,
-      bezel: Math.min(WINDOW_GLASS.bezel, Math.max(6, Math.min(w, h) * 0.3)),
-      frost: Math.round(1 + (WINDOW_GLASS.frost - 1) * k),
-      q: Math.min(0.5, resolutionFor(w, h)),
-    }, undefined, quantize(b.r, 2));
-    const a = glass.applied;
-    if (a) {
-      el.style.width = `${a.w}px`; el.style.height = `${a.h}px`;
-      el.style.transform = `translate(${b.x - a.w / 2}px, ${b.y - a.h / 2}px)`;
-      el.style.visibility = 'visible';
-    }
-    if (dropDone(t, motion)) { end(); return; }
-    raf = requestAnimationFrame(frame);
-  };
-  raf = requestAnimationFrame(frame);
-  const remove = () => { end(); glass.dispose(); el.remove(); active.delete(el); };
-  active.set(el, remove);
-  return { finished, remove };
-}
-
-/** Removes every drop still on screen (a window opened again before the last one finished closing). */
-export function clearDrops() {
-  for (const remove of [...active.values()]) remove();
-}
+const newTradeButton = () => Array.from(document.querySelectorAll<HTMLElement>('[data-new-trade]')).find((el) => el.offsetParent !== null) ?? null;
 
 /*
   What was pressed last, so a window can open out of it and close back into it. Focus is not enough: a
@@ -118,7 +49,7 @@ if (typeof window !== 'undefined') {
 /** What was pressed, if it was just now: a window opened by a key grows from its own middle instead. */
 export const lastPressed = () => (performance.now() - pressedAt < 1000 ? pressed : null);
 
-/** Any element on screen as a drop: its box, rounded by its own corner (a button, a chip, a row). */
+/** Any element on screen as a box, rounded by its own corner (a button, a chip, a row). */
 export function boxOfElement(el: Element | null): Box | null {
   if (!(el instanceof HTMLElement) || !el.isConnected) return null;
   const r = el.getBoundingClientRect();
@@ -127,54 +58,177 @@ export function boxOfElement(el: Element | null): Box | null {
   return boxOf(r, radius);
 }
 
-/** A small drop at the middle of a window, for a window opened by no button on screen (a key, a timer). */
-export function dropAtCentre(to: Box): Box {
-  return { x: to.x, y: to.y, hw: 22, hh: 22, r: 22 };
+/** The button a droplet leaves gives a little, then springs back: it let go of something. */
+function recoil(el: Element | null, swell: boolean) {
+  if (!(el instanceof HTMLElement) || !el.isConnected) return;
+  el.animate(swell
+    ? [{ transform: 'scale(1)' }, { transform: 'scale(1.09)', offset: 0.35 }, { transform: 'scale(0.97)', offset: 0.7 }, { transform: 'scale(1)' }]
+    : [{ transform: 'scale(1)' }, { transform: 'scale(0.9)', offset: 0.3 }, { transform: 'scale(1.05)', offset: 0.65 }, { transform: 'scale(1)' }],
+  { duration: swell ? 420 : 460, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)', composite: 'add' as CompositeOperation });
 }
 
-/**
- * Opens a window as a drop: hides it (visibility: nothing may fade glass), runs a drop from `from` to its
- * box, waits for its own glass (data-lg-on, from the engine) and then shows it, its contents rising in, and
- * lifts the drop off. `panel` should carry data-liquid so the engine makes it glass. Returns a stop.
- */
-export function dropOpen(panel: HTMLElement, from: Box | null, z = 56, kind: 'window' | 'menu' = 'window'): () => void {
-  clearDrops();
-  const to = windowBox(panel);
-  const drop = playDrop(from ?? dropAtCentre(to), to, true, z, kind === 'menu' ? MENU : OPEN, kind === 'menu' ? MENU_TINT : WINDOW_TINT);
-  panel.style.visibility = 'hidden';
-  let alive = true; let raf = 0;
-  const show = () => {
-    if (!alive) return;
-    panel.style.visibility = '';
-    for (const child of Array.from(panel.children)) {
-      (child as HTMLElement).animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+interface Flight { stop(): void }
+const flying = new Map<HTMLElement, Flight>();
+
+/** The window's own box, as laid out (the size its glass was built for), ignoring any transform. */
+function homeOf(panel: HTMLElement): Box {
+  const prev = panel.style.transform;
+  panel.style.transform = 'none';
+  const r = panel.getBoundingClientRect();
+  panel.style.transform = prev;
+  const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 22;
+  return boxOf({ left: r.left, top: r.top, width: panel.offsetWidth, height: panel.offsetHeight }, radius);
+}
+
+/*
+  A window's contents grow evenly while the glass wobbles: each one is scaled back by the glass's uneven
+  part, about the window's centre, so text is never squashed. A child already moved by its own animation
+  (a menu's rows) is left to it.
+*/
+interface Rider { el: HTMLElement; even: boolean }
+function riders(panel: HTMLElement, kind: 'window' | 'menu'): Rider[] {
+  const prev = panel.style.transform;
+  panel.style.transform = 'none';
+  const p = panel.getBoundingClientRect();
+  const out = (Array.from(panel.children) as HTMLElement[]).map((el) => {
+    const even = kind === 'window' && !el.style.transform;
+    if (even) {
+      const r = el.getBoundingClientRect();
+      el.style.transformOrigin = `${(p.left + p.width / 2 - r.left).toFixed(1)}px ${(p.top + p.height / 2 - r.top).toFixed(1)}px`;
     }
-    // One frame with both drawn in the same place, then the drop goes.
-    raf = requestAnimationFrame(() => drop.remove());
-  };
-  void drop.finished.then(() => {
-    const t0 = performance.now();
-    const wait = () => {
-      if (!alive) return;
-      if (panel.dataset.lgOn || performance.now() - t0 > 500) show();
-      else raf = requestAnimationFrame(wait);
-    };
-    wait();
+    return { el, even };
   });
-  return () => { alive = false; cancelAnimationFrame(raf); panel.style.visibility = ''; drop.remove(); };
+  panel.style.transform = prev;
+  return out;
+}
+
+/** One frame of a flight: the pose as a transform of the window's own box. Returns its two scales. */
+function place(panel: HTMLElement, home: Box, pose: ReturnType<typeof poseAt>): [number, number] {
+  const sx = pose.w / (2 * home.hw), sy = pose.h / (2 * home.hh);
+  const st = panel.style;
+  st.transform = `translate(${(pose.x - home.x).toFixed(2)}px, ${(pose.y - home.y).toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+  // The corner, undoing the scale so the droplet is round. A corner change repaints the window's layer, so it
+  // is written only when what is on screen would otherwise be more than 0.75px off.
+  const last = corners.get(panel);
+  if (!last || Math.abs(last[0] * sx - pose.r) > 0.75 || Math.abs(last[1] * sy - pose.r) > 0.75) {
+    const rx = pose.r / sx, ry = pose.r / sy;
+    corners.set(panel, [rx, ry]);
+    st.borderRadius = `${rx.toFixed(1)}px / ${ry.toFixed(1)}px`;
+  }
+  st.setProperty('--lg-ix', (1 / sx).toFixed(3));
+  st.setProperty('--lg-iy', (1 / sy).toFixed(3));
+  // Clear while it is a droplet, a window's tint once it is window-sized (eased by globals.css).
+  const droplet = Math.max(pose.w, pose.h) < 180;
+  if (droplet !== ('droplet' in panel.dataset)) { if (droplet) panel.dataset.droplet = ''; else delete panel.dataset.droplet; }
+  return [sx, sy];
+}
+const corners = new WeakMap<HTMLElement, [number, number]>();
+
+/*
+  The contents ride on their own layers in flight, so fading them and the corner changing never repaint
+  them (a repaint of a whole form, every frame, is what made a flight stutter). Only in flight: opacity
+  on a layer cuts any glass inside it off from what it refracts, so it is all cleared when the window rests.
+*/
+function lift(rs: Rider[]) { for (const r of rs) r.el.style.willChange = r.even ? 'opacity, transform' : 'opacity'; }
+function rest(rs: Rider[]) { for (const r of rs) { const st = r.el.style; st.opacity = ''; st.willChange = ''; if (r.even) { st.transform = ''; st.transformOrigin = ''; } } }
+/** The contents at a moment: how far up they are, and scaled to even out the glass's two scales. */
+function ride(rs: Rider[], content: number | null, [sx, sy]: [number, number]) {
+  const o = content === null ? null : content.toFixed(3);
+  const u = Math.min(sx, sy);
+  const even = `scale(${(u / sx).toFixed(4)}, ${(u / sy).toFixed(4)})`;
+  for (const r of rs) { if (o !== null) r.el.style.opacity = o; if (r.even) r.el.style.transform = even; }
+}
+
+function land(panel: HTMLElement) {
+  corners.delete(panel);
+  delete panel.dataset.droplet;
+  const st = panel.style;
+  st.removeProperty('--lg-ix'); st.removeProperty('--lg-iy');
+  st.transform = ''; st.borderRadius = ''; st.transformOrigin = ''; st.willChange = '';
+  delete panel.dataset.glassDrop;
+}
+
+function run(panel: HTMLElement, from: Box, to: Box, home: Box, motion: DropMotion, opening: boolean, onFrame: (content: number, scales: [number, number]) => void, onEnd: () => void): Flight {
+  let raf = 0; let over = false; let start = -1;
+  // Timed by the frames' own clock (the first frame is t = 0), so every pose lands on the frame it is drawn in.
+  const frame = (now: number) => {
+    if (start < 0) start = now;
+    const t = (now - start) / 1000;
+    const pose = poseAt(from, to, t, motion, opening);
+    onFrame(pose.content, place(panel, home, pose));
+    if (dropDone(t, motion)) { finish(); return; }
+    raf = requestAnimationFrame(frame);
+  };
+  const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); onEnd(); };
+  panel.style.transformOrigin = '50% 50%';
+  panel.style.willChange = 'transform';
+  const p0 = poseAt(from, to, 0, motion, opening);
+  onFrame(p0.content, place(panel, home, p0));
+  raf = requestAnimationFrame(frame);
+  return { stop: finish };
 }
 
 /**
- * Closes a window as a drop: its contents fade, it hides, and a drop runs from its box back into `to` (the
- * button that opened it) or, with none, shrinks away where it was. Resolves when the window is hidden (the
- * drop outlives it, and removes itself).
+ * Opens a window as a drop out of `origin` (what was pressed), or out of its own middle. The window must
+ * carry data-liquid so the engine makes it glass; the flight waits a moment for that glass (cached after the
+ * first open) so it never flies bare. Returns a stop that lands it at once.
  */
-export function dropClose(panel: HTMLElement, to: Box | null, z = 56, kind: 'window' | 'menu' = 'window'): Promise<void> {
-  const from = windowBox(panel);
-  const out = Array.from(panel.children).map((c) => (c as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }));
-  return (out[0]?.finished ?? Promise.resolve()).then(() => {
-    panel.style.visibility = 'hidden';
-    const drop = playDrop(from, to ?? dropAtCentre(from), false, z, OPEN, kind === 'menu' ? MENU_TINT : WINDOW_TINT);
-    void drop.finished.then(() => drop.remove());
-  }, () => {});
+export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window'): () => void {
+  flying.get(panel)?.stop();
+  const home = homeOf(panel);
+  const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
+  const from = button ? droplet(button) : { x: home.x, y: home.y, hw: 22, hh: 22, r: 22 };
+  const motion = kind === 'menu' ? MENU : OPEN;
+  for (const c of Array.from(panel.children)) for (const a of c.getAnimations()) if (a.id === 'lg-fade') a.cancel();
+  const rs = riders(panel, kind);
+  panel.dataset.glassDrop = 'open';
+  // Placed at the droplet straight away (no frame of the full window), hidden until its glass is there.
+  lift(rs);
+  ride(rs, 0, place(panel, home, poseAt(from, home, 0, motion)));
+  panel.style.visibility = 'hidden';
+  let flight: Flight | null = null; let alive = true; let wait = 0;
+  const t0 = performance.now();
+  const go = () => {
+    if (!alive) return;
+    if (!panel.dataset.lgOn && performance.now() - t0 < 260) { wait = requestAnimationFrame(go); return; }
+    panel.style.visibility = '';
+    if (!(origin && 'hw' in origin)) recoil(origin as Element | null, true);
+    flight = run(panel, from, home, home, motion, true,
+      (c, scales) => ride(rs, c, scales),
+      () => { rest(rs); land(panel); flying.delete(panel); });
+  };
+  go();
+  const stop = () => { alive = false; cancelAnimationFrame(wait); panel.style.visibility = ''; if (flight) flight.stop(); else { rest(rs); land(panel); } flying.delete(panel); };
+  flying.set(panel, { stop });
+  return stop;
 }
+
+/**
+ * Closes a window as a drop: its contents fade, and the window runs back into `origin` (the button that
+ * opened it) or, with none, shrinks away where it is. Resolves when it is gone (hidden) — the caller
+ * unmounts it then.
+ */
+export function dropClose(panel: HTMLElement, origin: Element | Box | null): Promise<void> {
+  flying.get(panel)?.stop();
+  const home = homeOf(panel);
+  const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
+  const to = button ? intoButton(button) : { x: home.x, y: home.y, hw: 10, hh: 10, r: 10 };
+  // The contents only fade on the way out (their own layers, so the flight never repaints them).
+  const rs = riders(panel, 'menu');
+  lift(rs);
+  for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: 90, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+  panel.dataset.glassDrop = 'close';
+  return new Promise<void>((resolve) => {
+    const flight = run(panel, home, to, home, CLOSE, false, () => {}, () => {
+      panel.style.visibility = 'hidden';
+      flying.delete(panel);
+      if (!(origin && 'hw' in origin)) recoil(origin as Element | null, false);
+      resolve();
+    });
+    flying.set(panel, flight);
+  });
+}
+
+/** The New trade window: out of, and back into, the New trade button. */
+export const openNewTrade = (sheet: HTMLElement) => dropOpen(sheet, newTradeButton());
+export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton());

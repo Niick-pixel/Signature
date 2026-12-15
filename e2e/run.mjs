@@ -1506,9 +1506,13 @@ await check('New trade opens as a glass drop from its button, the window is glas
   await page.waitForTimeout(800);
   await page.locator('[data-new-trade]:visible').first().click();
   await page.waitForSelector('[data-glass-drop="open"]', { state: 'attached', timeout: 4000 });
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-sheet]')).visibility) === 'hidden', 'the window waits for the drop');
-  // The drop rests, the window takes over as glass, the drop goes.
+  // The window itself is the drop: in flight it is moved by a transform, its contents riding in it.
+  const mid = await page.waitForFunction(() => { const s = document.querySelector('[data-sheet][data-glass-drop]'); return s && getComputedStyle(s).visibility === 'visible' && s.style.transform ? s.style.transform : null; }, null, { timeout: 4000, polling: 'raf' });
+  expect(/scale\(/.test(await mid.jsonValue()), 'the window flies by transform');
+  expect(await page.locator('[data-glass-drop]').count() === 1, 'no separate drop element');
+  // It rests, and every flight style is gone.
   await page.waitForFunction(() => !document.querySelector('[data-glass-drop]') && document.querySelector('[data-sheet]')?.dataset.lgOn, null, { timeout: 8000 });
+  expect(await page.evaluate(() => { const s = document.querySelector('[data-sheet]'); return !s.style.transform && !s.style.borderRadius && [...s.children].every((c) => !c.style.opacity); }), 'the flight leaves nothing behind');
   const sheet = await page.evaluate(() => { const s = document.querySelector('[data-sheet]'); const b = getComputedStyle(s, '::before'); return { vis: getComputedStyle(s).visibility, filter: b.backdropFilter, liquid: s.dataset.liquid }; });
   expect(sheet.vis === 'visible' && /url\(/.test(sheet.filter) && sheet.liquid, `the window is glass: ${JSON.stringify(sheet)}`);
   expect(await page.evaluate(() => { const id = (getComputedStyle(document.querySelector('[data-sheet]'), '::before').backdropFilter.match(/#(lg\d+)/) || [])[1]; return Number(document.getElementById(id)?.querySelector('feGaussianBlur')?.getAttribute('stdDeviation')) >= 5; }), 'frosted enough to read through');

@@ -21,9 +21,10 @@ ctx.onmessage = async (e: MessageEvent<{ id: number; spec: MapSpec }>) => {
       return canvas.convertToBlob({ type: 'image/png' });
     };
     const displacement = await encode(m.displacement);
-    const mask = await encode(m.mask);
-    const specular = await encode(m.specular);
-    const shadow = await encode(m.shadow);
+    // A vector surface has only its displacement: the rest is CSS.
+    const mask = m.mask.length ? await encode(m.mask) : null;
+    const specular = m.specular.length ? await encode(m.specular) : null;
+    const shadow = m.shadow.length ? await encode(m.shadow) : null;
     ctx.postMessage({ id, ok: true, W: m.W, H: m.H, displacement, mask, specular, shadow, ms: performance.now() - t0 });
   } catch (err) {
     ctx.postMessage({ id, ok: false, error: String(err) });

@@ -1,19 +1,18 @@
 import { normal, sd, translate, type Shape } from './sdf';
 
 /**
- * The four images a liquid glass surface is drawn from, built from its shape alone (docs/liquid-glass.md).
+ * The images a liquid glass surface is drawn from, built from its shape alone (docs/liquid-glass.md).
  *
- *   displacement  R = x shift, G = y shift, 128 = none. Inside the bezel the shift points along the outward
- *                 normal, strongest at the edge: looking through the rim you see what lies just beyond it,
- *                 the way the thick edge of a lens folds the room into itself. The interior is exactly
- *                 neutral — the middle of the glass never moves what is behind it.
- *   mask          the shape, antialiased.
- *   specular      a thin rim lit from the light direction, and a fainter one opposite (light passing through).
- *   shadow        the shape dropped and softened — only OUTSIDE the shape. Glass over its own shadow refracts
- *                 it and turns grey.
- *
- * All four cover the shape's box plus a margin on every side. The margin is what lets the rim sample what
- * sits next to the glass: an orange button bleeds into the edge of the lens beside it.
+ *   displacement  R = x shift, G = y shift, 128 = none. The glass is a convex lens (a squircle dome, the
+ *                 profile Apple's glass appears to use): looking through the rim you see what lies a little
+ *                 further IN, bent outward the way the thick edge of a lens does. The shift is computed by
+ *                 Snell's law through the dome; it is zero at the very edge, peaks just inside it and fades
+ *                 to nothing where the bezel ends. The interior is exactly neutral. Nothing outside the shape
+ *                 is ever sampled — a rim that reached outward dragged anything moving past a button round
+ *                 its edge (the "spinning border").
+ *   mask          the shape, antialiased.          ┐ only for free shapes (two drops melting, a lens):
+ *   specular      a thin rim lit from the light.   │ a rounded rect clips with border-radius and draws its
+ *   shadow        the shape dropped, outside only. ┘ rim in CSS — vector, so sharp at any size and DPI.
  *
  * Pure: plain arrays in, plain arrays out, so it runs in the worker and in the tests alike.
  */
@@ -21,17 +20,20 @@ export interface MapSpec {
   shape: Shape;          // in the shape box's coordinates (0..w, 0..h), without the margin
   w: number;             // the shape box, CSS px
   h: number;
-  margin: number;        // px added on every side
+  margin: number;        // px added on every side (0 for a rounded rect: nothing outside is sampled)
   q: number;             // map pixels per CSS px
   bezel: number;         // px over which the rim bends
   light?: [number, number]; // the direction light comes FROM, unit vector; default from the top left
   shadow?: { dy: number; spread: number; alpha: number } | null;
+  /** Displacement only: the edge, rim and shadow are drawn in CSS (a rounded rect). */
+  vector?: boolean;
 }
 
 export interface Maps {
   W: number;
   H: number;
   displacement: Uint8ClampedArray;
+  /** Empty for a vector surface. */
   mask: Uint8ClampedArray;
   specular: Uint8ClampedArray;
   shadow: Uint8ClampedArray;
@@ -39,20 +41,65 @@ export interface Maps {
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-/** How strongly the rim bends at depth t (0 at the edge, 1 at the end of the bezel): a squircle dome's slope. */
-export function bend(t: number): number {
+/** The glass's height across the bezel, t = 0 at the edge to 1 where it turns flat: a convex squircle. */
+export function dome(t: number): number {
   const u = clamp(t, 0, 1);
-  return u >= 1 ? 0 : Math.pow(1 - u, 2.4);
+  return Math.pow(1 - Math.pow(1 - u, 4), 0.25);
 }
 
-/** The margin a surface needs so the rim's furthest sample stays inside the box. */
-export function marginFor(bezel: number, refraction: number): number {
-  return Math.ceil(scaleFor(bezel, refraction) / 2) + 2;
+/** Refractive index of the glass, and its thickness as a share of the bezel width. */
+const N = 1.5;
+const THICK = 0.6;
+const SAMPLES = 128;
+
+/**
+ * The lateral shift of a vertical ray through the dome at depth t, by Snell's law, before normalising:
+ * the angle the surface makes, the angle the ray leaves at, and the glass it still has to cross.
+ */
+function rawShift(t: number): number {
+  if (t <= 0 || t >= 1) return 0;
+  const d = 1e-4;
+  const slope = ((dome(Math.min(1, t + d)) - dome(Math.max(0, t - d))) / (Math.min(1, t + d) - Math.max(0, t - d))) * THICK;
+  const a1 = Math.atan(slope);
+  const a2 = Math.asin(Math.sin(a1) / N);
+  return dome(t) * THICK * Math.tan(a1 - a2);
+}
+
+/**
+ * The shift profile, normalised so its peak is 1 (precomputed once: the dome never changes). Pure Snell
+ * through a squircle peaks within 2% of the edge — a jump from nothing to everything in under a pixel, which
+ * read as a hard, flickering line. Real glass has a rounded lip there: the onset is eased over the first
+ * fifth of the bezel, so the strongest bend sits a few pixels in and every step of it is gradual.
+ */
+const LIP = 0.22;
+const PROFILE = (() => {
+  const ease = (t: number) => { const u = clamp(t / LIP, 0, 1); return u * u * (3 - 2 * u); };
+  const raw = Array.from({ length: SAMPLES + 1 }, (_, i) => rawShift(i / SAMPLES) * ease(i / SAMPLES));
+  const peak = Math.max(...raw);
+  return raw.map((v) => v / peak);
+})();
+
+/** How far the rim shifts what is behind it at depth t (0 edge, 1 end of the bezel), from 0 to 1 at its peak. */
+export function bend(t: number): number {
+  if (t <= 0 || t >= 1) return 0;
+  const x = t * SAMPLES; const i = Math.floor(x); const f = x - i;
+  return PROFILE[i] * (1 - f) + PROFILE[Math.min(SAMPLES, i + 1)] * f;
+}
+
+/** Where the shift peaks, as a share of the bezel. */
+export const BEND_PEAK_AT = /* @__PURE__ */ (() => PROFILE.indexOf(1) / SAMPLES)();
+
+/** The peak shift as a share of the bezel, at refraction 1: a lens, not a funhouse mirror. */
+export const PEAK_SHIFT = 0.3;
+
+/** A free shape's margin: room for its shadow. Nothing outside the shape is sampled any more. */
+export function marginFor(bezel: number, refraction: number, vector = false): number {
+  return vector ? 0 : Math.ceil(Math.max(6, scaleFor(bezel, refraction) / 2)) + 2;
 }
 
 /** feDisplacementMap's scale: the largest shift, in px, is scale / 2. */
 export function scaleFor(bezel: number, refraction: number): number {
-  return Math.max(0, bezel * 1.6 * refraction);
+  return Math.max(0, 2 * bezel * PEAK_SHIFT * refraction);
 }
 
 export function buildMaps(spec: MapSpec): Maps {
@@ -61,10 +108,12 @@ export function buildMaps(spec: MapSpec): Maps {
   const shape = translate(spec.shape, m, m);
   const W = Math.max(2, Math.ceil((w + 2 * m) * q));
   const H = Math.max(2, Math.ceil((h + 2 * m) * q));
+  const vector = !!spec.vector;
   const displacement = new Uint8ClampedArray(W * H * 4);
-  const mask = new Uint8ClampedArray(W * H * 4);
-  const specular = new Uint8ClampedArray(W * H * 4);
-  const shadow = new Uint8ClampedArray(W * H * 4);
+  const extra = vector ? 0 : W * H * 4;
+  const mask = new Uint8ClampedArray(extra);
+  const specular = new Uint8ClampedArray(extra);
+  const shadow = new Uint8ClampedArray(extra);
   const sh = spec.shadow === undefined ? { dy: 3, spread: 5, alpha: 0.14 } : spec.shadow;
   const boxW = w + 2 * m, boxH = h + 2 * m;
   const px = 1 / q; // CSS px per map pixel
@@ -82,11 +131,15 @@ export function buildMaps(spec: MapSpec): Maps {
       let r = 128, g = 128;
       if (inside > 0 && inside < bezel) {
         const a = bend(inside / bezel);
-        const [nx, ny] = normal(shape, x, y);
-        r = Math.round(128 + nx * a * 127);
-        g = Math.round(128 + ny * a * 127);
+        if (a > 0) {
+          // Inward: the lens shows what lies further in, never what is outside it.
+          const [nx, ny] = normal(shape, x, y);
+          r = Math.round(128 - nx * a * 127);
+          g = Math.round(128 - ny * a * 127);
+        }
       }
       displacement[k] = r; displacement[k + 1] = g; displacement[k + 2] = 128; displacement[k + 3] = 255;
+      if (vector) continue;
 
       mask[k] = mask[k + 1] = mask[k + 2] = 0; mask[k + 3] = Math.round(alpha * 255);
 
@@ -115,6 +168,8 @@ export function buildMaps(spec: MapSpec): Maps {
 
 /** The cache key of a map: everything that changes a pixel of it. */
 export function mapKey(spec: MapSpec, shapeKey: string): string {
+  // A vector surface's map is displacement alone: the light and shadow live in CSS, not in it.
+  if (spec.vector) return `${shapeKey}|${spec.w.toFixed(1)}x${spec.h.toFixed(1)}|q${spec.q}|b${spec.bezel}|v`;
   const l = spec.light ?? [-0.6, -0.8];
   const s = spec.shadow === undefined ? 'd' : spec.shadow ? `${spec.shadow.dy},${spec.shadow.spread},${spec.shadow.alpha}` : 'n';
   return `${shapeKey}|${spec.w.toFixed(1)}x${spec.h.toFixed(1)}|m${spec.margin}|q${spec.q}|b${spec.bezel}|l${l[0].toFixed(2)},${l[1].toFixed(2)}|${s}`;

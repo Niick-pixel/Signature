@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { fillsSummary, type ExecutionRow, type FillsSummary } from '@/lib/executions';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -19,7 +19,7 @@ import { SimilarCard, type SimilarResult } from './SetupAnatomy';
 import { SessionTally } from './SessionTally';
 import { PathBanner } from '@/components/path/PathBanner';
 import { TRADE_SAVED } from '@/components/review/SavedNotice';
-import { CAPTURE_OUTSIDE } from './CaptureSheet';
+import { CAPTURE_OUTSIDE, InCaptureSheet } from './CaptureSheet';
 import { PlanStrip, ReplayBuilder, ReplayDayControl, replayCards, stripDir, useReplay, type PlanCard } from '@/components/replay/ReplayPlan';
 import { inBlackout, summaryLine } from '@/lib/replay';
 import { nyMinuteAt, localToNy } from '@/lib/localTime';
@@ -92,8 +92,13 @@ export function DecisionFlow({ trade, onNext }: { trade?: Trade; onNext?: () => 
   const [view, setView] = useState<'outcome' | 'locked'>('outcome');
   // "Start fresh": Step 1 mounted anew — clock from zero, every answer cleared; account, instrument and session kept.
   const [fresh, setFresh] = useState<{ n: number; keep: Keep | null }>({ n: 0, keep: null });
+  // Inside the sheet (or arriving through an animated navigation) the entrance is played for the card —
+  // as glass, by the drop's flight, which moves this very element: a rise-in of its own would fight it for
+  // the transform every frame (a flicker) and fade the glass off what it refracts. As NewTradeForm.
+  const inSheet = useContext(InCaptureSheet);
+  const [entered] = useState(() => inSheet || (typeof document !== 'undefined' && Boolean(document.documentElement.dataset.nav)));
   return (
-    <motion.div {...riseIn} transition={springSoft} data-sheet data-decision-flow={saved ? view : 'decide'}
+    <motion.div {...riseIn} initial={entered ? false : riseIn.initial} transition={springSoft} data-sheet data-decision-flow={saved ? view : 'decide'}
       // Fills the window below the title bar: the columns stretch to the bottom instead of stopping short.
       className="glass mx-auto flex flex-col rounded-[calc(28px*var(--rk))] p-5 sm:p-6 lg:min-h-[calc(100dvh-var(--titlebar-h,2.75rem)-2rem)]">
       {saved ? (

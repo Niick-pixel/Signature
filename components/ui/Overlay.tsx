@@ -83,7 +83,7 @@ export function Overlay({
     glass that opens as a drop from what was pressed and closes back into it (lib/glass/dropPlayer).
     Otherwise it rises and fades as it always has.
   */
-  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open, { z: 72, solid: !!surface });
+  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open, { solid: !!surface });
 
   if (!ready) return null;
 

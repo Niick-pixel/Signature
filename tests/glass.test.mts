@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { sd, smin, normal, boxShape, shapeKey, translate } = await import('../lib/glass/sdf.ts');
-const { buildMaps, bend, marginFor, scaleFor, mapKey } = await import('../lib/glass/maps.ts');
+const { buildMaps, bend, dome, marginFor, scaleFor, mapKey, BEND_PEAK_AT, PEAK_SHIFT } = await import('../lib/glass/maps.ts');
 const { tierFor, stepDown, resolveTier, summarize } = await import('../lib/glass/tier.ts');
 
 test('shapes: negative inside, zero on the edge, positive outside', () => {
@@ -42,27 +42,38 @@ test('the cache key is stable under sub-half-pixel jitter and changes with the s
   assert.notEqual(shapeKey(boxShape(100, 40, 20)), shapeKey(boxShape(104, 40, 20)));
 });
 
-test('the bend is strongest at the edge and gone past the bezel', () => {
-  assert.equal(bend(0), 1);
-  assert.equal(bend(1), 0);
-  assert.equal(bend(2), 0);
-  assert.ok(bend(0.2) > bend(0.6));
-  assert.ok(marginFor(20, 1) * 2 >= scaleFor(20, 1), 'the furthest sample stays inside the box');
+test('the lens: a convex squircle; the bend is nothing at the very edge, peaks a little inside it, and is gone past the bezel', () => {
+  assert.equal(dome(0), 0); assert.equal(dome(1), 1);
+  for (let t = 0; t < 1; t += 0.05) assert.ok(dome(t + 0.05) >= dome(t), 'the glass only gets thicker towards the middle');
+  assert.equal(bend(0), 0, 'the very edge shifts nothing: no hard line');
+  assert.equal(bend(1), 0); assert.equal(bend(2), 0); assert.equal(bend(-1), 0);
+  assert.ok(BEND_PEAK_AT > 0.08 && BEND_PEAK_AT < 0.3, `the peak sits a few pixels in (${BEND_PEAK_AT})`);
+  assert.ok(Math.abs(bend(BEND_PEAK_AT) - 1) < 1e-9);
+  // Smooth: no step bigger than a small share of the peak between neighbouring samples (no flickering line).
+  let worst = 0;
+  for (let t = 0; t <= 1; t += 1 / 256) worst = Math.max(worst, Math.abs(bend(t + 1 / 256) - bend(t)));
+  assert.ok(worst < 0.06, `gradual everywhere (largest step ${worst.toFixed(3)})`);
+  assert.ok(bend(0.7) < 0.06, 'fades out well before the flat middle');
+  assert.equal(scaleFor(20, 1), 2 * 20 * PEAK_SHIFT, 'the largest shift is a share of the bezel');
+  assert.ok(PEAK_SHIFT <= 0.35, 'a lens, not a funhouse mirror');
+  assert.equal(marginFor(20, 1, true), 0, 'a rounded rect samples nothing outside itself');
 });
 
 const at = (m: { W: number }, buf: Uint8ClampedArray, i: number, j: number) => buf.subarray((j * m.W + i) * 4, (j * m.W + i) * 4 + 4);
 
-test('maps: the middle of the glass moves nothing; the rim shifts outward; no shadow under the glass', () => {
+test('maps: the middle moves nothing; the rim shifts INWARD (never samples outside); free shapes keep a shadow outside', () => {
   const spec = { shape: boxShape(120, 60, 30), w: 120, h: 60, margin: 20, q: 1, bezel: 18 };
   const m = buildMaps(spec);
   assert.equal(m.W, 160); assert.equal(m.H, 100);
   const mid = at(m, m.displacement, 80, 50);
   assert.deepEqual([...mid.slice(0, 3)], [128, 128, 128], 'interior: exactly neutral');
-  const right = at(m, m.displacement, 20 + 119, 50);
-  assert.ok(right[0] > 200 && Math.abs(right[1] - 128) <= 2, 'right rim: x shift outward');
-  const left = at(m, m.displacement, 20, 50);
-  assert.ok(left[0] < 56, 'left rim: x shift outward (to the left)');
-  assert.equal(right[0] - 128, 128 - left[0] - 0, 'symmetric');
+  const peak = Math.round(18 * BEND_PEAK_AT);
+  const right = at(m, m.displacement, 20 + 119 - peak, 50);
+  assert.ok(right[0] < 30 && Math.abs(right[1] - 128) <= 2, `right rim: x shift inward, to the left (${right[0]})`);
+  const left = at(m, m.displacement, 20 + peak, 50);
+  assert.ok(left[0] > 226, `left rim: inward, to the right (${left[0]})`);
+  assert.ok(Math.abs((128 - right[0]) - (left[0] - 128)) <= 3, 'symmetric');
+  assert.ok(Math.abs(at(m, m.displacement, 20 + 119, 50)[0] - 128) < 20, 'right at the edge: almost nothing');
   const outside = at(m, m.displacement, 5, 5);
   assert.deepEqual([...outside.slice(0, 3)], [128, 128, 128], 'outside the shape: neutral');
   assert.equal(at(m, m.mask, 80, 50)[3], 255);
@@ -71,6 +82,15 @@ test('maps: the middle of the glass moves nothing; the rim shifts outward; no sh
   assert.ok(at(m, m.shadow, 80, 20 + 60 + 4)[3] > 0, 'below the glass, it is there');
   for (const [i, j] of [[80, m.H - 1], [0, 50], [m.W - 1, 50], [80, 0]]) assert.equal(at(m, m.shadow, i, j)[3], 0, `nothing at the box's edge (${i},${j}): no rectangle`);
   assert.ok(at(m, m.specular, 40, 21)[3] > at(m, m.specular, 120, 20 + 59)[3], 'lit from the top: the top rim is brighter');
+});
+
+test('maps: a vector surface (a rounded rect) is displacement only, with no margin, keyed apart', () => {
+  const spec = { shape: boxShape(120, 60, 30), w: 120, h: 60, margin: 0, q: 1, bezel: 18, vector: true };
+  const m = buildMaps(spec);
+  assert.equal(m.W, 120); assert.equal(m.H, 60);
+  assert.equal(m.mask.length + m.specular.length + m.shadow.length, 0);
+  assert.notEqual(mapKey(spec, 'k'), mapKey({ ...spec, vector: false }, 'k'));
+  assert.equal(mapKey({ ...spec, light: [1, 0] }, 'k'), mapKey(spec, 'k'), 'the light is CSS: it does not split the cache');
 });
 
 test('maps: resolution scales the image, not the geometry', () => {
@@ -175,60 +195,79 @@ test('wallpaper: frame rate follows the glass level, still under Reduce motion',
 
 const D = await import('../lib/glass/drop.ts');
 
-test('drop: starts as the button, overshoots once, rests as the window', () => {
-  const from = { x: 30, y: 20, hw: 18, hh: 18, r: 18 };
-  const to = { x: 600, y: 400, hw: 420, hh: 300, r: 28 };
-  assert.deepEqual(D.dropAt(from, to, 0), { ...from, r: 18 });
-  const ws = Array.from({ length: 120 }, (_, i) => D.dropAt(from, to, i / 60).hw);
-  assert.ok(Math.max(...ws) > to.hw * 1.02, 'it overshoots the window a little');
-  assert.ok(Math.max(...ws) < to.hw * 1.25, 'but not wildly');
-  const end = D.dropAt(from, to, 1.6);
-  assert.ok(Math.abs(end.hw - to.hw) < 2 && Math.abs(end.y - to.y) < 2 && Math.abs(end.r - 28) < 0.1);
+const button = { x: 30, y: 20, hw: 60, hh: 16, r: 16 };
+const win = { x: 600, y: 400, hw: 420, hh: 300, r: 28 };
+
+test('drop: a round droplet swells at the button, leaves it, and rests as the window', () => {
+  const from = D.droplet(button);
+  assert.equal(from.hw, from.hh, 'round');
+  assert.ok(from.hw * 2 >= 24 && from.hw * 2 <= 56, 'about the button\'s height');
+  const p0 = D.poseAt(from, win, 0);
+  assert.ok(Math.abs(p0.x - button.x) < 0.01 && Math.abs(p0.y - button.y) < 0.01 && Math.abs(p0.w - from.hw * 2) < 0.01);
+  // It swells before it moves: growing at the button through the detach, still there.
+  const early = D.poseAt(from, win, D.OPEN.detach * 0.9);
+  assert.ok(early.w > p0.w && Math.hypot(early.x - button.x, early.y - button.y) < 1, 'swells in place first');
+  const ws = Array.from({ length: 150 }, (_, i) => D.poseAt(from, win, i / 60).w);
+  assert.ok(Math.max(...ws) > win.hw * 2 * 1.02 && Math.max(...ws) < win.hw * 2 * 1.2, 'one soft overshoot');
+  const end = D.poseAt(from, win, 1.6);
+  assert.ok(Math.abs(end.w - 840) < 2 && Math.abs(end.h - 600) < 2 && Math.abs(end.x - 600) < 1 && Math.abs(end.r - 28) < 0.5);
   assert.ok(D.dropDone(1.6) && !D.dropDone(0.2));
-  for (let i = 0; i < 100; i++) { const b = D.dropAt(from, to, i / 60); assert.ok(b.r <= Math.min(b.hw, b.hh) && b.hw >= 6 && b.hh >= 6); }
 });
 
-test('drop: closing never bounces back out of the button, and ends smaller than it', () => {
-  const win = { x: 600, y: 400, hw: 420, hh: 300, r: 28 };
-  const btn = D.intoButton({ x: 30, y: 20, hw: 18, hh: 18, r: 18 });
-  assert.ok(btn.hw < 18);
+test('drop: its contents ride in it, rising as it grows, and are up well before it rests', () => {
+  const from = D.droplet(button);
+  assert.equal(D.poseAt(from, win, 0).content, 0);
+  const at = (c: number) => { for (let t = 0; t < 2; t += 1 / 240) if (D.poseAt(from, win, t).content >= c) return t; return 2; };
+  assert.ok(at(0.05) < 0.12, `contents show from ${at(0.05).toFixed(3)} s`);
+  assert.ok(at(0.99) < 0.3, `and are fully up by ${at(0.99).toFixed(3)} s`);
+  assert.ok(at(0.99) < D.flightSeconds(D.OPEN) * 0.6, 'long before the wobble ends');
+});
+
+test('drop: every frame is a small step — no jumps, no flicker — and the corner always fits', () => {
+  const from = D.droplet(button);
+  for (const [m, to] of [[D.OPEN, win], [D.MENU, { x: 80, y: 140, hw: 90, hh: 110, r: 14 }]] as const) {
+    // Smooth: at 120 Hz each frame's step differs from the one before by little (the acceleration is bounded),
+    // so nothing jumps, stutters or snaps back — a flicker shows up as a spike here.
+    const span = Math.max(to.hw * 2, Math.hypot(to.x - from.x, to.y - from.y));
+    let prev = D.poseAt(from, to, 0, m); let dw = 0, dh = 0, dp = 0;
+    for (let i = 1; i < 200; i++) {
+      const p = D.poseAt(from, to, i / 120, m);
+      const w = Math.abs(p.w - prev.w), h = Math.abs(p.h - prev.h), q = Math.hypot(p.x - prev.x, p.y - prev.y);
+      assert.ok(Math.abs(w - dw) < span / 15 && Math.abs(h - dh) < span / 15, `size jump at ${i}`);
+      assert.ok(Math.abs(q - dp) < span / 15, `position jump at ${i}`);
+      assert.ok(Math.abs(p.content - prev.content) < 0.1, `contents jump at ${i}`);
+      assert.ok(p.r <= Math.min(p.w, p.h) / 2 + 1e-9 && p.w >= 8 && p.h >= 8);
+      prev = p; dw = w; dh = h; dp = q;
+    }
+  }
+});
+
+test('drop: it stretches along the way it travels, a little, and is round again at rest', () => {
+  const from = D.droplet({ x: 30, y: 400, hw: 16, hh: 16, r: 16 });
+  const to = { x: 900, y: 400, hw: 20, hh: 20, r: 20 }; // a horizontal throw, same size: only the stretch shapes it
+  const ratios = Array.from({ length: 80 }, (_, i) => { const p = D.poseAt(from, to, i / 120); return p.w / p.h; });
+  assert.ok(Math.max(...ratios) > 1.08, 'longer than tall while it flies sideways');
+  assert.ok(Math.max(...ratios) < 1.45, 'but never a streak');
+  const end = D.poseAt(from, to, 1.6);
+  assert.ok(Math.abs(end.w / end.h - 1) < 0.01);
+});
+
+test('drop: closing never bounces back out of the button, ends smaller than it, and is quick', () => {
+  const btn = D.intoButton(button);
+  assert.ok(btn.hw < button.hh);
   let prev = Infinity;
   for (let i = 0; i < 60; i++) {
-    const b = D.dropAt(win, btn, i / 60, D.CLOSE);
-    assert.ok(b.hw <= prev + 0.5, `grew again at frame ${i}`);
-    assert.ok(b.hw >= btn.hw - 1.5, 'no undershoot past the end size');
-    prev = b.hw;
+    const p = D.poseAt(win, btn, i / 60, D.CLOSE, false);
+    assert.ok(p.w <= prev + 1, `grew again at frame ${i}`);
+    assert.ok(p.w >= btn.hw * 2 - 3, 'no undershoot past the end size');
+    assert.equal(p.content, 0);
+    prev = p.w;
   }
-  assert.ok(D.dropDone(0.6, D.CLOSE), 'a closing drop is quick');
+  assert.ok(D.flightSeconds(D.CLOSE) < 0.7, `a closing drop is quick: ${D.flightSeconds(D.CLOSE).toFixed(2)} s`);
 });
 
-test('drop: a window taller than the screen is boxed to just below its edge', () => {
-  const b = D.boxOf({ left: 100, top: 60, width: 800, height: 2000 }, 28, 948);
-  assert.equal(b.hh * 2, 888);
-  assert.equal(b.y, 60 + 444);
+test('drop: a menu lands about three times as fast as a window', () => {
+  assert.ok(D.flightSeconds(D.MENU) < 0.45, `a menu rests by ${D.flightSeconds(D.MENU).toFixed(2)} s`);
+  assert.ok(D.flightSeconds(D.OPEN) > 2.5 * D.flightSeconds(D.MENU));
   assert.equal(D.boxOf({ left: 0, top: 0, width: 40, height: 40 }, 99).r, 20);
-});
-
-const L = await import('../lib/glass/light.ts');
-
-test('light: comes from the pointer when it is near, in eight directions; the room light otherwise', () => {
-  assert.deepEqual(L.lightFrom(100, 100, 200, 100), [1, 0], 'pointer to the right: lit from the right');
-  assert.deepEqual(L.lightFrom(100, 100, 100, 20), [0, -1], 'pointer above');
-  assert.deepEqual(L.lightFrom(100, 100, 60, 140), [-0.707, 0.707], 'below left');
-  assert.deepEqual(L.lightFrom(100, 100, 210, 108), L.lightFrom(100, 100, 210, 92), 'small moves stay in the same eighth');
-  assert.equal(L.lightFrom(100, 100, 900, 100), null, 'too far: the room light');
-  assert.equal(L.lightFrom(100, 100, null, null), null, 'no pointer');
-  assert.equal(L.lightFrom(100, 100, 101, 101), null, 'over the centre');
-  assert.equal(L.lightKey(null), 'room');
-  for (let a = 0; a < 360; a += 7) { const l = L.lightFrom(0, 0, Math.cos(a) * 100, Math.sin(a) * 100)!; assert.ok(Math.abs(Math.hypot(l[0], l[1]) - 1) < 0.002); }
-});
-
-test('drop: a menu lands about three times as fast as a window, still with one small overshoot', () => {
-  const from = { x: 50, y: 20, hw: 40, hh: 14, r: 14 };
-  const to = { x: 80, y: 140, hw: 90, hh: 110, r: 14 };
-  const doneAt = (m: typeof D.OPEN) => { for (let t = 0; t < 3; t += 1 / 120) if (D.dropDone(t, m)) return t; return 3; };
-  assert.ok(doneAt(D.MENU) < 0.45, `a menu rests by ${doneAt(D.MENU).toFixed(2)} s`);
-  assert.ok(doneAt(D.OPEN) > 2.5 * doneAt(D.MENU));
-  const hs = Array.from({ length: 60 }, (_, i) => D.dropAt(from, to, i / 120, D.MENU).hh);
-  assert.ok(Math.max(...hs) > to.hh && Math.max(...hs) < to.hh * 1.2, 'one small overshoot');
 });

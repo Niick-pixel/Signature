@@ -31,7 +31,7 @@ export interface GlassParams {
   q?: number;          // map resolution; chosen by size when omitted
 }
 
-export const DEFAULT_PARAMS: GlassParams = { bezel: 14, refraction: 1, dispersion: 0.06, frost: 0.6, saturate: 1.6 };
+export const DEFAULT_PARAMS: GlassParams = { bezel: 14, refraction: 1, dispersion: 0.035, frost: 0.6, saturate: 1.6 };
 
 interface Built { W: number; H: number; displacement: string; mask: string; specular: string; shadow: string }
 
@@ -50,13 +50,14 @@ function getWorker(): Worker | null {
     // Compiled by scripts/build-glass-worker.mjs (a bundler-made worker URL ships as raw TypeScript).
     worker = new Worker('/glass-maps.worker.js');
     worker.onmessage = (e: MessageEvent) => {
-      const d = e.data as { id: number; ok: boolean; W: number; H: number; displacement: Blob; mask: Blob; specular: Blob; shadow: Blob; ms: number; error?: string };
+      const d = e.data as { id: number; ok: boolean; W: number; H: number; displacement: Blob; mask: Blob | null; specular: Blob | null; shadow: Blob | null; ms: number; error?: string };
       const w = waiting.get(d.id);
       if (!w) return;
       waiting.delete(d.id);
       if (!d.ok) { w.resolve(buildOnMain(w.spec)); return; }
       glassStats.builds++; glassStats.buildMs += d.ms; glassStats.worker = 'worker';
-      w.resolve({ W: d.W, H: d.H, displacement: URL.createObjectURL(d.displacement), mask: URL.createObjectURL(d.mask), specular: URL.createObjectURL(d.specular), shadow: URL.createObjectURL(d.shadow) });
+      const url = (b: Blob | null) => (b ? URL.createObjectURL(b) : '');
+      w.resolve({ W: d.W, H: d.H, displacement: url(d.displacement), mask: url(d.mask), specular: url(d.specular), shadow: url(d.shadow) });
     };
     worker.onerror = () => {
       // The worker could not start (or died): finish what it held here, and build here from now on.
@@ -76,7 +77,7 @@ function buildOnMain(spec: MapSpec): Built {
   scratch ??= document.createElement('canvas');
   scratch.width = m.W; scratch.height = m.H;
   const g = scratch.getContext('2d')!;
-  const url = (buf: Uint8ClampedArray) => { g.putImageData(new ImageData(new Uint8ClampedArray(buf), m.W, m.H), 0, 0); return scratch!.toDataURL('image/png'); };
+  const url = (buf: Uint8ClampedArray) => { if (!buf.length) return ''; g.putImageData(new ImageData(new Uint8ClampedArray(buf), m.W, m.H), 0, 0); return scratch!.toDataURL('image/png'); };
   const out = { W: m.W, H: m.H, displacement: url(m.displacement), mask: url(m.mask), specular: url(m.specular), shadow: url(m.shadow) };
   glassStats.builds++; glassStats.buildMs += performance.now() - t0; glassStats.worker = 'main';
   return out;
@@ -113,7 +114,7 @@ function release(key: string) {
   const idle = [...cache.entries()].filter(([, v]) => v.refs === 0).sort((a, b) => a[1].idle - b[1].idle);
   for (const [k, v] of idle.slice(0, Math.max(0, idle.length - CACHE_IDLE))) {
     cache.delete(k);
-    void v.built.then((b) => { for (const u of [b.displacement, b.mask, b.specular, b.shadow]) if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    void v.built.then((b) => { for (const u of [b.displacement, b.mask, b.specular, b.shadow]) if (u && u.startsWith('blob:')) URL.revokeObjectURL(u); });
     dropFilters(k);
   }
 }
@@ -178,19 +179,23 @@ function dropFilters(map: string) {
 
 /** Decoded before use: see the header. */
 function decoded(url: string): Promise<void> {
+  if (!url) return Promise.resolve();
   const im = new Image();
   im.src = url;
   return im.decode().catch(() => undefined);
 }
 
-/** Map pixels per CSS px: crisp on small controls (stair-steps show in the fringe otherwise), softer on big panes. */
+/**
+ * Map pixels per CSS px. Only the displacement is a bitmap now, and the lens profile is smooth (zero at the
+ * edge, a gentle bump inside it), so a big pane's map can be coarser than the screen without a visible step:
+ * the edge itself is CSS. Small controls stay at device resolution; nothing drops below half.
+ */
 export function resolutionFor(w: number, h: number): number {
   const area = w * h;
   const dpr = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1);
   if (area <= 60_000) return dpr;
-  if (area <= 250_000) return 0.75;
-  if (area <= 600_000) return 0.5;
-  return 0.35;
+  if (area <= 250_000) return Math.max(0.75, dpr * 0.6);
+  return 0.5;
 }
 
 // ---------------------------------------------------------------- a surface
@@ -214,10 +219,14 @@ export class GlassSurface {
    */
   set(w: number, h: number, tier: GlassTier, p: GlassParams = DEFAULT_PARAMS, shape?: Shape, radius = 0): void {
     if (!this.alive || w < 2 || h < 2) return;
+    // A rounded rect (every control, every window) is a vector surface: border-radius clips it and CSS draws
+    // its rim, so only the displacement is built. A free shape (the Lab's lens and melting drops) keeps its
+    // bitmap edge.
+    const vector = !shape;
     const s = shape ?? boxShape(w, h, radius);
     const q = p.q ?? resolutionFor(w, h);
-    const margin = marginFor(p.bezel, p.refraction);
-    const spec: MapSpec = { shape: s, w, h, margin, q, bezel: p.bezel, light: p.light, shadow: p.shadow };
+    const margin = marginFor(p.bezel, p.refraction, vector);
+    const spec: MapSpec = { shape: s, w, h, margin, q, bezel: p.bezel, light: p.light, shadow: p.shadow, vector };
     const map = mapKey(spec, shapeKey(s));
     const want = `${map}|${tier}|${p.refraction}|${p.dispersion}|${p.frost}|${p.saturate}`;
     if (want === this.wanted) return;
@@ -236,9 +245,17 @@ export class GlassSurface {
       const st = this.el.style;
       st.setProperty('--lg-m', `${margin}px`);
       st.setProperty('--lg-filter', `url(#${id})`);
-      st.setProperty('--lg-mask', `url("${built.mask}")`);
-      st.setProperty('--lg-spec', `url("${built.specular}")`);
-      st.setProperty('--lg-shadow', `url("${built.shadow}")`);
+      if (vector) {
+        // The edge is the element's own border-radius: give it one if it has none (a Lab scene, a drop).
+        if (radius > 0 && !parseFloat(getComputedStyle(this.el).borderTopLeftRadius)) st.borderRadius = `${radius}px`;
+        for (const v of ['--lg-mask', '--lg-spec', '--lg-shadow']) st.removeProperty(v);
+        delete this.el.dataset.lgShape;
+      } else {
+        st.setProperty('--lg-mask', `url("${built.mask}")`);
+        st.setProperty('--lg-spec', `url("${built.specular}")`);
+        st.setProperty('--lg-shadow', `url("${built.shadow}")`);
+        this.el.dataset.lgShape = 'free';
+      }
       this.el.dataset.lgOn = tier;
       this.applied = { w, h };
       this.onApply?.(w, h);
@@ -269,6 +286,7 @@ export class GlassSurface {
     this.wanted = null;
     for (const v of ['--lg-m', '--lg-filter', '--lg-mask', '--lg-spec', '--lg-shadow']) this.el.style.removeProperty(v);
     delete this.el.dataset.lgOn;
+    delete this.el.dataset.lgShape;
     if (this.key) release(this.key);
     this.key = null;
   }

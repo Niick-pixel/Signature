@@ -1290,8 +1290,8 @@ html[data-rail='off'] [data-side-rail] { display: none; }
 */
 :root[data-glass='liquid'] {
   --glass-blur: blur(26px) saturate(175%);
-  --glass-sheen: color-mix(in srgb, var(--glass-specular) 70%, transparent);
-  --glass-sheen-on: 0.55;
+  --glass-sheen: color-mix(in srgb, var(--glass-specular) 55%, transparent);
+  --glass-sheen-on: 0.28;
 }
 :root[data-glass='liquid'] .glass {
   background:
@@ -1321,13 +1321,14 @@ html[data-rail='off'] [data-side-rail] { display: none; }
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(18rem 14rem at var(--mx, 50%) var(--my, -30%), var(--glass-sheen), transparent 70%);
+  /* A soft pool of light where the pointer is — a hint, not a spotlight (it read as a lamp on the chart). */
+  background: radial-gradient(11rem 8rem at var(--mx, 50%) var(--my, -30%), var(--glass-sheen), transparent 72%);
   opacity: 0;
   transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 :root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]):hover::after { opacity: var(--glass-sheen-on); }
 /* On a dark ground the edge light is dimmer to begin with: let the glow come up further. */
-:root[data-glass='liquid'][data-mode='dark'] { --glass-sheen-on: 0.8; }
+:root[data-glass='liquid'][data-mode='dark'] { --glass-sheen-on: 0.34; }
 :root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]):hover {
   /* translate, not transform: Framer owns the transform of these cards (their entrance). */
   translate: 0 -2px;
@@ -1400,10 +1401,11 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
 
 [data-lg-on] {
   --lg-tint: color-mix(in srgb, var(--glass-fill) 55%, transparent);
-  --lg-glow: color-mix(in srgb, var(--glass-specular) 45%, transparent);
+  --lg-glow: color-mix(in srgb, var(--glass-specular) 22%, transparent);
   background: transparent !important;
   border-color: transparent !important;
-  box-shadow: none !important;
+  /* Lifted off the page a touch: a contact shadow and a soft one under it (outside the box, never refracted). */
+  box-shadow: 0 0.5px 1px rgb(0 0 0 / 0.10), 0 6px 14px -8px rgb(0 0 0 / 0.28) !important;
   filter: none !important;
   /* Its own frost would make it the backdrop root of its ::before, which would then refract nothing. */
   backdrop-filter: none !important;
@@ -1466,22 +1468,97 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
   [data-lg-on] { background: var(--bg-raised) !important; }
 }
 
+/*
+  The glass itself (lib/glass/client). A rounded rect — every control and window — is a vector surface:
+  ::before is the lens (the SVG filter as its backdrop-filter, clipped by the element's own border-radius)
+  and ::after the rim light, a 1px ring lit from the top left. Both are exactly the element's box, so the
+  edge is as sharp as the text at any size and screen density. Only a free shape (the Lab's lens, two drops
+  melting) is clipped and lit by bitmaps, reaching past its box by --lg-m for its shadow.
+*/
 [data-lg-on]::before,
 [data-lg-on]::after {
   content: '';
   position: absolute;
-  inset: calc(var(--lg-m, 0px) * -1);
+  inset: 0;
   pointer-events: none;
-  border-radius: 0;
+  border-radius: inherit;
 }
+[data-lg-on] {
+  --lg-rim-a: color-mix(in srgb, var(--glass-specular) 92%, transparent);
+  --lg-rim-b: color-mix(in srgb, var(--glass-specular) 34%, transparent);
+  --lg-edge: rgb(0 0 0 / 0.07);
+}
+:root[data-mode='dark'] [data-lg-on] { --lg-edge: rgb(255 255 255 / 0.05); }
 [data-lg-on]::before {
   z-index: -1;
   backdrop-filter: var(--lg-filter);
   background:
-    radial-gradient(5.5rem 4rem at calc(var(--mx, -999px) + var(--lg-m, 0px)) calc(var(--my, -999px) + var(--lg-m, 0px)), var(--lg-glow), transparent 70%),
+    radial-gradient(3.6rem 2.6rem at var(--mx, -999px) var(--my, -999px), var(--lg-glow), transparent 70%),
+    var(--lg-tint);
+  /* The body of the glass: a soft inner light along the top, a little depth along the bottom. */
+  box-shadow:
+    inset 0 1px 1px color-mix(in srgb, var(--glass-specular) 38%, transparent),
+    inset 0 -1px 1.5px rgb(0 0 0 / 0.05),
+    inset 0 0 0 0.5px var(--lg-edge);
+  transition: background-color 200ms ease;
+}
+[data-lg-on]::after {
+  padding: 1px;
+  background: linear-gradient(150deg, var(--lg-rim-a), transparent 34%, transparent 64%, var(--lg-rim-b));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.85;
+  transition: opacity 220ms ease;
+}
+[data-lg-on]:hover::after { opacity: 1; }
+/*
+  A window in flight (lib/glass/dropPlayer). While it is a droplet it is clear glass, and it tints up into
+  a window as it grows (--lg-clear, switched once, eased here on the lens alone: not inherited, so the
+  window's contents never restyle for it). The pointer glow sits the flight out.
+*/
+@property --lg-clear { syntax: '<number>'; inherits: false; initial-value: 0; }
+[data-glass-drop][data-lg-on]::before {
+  background: color-mix(in srgb, var(--lg-tint) calc(100% - var(--lg-clear) * 78%), transparent);
+  transition: --lg-clear 280ms ease;
+}
+[data-glass-drop][data-droplet][data-lg-on]::before { --lg-clear: 1; }
+/*
+  The rim stays a crisp ring on screen at any size of the flight: the player passes the inverse of the
+  window's two scales (registered, not inherited: only the window and its rim restyle, never its contents),
+  so a droplet a few percent of the window's size still has its bright edge, as a drop of water does.
+*/
+@property --lg-ix { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --lg-iy { syntax: '<number>'; inherits: false; initial-value: 1; }
+[data-glass-drop][data-lg-on]::after {
+  --lg-ix: inherit;
+  --lg-iy: inherit;
+  padding: calc(1px * var(--lg-iy)) calc(1px * var(--lg-ix));
+  opacity: 1;
+}
+[data-glass-drop][data-droplet][data-lg-on]::after {
+  padding: calc(1.5px * var(--lg-iy)) calc(1.5px * var(--lg-ix));
+  background: linear-gradient(150deg, var(--glass-specular), transparent 40%, transparent 60%, color-mix(in srgb, var(--glass-specular) 70%, transparent));
+}
+[data-lg-on][data-lg-shape='free']::before,
+[data-lg-on][data-lg-shape='free']::after {
+  inset: calc(var(--lg-m, 0px) * -1);
+  border-radius: 0;
+}
+/* A free shape's host is just a box: its shadow is in the bitmap, outside the shape. */
+[data-lg-on][data-lg-shape='free'] { box-shadow: none !important; }
+[data-lg-on][data-lg-shape='free']::before {
+  box-shadow: none;
+  background:
+    radial-gradient(3.6rem 2.6rem at calc(var(--mx, -999px) + var(--lg-m, 0px)) calc(var(--my, -999px) + var(--lg-m, 0px)), var(--lg-glow), transparent 70%),
     var(--lg-tint);
   mask: var(--lg-mask) 0 0 / 100% 100% no-repeat;
-  transition: background-color 200ms ease;
+}
+[data-lg-on][data-lg-shape='free']::after {
+  padding: 0;
+  opacity: 1;
+  -webkit-mask: none;
+  mask: none;
+  background: var(--lg-spec) 0 0 / 100% 100% no-repeat, var(--lg-shadow) 0 0 / 100% 100% no-repeat;
 }
 [data-lg-on]:not(:hover)::before { --mx: -999px; }
 /*
@@ -1496,16 +1573,14 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
   transform: scale(1.08);
   transition-duration: 380ms;
 }
-[data-lg-on]::after {
-  background: var(--lg-spec) 0 0 / 100% 100% no-repeat, var(--lg-shadow) 0 0 / 100% 100% no-repeat;
-}
-:root[data-mode='dark'] [data-lg-on] { --lg-tint: color-mix(in srgb, var(--glass-fill-strong) 70%, transparent); }
-[data-lg-on]:hover { --lg-tint: color-mix(in srgb, var(--glass-fill) 75%, transparent); }
+/* Controls only: a window or a menu keeps its own tint (read through it), hovered or not, in either mode. */
+:root[data-mode='dark'] [data-lg-on]:where(:not([role='dialog'], [role='listbox'], [data-sheet])) { --lg-tint: color-mix(in srgb, var(--glass-fill-strong) 70%, transparent); }
+[data-lg-on]:where(:not([role='dialog'], [role='listbox'], [data-sheet])):hover { --lg-tint: color-mix(in srgb, var(--glass-fill) 75%, transparent); }
 [data-lg-on]:focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
 /* The title bar's controls: the selected one and the primary keep their colour, as tinted glass. */
 .bar-ctl { position: relative; }
 .bar-ctl[data-on][data-lg-on] { --lg-tint: rgb(var(--accent) / 0.16); }
-.bar-ctl[data-bar='primary'][data-lg-on] { --lg-tint: rgb(var(--accent) / 0.86); --lg-glow: rgb(255 255 255 / 0.28); }
+.bar-ctl[data-bar='primary'][data-lg-on] { --lg-tint: rgb(var(--accent) / 0.86); --lg-glow: rgb(255 255 255 / 0.16); }
 .bar-ctl[data-bar='primary'][data-lg-on]:hover { --lg-tint: rgb(var(--accent) / 0.94); }
 
 /* The levels below Lens (lib/glass/tier): Solid takes the blur off every glass surface. */

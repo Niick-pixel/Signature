@@ -139,7 +139,7 @@ export function Select<T extends string>({
   };
 
   // The menu opens as a quick drop out of the field (components/glass/useGlassDrop), with Liquid glass.
-  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open && !!rect, { z: 101, kind: 'menu', from: fieldRef });
+  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open && !!rect, { kind: 'menu', from: fieldRef });
 
   const glowing = open || hovered;
   const activeAccent = (value && accentFor?.(value)) || accent;

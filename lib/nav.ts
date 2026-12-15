@@ -27,7 +27,7 @@
 import { EASE_BOUNCE, EASE_SOFT as EASE_OUT } from './motion';
 import { JOURNAL_CHANGED, peekStale } from './freshness';
 import { BOARD_NOW } from './keys';
-import { dropClose, dropsAllowed, newTradeBox } from './glass/dropPlayer';
+import { closeNewTrade, dropsAllowed } from './glass/dropPlayer';
 
 const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
 
@@ -228,7 +228,7 @@ function closeSheet(): Promise<void> {
   const sheet = root.querySelector<HTMLElement>('[data-sheet]');
   if (sheet?.dataset.lgOn && dropsAllowed()) {
     const tint = getComputedStyle(root).backgroundColor;
-    return dropClose(sheet, newTradeBox()).then(() => root.animate([{ backgroundColor: tint }, { backgroundColor: 'transparent' }], { duration: 200, easing: EASE_IN, fill: 'forwards' }).finished.then(() => {}, () => {}));
+    return closeNewTrade(sheet).then(() => root.animate([{ backgroundColor: tint }, { backgroundColor: 'transparent' }], { duration: 200, easing: EASE_IN, fill: 'forwards' }).finished.then(() => {}, () => {}));
   }
   sheet?.animate(
     [{ transform: 'none' }, { transform: 'translateY(14px) scale(0.97)' }],
