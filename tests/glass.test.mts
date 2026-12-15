@@ -222,10 +222,10 @@ test('drop: a round droplet swells at the button, leaves it, and rests as the wi
   const end = D.poseAt(from, win, 3);
   assert.ok(Math.abs(end.w - 840) < 2 && Math.abs(end.h - 600) < 2 && Math.abs(end.x - 600) < 1 && Math.abs(end.r - 28) < 0.5);
   assert.ok(D.dropDone(3.2) && !D.dropDone(0.8));
-  // Unhurried: about a second to open (three times the old ~0.35 s), at rest within three.
+  // Quick but readable: about two thirds of a second to open, at rest within two.
   const open = D.openSeconds(from, win);
-  assert.ok(open > 0.85 && open < 1.4, `open at ${open.toFixed(2)} s`);
-  assert.ok(D.flightSeconds(D.OPEN) < 3, `rests by ${D.flightSeconds(D.OPEN).toFixed(2)} s`);
+  assert.ok(open > 0.5 && open < 0.8, `open at ${open.toFixed(2)} s`);
+  assert.ok(D.flightSeconds(D.OPEN) < 2, `rests by ${D.flightSeconds(D.OPEN).toFixed(2)} s`);
 });
 
 test('drop: its contents ride in it, rising as it grows, and are up well before it rests', () => {
@@ -282,7 +282,7 @@ test('drop: closing never bounces back out of the button, ends smaller than it, 
 
 test('drop: a menu lands about three times as fast as a window', () => {
   assert.ok(D.flightSeconds(D.MENU) < 0.55, `a menu rests by ${D.flightSeconds(D.MENU).toFixed(2)} s`);
-  assert.ok(D.flightSeconds(D.OPEN) > 4 * D.flightSeconds(D.MENU));
+  assert.ok(D.flightSeconds(D.OPEN) > 2.5 * D.flightSeconds(D.MENU));
   assert.equal(D.boxOf({ left: 0, top: 0, width: 40, height: 40 }, 99).r, 20);
 });
 

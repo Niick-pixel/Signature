@@ -10,7 +10,7 @@ import { ThemeGrid } from './ThemeGrid';
 import { usePreferences } from './PreferencesProvider';
 import { applyTheme, currentTheme, THEMES } from '@/lib/themes';
 import {
-  ACCENT_PRESETS, FONT_CHOICES, FONT_LABEL, FONT_STACK, TEXT_SCALE, TEXT_SIZES, textSizeOf, type Look, type Preferences,
+  ACCENT_PRESETS, ACCENT_NAMES, FONT_CHOICES, FONT_LABEL, FONT_STACK, TEXT_SCALE, TEXT_SIZES, textSizeOf, type Look, type Preferences,
 } from '@/lib/preferences';
 import { Slider } from '@/components/ui/Slider';
 import {
@@ -152,7 +152,7 @@ function Studio({ onClose }: { onClose: () => void }) {
                 <button type="button" onClick={() => update({ accent: null })} className="rounded-full border px-2.5 py-1 text-[11px]"
                   aria-pressed={!prefs.accent} style={{ borderColor: !prefs.accent ? 'rgb(var(--accent))' : 'var(--glass-stroke)' }}>The theme&apos;s</button>
                 {ACCENT_PRESETS.map((c) => (
-                  <button key={c} type="button" onClick={() => update({ accent: c })} aria-label={`Accent ${c}`} aria-pressed={prefs.accent === c}
+                  <button key={c} type="button" onClick={() => update({ accent: c })} aria-label={`Accent ${ACCENT_NAMES[c] ?? c}`} title={ACCENT_NAMES[c]} aria-pressed={prefs.accent === c}
                     className="size-6 rounded-full border-2" style={{ background: c, borderColor: prefs.accent?.toLowerCase() === c ? 'var(--text)' : 'transparent' }} />
                 ))}
                 <label className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }}>Any

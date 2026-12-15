@@ -44,7 +44,8 @@ export function FilterRow({ label, hint, children }: { label: string; hint?: str
   return (
     <>
       <span className="pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }} title={hint}>{label}</span>
-      <div className="flex flex-wrap items-center gap-1.5" data-filter-row={label}>{children}</div>
+      {/* A groove the picks float in, as every choice row (Liquid glass: globals.css, grooves). */}
+      <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-[calc(16px*var(--rk))] p-1" data-track data-filter-row={label}>{children}</div>
     </>
   );
 }
@@ -55,6 +56,8 @@ export function FilterPill({ on, onClick, title, disabled, dim = false, children
   dim?: boolean; children: React.ReactNode }) {
   return (
     <motion.button type="button" onClick={onClick} title={title} disabled={disabled} aria-pressed={on} whileTap={press} transition={springSnappy}
+      // Picked, it is a lens tinted with the accent (Liquid glass); not picked, it lies flat in its groove.
+      data-liquid={on ? '8' : undefined} data-filter-pill
       className="rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors hover:border-[rgb(var(--accent)/0.4)] disabled:pointer-events-none disabled:opacity-40"
       style={{
         borderColor: on ? 'rgb(var(--accent) / 0.45)' : 'var(--glass-stroke)',
@@ -62,6 +65,7 @@ export function FilterPill({ on, onClick, title, disabled, dim = false, children
         color: on ? 'rgb(var(--accent))' : dim ? 'var(--text-faint)' : 'var(--text-dim)',
         borderStyle: dim && !on ? 'dashed' : 'solid',
         boxShadow: on ? 'inset 0 0 0 1px rgb(var(--accent) / 0.2)' : 'none',
+        ['--lg-tint' as string]: on ? 'rgb(var(--accent) / 0.16)' : undefined,
       }}>
       {children}
     </motion.button>

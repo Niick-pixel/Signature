@@ -143,7 +143,10 @@ function getDefs(): SVGDefsElement {
 
 function filterFor(map: string, built: Built, boxW: number, boxH: number, p: GlassParams, tier: GlassTier): string {
   const scale = scaleFor(p.bezel, p.refraction);
-  const disp = tier === 'full' ? p.dispersion : 0;
+  // Colour fringes on big glass only (windows, the Lab's lenses, a tall pane). On a 30 px control the
+  // split is under half a pixel — never seen — and it triples the filter's cost (three displacements, three
+  // matrices, two composites instead of one displacement), for every button on screen.
+  const disp = tier === 'full' && Math.min(boxW, boxH) >= 72 ? p.dispersion : 0;
   const key = `${map}|${tier}|${scale.toFixed(2)}|${disp.toFixed(3)}|${p.frost}|${p.saturate}`;
   const have = filters.get(key);
   if (have?.el.isConnected) return have.id;
@@ -155,11 +158,13 @@ function filterFor(map: string, built: Built, boxW: number, boxH: number, p: Gla
   // Pixels, not "100%": percentages here are of the hidden 0×0 <svg>, and a map with no size reads as
   // "shift everything by −scale/2" (docs/liquid-glass.md, lessons).
   const img = `<feImage href="${built.displacement}" x="0" y="0" width="${boxW}" height="${boxH}" preserveAspectRatio="none" result="map"/>`;
-  const blur = `<feGaussianBlur in="SourceGraphic" stdDeviation="${p.frost}" result="src"/>`;
+  // No frost, no blur pass: the displacement reads the page directly.
+  const blur = p.frost > 0 ? `<feGaussianBlur in="SourceGraphic" stdDeviation="${p.frost}" result="src"/>` : '';
+  const src = p.frost > 0 ? 'src' : 'SourceGraphic';
   const lift = `<feColorMatrix type="saturate" values="${p.saturate}"/>`;
   if (disp > 0) {
     const ch = (sel: string, s: number, name: string) =>
-      `<feDisplacementMap in="src" in2="map" scale="${s}" xChannelSelector="R" yChannelSelector="G" result="d${name}"/>` +
+      `<feDisplacementMap in="${src}" in2="map" scale="${s}" xChannelSelector="R" yChannelSelector="G" result="d${name}"/>` +
       `<feColorMatrix in="d${name}" type="matrix" values="${sel}" result="${name}"/>`;
     f.innerHTML = blur + img +
       ch('1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0', scale, 'r') +
@@ -168,7 +173,7 @@ function filterFor(map: string, built: Built, boxW: number, boxH: number, p: Gla
       `<feComposite in="r" in2="g" operator="arithmetic" k2="1" k3="1" result="rg"/>` +
       `<feComposite in="rg" in2="b" operator="arithmetic" k2="1" k3="1"/>` + lift;
   } else {
-    f.innerHTML = blur + img + `<feDisplacementMap in="src" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/>` + lift;
+    f.innerHTML = blur + img + `<feDisplacementMap in="${src}" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/>` + lift;
   }
   getDefs().appendChild(f);
   filters.set(key, { id, map, el: f });

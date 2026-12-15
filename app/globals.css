@@ -1167,12 +1167,29 @@ html[data-reduce-motion='true'] .need-flash { animation: none; box-shadow: 0 0 0
   0%, 100% { box-shadow: 0 0 0 1px rgb(var(--need) / 0.35), 0 0 0 0 rgb(var(--need) / 0); }
   50% { box-shadow: 0 0 0 1.5px rgb(var(--need) / 0.85), 0 0 12px 1px rgb(var(--need) / 0.35); }
 }
-.need-glow, [data-need] > :nth-child(2) { animation: need-glow 2.6s ease-in-out infinite; }
+/*
+  Drawn on a layer of its own (::after) whose opacity breathes: the compositor runs it, nothing repaints.
+  It used to animate box-shadow, which repainted every still-to-fill control on every frame (and with it
+  every glass lens near one: the plan builder, a dozen required rows, stuttered just sitting open). On
+  its own layer it also survives a control that sets its own shadow (Liquid glass's grooves overrode it,
+  so some required rows glowed and some did not).
+*/
+@keyframes need-breathe { 0%, 100% { opacity: 0.38; } 50% { opacity: 1; } }
+:is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box]):not([data-lg-on]) { position: relative; }
+:is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box]):not([data-lg-on])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 1.5px rgb(var(--need) / 0.85), 0 0 12px 1px rgb(var(--need) / 0.35);
+  animation: need-breathe 2.6s ease-in-out infinite;
+  will-change: opacity;
+}
 /* A text box with its counter under it: the glow sits on the box, not around the counter too. */
-[data-need] > :nth-child(2):has(> [data-text-box]) { animation: none; }
-[data-need] > :nth-child(2) > [data-text-box] { animation: need-glow 2.6s ease-in-out infinite; }
-html[data-reduce-motion='true'] .need-glow, html[data-reduce-motion='true'] [data-need] > :nth-child(2) { animation: none; box-shadow: 0 0 0 1.5px rgb(var(--need) / 0.7); }
-@media (prefers-reduced-motion: reduce) { .need-glow, [data-need] > :nth-child(2) { animation: none; box-shadow: 0 0 0 1.5px rgb(var(--need) / 0.7); } }
+[data-need] > :nth-child(2):has(> [data-text-box])::after { content: none; }
+html[data-reduce-motion='true'] :is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box])::after { animation: none; opacity: 0.8; }
+@media (prefers-reduced-motion: reduce) { :is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box])::after { animation: none; opacity: 0.8; } }
 
 /*
   Read, not written (Step 2's left column: the locked decision, the replay, the
@@ -1607,6 +1624,14 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
 }
 [data-glass-drop][data-droplet][data-lg-on]::before { --lg-clear: 1; }
 /*
+  In flight the window frosts instead of bending, and nothing inside it refracts: the backdrop under a moving,
+  growing window changes every frame, and an SVG displacement over the whole window (with the lenses of every
+  button riding in it) was re-run per frame — 5 fps on a real machine. A frost blur is a fraction of that, and
+  at flight speed the bend is not seen anyway. It lands, and the refraction comes in.
+*/
+[data-glass-drop][data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
+[data-glass-drop] [data-lg-on]::before { backdrop-filter: none !important; }
+/*
   The rim stays a crisp ring on screen at any size of the flight: the player passes the inverse of the
   window's two scales (registered, not inherited: only the window and its rim restyle, never its contents),
   so a droplet a few percent of the window's size still has its bright edge, as a drop of water does.
@@ -1742,6 +1767,9 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
   translate: 0 0;
   transition-duration: 90ms;
 }
+/* A filter not picked lies flat in its row's groove: no rim, no fill of its own. */
+:root[data-glass='liquid'] [data-filter-pill]:not([data-lg-on]) { border-color: transparent !important; box-shadow: none !important; background-image: none !important; }
+:root[data-glass='liquid'] [data-filter-pill]:not([data-lg-on])[style*='dashed'] { border-color: var(--glass-stroke) !important; }
 /* Inside a groove an option is flat until chosen: no lift of its own. */
 :root[data-glass='liquid'] :is([data-track], .bar-seg, [role='radiogroup'].glass, [role='tablist'].glass) :is(button, [role='radio'], [role='tab']):not([data-lg-on]) { box-shadow: none; }
 
@@ -1749,13 +1777,13 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
   Grooves: Segmented controls, the toolbar's segmented strips, chip rows, tab strips. A soft recess instead
   of a raised white slab with its own shadow (glass on glass, which Apple's guidance rules out).
 */
-:root[data-glass='liquid'] :is([data-track], .bar-seg, [role='radiogroup'].glass, [role='tablist'].glass) {
+:root[data-glass='liquid'] :is([data-track], .bar-seg, [role='radiogroup'].glass, [role='tablist'].glass, [data-placeholder-row] .glass) {
   background: var(--lq-groove-fill) !important;
   border-color: transparent !important;
   box-shadow: var(--lq-groove) !important;
   backdrop-filter: none !important;
 }
-:root[data-glass='liquid'] :is([data-track], .bar-seg, [role='radiogroup'].glass, [role='tablist'].glass)::before { display: none; }
+:root[data-glass='liquid'] :is([data-track], .bar-seg, [role='radiogroup'].glass, [role='tablist'].glass, [data-placeholder-row] .glass)::before { display: none; }
 /* The chosen option in a strip that has no moving lens: lifted into glass (WWDC25: "elements lift up into
    Liquid Glass" when chosen). */
 :root[data-glass='liquid'] .bar-seg-opt:is([aria-current='page'], [aria-pressed='true']),

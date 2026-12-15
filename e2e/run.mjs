@@ -379,7 +379,7 @@ await check('Theme studio: L opens it; a starting point, an accent warning, a sa
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'nightfall');
   expect(await pref('glassStyle') === 'liquid' && await pref('font') === 'theme', 'the starting point set its glass and type');
   expect(await page.locator('[data-studio-preset="night"][aria-pressed="true"]').count() === 1, 'and is marked as on');
-  await page.click('[aria-label="Accent #3b3b3b"]');
+  await page.click('[aria-label="Accent Graphite"]');
   await page.waitForSelector('[data-studio-accent-warning]');
   expect(/Nightfall/.test(await page.locator('[data-studio-accent-warning]').innerText()), 'a dark accent on a dark theme is named as hard to see');
   expect((await page.locator('[data-studio-changed]').getAttribute('data-studio-changed')).split(',').includes('accent'), 'the header lists what changed');

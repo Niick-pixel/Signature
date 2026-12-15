@@ -26,7 +26,7 @@ export function MultiSegmented<T extends string>({
     onChange(max && next.length > max ? next.slice(next.length - max) : next);
   };
   return (
-    <div className="glass flex flex-wrap gap-1 rounded-[calc(16px*var(--rk))] p-1" role="group">
+    <div data-track className="glass flex flex-wrap gap-1 rounded-[calc(16px*var(--rk))] p-1" role="group">
       {options.map((option) => {
         const active = value.includes(option);
         const accent = accentFor?.(option) ?? 'var(--accent)';
@@ -45,7 +45,9 @@ export function MultiSegmented<T extends string>({
             className="relative flex-[1_0_auto] whitespace-nowrap rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12px] font-medium"
           >
             {active && (
-              <motion.span aria-hidden className="absolute inset-0 rounded-[calc(12px*var(--rk))] border" initial={{ opacity: 0 }}
+              // Each pick is a lens tinted with its colour (Liquid glass), as the one moving pill of a Segmented is.
+              <motion.span aria-hidden data-liquid="8" style={{ ['--lg-tint' as string]: `rgb(${accent} / ${strong ? 0.26 : 0.14})` }}
+                className="absolute inset-0 rounded-[calc(12px*var(--rk))] border" initial={{ opacity: 0 }}
                 animate={{ opacity: 1, background: `rgb(${accent} / ${strong ? 0.3 : 0.16})`, borderColor: `rgb(${accent} / ${strong ? 0.85 : 0.5})`, boxShadow: `0 0 18px rgb(${accent} / 0.22)` }}
                 transition={springSoft} />
             )}

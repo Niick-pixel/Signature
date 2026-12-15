@@ -208,7 +208,18 @@ export const FONT_STACK: Record<Exclude<FontChoice, 'theme'>, string> = {
 };
 /** A whole look, saved (lib/looks). The glass came with the theme studio: looks saved before it carry none and leave the glass as it is. */
 export interface Look { id: string; name: string; theme: string; accent: string | null; font: FontChoice; glass?: Preferences['glassStyle']; background: Preferences['background']; bgDim: number; textScale: number }
-export const ACCENT_PRESETS = ['#8a5205', '#9e3e1e', '#802222', '#425e34', '#2f5d7c', '#5b4a8a', '#b07d2b', '#3b3b3b'];
+/**
+ * Accent swatches, by hue. The first row is deep (read on the light themes), the second light (read on the
+ * dark ones, Smoke and Nightfall); the studio warns when a pick is hard to read on the theme in use.
+ */
+export const ACCENT_NAMES: Record<string, string> = {
+  '#8a5205': 'Bronze', '#b07d2b': 'Ochre', '#9e3e1e': 'Rust', '#a35a2a': 'Copper', '#802222': 'Oxblood', '#a8405e': 'Rose',
+  '#7a2e63': 'Plum', '#5b4a8a': 'Violet', '#3f4aa8': 'Indigo', '#23416b': 'Navy', '#2f5d7c': 'Steel blue', '#0f6e8c': 'Ocean',
+  '#1f6f6b': 'Teal', '#425e34': 'Moss', '#6b6a1f': 'Olive', '#3b3b3b': 'Graphite',
+  '#f2b880': 'Peach', '#f497b6': 'Pink', '#c8a2ff': 'Lavender', '#9db4ff': 'Periwinkle', '#7cc4ff': 'Sky', '#8fd3c1': 'Mint',
+  '#d8d27a': 'Straw', '#e6e1d8': 'Bone',
+};
+export const ACCENT_PRESETS = Object.keys(ACCENT_NAMES);
 
 export const ANALYTICS_TABS = ['time', 'confluences', 'psychology', 'mistakes', 'whatif', 'tilt', 'news', 'ask'] as const;
 export type AnalyticsTab = (typeof ANALYTICS_TABS)[number];

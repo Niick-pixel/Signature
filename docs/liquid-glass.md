@@ -353,3 +353,30 @@ The rail's theme button now opens the Theme studio; T still opens the quick grid
   clears to 10% tint, so the groove and fill show through it bent, the way iOS 26's slider thumb does.
 - **The pointer light lets go**: GlassLight clears `--mx/--my` on the element it lit when the pointer moves to
   another, or out of the window. Before, the glow stayed where the pointer left the button.
+
+## Performance pass and the planner (after 3.4.261)
+
+Measured in headless Chromium (software rendering, so only the ratios mean anything):
+
+| What | Before | After |
+|---|---|---|
+| New trade flight, frame time | 167–183 ms | 100–133 ms |
+| Planner sitting on Plan, frame time | 117 ms | 67 ms |
+
+What it cost, and what changed:
+- **The window's own refraction in flight.** The backdrop under a moving, growing window changes every frame, and
+  its displacement (plus every button lens riding in it) was re-run per frame. In flight the window now frosts
+  (`blur(3px) saturate(1.4)`) and nothing inside it refracts; the bend comes in when it lands.
+- **The flight is quicker**: OPEN is 1.7× the 3.4.259 pace, open in ~0.64 s, at rest by ~1.55 s.
+- **The required glow repainted every frame.** `need-glow` animated `box-shadow` on every unanswered row, which
+  repainted them (and the lenses near them) continuously. It is now a `::after` whose opacity breathes, on the
+  compositor. It also lost to the Liquid grooves' `box-shadow !important`, which is why Open location and Draw
+  on liquidity had no glow while News did.
+- **The check-in window animated its width** (544 → 1376 px) on the Morning/Plan switch: the whole plan builder
+  laid out again each frame and every lens in it resized. It now takes its width in one step under the fade.
+- **Colour fringes only on big glass** (min side ≥ 72 px). On a button the split is under half a pixel, and it
+  tripled the filter (three displacements, three matrices, two composites). No blur pass when there is no frost.
+
+Consistency: MultiSegmented is a groove with a lens per pick; the check-in tabs are a groove; placeholder rows
+("Pick a side first") are grooves; the Filters panel's rows are grooves with lens picks (`[data-filter-pill]`).
+Accents: 24 named swatches (`ACCENT_NAMES`), deep ones for light themes and light ones for dark themes.

@@ -31,7 +31,9 @@ export interface DropMotion {
  * and travels while still small, then swells into the window with one soft overshoot — open at ~1.2 s,
  * at rest by ~2 s. Unhurried on purpose: a window is a place you go to, and the eye should see where from.
  */
-export const OPEN: DropMotion = { stiffness: 4.8, damping: 0.68, detach: 0.24, growDelay: 0.42, axisLag: 0.04, travel: 5.2, travelDamping: 0.86 };
+// 1.7× the 3.4.259 pace (open in ~0.64 s, at rest by ~1.55 s): the same shape, quicker — at three times the
+// original it read as slow once it ran at a real frame rate.
+export const OPEN: DropMotion = { stiffness: 8.16, damping: 0.68, detach: 0.14, growDelay: 0.25, axisLag: 0.04, travel: 8.84, travelDamping: 0.86 };
 /** A menu: the same liquid, far quicker — "the bubble simply pops open" right where you pressed. */
 export const MENU: DropMotion = { stiffness: 24, damping: 0.7, detach: 0.03, growDelay: 0.03, axisLag: 0.015, travel: 28, travelDamping: 0.86 };
 /** Closing: critically damped, so it never bounces back out of the button. */
