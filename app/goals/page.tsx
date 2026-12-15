@@ -1,4 +1,4 @@
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { GoalsView } from '@/components/goals/GoalsView';
 
 export const dynamic = 'force-dynamic';
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export default function GoalsRoute() {
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-read)] px-6 pb-20 pt-4">
           <GoalsView />

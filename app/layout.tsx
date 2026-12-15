@@ -20,6 +20,8 @@ import { GoalsSheet } from '@/components/goals/GoalsSheet';
 import { BeforeSheet } from '@/components/review/HomeReview';
 import { LiveRefresh } from '@/components/shell/LiveRefresh';
 import { Warmup } from '@/components/shell/Warmup';
+import { TitleBar } from '@/components/shell/TitleBar';
+import { Contained } from '@/components/shell/Contained';
 import { Shortcuts } from '@/components/shell/Shortcuts';
 import { NavTransitions } from '@/components/shell/NavTransitions';
 import { Tooltips } from '@/components/shell/Tooltips';
@@ -61,6 +63,8 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           <Chrome before={<>
           {/* The tabs down the left, when Settings → Appearance → Navigation says so. */}
           <SideRail />
+          {/* The title bar, pinned: drawn once for every screen, so switching tabs never rebuilds it. */}
+          <Contained name="Title bar"><TitleBar /></Contained>
           </>} after={<>
           {/* The whiteboard, mounted once and kept alive — see PersistentBoard. */}
           <BoardLayer />

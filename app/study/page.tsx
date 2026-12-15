@@ -1,4 +1,4 @@
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { StudyRoom } from '@/components/study/StudyRoom';
 
 export const dynamic = 'force-dynamic';
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export default function StudyPage() {
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto"><StudyRoom /></div>
     </div>
   );

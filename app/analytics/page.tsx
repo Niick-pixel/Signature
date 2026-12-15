@@ -1,4 +1,4 @@
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { analyticsPage, boardPage } from '@/db/statsBoard';
 import { AnalyticsHub } from '@/components/analytics/AnalyticsHub';
 import { StatsBoard } from '@/components/dashboard/stats/StatsBoard';
@@ -18,7 +18,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const tab = hubTabFor(typeof params.tab === 'string' ? params.tab : undefined);
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter flex min-h-0 flex-1 flex-col">
         {tab === 'overview' ? (() => {
           const page = boardPage(params);

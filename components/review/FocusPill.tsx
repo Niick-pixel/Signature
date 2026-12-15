@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CloseX } from './CloseX';
 import { AnimatePresence, motion } from 'framer-motion';
 import { springSoft, exitQuick } from '@/lib/motion';
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { localDay } from '@/lib/day';
 import type { FocusStatus } from '@/lib/review';
 
@@ -16,6 +17,8 @@ export interface FocusData { focus: FocusStatus | null; options: Array<{ id: str
 export function FocusPill({ data, onChanged, onHide }: { data: FocusData | null; onChanged: () => void; onHide?: () => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // Opens as a quick drop out of the pill (components/glass/useGlassDrop), with Liquid glass — as every menu.
+  const { attach: dropAttach, liquid: dropLiquid, liquidProps: dropProps, exit: dropExit } = useGlassDrop(open, { kind: 'menu' });
   /*
     Which way the menu opens, measured when it opens: up where there is room
     above (the board's bottom-left, where it began), down where there is not
@@ -63,7 +66,8 @@ export function FocusPill({ data, onChanged, onHide }: { data: FocusData | null;
       {onHide && <CloseX onClick={onHide} label="Hide for today" className="border bg-[var(--bg-raised)]" />}
       <AnimatePresence>
         {open && (
-          <motion.ul initial={{ opacity: 0, y: place.up ? 6 : -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: exitQuick }} transition={springSoft}
+          <motion.ul ref={dropAttach} {...dropProps} role="listbox" aria-label="Focus this week on"
+            initial={dropLiquid ? false : { opacity: 0, y: place.up ? 6 : -6 }} animate={{ opacity: 1, y: 0 }} exit={dropLiquid ? dropExit : { opacity: 0, transition: exitQuick }} transition={springSoft}
             data-focus-menu={place.up ? 'up' : 'down'}
             className={`glass absolute left-0 z-50 w-[19rem] overflow-y-auto rounded-[calc(16px*var(--rk))] p-1.5 ${place.up ? 'bottom-full mb-2' : 'top-full mt-2'}`}
             style={{ background: 'color-mix(in srgb, var(--bg-raised) 98%, transparent)', maxHeight: place.max, transformOrigin: place.up ? 'bottom left' : 'top left' }}>

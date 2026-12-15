@@ -1,4 +1,4 @@
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { DashboardView } from '@/components/dashboard/DashboardView';
 import { reviewInputs } from '@/db/review';
 import { listTrades } from '@/db/trades';
@@ -29,7 +29,7 @@ export default async function DashboardPage() {
   const accounts = filterAccounts(trades);
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <DashboardView data={data as Record<DashWorld, ReturnType<typeof dashboardData>>} today={today} accounts={accounts} />
       </div>

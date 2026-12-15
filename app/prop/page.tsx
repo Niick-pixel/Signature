@@ -1,4 +1,4 @@
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { PropHub } from '@/components/prop/PropHub';
 
 export const dynamic = 'force-dynamic';
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export default function PropPage() {
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto"><PropHub /></div>
     </div>
   );

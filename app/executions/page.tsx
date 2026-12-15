@@ -1,4 +1,4 @@
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { ExecutionsImport } from '@/components/trade/ExecutionsImport';
 import { listExecutions } from '@/db/executions';
 
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function ExecutionsPage() {
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <ExecutionsImport stored={listExecutions({ limit: 300 })} />
       </div>

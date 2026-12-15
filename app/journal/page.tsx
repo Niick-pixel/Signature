@@ -1,6 +1,6 @@
 import { listJournalPages } from '@/db/journal';
 import { listTrades } from '@/db/trades';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { JournalBook } from '@/components/journal/JournalBook';
 import { ReviewExport } from '@/components/money/ReviewExport';
@@ -52,7 +52,7 @@ export default async function JournalRoute({ searchParams }: { searchParams: Pro
 
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-16 pt-4 lg:pb-6">
           {/* Above the book, so the export menu opens over it: the page's

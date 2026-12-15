@@ -1,5 +1,6 @@
 'use client';
 import { BarButton } from '@/components/ui/BarButton';
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 
 /**
  * Edit mode's panels: the widget gallery (searchable, by category, each with
@@ -290,6 +291,8 @@ export interface MenuItem { label: string; onClick: () => void; danger?: boolean
 export function Menu({ items, label = 'More' }: { items: MenuItem[]; label?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // Opens as a quick drop out of its button (components/glass/useGlassDrop), with Liquid glass — as every menu.
+  const { attach: dropAttach, liquid: dropLiquid, liquidProps: dropProps, exit: dropExit } = useGlassDrop(open, { kind: 'menu' });
   useEffect(() => {
     if (!open) return;
     const off = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
@@ -301,8 +304,9 @@ export function Menu({ items, label = 'More' }: { items: MenuItem[]; label?: str
       <BarButton kind="menu" on={open} onClick={() => setOpen((o) => !o)} aria-label="Board menu" data-board-menu>{label}</BarButton>
       <AnimatePresence>
         {open && (
-          <motion.ul initial={{ opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }}
-            className="absolute right-0 top-9 z-50 min-w-[13rem] rounded-[14px] border p-1" style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
+          <motion.ul ref={dropAttach} {...dropProps} role="listbox" aria-label={label}
+            initial={dropLiquid ? false : { opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={dropLiquid ? dropExit : { opacity: 0, y: -4 }} transition={{ duration: 0.14 }}
+            className="absolute right-0 top-9 z-50 min-w-[13rem] rounded-[14px] border p-1" style={dropLiquid ? { borderColor: 'transparent' } : { background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
             {items.map((it) => (
               <li key={it.label}>
                 <button type="button" disabled={it.disabled} onClick={() => { setOpen(false); it.onClick(); }}

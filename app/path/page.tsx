@@ -1,4 +1,4 @@
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { PathView, type EventTrade } from '@/components/path/PathView';
 import { listEvents, listPurchases, syncPath } from '@/db/path';
 import { listTrades } from '@/db/trades';
@@ -18,7 +18,7 @@ export default async function PathRoute({ searchParams }: { searchParams: Promis
   }
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-20 pt-4">
           <PathView steps={steps} events={events} purchases={listPurchases()} eventTrades={eventTrades} startEditing={edit === '1'}

@@ -4,6 +4,7 @@ import { BarInner, barAttrs } from '@/components/ui/BarButton';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { press, spring, springSoft, exitQuick } from '@/lib/motion';
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 
 /**
  * "Review this month with Claude": the month on screen, as one document that
@@ -25,6 +26,8 @@ export function ReviewExport({ month, label, options, title, blurb }: {
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // Opens as a quick drop out of its button (components/glass/useGlassDrop), with Liquid glass — as every menu.
+  const { attach: dropAttach, liquid: dropLiquid, liquidProps: dropProps, exit: dropExit } = useGlassDrop(open, { kind: 'menu' });
 
   useEffect(() => {
     if (!open) return;
@@ -53,18 +56,20 @@ export function ReviewExport({ month, label, options, title, blurb }: {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            ref={dropAttach} {...dropProps} role="menu"
+            initial={dropLiquid ? false : { opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98, transition: exitQuick }}
+            exit={dropLiquid ? dropExit : { opacity: 0, y: -4, scale: 0.98, transition: exitQuick }}
             transition={springSoft}
-            style={{ transformOrigin: 'top right' }}
+            style={{ transformOrigin: 'top right', ['--lg-tint' as string]: 'var(--lg-menu-tint)' }}
             // Positioned here, glass inside: .glass sets position: relative
             // outside any layer, which beats the absolute utility and dropped
             // the menu into the row, stretching it.
-            className="absolute right-0 top-full z-30 mt-2 w-[22rem]"
+            className="absolute right-0 top-full z-30 mt-2 w-[22rem] rounded-[calc(18px*var(--rk))]"
           >
-            <div className="glass rounded-[calc(18px*var(--rk))] p-3"
-              style={{ background: 'color-mix(in srgb, var(--bg-raised) 99%, transparent)' }}>
+            {/* With the drop the panel itself is the glass; without, the card inside is. */}
+            <div className={`${dropLiquid ? '' : 'glass '}rounded-[calc(18px*var(--rk))] p-3`}
+              style={dropLiquid ? undefined : { background: 'color-mix(in srgb, var(--bg-raised) 99%, transparent)' }}>
               <p className="px-2 pb-2 pt-1 text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>
                 {blurb ?? 'The whole month as one document: numbers, rules, mornings, misses and every trade with what you wrote — plus what to ask. Attach it to a new Claude chat; it explains itself.'}
               </p>

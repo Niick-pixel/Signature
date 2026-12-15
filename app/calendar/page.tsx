@@ -13,7 +13,7 @@ import { cellsByDay, dayKey, monthApart, monthGrid, summarise, type DayCell } fr
 import { MonthApart } from '@/components/money/MonthApart';
 import { effectiveGrade } from '@/lib/path';
 import { SESSIONS } from '@/lib/domain';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { CalendarFilters } from '@/components/money/CalendarFilters';
 import { filterAccounts } from '@/lib/dashboard';
 import { Panel, Stat } from '@/components/stats/Bars';
@@ -175,7 +175,7 @@ export default async function CalendarPage(
 
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-3 pt-3">
           <CalendarFilters accounts={filterOptions} title="Calendar"

@@ -392,11 +392,23 @@ leaves it.
 
 ## The New trade window grows from its button
 
-The New trade window no longer flies as a droplet. It starts as the New trade button, at its size and place,
-and grows from the corner nearest it (top right with the tabs on top, the left with the side menu) into the
-whole window: `growPose` in lib/glass/drop.ts, 0.42 s open (quart out), 0.24 s back into the button. The
-page's tint starts on the frame the window starts moving, not before: it used to fade in while the window
-was still waiting for its glass, which read as fog with nothing opening. Settings and menus keep the drop.
+The New trade window no longer flies as a droplet. It zooms out of the New trade button's corner (top right
+with the tabs on top, the left with the side menu) into the whole window: one shape in the window's own
+proportions all the way, starting at the button's width, on a soft spring that settles within about 1%
+(`growPose`, `growSpring` in lib/glass/drop.ts; 0.46 s open, 0.22 s back into the button). A first version
+stretched the button's flat pill into the tall window and read as stretching rather than opening; it also
+began with the clear droplet look and popped to the window's tint, so the grow path keeps the window's own
+material from the first frame. The page's tint starts on the frame the window starts moving. Settings and
+menus keep the drop.
 
 Every tab pill (title bar, Study, Analytics, check-in, Settings, glass choice) is one material: the default
 lens (`data-liquid=""`) with the selection tint (`data-lg-sel`). In-page tab bars sit in a groove (`data-track`).
+
+## Every menu drops out of its button
+
+The account menu was the only menu wired to `useGlassDrop(open, {kind: 'menu'})`,
+which is why it alone had the liquid drop. The hook is one line per menu, so it now
+also drives the bell (Reminders), the "Discuss with Claude" export menu, the board's
+More menu and the focus picker. Each gets the menu tint (`--lg-menu-tint`) so text
+stays readable over busy pages. The account menu itself is gone: the title bar is
+now pinned in the root layout, and Trades keeps its account choice in its own filters.

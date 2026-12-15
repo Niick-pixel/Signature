@@ -1,7 +1,7 @@
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { listPlaybooks } from '@/db/reviews';
 import { listTrades } from '@/db/trades';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { PlaybookList } from '@/components/review/PlaybookList';
 import { aggregate } from '@/lib/stats';
 
@@ -23,7 +23,7 @@ export default function PlaybookPage() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-read)] px-6 pb-20 pt-4">
           <InTitleBar

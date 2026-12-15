@@ -1,6 +1,6 @@
 import { listTrades } from '@/db/trades';
 import { getDailyReview } from '@/db/reviews';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { DailyReviewForm } from '@/components/review/DailyReviewForm';
 import { DayTrades } from '@/components/review/DayTrades';
 import { localDay } from '@/lib/day';
@@ -36,7 +36,7 @@ export default async function DayPage(
 
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-read)] space-y-5 px-6 pb-20 pt-4">
           {/*

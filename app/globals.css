@@ -1551,7 +1551,7 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
   /* Fades out over its last few pixels: the bar has no hard bottom edge, the page just goes under it. */
   mask: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
-html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) header.titlebar-drag + div.overflow-y-auto {
+html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) [data-titlebar-space] + div.overflow-y-auto {
   margin-top: calc(var(--titlebar-h, 44px) * -1);
   padding-top: var(--titlebar-h, 44px);
   scroll-padding-top: var(--titlebar-h, 44px);

@@ -2,7 +2,7 @@ import { signed } from '@/lib/signed';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { listTrades } from '@/db/trades';
 import { listBlindGrades } from '@/db/edge';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { BlindSession, type BlindItem } from '@/components/blind/BlindSession';
 import { blindCounter, blindSession, retestPairs, weightedKappa } from '@/lib/edge/blind';
 import { gradeTable } from '@/lib/edge/quality';
@@ -28,7 +28,7 @@ export default async function BlindPage() {
   const sR = (v: number) => `${signed(v, 2)}R`;
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-read)] space-y-5 px-6 pb-20 pt-4">
           <InTitleBar

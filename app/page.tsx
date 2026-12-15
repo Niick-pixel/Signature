@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { PREFERENCES_COOKIE, START_COOKIE, launchTarget } from '@/lib/launch';
 
 /**
@@ -19,7 +19,7 @@ export default async function WhiteboardPage({ searchParams }: { searchParams: P
   }
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="min-h-0 flex-1" />
     </div>
   );

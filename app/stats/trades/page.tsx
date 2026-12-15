@@ -6,7 +6,7 @@ import { accountsInUse } from '@/lib/stats';
 import { applyStatsScope, parseStatsScope } from '@/lib/statsScope';
 import { THEMES, phraseSentences, themeSentences, themesOf } from '@/lib/insights';
 import { signed } from '@/lib/signed';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { OpenOnBoard } from '@/components/stats/OpenOnBoard';
 import type { Trade } from '@/lib/types';
@@ -45,7 +45,7 @@ export default async function TradesFor({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-20 pt-4">
           <InTitleBar

@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { TradeView } from '@/components/trade/TradeView';
 import { getTrade, listTrades } from '@/db/trades';
 import { getBars, listExecutions } from '@/db/executions';
@@ -56,7 +56,7 @@ export default async function TradePage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <TradeView trade={trade} exec={exec} bars={bars} plan={plan} broken={broken} prev={prev} next={next}
           metrics={metrics} excursion={ex} entryAt={entryAt} studyNotes={notesForTrade(id)} tilt={tiltNotes}

@@ -7,6 +7,7 @@ import { press, springBouncy, springSnappy, stagger } from '@/lib/motion';
 import { navigate } from '@/lib/nav';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
 import { openCheckIn } from './MorningCheckIn';
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { SETTINGS_TOGGLE } from './Shortcuts';
 import { DEFAULT_SOUNDS, playSound, unlockAudioOnFirstTouch, type SoundId } from '@/lib/sounds';
 
@@ -135,6 +136,8 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<BellItem[] | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // Opens as a quick drop out of the bell (components/glass/useGlassDrop), with Liquid glass — as every menu.
+  const { attach: dropAttach, liquid: dropLiquid, liquidProps: dropProps, exit: dropExit } = useGlassDrop(open, { kind: 'menu' });
 
   const load = async () => {
     const res = await fetch('/api/reminders');
@@ -182,10 +185,10 @@ export function NotificationBell() {
 
       <AnimatePresence>
         {open && (
-          <motion.div data-bell-menu role="dialog" aria-label="Reminders"
-            initial={{ opacity: 0, scale: 0.92, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }} transition={springBouncy}
-            style={{ transformOrigin: 'top right', background: 'color-mix(in srgb, var(--bg-raised) 94%, transparent)' }}
+          <motion.div data-bell-menu role="dialog" aria-label="Reminders" ref={dropAttach} {...dropProps}
+            initial={dropLiquid ? false : { opacity: 0, scale: 0.92, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={dropLiquid ? dropExit : { opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }} transition={springBouncy}
+            style={{ transformOrigin: 'top right', background: 'color-mix(in srgb, var(--bg-raised) 94%, transparent)', ['--lg-tint' as string]: 'var(--lg-menu-tint)' }}
             className="glass absolute right-0 top-[calc(100%+6px)] z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-[calc(16px*var(--rk))] p-1.5">
             <div className="flex items-center justify-between px-2 pb-1.5 pt-1">
               <span className="text-[10.5px] font-medium uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>Reminders</span>

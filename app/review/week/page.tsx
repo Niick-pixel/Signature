@@ -1,4 +1,4 @@
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { WeeklyReportView } from '@/components/review/WeeklyReportView';
 import { reviewInputs } from '@/db/review';
 import { listPreps } from '@/db/prep';
@@ -23,7 +23,7 @@ export default async function WeeklyReportPage({ searchParams }: { searchParams:
   const saved = getWeeklyReview(monday);
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <WeeklyReportView report={report} note={saved?.summary ?? ''} reviewedIds={saved?.reviewed_ids ?? []} thisWeek={mondayOfDay(localDay()) === monday} />
       </div>

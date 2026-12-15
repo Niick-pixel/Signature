@@ -9,9 +9,7 @@ import { slideKeyframes, type Rect } from '@/lib/glass/slide';
 import { Wordmark } from './Wordmark';
 import { CheckInChip } from './MorningCheckIn';
 import { CockpitButton } from '@/components/cockpit/CockpitLauncher';
-import { AccountPicker } from './AccountPicker';
 import { UpdateChip } from './UpdateChip';
-import { Suspense } from 'react';
 import { NotificationBell, openReminderRoute } from './Reminders';
 import { usePreferences } from './PreferencesProvider';
 import { setTitleSlot } from './TitleSlot';
@@ -132,7 +130,7 @@ export function TitleBar() {
     // For full-screen views drawn over the title strip: Windows paints its window buttons there (globals.css, data-wco-*).
     if (window.signature?.platform) document.documentElement.dataset.platform = window.signature.platform;
     // Menu items (Cmd+N and friends) and clicked notifications navigate through the preload bridge.
-    return window.signature?.onNavigate((route) => openReminderRoute(route));
+    return window.signature?.onNavigate?.((route) => openReminderRoute(route));
   }, []);
 
   const isMac = platform === 'darwin';
@@ -171,7 +169,7 @@ export function TitleBar() {
   return (
     <header
       ref={barRef}
-      className="titlebar-drag relative flex min-h-11 shrink-0 flex-wrap items-center xl:h-11 xl:flex-nowrap"
+      className="titlebar-drag fixed right-0 top-0 z-[40] flex min-h-11 flex-wrap items-center xl:h-11 xl:flex-nowrap"
       style={{
         // macOS draws its traffic lights on the left; Windows and Linux draw
         // minimise/maximise/close on the right. Either way the buttons sit on
@@ -181,6 +179,9 @@ export function TitleBar() {
         // 24px: the pages' own gutter, so a title sits over the content's edge.
         paddingLeft: isMac ? 'max(24px, calc(88px - var(--rail-w)))' : 24,
         paddingRight: isWindows ? 'var(--wco-right, 148px)' : 16,
+        // Pinned, drawn once in the root layout for every screen: a tab switch never rebuilds it. The body's
+        // padding (the side rail) does not move a fixed box, so it starts after the rail itself.
+        left: 'var(--rail-w, 0px)',
       }}
     >
       {/* With the side rail the mark and the tabs are on the rail (globals.css hides these two). */}
@@ -236,9 +237,7 @@ export function TitleBar() {
 
       {/* Right-hand side, clear of the window buttons (see the padding above). */}
       <div ref={chipsRef} className={`relative ml-auto flex min-w-0 items-center justify-end ${crowded ? '' : 'xl:max-w-[var(--chips-max)]'}`}>
-        {/* useSearchParams needs a Suspense boundary on statically rendered pages. */}
         <UpdateChip />
-        <Suspense fallback={null}><AccountPicker /></Suspense>
         <NotificationBell />
         <CockpitButton />
         <CheckInChip />
@@ -256,4 +255,12 @@ export function TitleBar() {
       </div>
     </header>
   );
+}
+
+/**
+ * The room the pinned title bar takes at the top of a screen (the bar itself is drawn once, in the root
+ * layout). Its height follows the bar's (--titlebar-h), which wraps onto two rows on a narrow window.
+ */
+export function TitleBarSpace() {
+  return <div aria-hidden data-titlebar-space className="shrink-0" style={{ height: 'var(--titlebar-h, 44px)' }} />;
 }

@@ -1,6 +1,6 @@
 import { listTrades } from '@/db/trades';
 import { getWeeklyReview } from '@/db/reviews';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { WeeklyReviewFlow } from '@/components/review/WeeklyReviewFlow';
 import { RepeatedLessons } from '@/components/review/RepeatedLessons';
 import { Panel } from '@/components/stats/Bars';
@@ -46,7 +46,7 @@ export default async function ReviewPage(
 
   return (
     <div className="flex h-dvh flex-col">
-      <TitleBar />
+      <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-read)] px-6 pb-20 pt-4">
           <WeeklyReviewFlow

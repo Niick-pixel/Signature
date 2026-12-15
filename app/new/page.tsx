@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { getTrade, listTrades } from '@/db/trades';
 import { NewTradeForm } from '@/components/capture/NewTradeForm';
 import { lessonsBySetup } from '@/lib/lessons';
-import { TitleBar } from '@/components/shell/TitleBar';
+import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { isBacktest } from '@/lib/domain';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export default async function NewTradePage({
     <div className="relative h-dvh overflow-hidden">
 
       <div className="relative flex h-dvh flex-col">
-        <TitleBar />
+        <TitleBarSpace />
         <div className="min-h-0 flex-1 overflow-y-auto">
           {/*
             Wide, and dynamic with the window.

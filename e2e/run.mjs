@@ -166,7 +166,7 @@ await check('Full width (a setting; Centred is the default): every screen runs t
   for (const u of ['/dashboard', '/calendar', '/path', '/prop', '/review', '/executions']) {
     await page.goto(`${BASE}${u}`); await page.waitForTimeout(600);
     const r = await page.evaluate(() => {
-      const main = document.querySelector('header.titlebar-drag')?.nextElementSibling;
+      const main = document.querySelector('[data-titlebar-space]')?.nextElementSibling;
       // The Today panel docked on the right is part of the page (the content makes room for it).
       const cards = [...(main?.querySelectorAll('[data-card], .glass') ?? []), ...document.querySelectorAll('[data-today="open"]')].map((e) => e.getBoundingClientRect()).filter((x) => x.width > 40);
       return { right: Math.round(Math.max(0, ...cards.map((c) => c.right))), w: innerWidth };
@@ -339,23 +339,30 @@ await check('Analytics: Overview is your board, the other six are tabs to read; 
   expect(await page.locator('[data-hub-tab][aria-selected="true"]').getAttribute('data-hub-tab') === 'overview', 'Overview first');
   expect(await page.locator('[data-edit]:visible').count() === 1, 'Overview is your board: Edit board is on it');
   expect(await page.locator('a[href="/stats"]').count() === 0, 'no separate Stats tab any more');
-  const fits = () => page.evaluate(() => {
-    const g = document.querySelector('[data-analytics-hub] [data-grid]');
-    return document.scrollingElement.scrollHeight <= innerHeight + 1 && g.scrollHeight <= g.clientHeight + 1;
-  });
+  // Measured once the tab has settled (its tiles come up with a short entrance), and saying what overflowed if it does.
+  let overflow = '';
+  const fits = async () => {
+    await page.waitForTimeout(400);
+    const r = await page.evaluate(() => {
+      const g = document.querySelector('[data-analytics-hub] [data-grid]');
+      return { doc: document.scrollingElement.scrollHeight - innerHeight, grid: g.scrollHeight - g.clientHeight, gridH: g.clientHeight };
+    });
+    overflow = JSON.stringify(r);
+    return r.doc <= 1 && r.grid <= 1;
+  };
   await page.click('[data-hub-tab="risk"]');
   await page.waitForSelector('[data-analytics-hub="risk"] [data-tile]');
   expect(/[?&]tab=risk/.test(page.url()) && /[?&]src=all/.test(page.url()), `the address says so, the filter kept: ${page.url()}`);
   expect(await page.locator('[data-tile-title]', { hasText: 'Risk size' }).count() === 1, 'Risk size is on Risk');
   expect(await page.locator('[data-edit]').count() === 0, 'the fixed tabs are to read, not edit');
-  expect(await fits(), 'Risk fits 1440×900 with no scroll');
+  expect(await fits(), `Risk fits 1440×900 with no scroll: ${overflow}`);
   await page.locator('[data-hub-tab="risk"]').focus();
   await page.keyboard.press('ArrowLeft');
   await page.waitForSelector('[data-analytics-hub="insights"] [data-tile]');
   expect(await page.evaluate(() => document.activeElement?.getAttribute('data-hub-tab')) === 'insights', 'the arrow moved focus with it');
   for (const [old, tab] of [['tilt', 'psychology'], ['news', 'time'], ['whatif', 'insights'], ['habits', 'habits']]) {
     await page.goto(`${BASE}/analytics?tab=${old}`); await page.waitForSelector(`[data-analytics-hub="${tab}"] [data-tile]`);
-    expect(await fits(), `${tab} fits`);
+    expect(await fits(), `${tab} fits: ${overflow}`);
   }
   await page.click('[data-hub-tab="overview"]');
   await page.waitForSelector('[data-stats-board] [data-tile]');
@@ -1448,6 +1455,8 @@ await check('Glass Lab: four live scenes, a frame meter, Measure sets the level 
   await page.waitForFunction(() => /\d/.test(document.querySelector('[data-lab-fps]')?.textContent || ''), null, { timeout: 8000 });
   // Measured once the lab has landed: its entrance rises 10px, slow in a software-rendered browser.
   await page.waitForFunction(() => { const t = getComputedStyle(document.querySelector('[data-glass-lab]')).transform; return t === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t); }, null, { timeout: 10000 }).catch(() => {});
+  // The page itself also rises in on arrival; measure once the whole column has settled.
+  await page.waitForFunction(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1, null, { timeout: 4000 }).catch(() => {});
   const fits = await page.evaluate(() => {
     const d = document.documentElement;
     if (d.scrollHeight <= innerHeight + 1 && d.scrollWidth <= innerWidth + 1) return null;
@@ -1698,7 +1707,7 @@ await check('Content under the bar: with Liquid glass a page scrolls beneath a f
   await page.goto(`${BASE}/goals`);
   await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 2, null, { timeout: 10000 });
   const at = () => page.evaluate(() => {
-    const h = document.querySelector('header.titlebar-drag'); const n = h.nextElementSibling;
+    const h = document.querySelector('header.titlebar-drag'); const n = document.querySelector('[data-titlebar-space]').nextElementSibling;
     return { bar: h.offsetHeight, top: n.getBoundingClientRect().top, pad: parseFloat(getComputedStyle(n).paddingTop), frost: getComputedStyle(h, '::before').backdropFilter, z: getComputedStyle(h).zIndex };
   });
   const l = await at();

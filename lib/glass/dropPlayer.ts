@@ -117,12 +117,12 @@ function styleOf(home: Box, pose: Pose) {
 }
 
 /** Puts the window at one pose with inline styles (the first frame, before the flight's animations start). */
-function place(panel: HTMLElement, home: Box, pose: Pose, rs: Rider[]) {
+function place(panel: HTMLElement, home: Box, pose: Pose, rs: Rider[], windowLook = false) {
   const v = styleOf(home, pose), st = panel.style;
   st.transformOrigin = '50% 50%';
   st.transform = v.transform; st.borderRadius = v.borderRadius;
   st.setProperty('--lg-ix', v.ix); st.setProperty('--lg-iy', v.iy);
-  if (v.droplet) panel.dataset.droplet = ''; else delete panel.dataset.droplet;
+  if (v.droplet && !windowLook) panel.dataset.droplet = ''; else delete panel.dataset.droplet;
   for (const r of rs) { r.el.style.opacity = pose.content.toFixed(3); if (r.even) r.el.style.transform = v.even; }
 }
 
@@ -153,9 +153,9 @@ const RATE = 100;
   animations; if those lag a frame the shape is off by a pixel, never the motion.
 */
 /** A path through time: the window's pose at t seconds, and how long it runs. */
-interface Path { T: number; at: (t: number) => Pose }
+interface Path { T: number; at: (t: number) => Pose; /** Never the clear droplet look: a window from the first frame. */ window?: boolean }
 const dropPath = (from: Box, to: Box, motion: DropMotion, opening: boolean): Path => ({ T: flightSeconds(motion), at: (t) => poseAt(from, to, t, motion, opening) });
-const growPath = (button: Box, win: Box, opening: boolean): Path => ({ T: opening ? GROW_OPEN_S : GROW_CLOSE_S, at: (t) => opening ? growPose(button, win, t, true) : growPose(button, win, t, false) });
+const growPath = (button: Box, win: Box, opening: boolean): Path => ({ T: opening ? GROW_OPEN_S : GROW_CLOSE_S, at: (t) => growPose(button, win, t, opening), window: true });
 
 function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolean, rs: Rider[], onEnd: () => void): Flight {
   const T = path.T, n = Math.max(2, Math.ceil(T * RATE));
@@ -175,7 +175,8 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     shape.push({ offset, borderRadius: v.borderRadius, '--lg-ix': v.ix, '--lg-iy': v.iy } as Keyframe);
     kids.push({ offset, transform: v.even, opacity: pose.content.toFixed(3) });
     fade.push({ offset, opacity: pose.content.toFixed(3) });
-    if (v.droplet !== wasDroplet) { flips.push([t, v.droplet]); wasDroplet = v.droplet; }
+    const drop = v.droplet && !path.window;
+    if (drop !== wasDroplet) { flips.push([t, drop]); wasDroplet = drop; }
   }
   const opts: KeyframeAnimationOptions = { duration: T * 1000, fill: 'both', easing: 'linear' };
   panel.style.willChange = 'transform';
@@ -215,7 +216,7 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
   panel.dataset.glassDrop = 'open';
   // Placed at the droplet straight away (no frame of the full window), hidden until its glass is there.
   lift(rs);
-  place(panel, home, path.at(0), rs);
+  place(panel, home, path.at(0), rs, path.window);
   panel.style.visibility = 'hidden';
   let flight: Flight | null = null; let alive = true; let wait = 0;
   const t0 = performance.now();
@@ -251,7 +252,7 @@ export function dropClose(panel: HTMLElement, origin: Element | Box | null, opt:
   for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: 90, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
   panel.dataset.glassDrop = 'close';
   return new Promise<void>((resolve) => {
-    place(panel, home, path.at(0), []);
+    place(panel, home, path.at(0), [], path.window);
     const flight = run(panel, to, home, path, false, rs, () => {
       panel.style.visibility = 'hidden';
       flying.delete(panel);
