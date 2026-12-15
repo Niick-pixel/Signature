@@ -155,7 +155,7 @@ export function MorningCheckIn() {
           return (
             <button key={t} type="button" role="tab" aria-selected={on} data-checkin-tab={t} onClick={() => setTab(t)}
               className="relative flex-1 rounded-full px-3 py-1.5 text-[12px] font-medium">
-              {on && <motion.span layoutId="checkin-tab" transition={springSoft} className="absolute inset-0 rounded-full"
+              {on && <motion.span layoutId="checkin-tab" data-liquid="8" data-lg-sel transition={springSoft} className="absolute inset-0 rounded-full"
                 style={{ background: 'var(--bg-raised)', boxShadow: 'var(--shadow-card)' }} />}
               <span className="relative" style={{ color: on ? 'var(--text)' : 'var(--text-dim)' }}>{label}</span>
             </button>

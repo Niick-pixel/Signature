@@ -159,7 +159,7 @@ export function StudyRoom() {
             return (
               <button key={t} type="button" onClick={() => go(t)} data-study-tab={t} aria-current={on}
                 className="relative rounded-full px-3.5 py-1.5 text-[12.5px] font-medium" style={{ color: on ? 'var(--text)' : 'var(--text-dim)' }}>
-                {on && <motion.span layoutId="study-tab" transition={springSnappy} className="absolute inset-0 rounded-full" style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)' }} />}
+                {on && <motion.span layoutId="study-tab" data-liquid="8" data-lg-sel transition={springSnappy} className="absolute inset-0 rounded-full" style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)' }} />}
                 <span className="relative">{TAB_LABEL[t]}{n ? <span className="ml-1.5 rounded-full px-1.5 text-[10.5px] tabular-nums" style={{ background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' }}>{n}</span> : null}</span>
               </button>
             );

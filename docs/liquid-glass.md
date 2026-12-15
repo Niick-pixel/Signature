@@ -321,3 +321,21 @@ before it is full size. Menus stay quick (~0.17 s); closing takes ~0.5 s.
 
 **Smoke** is a dark theme again, on a lighter slate gray (#53575e) than the first dark Smoke (#4a4d52),
 with soft white type and pastel meaning colours, all ≥ 4.5:1 on a card.
+
+## One material everywhere (after 3.4.259, Dec 15)
+
+An audit of every page in Mist with Liquid glass and the top nav found four materials where there should be one:
+only the title bar's controls were lenses; page toolbars (Filters, Cards, Customize, Share) were plain bordered
+fills; segmented tracks and chip groups were raised white `.glass` slabs with their own shadow (glass on glass); and
+bordered chips carried a white linear sheen the lenses don't have.
+
+- **Lenses**: every `.bar-ctl` (LiquidEngine `TARGETS` is now `.bar-ctl, [data-liquid]`), and every moving selection
+  pill (`data-liquid="8" data-lg-sel` on the HubTabs, StudyRoom, MorningCheckIn and GlassChoice pills).
+- **Grooves**: `[data-track]` (Segmented), `.bar-seg`, glass radiogroups and tablists, and text fields. A soft
+  recess, no border, no outer shadow, no backdrop. The selection is what floats.
+- **Controls that can't be lenses** (too many, or animated by Framer): the same rim as a lens, drawn with
+  `--lq-rim` inset shadows, a small `--lq-lift`, and their neutral fill thinned on the control itself
+  (`--glass-fill: color-mix(var(--lq-fill) 34%, transparent)`), so accent and outcome fills are never touched.
+- **Cards** share the rim, so a card and a button read as one material at two thicknesses.
+
+The rail's theme button now opens the Theme studio; T still opens the quick grid of six.

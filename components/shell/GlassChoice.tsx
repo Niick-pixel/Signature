@@ -39,7 +39,7 @@ export function GlassChoice({ value, onChange }: { value: Glass; onChange: (v: G
             whileTap={press} transition={springSnappy} data-glass-choice={c.id}
             className="relative rounded-[14px] p-1.5 text-left"
             style={{ border: `1px solid ${on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)'}`, background: 'var(--glass-fill)' }}>
-            {on && <motion.span layoutId="glass-choice" transition={springSnappy} className="absolute inset-0 rounded-[14px]"
+            {on && <motion.span layoutId="glass-choice" data-liquid="8" data-lg-sel transition={springSnappy} className="absolute inset-0 rounded-[14px]"
               style={{ boxShadow: '0 0 0 3px rgb(var(--accent) / 0.18)' }} />}
             <Sample id={c.id} />
             <span className="mt-1.5 block px-1 text-[12.5px] font-semibold">{c.label}</span>

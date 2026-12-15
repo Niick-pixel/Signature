@@ -11,7 +11,7 @@ import { RAIL_ROW, railRowStyle } from './railRow';
 import { openThemeStudio } from './ThemeStudio';
 
 /**
- * The theme button: opens the six themes, right where it sits.
+ * The theme button: opens the Theme studio. T still opens the quick grid of six, right where it sits.
  *
  * It used to flip between light and dark. With six themes a flip no longer
  * describes the choice, so it opens a panel of previews instead. The
@@ -95,13 +95,15 @@ export function ThemeToggle() {
 
       <motion.button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        // A click opens the Theme studio itself (theme, accent, glass, type, saved looks); the quick
+        // grid of six stays on T for switching from the keyboard.
+        onClick={() => { setOpen(false); openThemeStudio(); }}
         whileTap={press}
         whileHover={{ y: -1 }}
         transition={spring}
-        aria-label="Choose a theme"
-        aria-expanded={open}
-        title="Choose a theme — six, from cream glass to ruled ledger paper"
+        aria-label="Open the theme studio"
+        aria-haspopup="dialog"
+        title="Theme studio — theme, accent, glass, type and saved looks (T for the quick picker)"
         className={rail ? RAIL_ROW : 'glass grid size-[34px] place-items-center rounded-full'}
         style={rail ? railRowStyle(open) : { color: 'var(--text-dim)' }}
         data-rail-bottom={rail ? 'theme' : undefined}

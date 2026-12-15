@@ -19,7 +19,10 @@ import { currentTier, onTierChange } from '@/lib/glass/tierStore';
  * eight steps, and moving near the title bar walked the highlight round every control — it read as the
  * border spinning.
  */
-const TARGETS = 'header.titlebar-drag .bar-ctl, [data-liquid]';
+/* Every toolbar control, wherever it sits (the title bar and each page's own toolbar), and anything marked. */
+// Not inside a widget's scroll box: its edge fade is a mask, which would cut the lens off from what is
+// behind it (the backdrop-root rule). Those controls get the shadow-drawn rim instead (globals.css).
+const TARGETS = '.bar-ctl, [data-liquid]';
 
 function paramsFor(el: HTMLElement, h: number): GlassParams {
   const [bezel, refraction, frost] = (el.dataset.liquid ?? '').split(',').map((v) => (v === '' ? NaN : Number(v)));
@@ -62,7 +65,7 @@ export function LiquidEngine() {
     const resize = new ResizeObserver((entries) => { for (const e of entries) fit(e.target as HTMLElement); });
 
     const scan = () => {
-      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS))) : new Set<HTMLElement>();
+      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]'))) : new Set<HTMLElement>();
       for (const [el, s] of surfaces) {
         if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); resize.unobserve(el); }
       }

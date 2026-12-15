@@ -61,7 +61,7 @@ export function Segmented<T extends string>({
     return () => ro.disconnect();
   }, [index]);
   return (
-    <div ref={box} className={`glass relative flex rounded-[calc(16px*var(--rk))] p-1 ${compact ? 'gap-0.5' : 'flex-wrap gap-1'}`}>
+    <div ref={box} data-track className={`glass relative flex rounded-[calc(16px*var(--rk))] p-1 ${compact ? 'gap-0.5' : 'flex-wrap gap-1'}`}>
       {index >= 0 && (
         <span
           ref={pill}

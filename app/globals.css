@@ -1614,31 +1614,108 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 */
 :root { --ctl-rim: 0 0 0 0 transparent; }
 :root[data-glass='liquid'] { --ctl-rim: inset 0 1px 0 color-mix(in srgb, var(--glass-specular) 55%, transparent); }
-:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox']):is(.border, .ui-btn):not([data-lg-on], .bar-ctl, :disabled) {
-  background-image:
-    radial-gradient(4.5rem 3rem at var(--mx, 50%) var(--my, -60%), color-mix(in srgb, var(--glass-specular) 30%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 22%, transparent), transparent 58%) !important;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--glass-specular) 55%, transparent),
-    inset 0 -1px 0 rgb(0 0 0 / 0.05),
-    0 1px 2px rgb(0 0 0 / 0.06);
+:root[data-glass='liquid'] {
+  /* The theme's own fill and stroke, resolved here once, so a control can thin them for itself. */
+  --lq-fill: var(--glass-fill);
+  --lq-stroke: var(--glass-stroke);
+  /* The one material every control is made of (the lens rim in [data-lg-on]::before/::after, drawn with
+     shadows for the controls that cannot be lenses): a lit edge top-left and bottom-right, light caught just
+     inside the rim, a hairline where it meets what is under it, and a soft shadow that lifts it off. */
+  --lq-rim:
+    inset 1.5px 1.5px 1px -0.5px color-mix(in srgb, var(--glass-specular) 60%, transparent),
+    inset -1px -1.5px 1px -0.5px color-mix(in srgb, var(--glass-specular) 32%, transparent),
+    inset 0 0 7px 0 color-mix(in srgb, var(--glass-specular) 26%, transparent);
+  --lq-lift: 0 0.5px 1.5px rgb(0 0 0 / 0.09), 0 4px 12px -6px rgb(0 0 0 / 0.20);
+  --lq-lift-hover: 0 0.5px 1.5px rgb(0 0 0 / 0.10), 0 8px 20px -8px rgb(0 0 0 / 0.28);
+  /* A groove: where a choice sits (segmented controls, tab strips, chip rows, fields). Pressed in, not
+     raised — the selection is the glass lens that floats in it. */
+  --lq-groove-fill: color-mix(in srgb, var(--text) 5%, transparent);
+  --lq-groove: inset 0 1px 2px rgb(0 0 0 / 0.07), inset 0 0 0 0.5px color-mix(in srgb, var(--text) 10%, transparent);
+}
+:root[data-glass='liquid'][data-mode='dark'] {
+  --lq-groove-fill: rgb(0 0 0 / 0.16);
+  --lq-groove: inset 0 1px 2px rgb(0 0 0 / 0.22), inset 0 0 0 0.5px rgb(255 255 255 / 0.06);
+}
+
+/*
+  Controls. Every bordered button, chip, toggle, the Button component and the small round icon buttons:
+  clear glass. Their own neutral fill and stroke (var(--glass-fill), var(--glass-stroke)) are thinned on the
+  control itself, so a white pill becomes a clear one, while a fill that means something (an accent, a win,
+  a selection) is never touched.
+*/
+:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):not([data-lg-on], .bar-ctl, [data-track], :disabled) {
+  --glass-fill: color-mix(in srgb, var(--lq-fill) 34%, transparent);
+  --glass-fill-strong: color-mix(in srgb, var(--lq-fill) 50%, transparent);
+  --glass-stroke: color-mix(in srgb, var(--lq-stroke) 55%, transparent);
+  background-image: radial-gradient(4.5rem 3rem at var(--mx, 50%) var(--my, -60%), color-mix(in srgb, var(--glass-specular) 26%, transparent), transparent 70%) !important;
+  backdrop-filter: none;
+  box-shadow: var(--lq-rim), var(--lq-lift);
   /* scale and translate, never transform: Framer owns the transform of the controls it animates. */
   transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1), translate 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 260ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
-:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox']):is(.border, .ui-btn):not([data-lg-on], .bar-ctl, :disabled):hover {
-  translate: 0 -1px;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--glass-specular) 80%, transparent),
-    inset 0 -1px 0 rgb(0 0 0 / 0.06),
-    0 4px 12px -6px rgb(0 0 0 / 0.28);
+/* A toolbar control inside a widget's masked scroll box can't be a lens: the same rim, drawn. */
+:root[data-glass='liquid'] [data-scrollbox] .bar-ctl:not(:disabled) {
+  --glass-fill: color-mix(in srgb, var(--lq-fill) 34%, transparent);
+  --glass-stroke: color-mix(in srgb, var(--lq-stroke) 55%, transparent);
+  box-shadow: var(--lq-rim), var(--lq-lift);
 }
-:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox']):is(.border, .ui-btn):not([data-lg-on], .bar-ctl, :disabled):active {
+/* A glass button's own top-edge line (.glass::before) is the rim's job now. */
+:root[data-glass='liquid'] :is(button, a, [role='button']).glass:not([data-lg-on])::before { display: none; }
+:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):not([data-lg-on], .bar-ctl, [data-track], :disabled):hover {
+  translate: 0 -1px;
+  box-shadow: var(--lq-rim), var(--lq-lift-hover);
+}
+:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):not([data-lg-on], .bar-ctl, [data-track], :disabled):active {
   /* A press squeezes it like a drop pushed in, then it springs back (the transition's overshoot). */
   scale: 0.95;
   translate: 0 0;
   transition-duration: 90ms;
 }
+/* Inside a groove an option is flat until chosen: no lift of its own. */
+:root[data-glass='liquid'] :is([data-track], .bar-seg, [role='radiogroup'].glass, [role='tablist'].glass) :is(button, [role='radio'], [role='tab']):not([data-lg-on]) { box-shadow: none; }
+
+/*
+  Grooves: Segmented controls, the toolbar's segmented strips, chip rows, tab strips. A soft recess instead
+  of a raised white slab with its own shadow (glass on glass, which Apple's guidance rules out).
+*/
+:root[data-glass='liquid'] :is([data-track], .bar-seg, [role='radiogroup'].glass, [role='tablist'].glass) {
+  background: var(--lq-groove-fill) !important;
+  border-color: transparent !important;
+  box-shadow: var(--lq-groove) !important;
+  backdrop-filter: none !important;
+}
+:root[data-glass='liquid'] :is([data-track], .bar-seg, [role='radiogroup'].glass, [role='tablist'].glass)::before { display: none; }
+/* The chosen option in a strip that has no moving lens: lifted into glass (WWDC25: "elements lift up into
+   Liquid Glass" when chosen). */
+:root[data-glass='liquid'] .bar-seg-opt:is([aria-current='page'], [aria-pressed='true']),
+:root[data-glass='liquid'] [role='radiogroup'].glass > [aria-checked='true'] {
+  box-shadow: var(--lq-rim), var(--lq-lift) !important;
+}
+:root[data-glass='liquid'] .bar-seg-opt:is([aria-current='page'], [aria-pressed='true']) {
+  background: color-mix(in srgb, var(--glass-specular) 32%, transparent);
+}
+/* A moving selection pill that is a lens (tab strips, the glass choice): lifted, a touch of light in it. */
+[data-lg-sel][data-lg-on] { --lg-tint: color-mix(in srgb, var(--glass-specular) 34%, color-mix(in srgb, var(--glass-fill) 30%, transparent)); }
+
+/* Fields: grooves too — you write into the surface, not onto a raised tile. */
+:root[data-glass='liquid'] :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']), textarea, select):not([data-lg-on]) {
+  box-shadow: var(--lq-groove);
+}
+:root[data-glass='liquid'] :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']), textarea, select).border:not([data-lg-on]) {
+  background-color: var(--lq-groove-fill);
+  border-color: transparent;
+}
+:root[data-glass='liquid'] :is(input, textarea, select):focus-visible { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45); }
+
+/*
+  Surfaces (cards, panels): the same edge language as the controls — the lit rim top-left and bottom-right and
+  a hairline — so a card and a button read as one material at two thicknesses.
+*/
+:root[data-glass='liquid'] .glass:not([data-lg-on], [data-track], [role='radiogroup'], [role='tablist'], button, a, [role='button']) {
+  box-shadow: var(--lq-rim), var(--shadow-card);
+}
+
 /* The true lenses answer a press too. */
 :root[data-glass='liquid'] [data-lg-on]:is(button, a, [role='button']):active { scale: 0.95; }
 :root[data-glass='liquid'] [data-lg-on]:is(button, a, [role='button']) { transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
