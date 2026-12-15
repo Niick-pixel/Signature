@@ -58,7 +58,7 @@ export function Overlay({
   lift?: number;
   /** A bigger panel wants a heavier backdrop behind it. */
   scrim?: { opacity: number };
-  /** A background for the panel, when the glass should read as solid. */
+  /** A background for the panel with Classic or Solid glass. With Liquid glass every window is the same glass. */
   surface?: string;
 }) {
   // <body> only exists once we are in the browser; render nothing on the server.
@@ -79,11 +79,12 @@ export function Overlay({
   }, [open, onClose]);
 
   /*
-    With Liquid glass (Full or Lens, motion on) and no solid surface asked for, the panel is a window of
-    glass that opens as a drop from what was pressed and closes back into it (lib/glass/dropPlayer).
-    Otherwise it rises and fades as it always has.
+    With Liquid glass (Full or Lens, motion on) every panel is the same window of glass — the replay planner,
+    the day plan, Goals, confirmations alike (some asked for a near-solid surface, and read as a different
+    material) — and opens as a drop from what was pressed, closing back into it (lib/glass/dropPlayer).
+    Otherwise it rises and fades as it always has, on its surface.
   */
-  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open, { solid: !!surface });
+  const { attach: attachGlass, liquid: liquidGlass, liquidProps: glassProps, exit: glassExit } = useGlassDrop(open, {});
 
   if (!ready) return null;
 
@@ -119,7 +120,7 @@ export function Overlay({
               exit={liquidGlass ? glassExit : { opacity: 0, y: lift * 0.6, scale: 0.98, transition: scrimExit }}
               transition={springSoft}
               className={`glass pointer-events-auto ${className}`}
-              style={surface ? { background: surface } : undefined}
+              style={surface && !liquidGlass ? { background: surface } : undefined}
             >
               {children}
             </motion.div>

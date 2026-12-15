@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@/components/ui/Select';
 import { signed, tradeR } from '@/lib/signed';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
@@ -412,18 +413,17 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
 }
 
 
-/** A small native select dressed as a pill: light, keyboard-friendly, no menu to animate. */
+/** A labelled pick: the app's glass Select (it drops out of its field with Liquid glass), not a native select. */
 function Pick<T extends string>({ label, value, options, labelFor, onChange, data }: {
   label: string; value: T; options: readonly T[]; labelFor: (v: T) => string; onChange: (v: T) => void; data: string;
 }) {
   return (
-    <label className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
+    <div className="flex items-center gap-1.5 text-[11.5px]" data-library-pick={data}>
       <span style={{ color: 'var(--text-faint)' }}>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as T)} data-library-pick={data} aria-label={label}
-        className="bg-transparent font-medium outline-none" style={{ color: 'var(--text)' }}>
-        {options.map((o) => <option key={o} value={o}>{labelFor(o)}</option>)}
-      </select>
-    </label>
+      <div className="min-w-[8.5rem]">
+        <Select compact value={value} options={options} labelFor={labelFor} onChange={onChange} />
+      </div>
+    </div>
   );
 }
 

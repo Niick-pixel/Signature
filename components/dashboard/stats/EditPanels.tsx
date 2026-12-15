@@ -1,4 +1,5 @@
 'use client';
+import { Choice } from '@/components/ui/Select';
 import { BarButton } from '@/components/ui/BarButton';
 import { useGlassDrop } from '@/components/glass/useGlassDrop';
 
@@ -188,11 +189,11 @@ export function WidgetSettings({ open, onClose, tile, item, info, schema, sizes,
               onChange={(v) => set({ source: v === 'board' ? undefined : v }, true)} />
           </Row>
           <Row label="Period">
-            <select value={c.period ?? 'board'} onChange={(e) => set({ period: e.target.value === 'board' ? undefined : e.target.value }, true)}
+            <Choice value={c.period ?? 'board'} onChange={(e) => set({ period: e.target.value === 'board' ? undefined : e.target.value }, true)}
               className="w-full rounded-[10px] border bg-transparent px-2 py-1.5 text-[13px]" style={{ borderColor: 'var(--glass-stroke)' }}>
               <option value="board">The board&apos;s</option>
               {PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-            </select>
+            </Choice>
           </Row>
           <Row label="Last N trades"><input type="number" min={5} max={2000} value={c.lastN ?? ''} placeholder="All"
             onChange={(e) => set({ lastN: e.target.value ? Math.max(5, Number(e.target.value)) : undefined }, true)}
@@ -272,11 +273,11 @@ export function BoardSettingsPanel({ open, onClose, s, onChange }: { open: boole
         {(['good', 'bad', 'watch'] as const).map((k) => (
           <div key={k} className="mb-1.5 flex items-center gap-2">
             <span className="w-12 text-[12px] capitalize" style={{ color: 'var(--text-dim)' }}>{k}</span>
-            <select value={SEM.includes(s.semantic[k] as typeof SEM[number]) ? s.semantic[k] : 'custom'} onChange={(e) => e.target.value !== 'custom' && onChange({ semantic: { ...s.semantic, [k]: e.target.value } })}
+            <Choice value={SEM.includes(s.semantic[k] as typeof SEM[number]) ? s.semantic[k] : 'custom'} onChange={(e) => e.target.value !== 'custom' && onChange({ semantic: { ...s.semantic, [k]: e.target.value } })}
               className="flex-1 rounded-[10px] border bg-transparent px-2 py-1 text-[12.5px]" style={{ borderColor: 'var(--glass-stroke)' }}>
               {SEM.map((x) => <option key={x} value={x}>{semLabel[x]}</option>)}
               <option value="custom">Custom</option>
-            </select>
+            </Choice>
             <span className="size-5 rounded-full" style={{ background: s.semantic[k].startsWith('#') ? s.semantic[k] : `rgb(var(--${s.semantic[k]}))` }} />
           </div>
         ))}

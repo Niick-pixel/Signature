@@ -1187,7 +1187,8 @@ html[data-reduce-motion='true'] .need-flash { animation: none; box-shadow: 0 0 0
   will-change: opacity;
 }
 /* A text box with its counter under it: the glow sits on the box, not around the counter too. */
-[data-need] > :nth-child(2):has(> [data-text-box])::after { content: none; }
+/* (As specific as the rule above, and after it: it used to lose, and the square glow framed the box and its counter.) */
+[data-need] > :nth-child(2):has(> [data-text-box]):not([data-lg-on])::after { content: none; }
 html[data-reduce-motion='true'] :is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box])::after { animation: none; opacity: 0.8; }
 @media (prefers-reduced-motion: reduce) { :is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box])::after { animation: none; opacity: 0.8; } }
 
@@ -1821,6 +1822,9 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
   backdrop-filter: none !important;
 }
 :root[data-glass='liquid'] [data-input-field]::before { display: none; }
+/* One groove per field: the box is the groove, the input or text inside it draws none of its own (a text box
+   showed the textarea's groove as a second line just above its bottom edge). */
+:root[data-glass='liquid'] [data-input-field] :is(input, textarea) { box-shadow: none !important; }
 :root[data-glass='liquid'] [data-input-field]:focus-within { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45) !important; }
 :root[data-glass='liquid'] :is(input, textarea, select):focus-visible { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45); }
 

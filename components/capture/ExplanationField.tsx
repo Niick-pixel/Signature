@@ -46,8 +46,9 @@ export function ExplanationField({
 
   return (
     <div>
-      <motion.div data-text-box
-        className="glass overflow-hidden rounded-[calc(18px*var(--rk))]"
+      {/* A groove like every text field (data-input-field); not clipped, so the required glow can sit on its rounded edge. */}
+      <motion.div data-text-box data-input-field
+        className="glass rounded-[calc(18px*var(--rk))]"
         animate={glow.animate}
         transition={glow.transition}
       >
@@ -58,7 +59,7 @@ export function ExplanationField({
           placeholder={placeholder}
           rows={minRows}
           {...glow.handlers}
-          className="w-full resize-none bg-transparent px-4 py-3.5 text-[13px] leading-relaxed outline-none
+          className="block w-full resize-none rounded-[inherit] bg-transparent px-4 py-3.5 text-[13px] leading-relaxed outline-none
             placeholder:text-[color:var(--text-faint)]"
           style={{ color: 'var(--text)' }}
         />

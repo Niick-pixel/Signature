@@ -1,7 +1,7 @@
 'use client';
 
 import { useGlassDrop } from '@/components/glass/useGlassDrop';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Children, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { press, spring, springSnappy, stagger, exitQuick } from '@/lib/motion';
@@ -59,10 +59,12 @@ export function Select<T extends string>({
     // Open upward when there isn't room below, so a field near the bottom of
     // the window doesn't push its own menu off-screen.
     const flip = box.bottom + menuHeight + 12 > window.innerHeight && box.top > menuHeight + 12;
+    // At least wide enough to read its options (a compact chip is narrower than they are), and kept on screen.
+    const width = Math.max(box.width, 176);
     setRect({
-      left: box.left,
+      left: Math.max(8, Math.min(box.left, window.innerWidth - width - 8)),
       top: flip ? box.top - menuHeight - 8 : box.bottom + 8,
-      width: box.width,
+      width,
       flip,
     });
   }, [options.length]);
@@ -244,6 +246,47 @@ export function Select<T extends string>({
         </AnimatePresence>,
         document.body,
       )}
+    </div>
+  );
+}
+
+/**
+ * A drop-in for a native <select>: the same <option> children and the same onChange (it is handed
+ * { target: { value } }), drawn as the app's own Select — glass, and dropping out of its field with
+ * Liquid glass. A native select is drawn by the system (grey, square, "like Windows XP"), never by the
+ * theme, so the app has none (tests/glass.test.mts keeps it that way). `className` keeps only its
+ * layout (width, flex); the look is the Select's.
+ */
+export function Choice({ value, onChange, children, className = '', compact = true, disabled, ...rest }: {
+  value: string | number | null | undefined;
+  onChange: (e: { target: { value: string } }) => void;
+  children: ReactNode;
+  className?: string;
+  compact?: boolean;
+  disabled?: boolean;
+  style?: React.CSSProperties;
+  'aria-label'?: string;
+} & Record<`data-${string}`, string | number | boolean | undefined>) {
+  const opts: { value: string; label: string }[] = [];
+  const walk = (node: ReactNode) => Children.forEach(node, (c) => {
+    if (Array.isArray(c)) { walk(c); return; }
+    if (!isValidElement(c)) return;
+    const props = c.props as { value?: string | number; children?: ReactNode };
+    if (c.type !== 'option') { walk(props.children); return; }
+    const label = Children.toArray(props.children).map((x) => (typeof x === 'string' || typeof x === 'number' ? String(x) : '')).join('');
+    opts.push({ value: props.value != null ? String(props.value) : label, label });
+  });
+  walk(children);
+  const keys = opts.map((o) => o.value);
+  const label = new Map(opts.map((o) => [o.value, o.label]));
+  const v = value == null ? '' : String(value);
+  const layout = className.split(/\s+/).filter((c) => /^(w-|min-w-|max-w-|flex-1|flex-none|shrink|grow|basis-|sm:|md:|lg:|col-|self-)/.test(c)).join(' ');
+  const { style: _ignored, ...data } = rest;
+  void _ignored;
+  return (
+    <div className={`min-w-0 ${layout}`} {...data}>
+      <Select compact={compact} disabled={disabled} value={keys.includes(v) ? v : null} options={keys}
+        labelFor={(k) => label.get(k) ?? k} onChange={(k) => onChange({ target: { value: k } })} />
     </div>
   );
 }

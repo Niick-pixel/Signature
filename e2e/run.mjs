@@ -447,6 +447,9 @@ await check('the morning plan is the backtest builder: taps only, saved to the p
   const { page, errors } = await open();
   await page.click('text=Morning check-in');
   const tab = page.locator('[data-checkin-tab="chart"]');
+  // A glass window opens as a drop (hidden for a beat while its glass is built): read it once it has landed.
+  await tab.waitFor({ state: 'visible', timeout: 8000 });
+  await page.waitForFunction(() => !document.querySelector('[data-glass-drop]'), null, { timeout: 8000 });
   expect(/^Plan/.test((await tab.innerText()).trim()) && !/6\/6|\d\/6/.test(await tab.innerText()), `the tab is the plan, no step count: ${await tab.innerText()}`);
   await tab.click();
   await page.waitForSelector('[data-replay-builder="session"]');

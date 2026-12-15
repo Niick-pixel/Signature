@@ -1,4 +1,5 @@
 'use client';
+import { Choice } from '@/components/ui/Select';
 import { BarButton } from '@/components/ui/BarButton';
 
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
@@ -141,19 +142,19 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11.5px]" style={{ color: 'var(--text-faint)' }}>
           <Field label="Platform">
-            <select value={prefs.importPlatform} onChange={(e) => update({ importPlatform: e.target.value as Platform })} className={SELECT} style={SELECT_STYLE}>
+            <Choice value={prefs.importPlatform} onChange={(e) => update({ importPlatform: e.target.value as Platform })} className={SELECT} style={SELECT_STYLE}>
               {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}
-            </select>
+            </Choice>
           </Field>
           <Field label="Its clock">
-            <select value={prefs.importZone} onChange={(e) => update({ importZone: e.target.value as SourceZone })} className={SELECT} style={SELECT_STYLE}>
+            <Choice value={prefs.importZone} onChange={(e) => update({ importZone: e.target.value as SourceZone })} className={SELECT} style={SELECT_STYLE}>
               {SOURCE_ZONES.map((z) => <option key={z} value={z}>{SOURCE_ZONE_LABEL[z]}</option>)}
-            </select>
+            </Choice>
           </Field>
           <Field label="Match within">
-            <select value={prefs.importWindow} onChange={(e) => update({ importWindow: Number(e.target.value) })} className={SELECT} style={SELECT_STYLE}>
+            <Choice value={prefs.importWindow} onChange={(e) => update({ importWindow: Number(e.target.value) })} className={SELECT} style={SELECT_STYLE}>
               {[2, 5, 10, 15, 30, 60].map((m) => <option key={m} value={m}>{m} min</option>)}
-            </select>
+            </Choice>
           </Field>
           {preview && <span>Read as <b className="font-medium" style={{ color: 'var(--text)' }}>{PLATFORM_LABEL[preview.platform as Platform] ?? preview.platform}</b></span>}
         </div>
@@ -194,11 +195,11 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
                         <Link href={`/trade/${t.linkedTo}`} className="text-[11.5px] underline-offset-2 hover:underline" style={{ color: 'var(--text-faint)' }}>Already imported · linked</Link>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <select value={links[t.fingerprint] ?? LEAVE} onChange={(e) => setLinks((l) => ({ ...l, [t.fingerprint]: e.target.value }))}
+                          <Choice value={links[t.fingerprint] ?? LEAVE} onChange={(e) => setLinks((l) => ({ ...l, [t.fingerprint]: e.target.value }))}
                             className={`${SELECT} max-w-[16rem]`} style={SELECT_STYLE} aria-label="Journal trade">
                             <option value={LEAVE}>— not logged —</option>
                             {candidatesFor(t.entryAt.slice(0, 10)).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-                          </select>
+                          </Choice>
                           {t.suggestion && links[t.fingerprint] === t.suggestion.tradeId && (
                             <span className="text-[10.5px]" style={{ color: 'var(--text-faint)' }} title="Minutes between the logged entry and the platform's">{t.suggestion.minutes} min</span>
                           )}

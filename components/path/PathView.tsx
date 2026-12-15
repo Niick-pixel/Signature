@@ -61,21 +61,22 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
         </div>
         </MergedHeader>}
         inline={
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <header>
+        {/* The actions sit beside the title, clear of the cards below (they used to sit on the subtitle's line, on the first card). */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[22px] font-semibold tracking-tight">Path</h1>
-          <p className="mt-1 max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }}>
-            {active
-              ? <>Step {steps.indexOf(active) + 1} of {steps.length}: <b style={{ color: 'var(--text)' }}>{active.title}</b>. Next: {active.nextAction}</>
-              : 'Every step is done. Trade it the way you got here.'}
-          </p>
+          <div className="flex gap-2" data-path-actions>
+            <BarButton kind="window" onClick={openGoals} data-path-goals title="Goals (G)">Goals</BarButton>
+            {/* The prop hub's home now the tab is off by default: evals are a step of the path. */}
+            <BarButton kind="action" onClick={() => navigate('/prop')} data-path-prop title="Your prop and eval accounts (6)">Prop accounts</BarButton>
+            <BarButton kind="action" onClick={() => setEditing(true)} data-path-edit>Edit path</BarButton>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <BarButton kind="window" onClick={openGoals} data-path-goals title="Goals (G)">Goals</BarButton>
-          {/* The prop hub's home now the tab is off by default: evals are a step of the path. */}
-          <BarButton kind="action" onClick={() => navigate('/prop')} data-path-prop title="Your prop and eval accounts (6)">Prop accounts</BarButton>
-          <BarButton kind="action" onClick={() => setEditing(true)} data-path-edit>Edit path</BarButton>
-        </div>
+        <p className="mt-1 max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }}>
+          {active
+            ? <>Step {steps.indexOf(active) + 1} of {steps.length}: <b style={{ color: 'var(--text)' }}>{active.title}</b>. Next: {active.nextAction}</>
+            : 'Every step is done. Trade it the way you got here.'}
+        </p>
       </header>
         } />
       {/* What to do next, under the title bar when the title moved up into it. */}

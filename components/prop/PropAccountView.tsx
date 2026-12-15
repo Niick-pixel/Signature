@@ -1,5 +1,6 @@
 'use client';
 
+import { Choice } from '@/components/ui/Select';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { SwapIn } from '@/components/ui/Motion';
 import { useEffect, useMemo, useState } from 'react';
@@ -242,13 +243,13 @@ function Rules({ data, reload }: { data: AccountData; reload: () => void }) {
             {field('plan', 'Plan')}
             {field('label', 'Account label (as typed on trades)')}
             <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Journal account</span>
-              <select value={meta.journal_account} onChange={(e) => setMeta({ ...meta, journal_account: e.target.value as PropAccount['journal_account'] })} className={INPUT} style={INPUT_STYLE} aria-label="Journal account">
+              <Choice value={meta.journal_account} onChange={(e) => setMeta({ ...meta, journal_account: e.target.value as PropAccount['journal_account'] })} className={INPUT} style={INPUT_STYLE} aria-label="Journal account">
                 {(['Eval', 'Funded', 'Live', 'Demo'] as const).map((j) => <option key={j}>{j}</option>)}
-              </select></label>
+              </Choice></label>
             <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Phase</span>
-              <select value={meta.phase} onChange={(e) => setMeta({ ...meta, phase: e.target.value as PropAccount['phase'] })} className={INPUT} style={INPUT_STYLE} aria-label="Phase">
+              <Choice value={meta.phase} onChange={(e) => setMeta({ ...meta, phase: e.target.value as PropAccount['phase'] })} className={INPUT} style={INPUT_STYLE} aria-label="Phase">
                 <option value="eval">Evaluation</option><option value="funded">Funded</option>
-              </select></label>
+              </Choice></label>
             <div className="grid grid-cols-2 gap-2">{field('started_on', 'Started', 'date')}{field('ended_on', 'Ended', 'date')}</div>
             <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Notes</span>
               <textarea value={meta.notes} onChange={(e) => setMeta({ ...meta, notes: e.target.value })} rows={3} className={INPUT} style={INPUT_STYLE} aria-label="Notes" /></label>

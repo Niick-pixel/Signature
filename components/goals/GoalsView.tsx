@@ -1,4 +1,5 @@
 'use client';
+import { Choice } from '@/components/ui/Select';
 import { BarButton } from '@/components/ui/BarButton';
 
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
@@ -263,14 +264,14 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
               {kind === 'max_trades' ? 'trades a day' : 'losses'}</label>
           )}
           {kind === 'no_tag' && (
-            <select value={params.tag} onChange={(e) => setParams({ ...params, tag: e.target.value })} className={field} style={fieldStyle}>
+            <Choice value={params.tag} onChange={(e) => setParams({ ...params, tag: e.target.value })} className={field} style={fieldStyle}>
               {MISTAKE_TAGS.map((t) => <option key={t}>{t}</option>)}
-            </select>
+            </Choice>
           )}
           {kind === 'min_grade' && (
-            <select value={params.letter} onChange={(e) => setParams({ ...params, letter: e.target.value })} className={field} style={fieldStyle}>
+            <Choice value={params.letter} onChange={(e) => setParams({ ...params, letter: e.target.value })} className={field} style={fieldStyle}>
               {['A+', 'A', 'B', 'C'].map((t) => <option key={t}>{t}</option>)}
-            </select>
+            </Choice>
           )}
           {kind === 'study' && (
             <label className="flex items-center gap-2">
@@ -278,14 +279,14 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
               minutes a week</label>
           )}
           <label className="ml-auto flex items-center gap-2" title="Count your past days too, to see where you stand before you start">From
-            <select value={back} onChange={(e) => setBack(Number(e.target.value))} className={field} style={fieldStyle} data-goal-back>
+            <Choice value={back} onChange={(e) => setBack(Number(e.target.value))} className={field} style={fieldStyle} data-goal-back>
               <option value={0}>today</option><option value={14}>2 weeks back</option><option value={30}>30 days back</option>
-            </select>
+            </Choice>
           </label>
           <label className="flex items-center gap-2">For
-            <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={field} style={fieldStyle}>
+            <Choice value={days} onChange={(e) => setDays(Number(e.target.value))} className={field} style={fieldStyle}>
               <option value={14}>2 weeks</option><option value={30}>30 days</option><option value={60}>60 days</option><option value={90}>90 days</option><option value={0}>no end</option>
-            </select>
+            </Choice>
           </label>
         </div>
 

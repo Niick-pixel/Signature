@@ -1,5 +1,6 @@
 'use client';
 
+import { Choice } from '@/components/ui/Select';
 import { useEffect, useState } from 'react';
 import { THEMES } from '@/lib/insights';
 import { Labeled as L } from '@/components/ui/Help';
@@ -35,10 +36,10 @@ export function ThemeWords() {
     <L label="Your words for mistake themes" help="Phrases you write in lessons, mapped to a theme. Matched with stemming (wait, waited, waiting) and never right after a negation — unless the phrase is itself negative, like “didn't wait”.">
       <div className="space-y-2" data-theme-words>
         <div className="flex flex-wrap items-center gap-2">
-          <select value={theme} onChange={(e) => setTheme(e.target.value)} className={input} style={st}>
+          <Choice value={theme} onChange={(e) => setTheme(e.target.value)} className={input} style={st}>
             {THEMES.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
             <option value="__new">A new theme…</option>
-          </select>
+          </Choice>
           {theme === '__new' && <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Theme name" className={`${input} w-36`} style={st} />}
           <input value={phrase} onChange={(e) => setPhrase(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} placeholder="didn't wait" className={`${input} w-40`} style={st} data-theme-phrase />
           <button type="button" onClick={add} className="rounded-full border px-3 py-1 text-[12px] font-medium" style={st}>Add</button>

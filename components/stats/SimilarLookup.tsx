@@ -1,5 +1,6 @@
 'use client';
 
+import { Choice } from '@/components/ui/Select';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Thumbs, sR, pct, type Thumb } from './EdgeUI';
 import type { Similar } from '@/lib/edge/similar';
@@ -12,9 +13,9 @@ export function SimilarLookup({ options, picked, result, thumbs }: { options: Ar
     <div data-similar>
       <label className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">
         <span style={{ color: 'var(--text-faint)' }}>Setup</span>
-        <select value={picked ?? ''} onChange={(e) => pick(e.target.value)} className="max-w-full rounded-[10px] border px-2 py-1" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-similar-pick>
+        <Choice value={picked ?? ''} onChange={(e) => pick(e.target.value)} className="max-w-full rounded-[10px] border px-2 py-1" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-similar-pick>
           {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-        </select>
+        </Choice>
       </label>
       {!result ? null : result.v2 && result.v2.have < result.v2.need ? <p className="text-[12px]" style={{ color: 'var(--text-faint)' }} data-similar-v2-few>Not enough v2 trades yet ({result.v2.have}/{result.v2.need}). A Signature Grade trade is compared with v2 trades only.</p> : !result.n ? <p className="text-[12px]" style={{ color: 'var(--text-faint)' }}>No past trade shares 3 or more setup fields with this one yet.</p> : (
         <>

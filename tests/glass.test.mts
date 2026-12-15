@@ -353,4 +353,9 @@ test('every menu and drop-down opens with the liquid drop', async () => {
     return popup && !/useGlassDrop|DropReveal|<FilterPanel\b|<Select\b/.test(src);
   });
   assert.deepEqual(missing.map((f) => path.relative(root, f)), [], 'these open a menu without the liquid drop');
+  // No native <select>: the system draws it (grey and square), never the theme. Choice is the drop-in.
+  const native = files.filter((f) => !f.endsWith('components/ui/Select.tsx') && /<select\b/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f));
+  assert.deepEqual(native, [], 'native selects: use Choice or Select (components/ui/Select)');
+  // Every window is the same glass with Liquid glass: a solid surface is for Classic and Solid only.
+  assert.match(fs.readFileSync(path.join(root, 'components/ui/Overlay.tsx'), 'utf8'), /surface && !liquidGlass/);
 });

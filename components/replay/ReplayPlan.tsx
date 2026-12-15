@@ -312,11 +312,13 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
         ) : (
           <div className="p-1" data-b-direction={k === 'b' ? sc.dir ?? 'none' : undefined} data-a-direction={k === 'a' ? sc.dir ?? 'none' : undefined} data-placeholder-row>
             <Field quiet label={k === 'a' ? 'Direction · with the bias' : 'Direction · the other way of A'}>
-              <div className="glass flex rounded-[calc(16px*var(--rk))] p-1" title={k === 'a' ? 'Set by the day bias: 4H and 1H agree.' : 'Always the other way of A.'}>
-                {sc.dir ? (['Long', 'Short'] as const).map((d) => (
-                  <span key={d} className="flex-1 rounded-[calc(12px*var(--rk))] px-3 py-2 text-center text-[12.5px] font-medium"
-                    style={d === sc.dir ? { background: `rgb(${dirTone(d)} / 0.28)`, color: `rgb(${dirTone(d)})`, boxShadow: `inset 0 0 0 1px rgb(${dirTone(d)} / 0.6)` } : { color: 'var(--text-faint)' }}>{d}</span>
-                )) : <span className="flex-1 px-3 py-2 text-center text-[12px]" style={dim}>Pick A&rsquo;s direction first</span>}
+              {/* The same control as every pick (one material), shown, not tapped: set by the bias, or the other way of A. */}
+              <div className="pointer-events-none" title={k === 'a' ? 'Set by the day bias: 4H and 1H agree.' : 'Always the other way of A.'} aria-readonly>
+                {sc.dir ? (
+                  <Segmented strong value={sc.dir} onChange={() => {}} options={['Long', 'Short'] as const} accentFor={dirTone} />
+                ) : (
+                  <div className="glass flex rounded-[calc(16px*var(--rk))] p-1" data-track><span className="flex-1 px-3 py-2 text-center text-[12px]" style={dim}>Pick A&rsquo;s direction first</span></div>
+                )}
               </div>
             </Field>
           </div>

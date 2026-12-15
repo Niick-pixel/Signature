@@ -1,5 +1,6 @@
 'use client';
 
+import { Choice } from '@/components/ui/Select';
 import { createContext, useContext, useMemo, useState } from 'react';
 import { LAB_FILTERS, MAX_TESTABLE, labFiltersFor, labResult, tradesPerDay, unpackRows, type LabRow, type LabResult, type PackedRow } from '@/lib/edge/ruleLab';
 import { type EvalRules, type EvalResult } from '@/lib/edge/montecarlo';
@@ -141,9 +142,9 @@ export function EvalPanel({ presets }: { presets: EvalPreset[] }) {
     <div data-eval>
       <div className="mb-3 flex flex-wrap items-end gap-3 text-[12px]">
         <label className="flex flex-col gap-1"><span className="text-[10px] uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>Account</span>
-          <select value={key} onChange={(e) => setKey(e.target.value)} className="rounded-[10px] border px-2 py-1" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-eval-preset>
+          <Choice value={key} onChange={(e) => setKey(e.target.value)} className="rounded-[10px] border px-2 py-1" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-eval-preset>
             {presets.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-          </select>
+          </Choice>
         </label>
         <label className="flex flex-col gap-1"><span className="flex items-center gap-1 text-[10px] uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>Risk per trade ($) <Help>1R in dollars. Your results in R are scaled by it. Starts at a tenth of the account’s drawdown (10R of room).</Help></span>
           <input type="number" min={1} step={25} value={risk} onChange={(e) => setRisk(Number(e.target.value))} className="w-24 rounded-[10px] border px-2 py-1 tabular-nums" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-eval-risk />

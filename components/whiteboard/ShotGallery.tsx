@@ -1,5 +1,6 @@
 'use client';
 
+import { Choice } from '@/components/ui/Select';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
@@ -114,10 +115,10 @@ export function ShotGallery({ tradeId, editable = true, onOpen, title = 'Trade' 
                     style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
                     <label className="flex items-center justify-between gap-2 rounded-[8px] px-2 py-1.5" style={{ color: 'var(--text-dim)' }}>
                       Label
-                      <select value={shot.slot} onChange={(e) => { relabel(shot.id, e.target.value as ShotSlot); setMenu(null); }}
+                      <Choice value={shot.slot} onChange={(e) => { relabel(shot.id, e.target.value as ShotSlot); setMenu(null); }}
                         className="rounded-[6px] px-1 py-0.5 text-[11px]" style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)', color: 'var(--text)' }}>
                         {SHOT_SLOTS.map((sl) => <option key={sl} value={sl}>{sl}</option>)}
-                      </select>
+                      </Choice>
                     </label>
                     <button type="button" onClick={() => { setMenu(null); setDrawing(shot); }} data-draw-shot
                       className="block w-full rounded-[8px] px-2 py-1.5 text-left hover:bg-[var(--glass-fill)]">Draw on it</button>

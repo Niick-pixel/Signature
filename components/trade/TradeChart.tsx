@@ -1,5 +1,6 @@
 'use client';
 
+import { Choice } from '@/components/ui/Select';
 import { signed } from '@/lib/signed';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -185,10 +186,10 @@ export function TradeChart({ tradeId, bars, trade, exec, pad, zone: defaultZone 
       </button>
       <label className="flex items-center gap-1.5" style={{ color: 'var(--text-faint)' }}>
         Its clock
-        <select value={zone} onChange={(e) => setZone(e.target.value as SourceZone)} className="rounded-md border bg-transparent px-1.5 py-0.5"
+        <Choice value={zone} onChange={(e) => setZone(e.target.value as SourceZone)} className="rounded-md border bg-transparent px-1.5 py-0.5"
           style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text)' }}>
           {SOURCE_ZONES.map((z) => <option key={z} value={z}>{SOURCE_ZONE_LABEL[z]}</option>)}
-        </select>
+        </Choice>
       </label>
       <label className="flex items-center gap-1.5" style={{ color: 'var(--text-faint)' }} title="Every other trade on this instrument that the file covers, and has no chart yet, gets one too.">
         <input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} data-chart-others />

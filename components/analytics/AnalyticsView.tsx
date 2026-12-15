@@ -1,4 +1,5 @@
 'use client';
+import { Choice } from '@/components/ui/Select';
 import { signed } from '@/lib/signed';
 import { localToNy, nyToLocal } from '@/lib/localTime';
 import { BarButton } from '@/components/ui/BarButton';
@@ -413,7 +414,7 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
           <div className="flex flex-wrap items-center gap-2">
             <Pill onClick={() => file.current?.click()}>Choose file</Pill>
             <label className="flex min-w-0 items-center gap-1 text-[11px]" style={{ color: 'var(--text-faint)' }}>CSV clock
-              <select value={zone} onChange={(e) => setZone(e.target.value as SourceZone)} className={`${input} min-w-0 max-w-full`} style={st}>{SOURCE_ZONES.map((z) => <option key={z} value={z}>{SOURCE_ZONE_LABEL[z]}</option>)}</select></label>
+              <Choice value={zone} onChange={(e) => setZone(e.target.value as SourceZone)} className={`${input} min-w-0 max-w-full`} style={st}>{SOURCE_ZONES.map((z) => <option key={z} value={z}>{SOURCE_ZONE_LABEL[z]}</option>)}</Choice></label>
           </div>
           {msg && <p className="mt-2 text-[11.5px]" style={{ color: msg.ok ? 'rgb(var(--outcome-win))' : 'rgb(var(--outcome-loss))' }}>{msg.text}</p>}
         </Card>
@@ -426,9 +427,9 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
             </div>
             <div className="flex gap-2">
               <input value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase().slice(0, 3) })} className={`${input} w-16 shrink-0`} style={st} aria-label="Currency" />
-              <select value={form.impact} onChange={(e) => setForm({ ...form, impact: e.target.value })} className={`${input} min-w-0 flex-1`} style={st} aria-label="Impact">
+              <Choice value={form.impact} onChange={(e) => setForm({ ...form, impact: e.target.value })} className={`${input} min-w-0 flex-1`} style={st} aria-label="Impact">
                 {['High', 'Medium', 'Low', 'Holiday'].map((i) => <option key={i}>{i}</option>)}
-              </select>
+              </Choice>
               <Pill accent onClick={add}>Add</Pill>
             </div>
           </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Choice } from '@/components/ui/Select';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Overlay } from '@/components/ui/Overlay';
@@ -292,9 +293,9 @@ export function AccountWizard() {
             <label className="block"><span className={label11} style={faint}>{firm === 'Custom' ? 'Firm and name' : 'Name (as typed on trades)'}</span>
               <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={firm === 'Custom' ? 'e.g. My firm 50K' : `e.g. ${initials(preset.firm)}-1`} className={INPUT} style={INPUT_STYLE} aria-label="Account name" data-wizard-label /></label>
             <label className="block"><span className={label11} style={faint}>Trades go in</span>
-              <select value={journal} onChange={(e) => setJournal(e.target.value as typeof journal)} className={INPUT} style={INPUT_STYLE} aria-label="Journal account">
+              <Choice value={journal} onChange={(e) => setJournal(e.target.value as typeof journal)} className={INPUT} style={INPUT_STYLE} aria-label="Journal account">
                 {(['Eval', 'Funded', 'Live', 'Demo'] as const).map((j) => <option key={j}>{j}</option>)}
-              </select></label>
+              </Choice></label>
             <label className="block"><span className={label11} style={faint}>Started on</span>
               <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={INPUT} style={INPUT_STYLE} aria-label="Started on" /></label>
           </div>

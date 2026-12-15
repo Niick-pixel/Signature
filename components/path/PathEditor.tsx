@@ -1,5 +1,6 @@
 'use client';
 
+import { Choice } from '@/components/ui/Select';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
@@ -129,9 +130,9 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
             return (
               <div key={c.id} className="space-y-2 rounded-[calc(14px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)' }}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select className={small} value={c.kind} onChange={(e) => setC({ kind: e.target.value as Criterion['kind'] })}>
+                  <Choice className={small} value={c.kind} onChange={(e) => setC({ kind: e.target.value as Criterion['kind'] })}>
                     <option value="auto">Automatic</option><option value="manual">Manual</option>
-                  </select>
+                  </Choice>
                   <input className={`${small} min-w-[14rem] flex-1`} value={c.label} onChange={(e) => setC({ label: e.target.value })} placeholder="What it measures" />
                   <input className={`${small} w-40`} value={c.short ?? ''} onChange={(e) => setC({ short: e.target.value || undefined })} placeholder="Banner words" />
                   <button type="button" className="text-[11.5px]" style={{ color: 'rgb(var(--outcome-loss))' }}
@@ -140,14 +141,14 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
                 {c.kind === 'auto' ? (
                   <>
                     <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                      <select className={small} value={c.metric ?? 'count'} onChange={(e) => setC({ metric: e.target.value as Metric })}>
+                      <Choice className={small} value={c.metric ?? 'count'} onChange={(e) => setC({ metric: e.target.value as Metric })}>
                         <option value="count">Number of trades</option>
                         <option value="expectancy">Expectancy (R)</option>
                         <option value="pct_pre_graded">% graded before outcome</option>
-                      </select>
-                      <select className={small} value={c.op ?? '>='} onChange={(e) => setC({ op: e.target.value as Criterion['op'] })}>
+                      </Choice>
+                      <Choice className={small} value={c.op ?? '>='} onChange={(e) => setC({ op: e.target.value as Criterion['op'] })}>
                         <option value=">=">at least</option><option value=">">above</option>
-                      </select>
+                      </Choice>
                       <input className={`${small} w-20`} inputMode="decimal" value={c.target ?? 0}
                         onChange={(e) => setC({ target: Number(e.target.value.replace(/[^\d.-]/g, '')) || 0 })} />
                     </div>
@@ -165,11 +166,11 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
                     </div>
                   </>
                 ) : (
-                  <select className={small} value={c.proof ?? ''} onChange={(e) => setC({ proof: (e.target.value || undefined) as Criterion['proof'] })}>
+                  <Choice className={small} value={c.proof ?? ''} onChange={(e) => setC({ proof: (e.target.value || undefined) as Criterion['proof'] })}>
                     <option value="">A tick is enough</option>
                     <option value="note">Needs a note</option>
                     <option value="screenshot_or_note">Needs a screenshot or a note</option>
-                  </select>
+                  </Choice>
                 )}
               </div>
             );
