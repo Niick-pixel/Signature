@@ -119,3 +119,31 @@ export function openSeconds(from: Box, to: Box, m: DropMotion = OPEN): number {
 export function boxOf(r: { left: number; top: number; width: number; height: number }, radius: number): Box {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, hw: r.width / 2, hh: r.height / 2, r: Math.min(radius, r.width / 2, r.height / 2) };
 }
+
+/*
+  The New trade window grows out of its button's corner instead (docs/liquid-glass.md): one shape, pinned at
+  the corner of the window nearest the button, from the button's own size to the whole window — smallest to
+  biggest, no droplet, no travel. Quick out, gentle in; the contents come up over the middle of it. Closing
+  runs it back into the button, quicker. Pure: where it is at time t.
+*/
+export const GROW_OPEN_S = 0.42;
+export const GROW_CLOSE_S = 0.24;
+
+export function growPose(button: Box, win: Box, t: number, opening: boolean): Pose {
+  const T = opening ? GROW_OPEN_S : GROW_CLOSE_S;
+  const p = clamp(t / T, 0, 1);
+  // How grown it is: opening, a quart out (most of the size early, a soft landing); closing, a cubic in.
+  const e = opening ? 1 - (1 - p) ** 4 : 1 - p ** 3;
+  const right = button.x > win.x, top = button.y < win.y;
+  const lerp = (a: number, b: number) => a + (b - a) * e;
+  const w = lerp(button.hw * 2, win.hw * 2), h = lerp(button.hh * 2, win.hh * 2);
+  const edgeX = right ? lerp(button.x + button.hw, win.x + win.hw) : lerp(button.x - button.hw, win.x - win.hw);
+  const edgeY = top ? lerp(button.y - button.hh, win.y - win.hh) : lerp(button.y + button.hh, win.y + win.hh);
+  return {
+    x: right ? edgeX - w / 2 : edgeX + w / 2,
+    y: top ? edgeY + h / 2 : edgeY - h / 2,
+    w, h,
+    r: lerp(button.r, win.r),
+    content: opening ? smooth(0.22, 0.7, p) : 1 - smooth(0, 0.4, p),
+  };
+}

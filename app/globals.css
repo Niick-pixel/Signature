@@ -1814,14 +1814,14 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
   background: var(--lq-groove-fill) !important;
   border-color: transparent !important;
 }
-:root[data-glass='liquid'] [data-field] {
+:root[data-glass='liquid'] [data-input-field] {
   background: var(--lq-groove-fill) !important;
   border-color: transparent !important;
   box-shadow: var(--lq-groove) !important;
   backdrop-filter: none !important;
 }
-:root[data-glass='liquid'] [data-field]::before { display: none; }
-:root[data-glass='liquid'] [data-field]:focus-within { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45) !important; }
+:root[data-glass='liquid'] [data-input-field]::before { display: none; }
+:root[data-glass='liquid'] [data-input-field]:focus-within { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45) !important; }
 :root[data-glass='liquid'] :is(input, textarea, select):focus-visible { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45); }
 
 /*

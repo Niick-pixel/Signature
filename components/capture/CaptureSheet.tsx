@@ -37,8 +37,16 @@ export const CAPTURE_OUTSIDE = 'signature:capture-outside';
 
 /** The drop (lib/glass/dropPlayer), from the New trade button; the tint comes up with it, by its colour. */
 function openAsDrop(root: HTMLElement, sheet: HTMLElement): () => void {
-  root.animate([{ backgroundColor: 'transparent' }, { backgroundColor: getComputedStyle(root).backgroundColor }], { duration: 260, easing: EASE_SOFT });
-  return openNewTrade(sheet);
+  // The tint waits for the window: it comes up as the window starts to grow, never as fog over a screen with
+  // nothing opening yet (the window can wait a moment for its glass).
+  const tint = getComputedStyle(root).backgroundColor;
+  // The whole shorthand, kept and put back: a var() in it reads as empty longhands.
+  const inline = root.style.background;
+  root.style.background = 'transparent';
+  return openNewTrade(sheet, () => {
+    root.style.background = inline;
+    root.animate([{ backgroundColor: 'transparent' }, { backgroundColor: tint }], { duration: 240, easing: EASE_SOFT });
+  });
 }
 
 export function CaptureSheet({ children }: { children: ReactNode }) {

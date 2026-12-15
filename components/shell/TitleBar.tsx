@@ -218,6 +218,7 @@ export function TitleBar() {
                     <span
                       ref={pill}
                       data-liquid=""
+                      data-lg-sel
                       className="absolute inset-0 rounded-full"
                       style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)', transformOrigin: '0 0' }}
                     />

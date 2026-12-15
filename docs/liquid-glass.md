@@ -389,3 +389,14 @@ and tap (about 3x the input delay, measured with the Event Timing API). With foc
 (`:focus-within` on `[data-sheet]`, dialogs and the settings window) it keeps its frost and tint and drops
 only the bend at its rim; its buttons and pills keep theirs. It lands bending, and bends again once focus
 leaves it.
+
+## The New trade window grows from its button
+
+The New trade window no longer flies as a droplet. It starts as the New trade button, at its size and place,
+and grows from the corner nearest it (top right with the tabs on top, the left with the side menu) into the
+whole window: `growPose` in lib/glass/drop.ts, 0.42 s open (quart out), 0.24 s back into the button. The
+page's tint starts on the frame the window starts moving, not before: it used to fade in while the window
+was still waiting for its glass, which read as fog with nothing opening. Settings and menus keep the drop.
+
+Every tab pill (title bar, Study, Analytics, check-in, Settings, glass choice) is one material: the default
+lens (`data-liquid=""`) with the selection tint (`data-lg-sel`). In-page tab bars sit in a groove (`data-track`).

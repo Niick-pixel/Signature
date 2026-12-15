@@ -19,6 +19,7 @@ import { ReminderPoller } from '@/components/shell/Reminders';
 import { GoalsSheet } from '@/components/goals/GoalsSheet';
 import { BeforeSheet } from '@/components/review/HomeReview';
 import { LiveRefresh } from '@/components/shell/LiveRefresh';
+import { Warmup } from '@/components/shell/Warmup';
 import { Shortcuts } from '@/components/shell/Shortcuts';
 import { NavTransitions } from '@/components/shell/NavTransitions';
 import { Tooltips } from '@/components/shell/Tooltips';
@@ -90,6 +91,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           <GoalsSheet />
           <BeforeSheet />
           <LiveRefresh />
+          <Warmup />
           {/* Saturdays and Sundays: how the week went on the Path. */}
           <WeekendReview />
           {/* After a red day: the page, asked for once, quietly. */}

@@ -6,7 +6,7 @@
  * empty until it landed), and its contents ride inside it from the first frame.
  */
 import { refractionSupported } from './client';
-import { CLOSE, LONGEST, MENU, OPEN, boxOf, droplet, flightSeconds, intoButton, poseAt, type Box, type DropMotion } from './drop';
+import { CLOSE, GROW_CLOSE_S, GROW_OPEN_S, LONGEST, MENU, OPEN, boxOf, droplet, flightSeconds, growPose, intoButton, poseAt, type Box, type DropMotion } from './drop';
 import { currentTier } from './tierStore';
 
 /** The window's glass: lightly frosted (you read and type on it), bending clearly at its thick rim. */
@@ -152,16 +152,21 @@ const RATE = 100;
   flight jump straight to a half-grown window. Only the corner and the rim's scale are main-thread
   animations; if those lag a frame the shape is off by a pixel, never the motion.
 */
-function run(panel: HTMLElement, from: Box, to: Box, home: Box, motion: DropMotion, opening: boolean, rs: Rider[], onEnd: () => void): Flight {
-  const T = flightSeconds(motion), n = Math.max(2, Math.ceil(T * RATE));
-  const last = poseAt(from, to, LONGEST, motion, opening);
+/** A path through time: the window's pose at t seconds, and how long it runs. */
+interface Path { T: number; at: (t: number) => Pose }
+const dropPath = (from: Box, to: Box, motion: DropMotion, opening: boolean): Path => ({ T: flightSeconds(motion), at: (t) => poseAt(from, to, t, motion, opening) });
+const growPath = (button: Box, win: Box, opening: boolean): Path => ({ T: opening ? GROW_OPEN_S : GROW_CLOSE_S, at: (t) => opening ? growPose(button, win, t, true) : growPose(button, win, t, false) });
+
+function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolean, rs: Rider[], onEnd: () => void): Flight {
+  const T = path.T, n = Math.max(2, Math.ceil(T * RATE));
+  const last = path.at(opening ? LONGEST : T);
   const exact: Pose = { x: to.x, y: to.y, w: to.hw * 2, h: to.hh * 2, r: to.r, content: last.content };
   const move: Keyframe[] = [], shape: Keyframe[] = [], kids: Keyframe[] = [], fade: Keyframe[] = [];
   const flips: [number, boolean][] = [];
   let wasDroplet: boolean | null = null;
   for (let i = 0; i <= n; i++) {
     const t = (i / n) * T, offset = i / n;
-    let pose = poseAt(from, to, t, motion, opening);
+    let pose = path.at(t);
     // Eased onto the exact end over the last stretch, so the hand-over to the resting window is seamless.
     const b = Math.max(0, Math.min(1, (offset - 0.8) / 0.2));
     if (b > 0) { const k = b * b * (3 - 2 * b); pose = { x: pose.x + (exact.x - pose.x) * k, y: pose.y + (exact.y - pose.y) * k, w: pose.w + (exact.w - pose.w) * k, h: pose.h + (exact.h - pose.h) * k, r: pose.r + (exact.r - pose.r) * k, content: pose.content + (exact.content - pose.content) * k }; }
@@ -197,18 +202,20 @@ function run(panel: HTMLElement, from: Box, to: Box, home: Box, motion: DropMoti
  * carry data-liquid so the engine makes it glass; the flight waits a moment for that glass (cached after the
  * first open) so it never flies bare. Returns a stop that lands it at once.
  */
-export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window'): () => void {
+export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { grow?: boolean; onFly?: () => void } = {}): () => void {
   flying.get(panel)?.stop();
   const home = homeOf(panel);
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
-  const from = button ? droplet(button) : { x: home.x, y: home.y, hw: 22, hh: 22, r: 22 };
-  const motion = kind === 'menu' ? MENU : OPEN;
+  // Grown from the button's corner (the New trade window), or a droplet out of it.
+  const grow = !!(opt.grow && button);
+  const from = grow ? button! : button ? droplet(button) : { x: home.x, y: home.y, hw: 22, hh: 22, r: 22 };
+  const path = grow ? growPath(from, home, true) : dropPath(from, home, kind === 'menu' ? MENU : OPEN, true);
   for (const c of Array.from(panel.children)) for (const a of c.getAnimations()) if (a.id === 'lg-fade') a.cancel();
   const rs = riders(panel, kind);
   panel.dataset.glassDrop = 'open';
   // Placed at the droplet straight away (no frame of the full window), hidden until its glass is there.
   lift(rs);
-  place(panel, home, poseAt(from, home, 0, motion), rs);
+  place(panel, home, path.at(0), rs);
   panel.style.visibility = 'hidden';
   let flight: Flight | null = null; let alive = true; let wait = 0;
   const t0 = performance.now();
@@ -216,8 +223,9 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
     if (!alive) return;
     if (!panel.dataset.lgOn && performance.now() - t0 < 260) { wait = requestAnimationFrame(go); return; }
     panel.style.visibility = '';
-    if (!(origin && 'hw' in origin)) recoil(origin as Element | null, true);
-    flight = run(panel, from, home, home, motion, true, rs, () => { rest(rs); land(panel); flying.delete(panel); });
+    opt.onFly?.();
+    if (!grow && !(origin && 'hw' in origin)) recoil(origin as Element | null, true);
+    flight = run(panel, home, home, path, true, rs, () => { rest(rs); land(panel); flying.delete(panel); });
   };
   go();
   const stop = () => { alive = false; cancelAnimationFrame(wait); panel.style.visibility = ''; if (flight) flight.stop(); else { rest(rs); land(panel); } flying.delete(panel); };
@@ -230,22 +238,24 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
  * opened it) or, with none, shrinks away where it is. Resolves when it is gone (hidden) — the caller
  * unmounts it then.
  */
-export function dropClose(panel: HTMLElement, origin: Element | Box | null): Promise<void> {
+export function dropClose(panel: HTMLElement, origin: Element | Box | null, opt: { grow?: boolean } = {}): Promise<void> {
   flying.get(panel)?.stop();
   const home = homeOf(panel);
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
-  const to = button ? intoButton(button) : { x: home.x, y: home.y, hw: 10, hh: 10, r: 10 };
+  const grow = !!(opt.grow && button);
+  const to = grow ? button! : button ? intoButton(button) : { x: home.x, y: home.y, hw: 10, hh: 10, r: 10 };
+  const path = grow ? growPath(to, home, false) : dropPath(home, to, CLOSE, false);
   // The contents only fade on the way out (their own layers, so the flight never repaints them).
   const rs = riders(panel, 'menu');
   lift(rs);
   for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: 90, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
   panel.dataset.glassDrop = 'close';
   return new Promise<void>((resolve) => {
-    place(panel, home, poseAt(home, to, 0, CLOSE, false), []);
-    const flight = run(panel, home, to, home, CLOSE, false, rs, () => {
+    place(panel, home, path.at(0), []);
+    const flight = run(panel, to, home, path, false, rs, () => {
       panel.style.visibility = 'hidden';
       flying.delete(panel);
-      if (!(origin && 'hw' in origin)) recoil(origin as Element | null, false);
+      if (!grow && !(origin && 'hw' in origin)) recoil(origin as Element | null, false);
       resolve();
     });
     flying.set(panel, flight);
@@ -253,5 +263,5 @@ export function dropClose(panel: HTMLElement, origin: Element | Box | null): Pro
 }
 
 /** The New trade window: out of, and back into, the New trade button. */
-export const openNewTrade = (sheet: HTMLElement) => dropOpen(sheet, newTradeButton());
-export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton());
+export const openNewTrade = (sheet: HTMLElement, onFly?: () => void) => dropOpen(sheet, newTradeButton(), 'window', { grow: true, onFly });
+export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton(), { grow: true });

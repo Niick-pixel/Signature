@@ -327,3 +327,22 @@ test('liquid slide: a move down a wrapped row stretches vertically and thins sid
   const frames = Array.from({ length: 60 }, (_, i) => SL.slideAt(a, b, i / 120));
   assert.ok(Math.max(...frames.map((f) => f.height)) > 33 && Math.min(...frames.map((f) => f.width)) < 80);
 });
+
+test('the New trade window grows out of its button\'s corner, smallest to biggest, and runs back into it', async () => {
+  const { growPose, GROW_OPEN_S, GROW_CLOSE_S } = await import('../lib/glass/drop');
+  const button = { x: 1530, y: 18, hw: 50, hh: 14, r: 14 };
+  const win = { x: 800, y: 540, hw: 776, hh: 480, r: 24 };
+  const start = growPose(button, win, 0, true), end = growPose(button, win, GROW_OPEN_S, true);
+  assert.deepEqual([start.w, start.h, Math.round(start.x), Math.round(start.y)], [100, 28, 1530, 18], 'starts as the button');
+  assert.deepEqual([Math.round(end.w), Math.round(end.h), Math.round(end.x), Math.round(end.y), end.content], [1552, 960, 800, 540, 1], 'ends as the window');
+  let prev = 0;
+  for (let i = 1; i <= 20; i++) {
+    const p = growPose(button, win, (i / 20) * GROW_OPEN_S, true);
+    assert.ok(p.w >= prev, 'never shrinks while opening'); prev = p.w;
+    // The top-right corner runs straight from the button's to the window's: never past either.
+    assert.ok(p.x + p.w / 2 <= button.x + button.hw + 0.01 && p.x + p.w / 2 >= win.x + win.hw - 0.01);
+  }
+  assert.ok(GROW_OPEN_S < 0.5 && GROW_CLOSE_S < GROW_OPEN_S, 'quick, and quicker closing');
+  const gone = growPose(button, win, GROW_CLOSE_S, false);
+  assert.deepEqual([Math.round(gone.w), Math.round(gone.x)], [100, 1530], 'closes back into the button');
+});

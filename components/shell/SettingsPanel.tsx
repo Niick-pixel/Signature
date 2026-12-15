@@ -342,7 +342,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                         style={cat === c.id ? { color: 'rgb(var(--accent))' } : { color: 'var(--text-dim)' }}>
                         {/* The chosen category: a glass pill that slides to the next one (a lens with Liquid glass). */}
                         {cat === c.id && (
-                          <motion.span layoutId="settings-cat" data-liquid="8" data-lg-sel aria-hidden
+                          <motion.span layoutId="settings-cat" data-liquid="" data-lg-sel aria-hidden
                             className="absolute inset-0 rounded-[10px]" style={{ background: 'rgb(var(--accent) / 0.13)' }}
                             transition={spring} />
                         )}
