@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { SPRING_CSS, press, spring } from '@/lib/motion';
+import { press, spring } from '@/lib/motion';
+import { slideKeyframes, type Rect } from '@/lib/glass/slide';
 import { Wordmark } from './Wordmark';
 import { CheckInChip } from './MorningCheckIn';
 import { CockpitButton } from '@/components/cockpit/CockpitLauncher';
@@ -36,7 +37,7 @@ export const TABS = [
   title bar, so the pill is a new element after each switch; it reads this to
   slide in from where the old one sat.
 */
-let lastPill: { left: number; width: number } | null = null;
+let lastPill: Rect | null = null;
 
 export function TitleBar() {
   const pathname = usePathname();
@@ -108,13 +109,13 @@ export function TitleBar() {
     }
     const r = el.getBoundingClientRect();
     const from = lastPill;
-    lastPill = { left: r.left, width: r.width };
+    lastPill = { left: r.left, top: r.top, width: r.width, height: r.height };
     const still = document.documentElement.dataset.reduceMotion === 'true';
     if (!from || still || (from.left === r.left && from.width === r.width) || r.width === 0) return;
-    el.animate([
-      { transform: `translateX(${from.left - r.left}px) scaleX(${from.width / r.width})` },
-      { transform: 'none' },
-    ], { duration: SPRING_CSS.duration, easing: SPRING_CSS.easing });
+    // As a drop of liquid (lib/glass/slide): the front leaves first, it stretches and thins across the gap,
+    // and lands as the back catches up — keyframes sampled from two springs, played on the compositor.
+    const { keyframes, duration } = slideKeyframes({ ...from, top: r.top, height: r.height }, lastPill);
+    el.animate(keyframes, { duration, easing: 'linear' });
   }, [pathname]);
   const [platform, setPlatform] = useState<string | null>(null);
 
@@ -210,7 +211,7 @@ export function TitleBar() {
                       ref={pill}
                       data-liquid=""
                       className="absolute inset-0 rounded-full"
-                      style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)', transformOrigin: 'left center' }}
+                      style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)', transformOrigin: '0 0' }}
                     />
                   )}
                   <span className="relative">{tab.label}</span>

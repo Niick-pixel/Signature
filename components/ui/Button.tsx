@@ -41,11 +41,12 @@ export function Button({
         borderColor: isPrimary
           ? 'rgba(0,0,0,0)'
           : lit ? `rgb(${glowColor} / 0.5)` : 'var(--glass-stroke)',
+        // --ctl-rim: the lit top edge of a glass control, defined only with Liquid glass (globals.css).
         boxShadow: isPrimary
-          ? `0 8px 24px -8px rgb(${accent} / ${lit ? 0.85 : 0.6}), 0 0 ${lit ? 26 : 0}px rgb(${accent} / 0.4)`
+          ? `var(--ctl-rim), 0 8px 24px -8px rgb(${accent} / ${lit ? 0.85 : 0.6}), 0 0 ${lit ? 26 : 0}px rgb(${accent} / 0.4)`
           : lit
-            ? `var(--shadow-card), 0 0 20px rgb(${glowColor} / 0.3)`
-            : 'var(--shadow-card), 0 0 0px rgb(0 0 0 / 0)',
+            ? `var(--ctl-rim), var(--shadow-card), 0 0 20px rgb(${glowColor} / 0.3)`
+            : 'var(--ctl-rim), var(--shadow-card), 0 0 0px rgb(0 0 0 / 0)',
       }}
       transition={spring}
       className={`ui-btn relative select-none rounded-[calc(14px*var(--rk))] border px-5 py-2.5 text-[13px] font-medium

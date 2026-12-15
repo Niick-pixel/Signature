@@ -1407,8 +1407,10 @@ await check('Liquid glass: the title bar controls refract; Classic and the Frost
   await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 3, null, { timeout: 10000 });
   const glass = await page.evaluate(() => [...document.querySelectorAll('[data-lg-on]')].map((e) => ({
     filter: getComputedStyle(e, '::before').backdropFilter, mask: getComputedStyle(e, '::before').maskImage,
+    radius: parseFloat(getComputedStyle(e, '::before').borderTopLeftRadius), shape: e.dataset.lgShape ?? null,
     bg: getComputedStyle(e).backgroundColor, id: (getComputedStyle(e, '::before').backdropFilter.match(/#(lg\d+)/) || [])[1] })));
-  expect(glass.every((g) => /url\(/.test(g.filter) && /url\(/.test(g.mask)), `every control is glass: ${JSON.stringify(glass.slice(0, 2))}`);
+  // A rounded control is a vector surface: the lens is clipped by its own corner, never a bitmap (sharp at any size).
+  expect(glass.every((g) => /url\(/.test(g.filter) && g.mask === 'none' && g.radius > 0 && !g.shape), `every control is glass, clipped by its own corner: ${JSON.stringify(glass.slice(0, 2))}`);
   expect(await page.evaluate((ids) => ids.every((id) => document.getElementById(id)?.querySelector('feDisplacementMap')), glass.map((g) => g.id)), 'each filter refracts (a displacement map)');
   expect(await page.evaluate((ids) => ids.every((id) => { const im = document.getElementById(id).querySelector('feImage'); return Number(im.getAttribute('width')) > 0 && !/%/.test(im.getAttribute('width')); }), glass.map((g) => g.id)), 'the map is sized in pixels, never "100%" of the hidden svg');
   expect(await page.evaluate(() => document.documentElement.dataset.glassTier) === 'full', 'unmeasured: Full');
@@ -1586,6 +1588,47 @@ await check('Dialogs and menus open as glass drops out of what opened them, and 
   expect(ms < 6000, `the menu landed (${ms} ms in this slow browser)`);
   await page.keyboard.press('Escape');
   await page.waitForFunction((sel) => !document.querySelector(sel), list, { timeout: 4000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Tabs move as a liquid drop (front first, stretched, landing on the compositor), and every control is glass with Liquid', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1000);
+  // The title bar pill: a spring-sampled transform move, stretched wider than either tab on the way.
+  await page.locator('header.titlebar-drag a[href="/calendar"]').first().click();
+  const move = await page.waitForFunction(() => {
+    const pill = document.querySelector('header.titlebar-drag a [data-liquid]');
+    const a = pill?.getAnimations()[0];
+    if (!a) return null;
+    const kf = a.effect.getKeyframes();
+    const sx = kf.map((k) => Number(/scale\(([\d.]+)/.exec(k.transform)?.[1] ?? 1));
+    return { n: kf.length, widest: Math.max(...sx), end: kf.at(-1).transform };
+  }, null, { timeout: 5000, polling: 'raf' }).then((h) => h.jsonValue());
+  expect(move.n > 20 && move.widest > 1.3 && /^translate\(0(\.0+)?px, 0(\.0+)?px\) scale\(1(\.0+)?, 1(\.0+)?\)$/.test(move.end), `the tab pill moves as a drop: ${JSON.stringify(move)}`);
+  // A Segmented pill does the same.
+  await page.locator('[data-new-trade]:visible').first().click();
+  await page.waitForFunction(() => document.querySelector('[data-sheet]') && !document.querySelector('[data-glass-drop]'), null, { timeout: 10000 });
+  await page.locator('[data-sheet] button:has-text("Trade without a plan")').click({ timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const seg = page.locator('[data-sheet] [data-option-index]').first();
+  if (await seg.count()) {
+    const host = seg.locator('xpath=..');
+    await host.locator('[data-option-index="0"]').click();
+    await page.waitForTimeout(700);
+    await host.locator('[data-option-index="1"]').click();
+    const n = await host.evaluate((h) => h.querySelector('[data-segmented-pill]')?.getAnimations()[0]?.effect.getKeyframes().length ?? 0);
+    expect(n > 20, `a Segmented pill moves as a drop (${n} keyframes)`);
+  }
+  // An ordinary bordered control is glass: a lit rim and a sheen over its own colours, and a squeeze on press.
+  const ctl = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('[data-sheet] button.border')].find((x) => !x.dataset.lgOn && x.offsetParent);
+    if (!b) return null;
+    const cs = getComputedStyle(b);
+    return { image: cs.backgroundImage, shadow: cs.boxShadow };
+  });
+  expect(ctl && /radial-gradient/.test(ctl.image) && /inset/.test(ctl.shadow), `a bordered control is glass: ${JSON.stringify(ctl)}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
@@ -1782,7 +1825,7 @@ await check('Glass: Liquid by default — frosted, a card lifts and lights under
   await page.mouse.move(box.x + 40, box.y + 30); await page.mouse.move(box.x + 80, box.y + 40);
   await page.waitForTimeout(800);
   const hovered = await tile.evaluate((e) => ({ t: getComputedStyle(e).translate, mx: e.style.getPropertyValue('--mx'), glow: Number(getComputedStyle(e, '::after').opacity) }));
-  expect(hovered.t === '0px -2px' && Math.abs(parseFloat(hovered.mx) - 80) <= 2 && hovered.glow > 0.3, `lift and light: ${JSON.stringify(hovered)}`);
+  expect(hovered.t === '0px -2px' && Math.abs(parseFloat(hovered.mx) - 80) <= 2 && hovered.glow > 0.2 && hovered.glow < 0.4, `lift and light: ${JSON.stringify(hovered)}`);
   expect(/blur/.test(await page.evaluate(() => getComputedStyle(document.querySelector('[data-dash-hero]')).backdropFilter)), 'frosted');
 
   await page.locator('[aria-label="Settings"]').first().click();

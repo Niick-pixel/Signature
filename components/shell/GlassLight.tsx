@@ -2,7 +2,8 @@
 
 import { useEffect } from 'react';
 
-const CARD = '[data-dashboard] section.glass, .glass[data-card], [data-lift], [data-lg-on]';
+/* The cards, the true lenses, and every glass control (globals.css, "Liquid glass on every control"). */
+const CARD = ':is(button, a, [role="button"], [role="combobox"]):is(.border, .ui-btn), [data-dashboard] section.glass, .glass[data-card], [data-lift], [data-lg-on]';
 
 /**
  * The light under the pointer, for Liquid glass (globals.css): the card under the pointer is told where the

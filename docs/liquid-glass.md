@@ -199,6 +199,79 @@ Classic remain exactly as they are for anyone who prefers them.
 Still open: true adaptive tint sampled from what is behind; per-theme tuning with sliders in the Theme
 studio; maps pre-built at startup; the 60 fps target confirmed on real hardware (Glass Lab → Measure).
 
+## The rework after 3.4.257 (Dec 15) — "half baked again"
+
+The user measured the 3.4.257 build and found: the New trade drop empty until it landed and flickering;
+big windows' borders pixelated; button rims "spinning like crazy" when anything moved near them; the hover
+glow too strong; Smoke too dark; half the controls not glass at all; tab switches not liquid. Researched
+first (kube.io, "Liquid Glass in the Browser"; Apple's material talks), then rebuilt.
+
+### Refraction (lib/glass/maps.ts)
+- **The profile is a real lens.** A convex squircle surface, y = ⁴√(1 − (1 − x)⁴), and Snell's law at
+  n = 1.5 give the shift per pixel; its onset is eased over a short lip, normalised so the peak is 1,
+  peaking ~17% into the bezel and fading to nothing by ~70% (tested: smooth, no step over 0.06).
+- **It shifts inward.** A convex lens gathers: every pixel samples from inside the shape, never from
+  outside it. The old map shifted outward and hardest at the very edge — so anything passing the edge
+  was smeared round the rim: the "spinning" border.
+- **No pointer light.** The rim light used to follow the pointer in 8 steps, each a map rebuild — the rest
+  of the spin. A room light at a fixed angle now, as Apple does.
+- **Rounded rects are vectors.** The lens is clipped by the element's own `border-radius`
+  (`::before { border-radius: inherit }`), the rim is a 1px gradient ring (mask-composite exclude), and the
+  bitmap is displacement only — so a 1300px window's edge is as sharp as its text at any density. Only free
+  shapes (the Lab's circle and melting drops) keep bitmap mask, specular and shadow.
+
+### The drop (lib/glass/drop.ts, dropPlayer.ts)
+- **The window itself flies**, by transform alone (translate + scale, transform-origin centre). Its glass
+  is built once at its own size; nothing is rebuilt or swapped in flight — the old separate drop element
+  rebuilt four maps every few frames (the flicker) and was empty (the contents only came at the end).
+- **The motion** (pure, tested): a round droplet about the button's height swells at the button
+  (`detach` 70 ms), leaves on a travel spring, and grows on a growth spring with one soft overshoot; the
+  height trails the width by 35 ms (the jelly); while small it stretches along its path (a droplet gives,
+  a window-sized drop is heavy and keeps its shape). A menu: the same, ~3× as quick. Closing: critically
+  damped into 0.62 × the button.
+- **The contents ride in it** from the first frame, rising with the growth but never faster than over
+  200 ms, and are scaled back by the glass's uneven part about the window's centre, so text grows evenly
+  while the glass wobbles.
+- **Clear while a droplet** (`--lg-clear`, registered, non-inherited, eased on the lens alone), tinting up
+  into a window; **the rim stays a crisp 1–1.5px ring at any scale** (the inverse scales `--lg-ix/iy`,
+  registered and non-inherited, so only the window and its rim restyle — never its contents).
+- **Off the repaint path.** Measured with a Chrome trace: the corner, the tint and the contents' opacity
+  each repainted the whole window per frame. Now the contents are on their own layers in flight, the
+  per-frame tint is gone, and the corner is only written when the on-screen corner would be > 0.75px off.
+- **Timed by the frames' own clock** (rAF timestamps, first frame t = 0). Verified with Playwright's
+  paused clock (`clock.install()` + `pauseAt`, and rAF fed `performance.now()` — the fake rAF otherwise
+  hands real time through): poses at 0, 50, 100, 150, 220, 320, 450 ms photographed and checked.
+- **A real flicker found on the way:** DecisionFlow (the first step of New trade) played its own Framer
+  rise-in on the very element the flight moves — two writers on `transform` every frame, and `opacity`
+  cutting the glass off. It now skips its entrance inside the sheet, as NewTradeForm did.
+
+### Tabs (lib/glass/slide.ts)
+The title bar's pill and every Segmented control's pill move as a drop: the leading edge on a quick spring
+(ω 30, ζ 0.78), the trailing edge on a softer one (ω 19, ζ 0.6), so it stretches across the gap, thins
+while stretched (area kept by 45%), and lands as its back catches up. Sampled from the springs into WAAPI
+keyframes (60/s, linear between samples), so it runs on the compositor while the new screen is built.
+Segmented no longer uses Framer's `layoutId` (a JS-stepped spring on the busiest thread).
+
+### Every control
+Full refraction everywhere is not possible, and not honest to promise: a lens inside a frosted card bends
+only the card's frost (the backdrop-root rule — enforced by the "never cut off" e2e check). So: the chrome,
+toolbars, pills and windows are true lenses; every other bordered control (Button, chips, toggles, in cards
+and widgets) takes the same material — a lit top rim, a sheen, a pointer-following light (GlassLight), a
+lift on hover and a squeeze-and-spring on press (`scale`/`translate`, never `transform`, which Framer owns).
+Liquid only; layered over each control's colours, never recolouring meaning.
+
+### Smoke
+Now between light and dark: a light-mid gray (#b3b6bb ground, #c2c5c9 cards) with ink type, as a light
+theme. Every colour that carries meaning was deepened for the grayer ground and checked: ≥ 4.5:1 on a card,
+≥ 4:1 on the bare ground.
+
+### Measuring
+Headless Chromium here rasterises on the CPU (SwiftShader), so its frame times are not a user's: an idle
+dashboard is ~50 ms a frame. What carries over is the main-thread work per frame (style, layout, paint),
+read from a trace — ~1.5 ms a frame in flight — and the relative raster cost of each change (transform-only
+flight ≈ 755 ms raster; with per-frame corner + tint + opacity ≈ 1.49 s; now ≈ 1.2–1.3 s with the corner
+the remaining part). The Glass Lab's meter on the user's machine is the number that matters.
+
 ## Rules carried through
 
 - Glass never carries meaning by colour alone, and never colours a broken rule green.

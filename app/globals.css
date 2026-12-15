@@ -471,46 +471,49 @@
     radial-gradient(46rem 36rem at 62% 96%, rgba(100, 108, 120, 0.12), transparent 62%);
 }
 
-/* Smoke: a true mid gray — light enough to feel like daylight overcast, still dark-mode type.
-   Checked on the bare ground and on its cards (scratch contrast sweep): faint and accent text stay at 4:1 or better on a card. */
+/* SMOKE — between light and dark: a light-mid gray, like an overcast day, with ink type. A light theme
+   (data-mode light), but every colour that carries meaning is deepened for the grayer ground: checked at
+   4.5:1 or better on a card and 4:1 on the bare ground (text, accent, outcomes, grades, series). */
 :root[data-theme='smoke'] {
-  --bg: #4a4d52;
-  --bg-raised: #56595e;
-  --text: #f4f2ee;
-  --text-dim: #d6d3cd;
-  --text-faint: #d0cdc7;
-  --glass-fill: rgba(244, 242, 238, 0.05);
-  --glass-fill-strong: rgba(244, 242, 238, 0.08);
-  --glass-stroke: rgba(244, 242, 238, 0.16);
-  --glass-specular: rgba(250, 248, 244, 0.34);
-  --glass-blur: blur(20px) saturate(112%);
-  --node-fill: rgba(88, 91, 96, 0.97);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22), 0 6px 18px -8px rgba(0, 0, 0, 0.32);
-  --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.22), 0 40px 96px -24px rgba(0, 0, 0, 0.42);
-  --accent: 243 222 186;
-  --on-accent: #26282b;
-  /* The dark themes' red is too deep for a lighter ground: lifted so a loss still reads at 4.6:1. */
-  --outcome-loss: 248 173 160;
-  --grade-f: 248 173 160;
-  --grade-c: 245 172 112;
-  /* Chart series and the quiet outcomes, lifted to read on the lighter ground (≥ 3:1). */
-  --series-a: 150 190 236;
-  --series-b: 228 182 98;
-  --outcome-neutral: 206 192 168;
-  --outcome-passed: 176 166 150;
-  --amber: 248 204 128;
-  --board-dots: rgba(244, 242, 238, 0.14);
-  --mark-ground: #56595e;
-  --mark-ink: #f4f2ee;
-  --mark-gap: color-mix(in srgb, #f3deba 28%, transparent);
-  --scrollbar: rgba(244, 242, 238, 0.22);
-  --scrollbar-hover: rgba(244, 242, 238, 0.36);
+  --bg: #b3b6bb;
+  --bg-raised: #c2c5c9;
+  --text: #121417;
+  --text-dim: #272a2f;
+  --text-faint: #34373d;
+  --glass-fill: rgba(206, 209, 213, 0.55);
+  --glass-fill-strong: rgba(212, 215, 219, 0.85);
+  --glass-stroke: rgba(18, 20, 23, 0.14);
+  --glass-specular: rgba(246, 247, 249, 0.72);
+  --glass-blur: blur(18px) saturate(108%);
+  --node-fill: rgba(198, 201, 205, 0.97);
+  --shadow-card: 0 1px 2px rgba(18, 20, 23, 0.10), 0 8px 20px -10px rgba(18, 20, 23, 0.30);
+  --shadow-panel: 0 3px 8px rgba(18, 20, 23, 0.12), 0 40px 96px -28px rgba(18, 20, 23, 0.40);
+  --accent: 90 51 0;
+  --series-a: 13 70 130;
+  --series-b: 106 61 0;
+  --grade-aplus: 4 90 62;
+  --grade-a: 11 90 43;
+  --grade-b: 102 68 0;
+  --grade-c: 119 55 0;
+  --grade-f: 134 26 18;
+  --outcome-win: 11 90 43;
+  --outcome-loss: 134 26 18;
+  --outcome-neutral: 70 60 46;
+  --outcome-passed: 82 72 58;
+  --amber: 110 64 0;
+  --board-dots: rgba(18, 20, 23, 0.16);
+  --mark-ground: #c2c5c9;
+  --mark-ink: #121417;
+  --mark-gap: color-mix(in srgb, #5a3300 26%, transparent);
+  --scrollbar: rgba(18, 20, 23, 0.22);
+  --scrollbar-hover: rgba(18, 20, 23, 0.36);
+  --rk: 1.15;
 }
 :root[data-theme='smoke'] body::before {
   background:
-    radial-gradient(42rem 34rem at 16% 6%, rgba(200, 196, 190, 0.12), transparent 62%),
-    radial-gradient(38rem 30rem at 88% 20%, rgba(230, 201, 156, 0.07), transparent 62%),
-    radial-gradient(46rem 36rem at 60% 98%, rgba(150, 154, 162, 0.12), transparent 62%);
+    radial-gradient(42rem 34rem at 16% 6%, rgba(214, 216, 220, 0.45), transparent 62%),
+    radial-gradient(38rem 30rem at 88% 20%, rgba(200, 186, 164, 0.18), transparent 62%),
+    radial-gradient(46rem 36rem at 60% 98%, rgba(150, 154, 162, 0.22), transparent 62%);
 }
 
 /*
@@ -1585,3 +1588,50 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 
 /* The levels below Lens (lib/glass/tier): Solid takes the blur off every glass surface. */
 :root[data-glass='liquid'][data-glass-tier='solid'] { --glass-blur: none; }
+
+/*
+  Liquid glass on every control (Settings → Glass → Liquid). The chrome, toolbars, tab pills and windows
+  are true lenses (components/glass/LiquidEngine). A control inside a card cannot be: the card's own frost
+  is the backdrop it would bend, so a lens there would bend nothing (the backdrop-root rule, and the
+  "never cut off" e2e check). Those controls — every bordered button, chip, toggle and the Button component
+  — take the same material instead: a lit top rim, a sheen down the face, a light that follows the pointer
+  (components/shell/GlassLight), and spring reactions to hover and press. Layered over each control's own
+  colours (background-image and box-shadow only), so meaning is never recoloured. The sheen is !important:
+  many controls set their colour with an inline `background` shorthand, which would otherwise reset it (no
+  bordered control draws an image of its own — checked); an inline box-shadow still wins.
+*/
+:root { --ctl-rim: 0 0 0 0 transparent; }
+:root[data-glass='liquid'] { --ctl-rim: inset 0 1px 0 color-mix(in srgb, var(--glass-specular) 55%, transparent); }
+:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox']):is(.border, .ui-btn):not([data-lg-on], .bar-ctl, :disabled) {
+  background-image:
+    radial-gradient(4.5rem 3rem at var(--mx, 50%) var(--my, -60%), color-mix(in srgb, var(--glass-specular) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 22%, transparent), transparent 58%) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--glass-specular) 55%, transparent),
+    inset 0 -1px 0 rgb(0 0 0 / 0.05),
+    0 1px 2px rgb(0 0 0 / 0.06);
+  /* scale and translate, never transform: Framer owns the transform of the controls it animates. */
+  transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1), translate 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 260ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox']):is(.border, .ui-btn):not([data-lg-on], .bar-ctl, :disabled):hover {
+  translate: 0 -1px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--glass-specular) 80%, transparent),
+    inset 0 -1px 0 rgb(0 0 0 / 0.06),
+    0 4px 12px -6px rgb(0 0 0 / 0.28);
+}
+:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox']):is(.border, .ui-btn):not([data-lg-on], .bar-ctl, :disabled):active {
+  /* A press squeezes it like a drop pushed in, then it springs back (the transition's overshoot). */
+  scale: 0.95;
+  translate: 0 0;
+  transition-duration: 90ms;
+}
+/* The true lenses answer a press too. */
+:root[data-glass='liquid'] [data-lg-on]:is(button, a, [role='button']):active { scale: 0.95; }
+:root[data-glass='liquid'] [data-lg-on]:is(button, a, [role='button']) { transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+:root[data-glass='liquid'] [data-lg-on]:is(button, a, [role='button']):active { transition-duration: 90ms; }
+:root[data-reduce-motion='true'] :is(button, a, [role='button'], [role='combobox']) { scale: none !important; translate: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root :is(button, a, [role='button'], [role='combobox']) { scale: none !important; translate: none !important; }
+}

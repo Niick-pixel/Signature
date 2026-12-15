@@ -271,3 +271,45 @@ test('drop: a menu lands about three times as fast as a window', () => {
   assert.ok(D.flightSeconds(D.OPEN) > 2.5 * D.flightSeconds(D.MENU));
   assert.equal(D.boxOf({ left: 0, top: 0, width: 40, height: 40 }, 99).r, 20);
 });
+
+const SL = await import('../lib/glass/slide.ts');
+
+test('liquid slide: the leading edge sets off first, it stretches across the gap and thins, then lands', () => {
+  const from = { left: 100, top: 10, width: 60, height: 28 };
+  const to = { left: 400, top: 10, width: 80, height: 28 };
+  const a = SL.slideAt(from, to, 0);
+  assert.ok(Math.abs(a.left - 100) < 0.01 && Math.abs(a.width - 60) < 0.01 && Math.abs(a.height - 28) < 0.01, 'starts where it was');
+  const frames = Array.from({ length: 90 }, (_, i) => SL.slideAt(from, to, i / 120));
+  const widest = Math.max(...frames.map((f) => f.width));
+  assert.ok(widest > 80 * 1.6, `stretches across the gap: ${widest.toFixed(0)}px`);
+  const thinnest = Math.min(...frames.map((f) => f.height));
+  assert.ok(thinnest < 28 * 0.92 && thinnest > 28 * 0.6, `thins while stretched, not to a line: ${thinnest.toFixed(1)}`);
+  // The front leads: early on, the right edge has gone further (as a share of its way) than the left.
+  const e = SL.slideAt(from, to, 0.06);
+  assert.ok((e.left + e.width - 160) / 320 > (e.left - 100) / 300 + 0.15, 'the leading edge is ahead');
+  // It lands: no edge overshoots by more than a few pixels, and it rests exactly on the new tab.
+  for (const f of frames) { assert.ok(f.left + f.width < 480 + 8, 'front overshoot small'); assert.ok(f.left > 95, 'never runs backwards'); }
+  const end = SL.slideAt(from, to, 1.4);
+  assert.ok(Math.abs(end.left - 400) < 0.5 && Math.abs(end.width - 80) < 0.5 && Math.abs(end.height - 28) < 0.3);
+  assert.ok(SL.slideSeconds() > 0.35 && SL.slideSeconds() < 0.9, `a tab move takes ${SL.slideSeconds().toFixed(2)} s`);
+});
+
+test('liquid slide: going left mirrors going right, and the keyframes are smooth and end on the tab', () => {
+  const a = { left: 100, top: 0, width: 60, height: 28 }, b = { left: 400, top: 0, width: 60, height: 28 };
+  for (let i = 0; i < 60; i++) {
+    const r = SL.slideAt(a, b, i / 120), l = SL.slideAt(b, a, i / 120);
+    // Mirror about the middle (the centres, 130 and 430, meet at 280).
+    assert.ok(Math.abs((r.left + r.width / 2 - 280) + (l.left + l.width / 2 - 280)) < 0.01 && Math.abs(r.width - l.width) < 0.01);
+  }
+  const { keyframes, duration } = SL.slideKeyframes(a, b);
+  assert.ok(duration > 300 && keyframes.length > 20);
+  assert.equal(keyframes.at(-1)!.transform, 'translate(0.00px, 0.00px) scale(1.0000, 1.0000)');
+  const xs = keyframes.map((k) => Number(/translate\(([-\d.]+)px/.exec(String(k.transform))![1]));
+  for (let i = 2; i < xs.length; i++) assert.ok(Math.abs((xs[i] - xs[i - 1]) - (xs[i - 1] - xs[i - 2])) < 30, `a jump at keyframe ${i}`);
+});
+
+test('liquid slide: a move down a wrapped row stretches vertically and thins sideways', () => {
+  const a = { left: 10, top: 0, width: 80, height: 30 }, b = { left: 10, top: 40, width: 80, height: 30 };
+  const frames = Array.from({ length: 60 }, (_, i) => SL.slideAt(a, b, i / 120));
+  assert.ok(Math.max(...frames.map((f) => f.height)) > 33 && Math.min(...frames.map((f) => f.width)) < 80);
+});
