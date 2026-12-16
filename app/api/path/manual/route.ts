@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { setManual, syncPath } from '@/db/path';
+import { listSteps, setManual, syncPath } from '@/db/path';
 import { saveScreenshot } from '@/db/screenshots';
 
 /** Tick or untick a manual criterion, with its note and proof screenshot. */
@@ -14,5 +14,5 @@ export async function POST(request: Request) {
     : (String(form.get('proof_path') ?? '') || null);
   const res = setManual(step, criterion, { done, note, proof_path });
   if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
-  return NextResponse.json({ steps: syncPath() });
+  return NextResponse.json({ steps: syncPath(listSteps().find((s) => s.id === step)?.path_id) });
 }

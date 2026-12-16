@@ -10,13 +10,25 @@ import { signed } from './signed';
  * done is active; everything after it is locked.
  */
 import { derivedAdherence } from './adherence';
-import { isTaken } from './domain';
+import { isTaken, marketDay } from './domain';
 import { RUBRIC_V2, rubricFamily } from './decision';
 import { CURRENT_RUBRIC } from './rubric';
 import type { Trade } from './types';
 
-export type Metric = 'count' | 'expectancy' | 'pct_pre_graded';
-export type Op = '>=' | '>';
+/**
+ * count, expectancy, pct_pre_graded: the trading path's three (025).
+ * win_rate (%), total_r (sum of R), pnl (dollars), days (distinct market days traded): 056, for paths of my own.
+ */
+export type Metric = 'count' | 'expectancy' | 'pct_pre_graded' | 'win_rate' | 'total_r' | 'pnl' | 'days';
+export const METRICS: readonly Metric[] = ['count', 'expectancy', 'pct_pre_graded', 'win_rate', 'total_r', 'pnl', 'days'];
+export const METRIC_LABEL: Record<Metric, string> = {
+  count: 'Number of trades', expectancy: 'Expectancy (R)', pct_pre_graded: '% graded before outcome',
+  win_rate: 'Win rate (%)', total_r: 'Total R', pnl: 'P&L ($)', days: 'Days traded',
+};
+/** '<=' and '<' (056): goals that go down — debt to 0, max drawdown under 5%. */
+export type Op = '>=' | '>' | '<=' | '<';
+export const OPS: readonly Op[] = ['>=', '>', '<=', '<'];
+export const OP_LABEL: Record<Op, string> = { '>=': 'at least', '>': 'above', '<=': 'at most', '<': 'below' };
 
 export interface CriterionFilter {
   /** Stored account values. Empty or absent means every account. */
@@ -33,9 +45,26 @@ export interface CriterionFilter {
   since?: 'step_start';
 }
 
+export interface ChecklistItem { id: string; text: string }
+
+/**
+ * What a step is done on.
+ *
+ * auto:      measured from my trades (metric, op, target, filter).
+ * manual:    one thing confirmed by hand, with its proof.
+ * number:    a number I keep by hand — savings, hours studied, kilos, books read (056). It starts at `start`
+ *            and is met when it compares to `target` by `op`; every change is logged with the date.
+ * checklist: several things ticked one by one, met when all are (056).
+ */
+export type CriterionKind = 'auto' | 'manual' | 'number' | 'checklist';
+export const CRITERION_KINDS: readonly CriterionKind[] = ['auto', 'manual', 'number', 'checklist'];
+export const CRITERION_KIND_LABEL: Record<CriterionKind, string> = {
+  auto: 'From my trades', manual: 'Confirmed by hand', number: 'A number I track', checklist: 'A checklist',
+};
+
 export interface Criterion {
   id: string;
-  kind: 'auto' | 'manual';
+  kind: CriterionKind;
   label: string;
   /** A few words for the banner: "14 / 50 graded before outcome". */
   short?: string;
@@ -45,13 +74,29 @@ export interface Criterion {
   filter?: CriterionFilter;
   /** What a manual criterion needs before it can be ticked. */
   proof?: 'note' | 'screenshot_or_note';
+  /** number: what it is counted in ("$", "hours", "kg"). A "$" reads before the value. */
+  unit?: string;
+  /** number: where it starts (the baseline progress is measured from). */
+  start?: number;
+  /** number: the usual step for the +/- buttons. */
+  step?: number;
+  /** checklist: the things to tick. */
+  items?: ChecklistItem[];
 }
+
+export interface NumberLog { at: string; value: number; note?: string | null }
 
 export interface ManualState {
   done: boolean;
   note: string | null;
   proof_path: string | null;
   at: string;
+  /** number: the value now. */
+  value?: number;
+  /** number: every change, oldest first (kept to the last 200). */
+  log?: NumberLog[];
+  /** checklist: the ids of the items ticked. */
+  checked?: string[];
 }
 
 export interface CommitmentGuard {
@@ -72,8 +117,32 @@ export interface Commitment {
 
 export interface Budget { max_evals: number; max_dollars: number }
 
+/** One path: the trading one, or a goal of my own (056). */
+export type PathMode = 'ordered' | 'free';
+export interface PathMeta {
+  id: string;
+  name: string;
+  why: string;
+  /** ordered: one step at a time, each unlocking the next. free: every step open, done in any order. */
+  mode: PathMode;
+  /** The one the banner, the check-in and the trade form follow. */
+  is_primary: boolean;
+  /** YYYY-MM-DD the whole goal is aimed at. */
+  target_date: string | null;
+  position: number;
+  created_at: string;
+}
+
+export const MAIN_PATH = 'main';
+
 export interface PathStep {
   id: string;
+  /** The path it is on (056). Steps from before then are on 'main'. */
+  path_id?: string;
+  /** A date to aim for, YYYY-MM-DD (056). Never enforced: an overdue step only says so. */
+  due_on?: string | null;
+  /** The note left when the step was marked done by hand (056). */
+  done_note?: string | null;
   position: number;
   title: string;
   why: string;
@@ -128,6 +197,8 @@ export interface CriterionProgress {
   /** How many trades the value was measured over. */
   n: number;
   met: boolean;
+  /** How far along, 0..1, when that means something (a count, a number, a checklist). */
+  fraction?: number | null;
   /** "14 / 50", "+0.42R over 12", "Not yet" */
   display: string;
 }
@@ -173,15 +244,53 @@ export function criterionTrades(c: Criterion, trades: readonly Trade[], step: Pi
   });
 }
 
-function compare(value: number, op: Op = '>=', target = 0): boolean {
-  return op === '>' ? value > target : value >= target;
+export function compare(value: number, op: Op = '>=', target = 0): boolean {
+  return op === '>' ? value > target : op === '<=' ? value <= target : op === '<' ? value < target : value >= target;
 }
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+/** A number with its unit: "$1,200", "12 hours", "3.5 kg". */
+export function withUnit(v: number, unit?: string): string {
+  const n = Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-US') : String(Math.round(v * 100) / 100);
+  const u = unit?.trim();
+  if (!u) return n;
+  if (u === '$' || u === '€' || u === '£') return `${v < 0 ? '-' : ''}${u}${n.replace('-', '')}`;
+  if (u === '%') return `${n}%`;
+  return `${n} ${u}`;
+}
+
+/** "$500 / $18,000" keeps its sign on both; "4 / 12 hours" says the unit once. */
+const unitFirst = (unit?: string) => ['$', '€', '£', '%'].includes(unit?.trim() ?? '');
+
+/** How far a value has come from where it started toward its target, 0..1 (either direction). */
+export function towards(value: number, start: number, target: number): number {
+  if (target === start) return value === target ? 1 : 0;
+  return clamp01((value - start) / (target - start));
+}
+
+const isWin = (t: Trade) => t.outcome === 'Win';
 
 export function measure(c: Criterion, trades: readonly Trade[], step: PathStep): CriterionProgress {
   if (c.kind === 'manual') {
     const s = step.manual_state[c.id];
     const met = Boolean(s?.done);
     return { criterion: c, value: null, n: 0, met, display: met ? 'Confirmed' : 'Not yet' };
+  }
+  if (c.kind === 'number') {
+    const s = step.manual_state[c.id];
+    const start = c.start ?? 0;
+    const v = typeof s?.value === 'number' ? s.value : start;
+    const target = c.target ?? 0;
+    const met = compare(v, c.op, target);
+    return { criterion: c, value: v, n: s?.log?.length ?? 0, met, fraction: met ? 1 : towards(v, start, target), display: unitFirst(c.unit) ? `${withUnit(v, c.unit)} / ${withUnit(target, c.unit)}` : `${withUnit(v)} / ${withUnit(target, c.unit)}` };
+  }
+  if (c.kind === 'checklist') {
+    const items = c.items ?? [];
+    const checked = new Set(step.manual_state[c.id]?.checked ?? []);
+    const done = items.filter((i) => checked.has(i.id)).length;
+    const met = items.length > 0 && done === items.length;
+    return { criterion: c, value: done, n: items.length, met, fraction: items.length ? done / items.length : 0, display: `${done} / ${items.length}` };
   }
   const pool = criterionTrades(c, trades, step);
   const target = c.target ?? 0;
@@ -202,8 +311,29 @@ export function measure(c: Criterion, trades: readonly Trade[], step: PathStep):
     const v = (pool.filter((t) => !t.graded_post_hoc).length / pool.length) * 100;
     return { criterion: c, value: v, n: pool.length, met: compare(v, c.op, target), display: `${Math.round(v)}% of ${pool.length}` };
   }
+  if (c.metric === 'win_rate') {
+    if (!pool.length) return { criterion: c, value: null, n: 0, met: false, display: empty() };
+    const v = (pool.filter(isWin).length / pool.length) * 100;
+    return { criterion: c, value: v, n: pool.length, met: compare(v, c.op, target), display: `${Math.round(v)}% of ${pool.length}` };
+  }
+  if (c.metric === 'total_r') {
+    const rs = pool.map((t) => t.r_multiple).filter((r): r is number => r != null);
+    const v = rs.reduce((s, r) => s + r, 0);
+    const met = rs.length > 0 && compare(v, c.op, target);
+    return { criterion: c, value: rs.length ? v : null, n: rs.length, met, fraction: target > 0 ? clamp01(v / target) : null, display: rs.length ? `${signedR(v)} / ${target}R` : empty() };
+  }
+  if (c.metric === 'pnl') {
+    const ps = pool.map((t) => t.pnl_dollars).filter((r): r is number => r != null);
+    const v = ps.reduce((s, r) => s + r, 0);
+    const met = ps.length > 0 && compare(v, c.op, target);
+    return { criterion: c, value: ps.length ? v : null, n: ps.length, met, fraction: target > 0 ? clamp01(v / target) : null, display: ps.length ? `${withUnit(v, '$')} / ${withUnit(target, '$')}` : empty() };
+  }
+  if (c.metric === 'days') {
+    const v = new Set(pool.map((t) => marketDay(t) ?? t.date.slice(0, 10))).size;
+    return { criterion: c, value: v, n: pool.length, met: compare(v, c.op, target), fraction: target > 0 ? clamp01(v / target) : null, display: `${v} / ${target} days` };
+  }
   const v = pool.length;
-  return { criterion: c, value: v, n: v, met: compare(v, c.op, target), display: `${v} / ${target}` };
+  return { criterion: c, value: v, n: v, met: compare(v, c.op, target), fraction: target > 0 ? clamp01(v / target) : null, display: `${v} / ${target}` };
 }
 
 function nextActionFor(step: PathStep, progress: CriterionProgress[]): string {
@@ -211,6 +341,17 @@ function nextActionFor(step: PathStep, progress: CriterionProgress[]): string {
   const open = progress.find((p) => !p.met);
   if (!open) return 'Every criterion is met.';
   const c = open.criterion;
+  if (c.kind === 'number') {
+    const v = open.value ?? 0;
+    const gap = Math.abs((c.target ?? 0) - v);
+    const down = c.op === '<=' || c.op === '<';
+    return `${c.label} — ${withUnit(gap, c.unit)} ${down ? 'to go down' : 'to go'}.`;
+  }
+  if (c.kind === 'checklist') {
+    const checked = new Set(step.manual_state[c.id]?.checked ?? []);
+    const next = (c.items ?? []).find((i) => !checked.has(i.id));
+    return next ? `${c.label}: ${next.text}` : c.label;
+  }
   if (c.kind === 'manual') {
     return c.proof === 'screenshot_or_note' ? `${c.label} — confirm it with a screenshot or a note.`
       : c.proof === 'note' ? `${c.label} — confirm it with a note.` : c.label;
@@ -234,11 +375,17 @@ function headlineFor(progress: CriterionProgress[]): string {
   const short = p.criterion.short ?? p.criterion.label;
   // A number reads before its label ("14 / 50 graded before outcome"); a sentence after it ("…expectancy: none of 80 kept every rule").
   return p.criterion.kind === 'manual' ? `${short}: ${p.display.toLowerCase()}`
+    : p.criterion.kind === 'number' || p.criterion.kind === 'checklist' ? `${p.display} ${short}`
     : p.value == null ? `${short}: ${p.display.charAt(0).toLowerCase()}${p.display.slice(1)}` : `${p.display} ${short}`;
 }
 
-/** Every step with its status and progress, in order. */
-export function derivePath(steps: readonly PathStep[], trades: readonly Trade[]): StepView[] {
+/**
+ * Every step with its status and progress, in order.
+ *
+ * ordered (the default): the first step not done is active, everything after it locked.
+ * free: every step not done is active — done in any order.
+ */
+export function derivePath(steps: readonly PathStep[], trades: readonly Trade[], mode: PathMode = 'ordered'): StepView[] {
   const ordered = [...steps].sort((a, b) => a.position - b.position);
   let activeFound = false;
   return ordered.map((step) => {
@@ -246,6 +393,7 @@ export function derivePath(steps: readonly PathStep[], trades: readonly Trade[])
     const complete = progress.length > 0 && progress.every((p) => p.met);
     let status: StepStatus;
     if (step.completed_at) status = 'done';
+    else if (mode === 'free') status = 'active';
     else if (!activeFound) { status = 'active'; activeFound = true; }
     else status = 'locked';
     return { ...step, status, progress, complete, nextAction: nextActionFor(step, progress), headline: headlineFor(progress) };
@@ -254,20 +402,24 @@ export function derivePath(steps: readonly PathStep[], trades: readonly Trade[])
 
 export const activeStep = (views: readonly StepView[]): StepView | null => views.find((v) => v.status === 'active') ?? null;
 
-/** "Step 1 of 6 · Backtest sample · 14 / 50 graded before outcome" */
-export function bannerText(views: readonly StepView[]): string {
+/** "Step 1 of 6 · Backtest sample · 14 / 50 graded before outcome"; a free path: "2 of 6 done · …" */
+export function bannerText(views: readonly StepView[], mode: PathMode = 'ordered'): string {
   const a = activeStep(views);
   if (!a) return views.length ? 'Path complete' : '';
+  if (mode === 'free') {
+    const done = views.filter((v) => v.status === 'done').length;
+    return [`${done} of ${views.length} done`, a.title, a.headline].filter(Boolean).join(' · ');
+  }
   const i = views.indexOf(a) + 1;
   return [`Step ${i} of ${views.length}`, a.title, a.headline].filter(Boolean).join(' · ');
 }
 
-export interface HeldCommitment { commitment: Commitment; step: Pick<StepView, 'id' | 'title' | 'position'> }
+export interface HeldCommitment { commitment: Commitment; step: Pick<StepView, 'id' | 'title' | 'position'> & { path_id?: string; path_name?: string } }
 
 /** Promises in force: those on every step not yet done. */
 export function heldCommitments(views: readonly StepView[]): HeldCommitment[] {
   return views.filter((v) => v.status !== 'done').flatMap((v) =>
-    v.commitments.map((commitment) => ({ commitment, step: { id: v.id, title: v.title, position: v.position } })));
+    v.commitments.map((commitment) => ({ commitment, step: { id: v.id, title: v.title, position: v.position, ...(v.path_id && v.path_id !== MAIN_PATH ? { path_id: v.path_id } : {}) } })));
 }
 
 export interface BudgetUse { evals: number; dollars: number }
@@ -312,3 +464,30 @@ export function weekStart(d: Date): string {
 
 /** Saturday or Sunday, local. */
 export const isWeekend = (d: Date): boolean => d.getDay() === 0 || d.getDay() === 6;
+
+/** Days from `today` to a YYYY-MM-DD date: negative when it has passed. */
+export function daysUntil(date: string, today: string): number {
+  const a = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
+  const b = Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10));
+  return Math.round((b - a) / 86_400_000);
+}
+
+/** "in 12 days", "today", "3 days ago" — never a warning, only where it stands. */
+export function dueText(date: string, today: string): string {
+  const d = daysUntil(date, today);
+  if (d === 0) return 'due today';
+  if (d === 1) return 'due tomorrow';
+  if (d > 0) return d > 60 ? `due in ${Math.round(d / 30)} months` : `due in ${d} days`;
+  return d === -1 ? 'was due yesterday' : `was due ${-d} days ago`;
+}
+
+/** Overall progress of a path, 0..1: done steps count whole, open ones by how far their criteria are. */
+export function pathProgress(views: readonly StepView[]): number {
+  if (!views.length) return 0;
+  const per = views.map((v) => {
+    if (v.status === 'done') return 1;
+    if (!v.progress.length) return 0;
+    return v.progress.reduce((s, p) => s + (p.met ? 1 : p.fraction ?? 0), 0) / v.progress.length;
+  });
+  return per.reduce((s, x) => s + x, 0) / per.length;
+}

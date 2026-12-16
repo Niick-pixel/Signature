@@ -1378,6 +1378,17 @@ html[data-rail='off'] [data-side-rail] { display: none; }
   solid    opaque panels, no blur, no edge light — the calmest, and the lightest
            for the machine to draw.
 */
+/*
+  The pointer's place (GlassLight sets --mx/--my on the one element under it) belongs to that element alone.
+  Inherited, a window's pointer position flowed into every glass card inside it, and each card drew the glow at
+  the same offset in its own box: one hover light mirrored three times across the plan window. Not inherited
+  (no initial value, so each rule's own fallback still applies), and the element's own glow layers (its
+  ::before and ::after) read it from their host.
+*/
+@property --mx { syntax: '*'; inherits: false; }
+@property --my { syntax: '*'; inherits: false; }
+:where(*)::before, :where(*)::after { --mx: inherit; --my: inherit; }
+
 :root[data-glass='liquid'] {
   --glass-blur: blur(26px) saturate(175%);
   --glass-sheen: color-mix(in srgb, var(--glass-specular) 55%, transparent);
@@ -1844,3 +1855,8 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 @media (prefers-reduced-motion: reduce) {
   :root :is(button, a, [role='button'], [role='combobox']) { scale: none !important; translate: none !important; }
 }
+
+/* Glass Lab → Motion: colour drifting behind the stage, for the glass to bend. */
+.motion-lab-blobs span { position: absolute; border-radius: 9999px; opacity: 0.92; animation: motion-lab-drift 13s ease-in-out infinite alternate; }
+@keyframes motion-lab-drift { from { translate: 0 0; } 50% { translate: 60px -30px; } to { translate: -40px 40px; } }
+html[data-reduce-motion='true'] .motion-lab-blobs span { animation: none; }

@@ -1,12 +1,12 @@
 import { TitleBarSpace } from '@/components/shell/TitleBar';
-import { GlassLab } from '@/components/glass/GlassLab';
+import { LabTabs } from '@/components/glass/LabTabs';
 
-/** The Glass Lab (docs/liquid-glass.md): Settings → Appearance → Glass → Open the Glass Lab. */
+/** The Glass Lab (docs/liquid-glass.md): Settings → Appearance → Glass → Open the Glass Lab. Optics and Motion. */
 export default function GlassLabPage() {
   return (
     <div className="flex h-dvh flex-col">
       <TitleBarSpace />
-      <GlassLab />
+      <LabTabs />
     </div>
   );
 }

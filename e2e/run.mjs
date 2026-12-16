@@ -1510,6 +1510,113 @@ await check('Glass Lab: four live scenes, a frame meter, Measure sets the level 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Motion Lab: five or more animations for each kind play on real glass, tune, pick, and copy out as presets', async () => {
+  const { page, errors } = await open({ width: 1600, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => localStorage.removeItem('signature.motionLab.v1'));
+  await page.goto(`${BASE}/lab/glass`);
+  await page.click('[data-lab-tab="motion"]');
+  await page.waitForSelector('[data-motion-lab]');
+  expect(await page.evaluate(() => localStorage.getItem('signature.glassLab.tab')) === 'motion', 'the tab is remembered');
+  for (const kind of ['window', 'popover', 'menu', 'toast']) {
+    await page.click(`[data-motion-kind="${kind}"]`);
+    const defs = await page.locator('[data-motion-def]').evaluateAll((els) => els.map((e) => e.getAttribute('data-motion-def')));
+    expect(defs.length >= 5, `${kind}: ${defs.length} animations`);
+    for (const id of defs) {
+      // A new one is chosen and plays once on its own; the one already chosen is opened with Open.
+      if (await page.locator(`[data-motion-def="${id}"]`).getAttribute('aria-pressed') !== 'true') await page.click(`[data-motion-def="${id}"]`);
+      const still = () => page.waitForFunction(() => { const el = document.querySelector('[data-motion-panel]'); return el && !el.getAnimations({ subtree: true }).length; }, null, { timeout: 8000 });
+      await page.waitForTimeout(250); await still();
+      if (await page.evaluate(() => document.querySelector('[data-motion-panel]').style.visibility === 'hidden')) { await page.click('[data-motion-play]'); await page.waitForTimeout(100); await still(); }
+      expect(await page.evaluate(() => { const el = document.querySelector('[data-motion-panel]'); return el.style.visibility !== 'hidden' && el.hasAttribute('data-lg-on'); }), `${id}: lands open, on glass`);
+      await page.click('[data-motion-play]');
+      await page.waitForFunction(() => document.querySelector('[data-motion-panel]')?.style.visibility === 'hidden', null, { timeout: 8000 });
+    }
+  }
+  // Tune one, pick it, and the copy carries it.
+  await page.click('[data-motion-kind="menu"]');
+  await page.click('[data-motion-def="menu-pour"]');
+  await page.locator('[data-motion-slider="stagger"] input').fill('48');
+  await page.click('[data-motion-seg="close"] [data-option="fade"]');
+  await page.click('[data-motion-pick]');
+  expect(await page.locator('[data-motion-def="menu-pour"] [data-motion-picked]').count() === 1, 'marked as the pick');
+  await page.fill('[data-motion-preset-name]', 'Slow pour');
+  await page.click('[data-motion-save]');
+  expect(await page.locator('[data-motion-presets] li').count() === 1, 'the preset is listed');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('signature.motionLab.v1')));
+  expect(saved.picks.menu.motion === 'menu-pour' && saved.picks.menu.params.stagger === 48 && saved.picks.menu.params.close === 'fade', JSON.stringify(saved.picks));
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.click('[data-motion-copy]');
+  const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  expect(/signature-motion-presets/.test(copied) && /"Pour"/.test(copied) && /Slow pour/.test(copied), `copied: ${copied.slice(0, 120)}`);
+  // Pasted back in a clean lab, it comes back.
+  await page.evaluate(() => localStorage.removeItem('signature.motionLab.v1'));
+  await page.reload();
+  await page.waitForSelector('[data-motion-lab]');
+  await page.click('[data-motion-import-open]');
+  await page.fill('[data-motion-import]', copied);
+  await page.click('[data-motion-import-apply]');
+  expect(/Added 1 picks and 1 presets/.test(await page.locator('[data-motion-note]').innerText()), 'imported');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Paths: a goal outside the app from a template — a number counted up, a checklist ticked, a step marked done by hand, a free path, the trading path untouched', async () => {
+  const { page, errors } = await open({ width: 1440, height: 1000 }, { nav: 'side' });
+  const before = await (await fetch(`${BASE}/api/path?summary=1`)).json();
+  await page.goto(`${BASE}/path`);
+  await page.waitForSelector('[data-path-tabs]');
+  await page.click('[data-path-new]');
+  await page.waitForSelector('[data-path-new-sheet]');
+  expect(await page.locator('[data-path-template]').count() >= 6, 'five templates and a copy');
+  await page.click('[data-path-template="life_goal"]');
+  await page.fill('[data-path-new-name]', 'E2E full-time');
+  await page.fill('[data-path-new-date]', '2030-06-30');
+  await page.click('[data-path-new-create]');
+  // A new path opens in the editor: rename a step, give it a date, and save.
+  await page.waitForSelector('[data-path-editor]', { timeout: 15000 });
+  expect(await page.locator('[data-path-number-editor]').count() >= 1 && await page.locator('[data-path-checklist-editor]').count() === 1, 'number and checklist editors');
+  await page.locator('[data-path-step-due]').first().fill('2029-01-31');
+  await page.click('[data-path-save]');
+  await page.waitForSelector('[data-path-tabs]');
+  await page.waitForFunction(() => !location.search.includes('edit=1'));
+  expect(/E2E full-time/.test(await page.locator('[aria-current="page"][data-path-tab]').innerText()), 'its tab is the current one');
+  expect(await page.locator('[data-path-target]').count() === 1, 'the countdown to its date');
+  expect(await page.locator('[data-path-due]').count() >= 1, 'the step shows its date');
+  // The runway, counted up by its step ($500), then set outright to the target: the step finishes, the next starts.
+  const runway = page.locator('[data-path-number]').first();
+  await runway.locator('[data-path-plus]').click();
+  await page.waitForFunction(() => /\$500 \/ \$18,000/.test(document.querySelector('[data-path-number] [data-path-value]')?.textContent ?? ''));
+  await runway.locator('[data-path-set]').click();
+  await runway.locator('[data-path-set-value]').fill('18000');
+  await runway.locator('[data-path-set-save]').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-path-step="done"]').length === 1, null, { timeout: 10000 });
+  // A checklist ticks on its own; the active step (green months) is marked done by hand, with a note.
+  await page.locator('[data-path-checklist] [data-path-item]').first().click();
+  await page.waitForFunction(() => /1 \/ 4/.test(document.querySelector('[data-path-checklist]')?.textContent ?? ''));
+  await page.locator('[data-path-step="active"] [data-path-mark-done]').click();
+  await page.locator('[data-path-step="active"] [data-path-done-note]').fill('Three green months on the real account, counted on paper.');
+  await page.locator('[data-path-step="active"] [data-path-done-save]').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-path-step="done"]').length === 2, null, { timeout: 10000 });
+  expect(/counted on paper/.test(await page.locator('[data-path-step="done"]').nth(1).innerText()), 'the note stays with the step');
+  // Any order: every step open at once.
+  await page.click('[data-path-edit]');
+  await page.waitForSelector('[data-path-meta]');
+  await page.locator('[data-path-meta] button', { hasText: 'Any order' }).click();
+  await page.click('[data-path-save]');
+  await page.waitForSelector('[data-path-tabs]');
+  await page.waitForFunction(() => document.querySelectorAll('[data-path-step="locked"]').length === 0 && document.querySelectorAll('[data-path-step="active"]').length === 2);
+  // The trading path is as it was, and still the one the banner follows.
+  const after = await (await fetch(`${BASE}/api/path?summary=1`)).json();
+  expect(after.banner === before.banner && !after.name, `banner: ${after.banner}`);
+  // Gone again: the path and its steps.
+  page.once('dialog', (d) => d.accept());
+  await page.click('[data-path-delete]');
+  await page.locator('button', { hasText: 'Delete path' }).click();
+  await page.waitForFunction(() => !/E2E full-time/.test(document.querySelector('[data-path-tabs]')?.textContent ?? ''), null, { timeout: 10000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Living wallpaper: drawn behind the screens and moving, set in Settings, still under Reduce motion, never behind the whiteboard', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => localStorage.removeItem('signature:wallpaper'));

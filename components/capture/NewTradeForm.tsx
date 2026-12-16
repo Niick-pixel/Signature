@@ -881,7 +881,7 @@ function TradeForm({ trade, pastLessons = {}, backtestLessons = {}, onNext }: {
           items={sheet?.kind === 'daily' && guard
             ? [{ text: `Stop after ${guard.limit.stopAfter} loss${guard.limit.stopAfter === 1 ? '' : 'es'}.`,
                 where: `${guard.limit.day} · ${accountName(account)} already has ${guard.limit.losses} loss${guard.limit.losses === 1 ? '' : 'es'} that day` }]
-            : (sheet?.items ?? []).map((h) => ({ text: h.commitment.text, where: `Step ${h.step.position} · ${h.step.title}` }))}
+            : (sheet?.items ?? []).map((h) => ({ text: h.commitment.text, where: `${h.step.path_name ? `${h.step.path_name} · ` : ''}Step ${h.step.position} · ${h.step.title}` }))}
           current={path?.step ? `Step ${path.step.index} of ${path.total} · ${path.step.title}` : null}
           confirmLabel={sheet?.thenSubmit ? 'Save it anyway' : 'Use this account anyway'}
           onCancel={() => { if (sheet?.prev) moveAccount(sheet.prev); setSheet(null); }}

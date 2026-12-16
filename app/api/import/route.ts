@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     {
       trades?: unknown; cash?: unknown; journal?: unknown; format?: unknown;
       daily_reviews?: unknown; weekly_reviews?: unknown; session_prep?: unknown;
-      path_steps?: unknown; path_events?: unknown; eval_purchases?: unknown; red_day_pages?: unknown; red_day_skips?: unknown;
+      paths?: unknown; path_steps?: unknown; path_events?: unknown; eval_purchases?: unknown; red_day_pages?: unknown; red_day_skips?: unknown;
       executions?: unknown; execution_unlinks?: unknown; trade_bars?: unknown;
       prop_accounts?: unknown; prop_payouts?: unknown; news_events?: unknown;
       study_notes?: unknown; study_note_trades?: unknown; video_marks?: unknown; study_sessions?: unknown;
@@ -211,12 +211,13 @@ export async function POST(request: Request) {
     The Path (version 6). A file that carries steps replaces this machine's
     path — it is configuration, and the file is mine; the record of broken
     promises and the eval purchases are merged on id like everything else.
-    Older files have none of it, which leaves the path as it is.
+    Older files have none of it, which leaves the path as it is. Version 36
+    carries several paths (`paths`); an older file's steps are the main one's.
   */
   const hadPath = Array.isArray(body.path_steps) && body.path_steps.length > 0;
   // Prop accounts first: the Path's purchases may point at them.
   const prop = restoreProp(body);
-  restorePath({ steps: body.path_steps, events: body.path_events, purchases: body.eval_purchases });
+  restorePath({ paths: body.paths, steps: body.path_steps, events: body.path_events, purchases: body.eval_purchases });
   // Red-day pages (version 7), matched on the day and world.
   if (Array.isArray(body.red_day_pages)) {
     const put = getDb().prepare('INSERT OR IGNORE INTO red_day_pages (day, world, page_id, created_at) VALUES (?, ?, ?, ?)');

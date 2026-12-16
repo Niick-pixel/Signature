@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { listEvents, markWeekendReview, syncPath, weekendReviewDone } from '@/db/path';
+import { listEvents, markWeekendReview, pathSummaryNow, weekendReviewDone } from '@/db/path';
 import { createJournalPage, parseJournalInput } from '@/db/journal';
-import { summarise } from '@/lib/pathSummary';
 import { reviewInputs, setFocus } from '@/db/review';
 import { weekReview, weekReviewHtml } from '@/lib/weekly';
 import { defaultFocus } from '@/lib/review';
@@ -24,7 +23,7 @@ export async function GET(request: Request) {
   const { trades, ctxFor, cfg } = reviewInputs();
   const prewritten = weekReview(trades, week, ctxFor, cfg);
   return NextResponse.json({
-    due: !weekendReviewDone(week), summary: summarise(syncPath()), broken, stepsDone: done, prewritten,
+    due: !weekendReviewDone(week), summary: pathSummaryNow(), broken, stepsDone: done, prewritten,
     focusRule: prewritten.next.ruleId ?? defaultFocus(trades, ctxFor, cfg),
     rules: RULES.map((r) => ({ id: r.id, short: r.short, text: r.text })),
   });

@@ -73,7 +73,8 @@ export function GlassLab() {
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = now - last; last = now;
-      if (document.hidden) return;
+      // Unmounting (switching to Motion): the scenes are gone before the loop is cancelled.
+      if (document.hidden || !sceneA.current || !sceneB.current || !sceneC.current || !sceneD.current) return;
       intervals.current.push(dt);
       if (intervals.current.length > 240) intervals.current.shift();
       if (measureRun.current) {

@@ -6,7 +6,11 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
 import { ACCOUNT_VALUES, accountLabel } from '@/lib/domain';
 import { GRADE_LETTERS } from '@/lib/grade';
-import type { Budget, Commitment, Criterion, Metric, StepView } from '@/lib/path';
+import { Segmented } from '@/components/ui/Segmented';
+import {
+  CRITERION_KIND_LABEL, CRITERION_KINDS, METRIC_LABEL, METRICS, OP_LABEL, OPS,
+  type Budget, type Commitment, type Criterion, type Metric, type PathMeta, type StepView,
+} from '@/lib/path';
 
 interface Draft {
   id?: string;
@@ -17,6 +21,7 @@ interface Draft {
   commitments: Commitment[];
   budget: Budget | null;
   completed_at: string | null;
+  due_on: string;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -25,8 +30,15 @@ const toDraft = (s: StepView): Draft => ({
   id: s.id, title: s.title, why: s.why, next_action: s.next_action ?? '',
   criteria: s.criteria.map((c) => ({ ...c, filter: c.filter ? { ...c.filter } : undefined })),
   commitments: s.commitments.map((c) => ({ ...c, guard: { ...c.guard } })),
-  budget: s.budget ? { ...s.budget } : null, completed_at: s.completed_at,
+  budget: s.budget ? { ...s.budget } : null, completed_at: s.completed_at, due_on: s.due_on ?? '',
 });
+
+/** A new criterion of a kind, with sensible starting values. */
+const fresh = (kind: Criterion['kind'], keep: Pick<Criterion, 'id' | 'label' | 'short'>): Criterion =>
+  kind === 'auto' ? { ...keep, kind, metric: 'count', op: '>=', target: 10 }
+    : kind === 'number' ? { ...keep, kind, op: '>=', target: 10, start: 0, step: 1, unit: '' }
+      : kind === 'checklist' ? { ...keep, kind, items: [{ id: 'i1', text: '' }] }
+        : { ...keep, kind: 'manual', proof: 'note' };
 
 function Chips<T extends string>({ all, picked, onChange, label = (v: T) => v }: {
   all: readonly T[]; picked: T[] | undefined; onChange: (next: T[]) => void; label?: (v: T) => string;
@@ -63,8 +75,12 @@ const sectionLabel = 'text-[10px] font-medium uppercase tracking-[0.08em]';
  * progress through an edit as long as it keeps its id; finished steps can be
  * reopened (which reopens every step after them, so the order holds).
  */
-export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () => void }) {
+export function PathEditor({ steps, path, onDone }: { steps: StepView[]; path?: PathMeta; onDone: () => void }) {
   const [drafts, setDrafts] = useState<Draft[]>(() => steps.map(toDraft));
+  const [name, setName] = useState(path?.name ?? '');
+  const [why, setWhy] = useState(path?.why ?? '');
+  const [mode, setMode] = useState<PathMeta['mode']>(path?.mode ?? 'ordered');
+  const [target, setTarget] = useState(path?.target_date ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,7 +94,10 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
     setSaving(true); setError(null);
     const res = await fetch('/api/path', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ steps: drafts.map(({ completed_at: _c, ...d }) => d) }),
+      body: JSON.stringify({
+        ...(path ? { path_id: path.id, path: { name, why, mode, target_date: target || null } } : {}),
+        steps: drafts.map(({ completed_at: _c, due_on, ...d }) => ({ ...d, due_on: due_on || null })),
+      }),
     });
     setSaving(false);
     if (!res.ok) { setError((await res.json().catch(() => ({}))).error ?? 'Could not save.'); return; }
@@ -88,7 +107,7 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
     await fetch('/api/path/reopen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
     setDrafts((d) => {
       const at = d.findIndex((x) => x.id === id);
-      return d.map((x, j) => (j >= at ? { ...x, completed_at: null } : x));
+      return d.map((x, j) => ((mode === 'free' ? j === at : j >= at) ? { ...x, completed_at: null } : x));
     });
   }
 
@@ -98,7 +117,7 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Edit path</h1>
           <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>
-            Steps run in order; only one is active. A promise is held until its step is done.
+            {mode === 'free' ? 'Every step is open at once, done in any order.' : 'Steps run in order; only one is active.'} A promise is held until its step is done.
           </p>
         </div>
         <div className="flex gap-2">
@@ -107,6 +126,24 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
         </div>
       </header>
       {error && <p className="text-[12px]" style={{ color: 'rgb(var(--outcome-loss))' }}>{error}</p>}
+
+      {path && (
+        <section className="glass grid gap-3 rounded-[calc(20px*var(--rk))] p-5 sm:grid-cols-[1fr_auto]" data-path-meta>
+          <div className="space-y-2">
+            <div className={sectionLabel} style={{ color: 'var(--text-faint)' }}>The path</div>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" data-path-name />
+            <textarea value={why} onChange={(e) => setWhy(e.target.value)} rows={2} placeholder="What it is for — the bigger goal, in a line or two"
+              className="glass w-full resize-none rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" data-path-why />
+          </div>
+          <div className="space-y-2">
+            <div className={sectionLabel} style={{ color: 'var(--text-faint)' }}>Order</div>
+            <Segmented value={mode} onChange={setMode} options={['ordered', 'free'] as const} compact
+              labelFor={(m) => (m === 'free' ? 'Any order' : 'One at a time')} />
+            <div className={sectionLabel} style={{ color: 'var(--text-faint)' }}>Aim for</div>
+            <Input type="date" value={target} onChange={(e) => setTarget(e.target.value)} data-path-target-date />
+          </div>
+        </section>
+      )}
 
       {drafts.map((d, i) => (
         <section key={d.id ?? i} className="glass space-y-3 rounded-[calc(20px*var(--rk))] p-5">
@@ -120,8 +157,14 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
           </div>
           <textarea value={d.why} onChange={(e) => patch(i, { why: e.target.value })} rows={2} placeholder="Why this step"
             className="glass w-full resize-none rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
-          <Input value={d.next_action} onChange={(e) => patch(i, { next_action: e.target.value })}
-            placeholder="Next action (optional — worked out from the criteria when empty)" />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-[16rem] flex-1"><Input value={d.next_action} onChange={(e) => patch(i, { next_action: e.target.value })}
+              placeholder="Next action (optional — worked out from the criteria when empty)" /></div>
+            <label className="flex items-center gap-2 text-[11.5px]" style={{ color: 'var(--text-faint)' }}>
+              Aim for
+              <input type="date" className={small} value={d.due_on} onChange={(e) => patch(i, { due_on: e.target.value })} data-path-step-due />
+            </label>
+          </div>
 
           <div className={sectionLabel} style={{ color: 'var(--text-faint)' }}>Done when</div>
           {d.criteria.map((c, k) => {
@@ -130,8 +173,9 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
             return (
               <div key={c.id} className="space-y-2 rounded-[calc(14px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)' }}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Choice className={small} value={c.kind} onChange={(e) => setC({ kind: e.target.value as Criterion['kind'] })}>
-                    <option value="auto">Automatic</option><option value="manual">Manual</option>
+                  <Choice className={small} value={c.kind} data-path-criterion-kind
+                    onChange={(e) => patch(i, { criteria: d.criteria.map((x, j) => (j === k ? fresh(e.target.value as Criterion['kind'], { id: c.id, label: c.label, short: c.short }) : x)) })}>
+                    {CRITERION_KINDS.map((kd) => <option key={kd} value={kd}>{CRITERION_KIND_LABEL[kd]}</option>)}
                   </Choice>
                   <input className={`${small} min-w-[14rem] flex-1`} value={c.label} onChange={(e) => setC({ label: e.target.value })} placeholder="What it measures" />
                   <input className={`${small} w-40`} value={c.short ?? ''} onChange={(e) => setC({ short: e.target.value || undefined })} placeholder="Banner words" />
@@ -142,12 +186,10 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
                   <>
                     <div className="flex flex-wrap items-center gap-2 text-[12px]">
                       <Choice className={small} value={c.metric ?? 'count'} onChange={(e) => setC({ metric: e.target.value as Metric })}>
-                        <option value="count">Number of trades</option>
-                        <option value="expectancy">Expectancy (R)</option>
-                        <option value="pct_pre_graded">% graded before outcome</option>
+                        {METRICS.map((m) => <option key={m} value={m}>{METRIC_LABEL[m]}</option>)}
                       </Choice>
                       <Choice className={small} value={c.op ?? '>='} onChange={(e) => setC({ op: e.target.value as Criterion['op'] })}>
-                        <option value=">=">at least</option><option value=">">above</option>
+                        {OPS.map((o) => <option key={o} value={o}>{OP_LABEL[o]}</option>)}
                       </Choice>
                       <input className={`${small} w-20`} inputMode="decimal" value={c.target ?? 0}
                         onChange={(e) => setC({ target: Number(e.target.value.replace(/[^\d.-]/g, '')) || 0 })} />
@@ -165,6 +207,36 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
                       </div>
                     </div>
                   </>
+                ) : c.kind === 'number' ? (
+                  <div className="flex flex-wrap items-center gap-2 text-[12px]" data-path-number-editor>
+                    <span style={{ color: 'var(--text-faint)' }}>From</span>
+                    <input className={`${small} w-24`} inputMode="decimal" value={c.start ?? 0} aria-label="Starts at"
+                      onChange={(e) => setC({ start: Number(e.target.value.replace(/[^\d.-]/g, '')) || 0 })} />
+                    <Choice className={small} value={c.op ?? '>='} onChange={(e) => setC({ op: e.target.value as Criterion['op'] })}>
+                      {OPS.map((o) => <option key={o} value={o}>{OP_LABEL[o]}</option>)}
+                    </Choice>
+                    <input className={`${small} w-24`} inputMode="decimal" value={c.target ?? 0} aria-label="Target" data-path-number-target
+                      onChange={(e) => setC({ target: Number(e.target.value.replace(/[^\d.-]/g, '')) || 0 })} />
+                    <input className={`${small} w-24`} value={c.unit ?? ''} placeholder="Unit ($, hours…)" aria-label="Unit" data-path-number-unit
+                      onChange={(e) => setC({ unit: e.target.value.slice(0, 16) })} />
+                    <span style={{ color: 'var(--text-faint)' }}>± by</span>
+                    <input className={`${small} w-16`} inputMode="decimal" value={c.step ?? 1} aria-label="Step for the buttons"
+                      onChange={(e) => setC({ step: Math.abs(Number(e.target.value.replace(/[^\d.]/g, ''))) || 1 })} />
+                  </div>
+                ) : c.kind === 'checklist' ? (
+                  <div className="space-y-1.5" data-path-checklist-editor>
+                    {(c.items ?? []).map((it, m) => (
+                      <div key={it.id} className="flex items-center gap-2">
+                        <span aria-hidden className="size-3.5 shrink-0 rounded-[4px] border" style={{ borderColor: 'var(--glass-stroke)' }} />
+                        <input className={`${small} flex-1`} value={it.text} placeholder={`Item ${m + 1}`} data-path-checklist-item
+                          onChange={(e) => setC({ items: (c.items ?? []).map((x, q) => (q === m ? { ...x, text: e.target.value } : x)) })} />
+                        <button type="button" className="text-[11px]" style={{ color: 'rgb(var(--outcome-loss))' }} aria-label="Remove item"
+                          onClick={() => setC({ items: (c.items ?? []).filter((_, q) => q !== m) })}>✕</button>
+                      </div>
+                    ))}
+                    <button type="button" className="text-[11.5px] font-medium" style={{ color: 'rgb(var(--accent))' }} data-path-checklist-add
+                      onClick={() => setC({ items: [...(c.items ?? []), { id: `i${uid()}`, text: '' }] })}>+ Item</button>
+                  </div>
                 ) : (
                   <Choice className={small} value={c.proof ?? ''} onChange={(e) => setC({ proof: (e.target.value || undefined) as Criterion['proof'] })}>
                     <option value="">A tick is enough</option>
@@ -219,7 +291,7 @@ export function PathEditor({ steps, onDone }: { steps: StepView[]; onDone: () =>
         </section>
       ))}
 
-      <Button onClick={() => setDrafts((d) => [...d, { title: '', why: '', next_action: '', criteria: [], commitments: [], budget: null, completed_at: null }])}>
+      <Button data-path-add-step onClick={() => setDrafts((d) => [...d, { title: '', why: '', next_action: '', criteria: [], commitments: [], budget: null, completed_at: null, due_on: '' }])}>
         + Add a step
       </Button>
     </div>

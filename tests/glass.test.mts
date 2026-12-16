@@ -359,3 +359,10 @@ test('every menu and drop-down opens with the liquid drop', async () => {
   // Every window is the same glass with Liquid glass: a solid surface is for Classic and Solid only.
   assert.match(fs.readFileSync(path.join(root, 'components/ui/Overlay.tsx'), 'utf8'), /surface && !liquidGlass/);
 });
+
+test('the pointer light belongs to the element under the pointer: never inherited into the glass inside it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  for (const v of ['--mx', '--my']) assert.match(css, new RegExp(`@property ${v} \\{ syntax: '\\*'; inherits: false; \\}`), `${v} is registered non-inheriting`);
+  assert.match(css, /:where\(\*\)::before, :where\(\*\)::after \{ --mx: inherit; --my: inherit; \}/, 'the glow layers read it from their own host');
+});

@@ -12,7 +12,8 @@ import { Input } from '@/components/ui/Field';
 import { CommitmentSheet } from './CommitmentSheet';
 import { PathEditor } from './PathEditor';
 import { DemoEvalTracker } from './DemoEvalTracker';
-import { brokenBy, budgetUse, type EvalPurchase, type HeldCommitment, type PathEvent, type StepView } from '@/lib/path';
+import { brokenBy, budgetUse, MAIN_PATH, pathProgress, type EvalPurchase, type HeldCommitment, type PathEvent, type PathMeta, type StepView } from '@/lib/path';
+import { ChecklistRow, DueChip, NewPathSheet, NumberRow, PathInfo, PathTabs, StepDone, type PathTab } from './PathParts';
 import { localDay } from '@/lib/day';
 
 export interface EventTrade { date: string; account: string; outcome: string; setup_type: string }
@@ -29,7 +30,10 @@ const usd = (v: number) => `$${Math.round(v).toLocaleString()}`;
  * confirmed by hand needs its note or proof, and every promise broken is in
  * the record at the bottom with the reason I gave at the time.
  */
-export function PathView({ steps, events, purchases, eventTrades, startEditing, redDays }: {
+export function PathView({ steps, events, purchases, eventTrades, startEditing, redDays, path, tabs }: {
+  /** The path on screen (056), and every path as a tab. */
+  path: PathMeta;
+  tabs: PathTab[];
   /** Red days with a page written, and without (Phase 4). */
   redDays?: { withPage: number; without: number; skipped: number; since: string | null };
   steps: StepView[];
@@ -40,31 +44,39 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(startEditing);
+  const [creating, setCreating] = useState(false);
   const merged = useMergedHeader();
+  const free = path.mode === 'free';
   const active = steps.find((s) => s.status === 'active') ?? null;
-  const wide = wideSteps(steps);
+  const done = steps.filter((s) => s.status === 'done').length;
+  // A free path has every open step active: none of them takes a whole row on its own.
+  const wide = free ? steps.map(() => false) : wideSteps(steps);
   const breaks = events.filter((e) => e.kind !== 'step_done');
+  const trading = path.id === MAIN_PATH;
+  const where = active ? (free ? <>{done} of {steps.length} done</> : <>Step {steps.indexOf(active) + 1} of {steps.length}: {active.title}</>) : 'Every step is done';
 
   if (editing) {
-    return <PathEditor steps={steps} onDone={() => { setEditing(false); router.refresh(); }} />;
+    // Back to the path itself: a ?edit=1 left in the address would open the editor again on the next visit.
+    return <PathEditor steps={steps} path={path} onDone={() => { setEditing(false); router.replace(`/path?p=${encodeURIComponent(path.id)}`); router.refresh(); }} />;
   }
 
   return (
     <div className="space-y-6">
       <InTitleBar
-        merged={<MergedHeader title="Path" data="path" sub={active ? <>Step {steps.indexOf(active) + 1} of {steps.length}: {active.title}</> : 'Every step is done'}>
+        merged={<MergedHeader title={tabs.length > 1 ? path.name : 'Path'} data="path" sub={where}>
         <div className="flex gap-2">
           <BarButton kind="window" onClick={openGoals} data-path-goals title="Goals (G)">Goals</BarButton>
           {/* The prop hub's home now the tab is off by default: evals are a step of the path. */}
           <BarButton kind="action" onClick={() => navigate('/prop')} data-path-prop title="Your prop and eval accounts (6)">Prop accounts</BarButton>
           <BarButton kind="action" onClick={() => setEditing(true)} data-path-edit>Edit path</BarButton>
+          <BarButton kind="window" onClick={() => setCreating(true)} data-path-new-bar title="Start another path">New path</BarButton>
         </div>
         </MergedHeader>}
         inline={
       <header>
         {/* The actions sit beside the title, clear of the cards below (they used to sit on the subtitle's line, on the first card). */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[22px] font-semibold tracking-tight">Path</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight">{tabs.length > 1 ? path.name : 'Path'}</h1>
           <div className="flex gap-2" data-path-actions>
             <BarButton kind="window" onClick={openGoals} data-path-goals title="Goals (G)">Goals</BarButton>
             {/* The prop hub's home now the tab is off by default: evals are a step of the path. */}
@@ -74,24 +86,29 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
         </div>
         <p className="mt-1 max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }}>
           {active
-            ? <>Step {steps.indexOf(active) + 1} of {steps.length}: <b style={{ color: 'var(--text)' }}>{active.title}</b>. Next: {active.nextAction}</>
-            : 'Every step is done. Trade it the way you got here.'}
+            ? free ? <>{done} of {steps.length} done. Next: {active.nextAction}</>
+              : <>Step {steps.indexOf(active) + 1} of {steps.length}: <b style={{ color: 'var(--text)' }}>{active.title}</b>. Next: {active.nextAction}</>
+            : trading ? 'Every step is done. Trade it the way you got here.' : 'Every step is done.'}
         </p>
       </header>
         } />
       {/* What to do next, under the title bar when the title moved up into it. */}
       {merged && active && <p className="max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }} data-path-next>Next: {active.nextAction}</p>}
 
+      <PathTabs tabs={tabs} current={path.id} onNew={() => setCreating(true)} />
+      <PathInfo meta={path} progress={pathProgress(steps)} onEdit={() => setEditing(true)} />
+      <NewPathSheet open={creating} onClose={() => setCreating(false)} current={path} />
+
       {/* Wide windows: two columns, each row as tall as its taller card. The active step takes the whole row (its
           tracker beside it), and a step that would be left alone in a row takes it too — no holes in the grid. */}
       <ol className="grid items-stretch gap-3 xl:grid-cols-2">
         {steps.map((s, i) => (
-          <StepCard key={s.id} step={s} index={i + 1} total={steps.length} purchases={purchases} steps={steps} wide={wide[i]}
+          <StepCard key={s.id} step={s} index={i + 1} total={steps.length} purchases={purchases} steps={steps} wide={wide[i]} mode={path.mode}
             onChanged={() => router.refresh()} />
         ))}
       </ol>
 
-      {redDays && (
+      {redDays && trading && (
         <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[calc(24px*var(--rk))] px-6 py-4" data-path-red-days>
           <div>
             <h2 className="text-[15px] font-semibold">Red days</h2>
@@ -108,7 +125,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
         </section>
       )}
 
-      <section className="glass rounded-[calc(24px*var(--rk))] p-6" data-path-breaks>
+      {(trading || breaks.length > 0) && <section className="glass rounded-[calc(24px*var(--rk))] p-6" data-path-breaks>
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[15px] font-semibold">Broke a commitment</h2>
           <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-faint)' }}>{breaks.length} on record</span>
@@ -142,7 +159,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
             })}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   );
 }
@@ -177,8 +194,8 @@ export function wideSteps(steps: ReadonlyArray<Pick<StepView, 'status'>>): boole
   return out;
 }
 
-function StepCard({ step, index, total, purchases, steps, onChanged, wide = false }: {
-  step: StepView; index: number; total: number; purchases: EvalPurchase[]; steps: StepView[]; onChanged: () => void; wide?: boolean;
+function StepCard({ step, index, total, purchases, steps, onChanged, wide = false, mode = 'ordered' }: {
+  step: StepView; index: number; total: number; purchases: EvalPurchase[]; steps: StepView[]; onChanged: () => void; wide?: boolean; mode?: PathMeta['mode'];
 }) {
   const isActive = step.status === 'active';
   const locked = step.status === 'locked';
@@ -198,7 +215,7 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
             {step.why && <p className="mt-1 max-w-[52rem] text-[12.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>{step.why}</p>}
           </div>
         </div>
-        <StatusChip status={step.status} at={step.completed_at} />
+        <span className="flex shrink-0 items-center gap-1.5"><DueChip step={step} /><StatusChip status={step.status} at={step.completed_at} /></span>
       </div>
 
       {/* A wide step with the demo tracker: the checklist on the left, the evaluation beside it. */}
@@ -207,6 +224,8 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
         {step.progress.map((p) => (
           p.criterion.kind === 'manual'
             ? <ManualRow key={p.criterion.id} step={step} p={p} onChanged={onChanged} />
+            : p.criterion.kind === 'number' ? <NumberRow key={p.criterion.id} step={step} p={p} onChanged={onChanged} />
+            : p.criterion.kind === 'checklist' ? <ChecklistRow key={p.criterion.id} step={step} p={p} onChanged={onChanged} />
             : <AutoRow key={p.criterion.id} p={p} />
         ))}
 
@@ -228,6 +247,7 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
         )}
 
         {step.budget && <BudgetBlock step={step} steps={steps} purchases={purchases} onChanged={onChanged} />}
+        <StepDone step={step} mode={mode} onChanged={onChanged} />
       </div>
 
         {/* The demo evaluation, run on a firm's real rules from the Demo trades (the step that is about it). */}
@@ -240,7 +260,7 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
 
 function AutoRow({ p }: { p: StepView['progress'][number] }) {
   const c = p.criterion;
-  const pct = c.metric === 'count' && c.target ? Math.min(1, (p.value ?? 0) / c.target) : null;
+  const pct = p.fraction ?? null;
   return (
     <div data-path-criterion={p.met ? 'met' : 'open'}>
       <div className="flex items-baseline justify-between gap-3 text-[12.5px]">

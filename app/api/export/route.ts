@@ -20,7 +20,7 @@ import { listPreps } from '@/db/prep';
 import { SCREENSHOTS_DIR } from '@/lib/paths';
 import { makeZip } from '@/lib/zip';
 import type { JournalPage, Trade, TradeOverride } from '@/lib/types';
-import { listEvents, listPurchases, listSteps } from '@/db/path';
+import { listEvents, listPaths, listPurchases, listSteps } from '@/db/path';
 import { getDb } from '@/db/index';
 
 /** Columns in a stable, readable order. Same order every export, so diffs work. */
@@ -196,7 +196,8 @@ export async function GET(request?: Request) {
     // 33: replay plans keep a list of kill switches (scenario.kills; one-kill days read in), no rough R asked.
     // 34: plan v3 — one first target + an optional runner, the draw (side, level), news as a list, the open reference, the stored Read badges and the news blackout; "Standing only".
     // 35: the daily trade review (055, raw table trade_reviews).
-    version: 35,
+    // 36: several paths (056): `paths`, and each step's path_id, due_on and done_note.
+    version: 36,
     exported_at: now.toISOString(),
     count: trades.length,
     trades,
@@ -205,6 +206,7 @@ export async function GET(request?: Request) {
     daily_reviews: dailyReviews,
     weekly_reviews: weeklyReviews,
     session_prep: sessionPrep,
+    paths: listPaths(),
     path_steps: listSteps(),
     path_events: listEvents(),
     eval_purchases: listPurchases(),

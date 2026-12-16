@@ -46,7 +46,7 @@ export function PathBanner({ summary: given, compact = false }: { summary?: Path
       style={{ borderColor: 'rgb(var(--accent) / 0.4)', boxShadow: 'var(--shadow-card), 0 0 18px -8px rgb(var(--accent) / 0.55)' }}
     >
       <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: 'rgb(var(--accent))', boxShadow: '0 0 8px rgb(var(--accent) / 0.8)' }} />
-      <span className="truncate tabular-nums" style={{ color: 'var(--text-dim)' }}>{summary.banner}</span>
+      <span className="truncate tabular-nums" style={{ color: 'var(--text-dim)' }}>{summary.name ? <b className="font-medium" style={{ color: 'var(--text)' }}>{summary.name} · </b> : null}{summary.banner}</span>
       {summary.v2 && (
         <span className="shrink-0 whitespace-nowrap border-l pl-2 tabular-nums" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }} data-v2-sample
           title={`Signature Grade trades decided before the outcome, with Step 2 written. An honest re-grade still counts: the grade locked at the decision is the one read. ${summary.v2.target} of them make the sample the Path and Analytics read.${summary.v2.pending ? ` ${summary.v2.pending} more wait on Step 2 — write the outcome to count them.` : ''}${summary.v2.edited ? ` ${summary.v2.edited} left out: Step 1 was edited after the outcome, so its grade was given knowing the result.` : ''}`}>

@@ -106,7 +106,7 @@ test('a version-5 export imports, and its trades come back as they were', async 
 
   // Make it a version-5 file: no overrides on trades, no Path.
   const v5 = { ...json, version: 5 } as Record<string, unknown>;
-  delete v5.path_steps; delete v5.path_events; delete v5.eval_purchases;
+  delete v5.paths; delete v5.path_steps; delete v5.path_events; delete v5.eval_purchases;
   v5.trades = (json.trades as Record<string, unknown>[]).map(({ overrides: _o, ...t }) => t);
 
   getDb().exec('DELETE FROM trades; DELETE FROM cash_events;');
