@@ -23,6 +23,7 @@ export const TABS = [
   { href: '/path', label: 'Path' },
   { href: '/prop', label: 'Prop' },
   { href: '/study', label: 'Study' },
+  { href: '/replay', label: 'Replay' },
 ] as const;
 
 /**

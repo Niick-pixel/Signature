@@ -8,7 +8,7 @@ import { openCheckIn } from './MorningCheckIn';
 import { STUDIO_OPEN } from './ThemeStudio';
 import { navigate } from '@/lib/nav';
 
-const TABS = ['/', '/analytics', '/calendar', '/journal', '/path', '/prop', '/study'];
+const TABS = ['/', '/analytics', '/calendar', '/journal', '/path', '/prop', '/study', '/replay'];
 
 /** Events the bottom-left controls listen for, so a key can open them. */
 export const SETTINGS_TOGGLE = 'signature:settings-toggle';
@@ -45,7 +45,7 @@ export function Shortcuts() {
         case 's': e.preventDefault(); window.dispatchEvent(new Event(SETTINGS_TOGGLE)); return;
         case 't': e.preventDefault(); window.dispatchEvent(new Event(THEME_TOGGLE)); return;
         case 'l': e.preventDefault(); window.dispatchEvent(new Event(STUDIO_OPEN)); return;
-        case '1': case '2': case '3': case '4': case '5': case '6': case '7': return go(TABS[Number(k) - 1]);
+        case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8': return go(TABS[Number(k) - 1]);
         case '0': return go('/dashboard');
         case 'a': return go('/analytics');
         case 'g': e.preventDefault(); openGoals(); return;

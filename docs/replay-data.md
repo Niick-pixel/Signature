@@ -48,7 +48,7 @@ the trade page's own chart (`TradeChart`) is untouched.
 ## The Replay (`/replay`)
 
 Blind sessions on these bars. Opened from Settings → Replay data → **Open the Replay** (shown once there
-are more than ten trading days) or at `/replay`. The tab bar is unchanged.
+are more than ten trading days) or at `/replay`, and it is the last tab (key 8).
 
 1. **Start.** A trading day not played before is picked at random from those with ten trading days
    behind it. The session is numbered ("Session #12"); its date is stored but never sent to the screen
