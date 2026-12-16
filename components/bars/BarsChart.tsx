@@ -77,12 +77,16 @@ export function BarsChart({ bars, tf, height = 280, label, marks, focus }: {
       chart.setSymbol({ ticker: label ?? 'Replay data', pricePrecision: 2 });
       chart.setPeriod(PERIOD[tf]);
       const shifted = bars.map((b) => ({ timestamp: b.t + offsetMinutesAt(b.t) * 60_000, open: b.o, high: b.h, low: b.l, close: b.c }));
-      chart.setDataLoader({ getBars: ({ callback }) => callback(shifted, false) });
+      // Marks and the scroll wait for the data: the loader answers after this effect has run.
+      const afterData = () => window.setTimeout(() => { if (!gone) decorate(); }, 0);
+      chart.setDataLoader({ getBars: ({ callback }) => { callback(shifted, false); afterData(); } });
       // A day's candles fill the width (a 4H day is six wide candles, not six slivers at the right edge);
       // a day of 1-minute bars is too many to fit and starts at its end, ready to scroll back.
       const room = node.clientWidth - 90;
       chart.setOffsetRightDistance(12);
-      chart.setBarSpace(Math.max(2, Math.min(28, room / (shifted.length + 1))));
+      const space = room / (shifted.length + 1);
+      chart.setBarSpace(Math.max(2, Math.min(28, space)));
+      const decorate = () => {
       if (marks?.length) {
         const ink: Record<ChartMark['tone'], string> = {
           entry: token('--text', '#222'), stop: down, target: up, exit: token('--text-dim', '#555'),
@@ -96,7 +100,9 @@ export function BarsChart({ bars, tf, height = 280, label, marks, focus }: {
           });
         }
       }
-      if (focus != null) chart.scrollToTimestamp(focus + offsetMinutesAt(focus) * 60_000);
+      // Only when the bars don't all fit: otherwise the whole window is already in view.
+      if (focus != null && space < 2) chart.scrollToTimestamp(focus + offsetMinutesAt(focus) * 60_000);
+      };
       requestAnimationFrame(() => { if (!gone) setDrawMs(Math.round(performance.now() - t0)); });
     }).catch(() => setFailed(true));
     return () => { gone = true; if (kc) kc.dispose(node); };

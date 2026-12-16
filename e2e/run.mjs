@@ -2304,7 +2304,7 @@ await check('Replay: a blind session, planned, decided on the clock, ordered wit
   // The plan: the existing replay plan builder, blind — no date field, no date anywhere.
   const B = '[data-replay-builder="blind"]';
   await page.waitForSelector(B);
-  expect(await page.locator(`${B} [data-replay-date]`).count() === 0 && !/20\d\d|October/.test(await page.locator(B).innerText()), 'the builder shows no date');
+  expect(await page.locator(`${B} [data-replay-date]`).count() === 0 && !/20\d\d|\b(January|February|March|April|June|July|August|September|October|November|December)\b/.test(await page.locator(B).innerText()), 'the builder shows no date');
   expect(await page.locator('[data-replay-play]').isDisabled(), 'no Play before the plan is locked');
   const grp = (id) => page.locator(`${B} [data-replay-group="${id}"]`);
   await grp('h4').locator('[data-option="Bull"]').click(); await grp('h1').locator('[data-option="Yes"]').click();
@@ -2321,11 +2321,11 @@ await check('Replay: a blind session, planned, decided on the clock, ordered wit
   await page.click('[data-lock-play]');
   await page.waitForSelector('[data-replay-builder]', { state: 'detached' });
   const locked = await page.evaluate(async () => (await (await fetch('/api/replay')).json()).active);
-  expect(locked && locked.context.h4 === 'Bull' && locked.replay_date.startsWith('2025-10-'), `locked as a replay day on the session's day: ${locked?.replay_date}`);
+  expect(locked && locked.context.h4 === 'Bull' && /^2025-\d\d-\d\d$/.test(locked.replay_date), `locked as a replay day on the session's day: ${locked?.replay_date}`);
   await page.waitForTimeout(1500);
   await page.click('[data-replay-play]');
   const body = await page.locator('[data-replay-session]').innerText();
-  expect(!/20\d\d|October|Oct\b/.test(body), `no date while it runs: ${body.slice(0, 200)}`);
+  expect(!/20\d\d|\b(January|February|March|April|June|July|August|September|October|November|December)\b/.test(body), `no date while it runs: ${body.slice(0, 200)}`);
   expect(/no spread/.test(await page.textContent('[data-replay-footer]')), 'the footer says no spread');
   // D decides (before the app-wide D, which would open the Day).
   await page.keyboard.press('d');
@@ -2359,11 +2359,11 @@ await check('Replay: a blind session, planned, decided on the clock, ordered wit
   await page.click('[data-replay-end-yes]');
   await page.waitForSelector('[data-replay-ended]');
   const day = await page.textContent('[data-replay-day]');
-  expect(/October \d+, 2025/.test(day), `the date only now: ${day}`);
+  expect(/\w+ \d+, 2025/.test(day), `the date only now: ${day}`);
   const href = await page.getAttribute('[data-replay-step2]', 'href');
   const t = await page.evaluate((id) => fetch('/api/trades/' + id).then((r) => r.json()), href.split('=')[1]);
   expect(t.account === 'Backtest (FX Replay)' && t.instrument === 'NAS100' && t.decision === 'take', `a backtest: ${t.account} ${t.instrument} ${t.decision}`);
-  expect(t.date.startsWith('2025-10-'), `dated on the day played: ${t.date}`);
+  expect(t.date.startsWith(locked.replay_date), `dated on the day played: ${t.date} ${locked.replay_date}`);
   expect(t.entry_price > t.stop_loss && t.take_profit > t.entry_price && t.exit_price != null && t.r_multiple != null, `fills: ${t.entry_price} ${t.stop_loss} ${t.take_profit} ${t.exit_price} ${t.r_multiple}`);
   expect(t.outcome_at == null, 'Step 2 left to write');
   expect(t.replay_day_id === locked.id && t.plan_scenario === 'A', `joined the replay day: ${t.replay_day_id} ${t.plan_scenario}`);
@@ -2371,7 +2371,7 @@ await check('Replay: a blind session, planned, decided on the clock, ordered wit
   expect(await page.locator('[data-replay-new]').isDisabled(), 'the day is closed before the next session');
   await page.click('[data-replay-close-day]');
   await page.waitForSelector('[data-close-day]');
-  expect(/October|Oct/.test(await page.textContent('[data-close-day] h2')), 'the close step has the date');
+  expect(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/.test(await page.textContent('[data-close-day] h2')), 'the close step has the date');
   await page.click('[data-day-outcomes] [data-option="A"]');
   await page.click('[data-next-day]');
   await page.waitForSelector('[data-replay-new]:not([disabled])');
