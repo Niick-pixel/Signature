@@ -2219,6 +2219,55 @@ await check('Share: the month card draws from the calendar, steps to a week and 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Replay data: empty at first, a fetched folder imported, a day drawn on 5m and 4H with the padding left out', async () => {
+  // A fetch folder as fetch-bars writes it: Sunday opening at 23:00 UTC, Monday to Friday, padding when shut.
+  const src = fs.mkdtempSync(path.join(os.tmpdir(), 'signature-fetch-'));
+  const inst = path.join(src, 'bars', 'usatechidxusd');
+  let p = 25000;
+  for (const d of ['2025-11-02', '2025-11-03', '2025-11-04', '2025-11-05', '2025-11-06', '2025-11-07']) {
+    const s0 = Date.parse(`${d}T00:00:00Z`), wd = new Date(s0).getUTCDay(), rows = ['t,o,h,l,c'];
+    for (let i = 0; i < 1440; i++) {
+      const t = s0 + i * 60000, h = i / 60;
+      const shut = (wd === 0 && h < 23) || (wd === 5 && h >= 21.25) || (wd > 0 && wd < 5 && h >= 21.25 && h < 23);
+      if (shut) { rows.push(`${t},${p},${p},${p},${p}`); continue; }
+      const c = +(p + ((i * 7919) % 17) - 8).toFixed(2);
+      rows.push(`${t},${p},${Math.max(p, c) + 2},${Math.min(p, c) - 2},${c}`);
+      p = c;
+    }
+    fs.mkdirSync(path.join(inst, 'm1', '2025'), { recursive: true });
+    fs.writeFileSync(path.join(inst, 'm1', '2025', `${d}.csv`), rows.join('\n') + '\n');
+  }
+  fs.writeFileSync(path.join(inst, 'manifest.json'), JSON.stringify({ instrument: 'usatechidxusd', fetchedWith: 'dukascopy-node 1.46.4', days: {}, empty: ['2025-11-27'] }));
+
+  const { page, errors } = await open({ width: 1500, height: 1000 }, { nav: 'side' });
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.fill('[data-settings-search]', 'dukascopy');
+  expect(await page.locator('[data-settings-cat="replay"]').count() === 1, 'found by name');
+  await page.click('[data-settings-cat="replay"]');
+  await page.waitForSelector('[data-replay-data="none"]');
+  expect((await page.textContent('[data-replay-command]')).includes('--data'), 'the command fetches straight into this journal');
+  page.once('dialog', (d) => d.accept(src));
+  await page.click('[data-replay-import]');
+  await page.waitForSelector('[data-replay-data="some"]');
+  const msg = await page.textContent('[data-replay-msg]');
+  expect(/6 days copied in/.test(msg), `import: ${msg}`);
+  const sum = (await page.textContent('[data-replay-summary]')).replace(/\s+/g, ' ');
+  expect(/5 trading days/.test(sum) && /1,965 bars of padding left out/.test(sum), `summary: ${sum}`);
+  await page.waitForSelector('[data-bars-chart][data-draw-ms]', { timeout: 10000 });
+  const five = await page.textContent('[data-replay-day-info]');
+  expect(/^267 5m candles · 45 padding/.test(five), `Friday on 5m: ${five}`);
+  await page.locator('[data-replay-look] button', { hasText: '4H' }).click();
+  await page.waitForFunction(() => /4H/.test(document.querySelector('[data-replay-day-info]')?.textContent ?? ''));
+  const four = await page.textContent('[data-replay-day-info]');
+  expect(/^6 4H candles/.test(four), `Friday on 4H: ${four}`);
+  page.once('dialog', (d) => d.accept(src));
+  await page.click('[data-replay-import]');
+  await page.waitForFunction(() => /Nothing new/.test(document.querySelector('[data-replay-msg]')?.textContent ?? ''));
+  await page.context().close();
+  fs.rmSync(src, { recursive: true, force: true });
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();
