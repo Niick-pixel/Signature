@@ -19,6 +19,7 @@ import { restoreTags } from '@/db/tags';
 import { restorePredictions } from '@/db/predictions';
 import { restoreEdge } from '@/db/edge';
 import { restoreRawTables } from '@/db/rawTables';
+import { restoreBarReplay } from '@/db/barSessions';
 import { restoreScreenshotFile } from '@/db/screenshots';
 import { readZip } from '@/lib/unzip';
 
@@ -248,8 +249,9 @@ export async function POST(request: Request) {
   const predictions = restorePredictions(body as Parameters<typeof restorePredictions>[0]);
   const edge = restoreEdge(body as Parameters<typeof restoreEdge>[0]);
   const rawRows = restoreRawTables(body as { raw_tables?: unknown });
+  const replay = restoreBarReplay(body as { bar_sessions?: unknown; bar_fills?: unknown });
 
   return NextResponse.json({
-    executions, prop, news, study, goals, drawings, tags, predictions, edge, rawRows, charts, imported, skipped, rejected, cash, cashSkipped, journal, journalSkipped, reviews, reviewsSkipped, preps, path: hadPath,
+    executions, prop, news, study, goals, drawings, tags, predictions, edge, rawRows, replay, charts, imported, skipped, rejected, cash, cashSkipped, journal, journalSkipped, reviews, reviewsSkipped, preps, path: hadPath,
   });
 }

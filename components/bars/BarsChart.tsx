@@ -25,7 +25,16 @@ function token(name: string, fallback: string): string {
   return /^\d+\s+\d+\s+\d+$/.test(v) ? `rgb(${v.replace(/\s+/g, ', ')})` : v;
 }
 
-export function BarsChart({ bars, tf, height = 280, label }: { bars: Bar[]; tf: Timeframe; height?: number; label?: string }) {
+/** A level drawn from a moment rightwards (entry, stop, target), or a note at a moment (the exit). */
+export type ChartMark = { t: number; price: number; label: string; kind: 'line' | 'note'; tone: 'entry' | 'stop' | 'target' | 'exit' };
+
+export function BarsChart({ bars, tf, height = 280, label, marks, focus }: {
+  bars: Bar[]; tf: Timeframe; height?: number; label?: string;
+  /** Optional: the trade's levels and its exit (trade page only). */
+  marks?: ChartMark[];
+  /** Optional: a UTC instant to bring into view (the entry). */
+  focus?: number | null;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const [drawMs, setDrawMs] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -74,10 +83,24 @@ export function BarsChart({ bars, tf, height = 280, label }: { bars: Bar[]; tf: 
       const room = node.clientWidth - 90;
       chart.setOffsetRightDistance(12);
       chart.setBarSpace(Math.max(2, Math.min(28, room / (shifted.length + 1))));
+      if (marks?.length) {
+        const ink: Record<ChartMark['tone'], string> = {
+          entry: token('--text', '#222'), stop: down, target: up, exit: token('--text-dim', '#555'),
+        };
+        const at = (t: number) => t + offsetMinutesAt(t) * 60_000;
+        for (const m of marks) {
+          chart.createOverlay({
+            name: m.kind === 'line' ? 'priceLine' : 'simpleAnnotation', lock: true,
+            points: [{ timestamp: at(m.t), value: m.price }], extendData: m.label,
+            styles: { line: { color: ink[m.tone], style: m.kind === 'line' ? 'dashed' : 'solid' }, text: { color: ink[m.tone] } },
+          });
+        }
+      }
+      if (focus != null) chart.scrollToTimestamp(focus + offsetMinutesAt(focus) * 60_000);
       requestAnimationFrame(() => { if (!gone) setDrawMs(Math.round(performance.now() - t0)); });
     }).catch(() => setFailed(true));
     return () => { gone = true; if (kc) kc.dispose(node); };
-  }, [bars, tf, label]);
+  }, [bars, tf, label, marks, focus]);
 
   return (
     <div data-bars-chart data-draw-ms={drawMs ?? undefined}>

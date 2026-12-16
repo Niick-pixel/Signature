@@ -2268,6 +2268,153 @@ await check('Replay data: empty at first, a fetched folder imported, a day drawn
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Replay: a blind session, planned, decided on the clock, ordered with clicks, ended, then dated and logged as a backtest', async () => {
+  // Three weeks of October: more than the eleven trading days a session needs (ten behind the day).
+  const src = fs.mkdtempSync(path.join(os.tmpdir(), 'signature-fetch-'));
+  const m1 = path.join(src, 'bars', 'usatechidxusd', 'm1', '2025');
+  fs.mkdirSync(m1, { recursive: true });
+  let p = 24000;
+  for (let d = Date.parse('2025-10-05T00:00:00Z'); d <= Date.parse('2025-10-31T00:00:00Z'); d += 86400000) {
+    const wd = new Date(d).getUTCDay();
+    if (wd === 6) continue;
+    const rows = ['t,o,h,l,c'];
+    for (let i = 0; i < 1440; i++) {
+      const t = d + i * 60000, h = i / 60;
+      if ((wd === 0 && h < 22) || (wd === 5 && h >= 21) || (h >= 21 && h < 22)) { rows.push(`${t},${p},${p},${p},${p}`); continue; }
+      const c = +(p + ((i * 7919 + d / 60000) % 23) - 11).toFixed(2);
+      rows.push(`${t},${p},${Math.max(p, c) + 3},${Math.min(p, c) - 3},${c}`);
+      p = c;
+    }
+    fs.writeFileSync(path.join(m1, `${new Date(d).toISOString().slice(0, 10)}.csv`), rows.join('\n') + '\n');
+  }
+  const { page, errors } = await open({ width: 1500, height: 950 }, { nav: 'side' });
+  const imp = await page.evaluate((folder) => fetch('/api/market-bars', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'import', folder }) }).then((r) => r.ok), src);
+  expect(imp, 'the folder imported');
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.fill('[data-settings-search]', 'dukascopy');
+  await page.click('[data-settings-cat="replay"]');
+  await page.click('[data-replay-open]');
+  await page.waitForURL(/\/replay$/);
+  // Setup: the replay-day checks above leave a day open, and a new plan needs it closed (as anywhere).
+  await page.evaluate(async () => {
+    const st = await (await fetch('/api/replay')).json();
+    if (st.active) await fetch('/api/replay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'close', id: st.active.id, outcome: 'C' }) });
+  });
+  await page.click('[data-replay-start]');
+  // The plan: the existing replay plan builder, blind — no date field, no date anywhere.
+  const B = '[data-replay-builder="blind"]';
+  await page.waitForSelector(B);
+  expect(await page.locator(`${B} [data-replay-date]`).count() === 0 && !/20\d\d|October/.test(await page.locator(B).innerText()), 'the builder shows no date');
+  expect(await page.locator('[data-replay-play]').isDisabled(), 'no Play before the plan is locked');
+  const grp = (id) => page.locator(`${B} [data-replay-group="${id}"]`);
+  await grp('h4').locator('[data-option="Bull"]').click(); await grp('h1').locator('[data-option="Yes"]').click();
+  await grp('taken').locator('[data-option]').last().click();
+  await grp('news').locator('[data-option="None"]').click(); await grp('open').locator('[data-option="Discount"]').click();
+  await grp('draw-side').locator('[data-option="Above"]').click();
+  await grp('draw-level').locator('[data-option]').first().click();
+  for (const k of ['a', 'b']) {
+    await grp(`${k}-zones`).locator('[data-option]').first().click();
+    await grp(`${k}-target`).locator('[data-option]').first().click();
+    await grp(`${k}-kill`).locator('[data-option="1H closes against the bias"]').click();
+  }
+  expect(/Ready to lock/.test(await page.locator('[data-builder-footer]').innerText()), 'every question answered');
+  await page.click('[data-lock-play]');
+  await page.waitForSelector('[data-replay-builder]', { state: 'detached' });
+  const locked = await page.evaluate(async () => (await (await fetch('/api/replay')).json()).active);
+  expect(locked && locked.context.h4 === 'Bull' && locked.replay_date.startsWith('2025-10-'), `locked as a replay day on the session's day: ${locked?.replay_date}`);
+  await page.waitForTimeout(1500);
+  await page.click('[data-replay-play]');
+  const body = await page.locator('[data-replay-session]').innerText();
+  expect(!/20\d\d|October|Oct\b/.test(body), `no date while it runs: ${body.slice(0, 200)}`);
+  expect(/no spread/.test(await page.textContent('[data-replay-footer]')), 'the footer says no spread');
+  // D decides (before the app-wide D, which would open the Day).
+  await page.keyboard.press('d');
+  await page.waitForSelector('[data-replay-decision]');
+  expect(/\/replay$/.test(page.url()), 'D stayed on the Replay');
+  const P = '[data-replay-decision]';
+  await page.click(`${P} [data-option="Long"]`);
+  for (const el of await page.locator(`${P} [data-option="2"]`).all()) await el.click();
+  await page.click(`${P} [data-option="one"]`);
+  await page.click('[data-replay-target="PDH/PDL"]');
+  // Step 1 shows the plan's A/B cards (as the New trade form does for a replay day) and asks the scenario; nothing is picked for you.
+  expect(await page.locator(`${P} [data-plan-strip]:not([data-plan-strip="none"])`).count() === 1, 'the plan strip');
+  expect(await page.locator(`${P} [data-option="A"][aria-pressed="true"], ${P} [data-option="A"][aria-checked="true"]`).count() === 0, 'no scenario picked for you');
+  await page.click(`${P} [data-option="A"]`);
+  expect(await page.getAttribute('[data-replay-grade]', 'data-replay-grade') === 'A+', 'graded');
+  await page.click('[data-replay-take]');
+  await page.waitForSelector('[data-replay-placing]');
+  expect(await page.locator('[data-replay-placing] [aria-pressed="true"], [data-replay-placing] [data-selected="true"]').count() === 0, 'no entry type picked for you');
+  await page.click('[data-replay-placing] [data-option="market_close"]');
+  const box = await page.locator('[data-replay-chart]').boundingBox();
+  for (const [ys, yt] of [[0.92, 0.1], [0.95, 0.06], [0.97, 0.03]]) {
+    await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * ys);
+    await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * yt);
+    if (await page.$eval('[data-replay-confirm]', (e) => !e.disabled)) break;
+    await page.locator('[data-replay-placing] button', { hasText: 'Clear' }).click();
+  }
+  await page.click('[data-replay-confirm]');
+  await page.waitForFunction(() => /— on\./.test(document.querySelector('[data-replay-msg]')?.textContent ?? ''));
+  for (let i = 0; i < 5; i++) await page.click('[data-replay-step]');
+  await page.click('[data-replay-end]');
+  await page.click('[data-replay-end-yes]');
+  await page.waitForSelector('[data-replay-ended]');
+  const day = await page.textContent('[data-replay-day]');
+  expect(/October \d+, 2025/.test(day), `the date only now: ${day}`);
+  const href = await page.getAttribute('[data-replay-step2]', 'href');
+  const t = await page.evaluate((id) => fetch('/api/trades/' + id).then((r) => r.json()), href.split('=')[1]);
+  expect(t.account === 'Backtest (FX Replay)' && t.instrument === 'NAS100' && t.decision === 'take', `a backtest: ${t.account} ${t.instrument} ${t.decision}`);
+  expect(t.date.startsWith('2025-10-'), `dated on the day played: ${t.date}`);
+  expect(t.entry_price > t.stop_loss && t.take_profit > t.entry_price && t.exit_price != null && t.r_multiple != null, `fills: ${t.entry_price} ${t.stop_loss} ${t.take_profit} ${t.exit_price} ${t.r_multiple}`);
+  expect(t.outcome_at == null, 'Step 2 left to write');
+  expect(t.replay_day_id === locked.id && t.plan_scenario === 'A', `joined the replay day: ${t.replay_day_id} ${t.plan_scenario}`);
+  // The day is closed with the existing step, which now shows the date.
+  expect(await page.locator('[data-replay-new]').isDisabled(), 'the day is closed before the next session');
+  await page.click('[data-replay-close-day]');
+  await page.waitForSelector('[data-close-day]');
+  expect(/October|Oct/.test(await page.textContent('[data-close-day] h2')), 'the close step has the date');
+  await page.click('[data-day-outcomes] [data-option="A"]');
+  await page.click('[data-next-day]');
+  await page.waitForSelector('[data-replay-new]:not([disabled])');
+  const closed = await page.evaluate(async () => (await (await fetch('/api/replay')).json()).active);
+  expect(closed == null, 'the replay day is closed');
+  await page.context().close();
+  fs.rmSync(src, { recursive: true, force: true });
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Trade page: below everything already there, MFE and MAE on the bars, exact when replayed and approximate on request', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(path.join(dir, 'journal.db'));
+  const replayed = db.prepare("SELECT id FROM trades WHERE bar_measure = 'replay' LIMIT 1").get();
+  expect(replayed, 'the Replay check left a replayed trade');
+  const id = globalThis.crypto.randomUUID();
+  db.prepare(`INSERT INTO trades (id, date, instrument, direction, session, reason, setup_type, htf_bias, premium_discount, target_type, outcome, explanation,
+    entry_price, stop_loss, take_profit, exit_price, entry_time, exit_time, r_multiple, mfe_r)
+    VALUES (?, '2025-10-21T08:00', 'NQ', 'Long', 'NY AM', 'Rules-based (A+ setup)', 'iFVG', 'With bias', 'Discount', 'Other', 'Win', '',
+    25100, 25080, 25140, 25120, '08:00:00', '08:40:00', 1, 0.9)`).run(id);
+  db.close();
+  const { page, errors } = await open({ width: 1400, height: 950 });
+  await page.goto(`${BASE}/trade/${replayed.id}`);
+  await page.waitForSelector('[data-trade-bars="replay"]');
+  const pageBottom = await page.$eval('[data-trade-page]', (e) => e.getBoundingClientRect().bottom);
+  const ours = await page.$eval('[data-trade-bars]', (e) => e.getBoundingClientRect().top);
+  expect(ours >= pageBottom - 90, `after the page's own content: ${ours} vs ${pageBottom}`);
+  expect(/Exact/.test(await page.textContent('[data-trade-bars-measure]')), 'a replayed trade is exact');
+  await page.click('[data-trade-bars-toggle]');
+  await page.waitForSelector('[data-bars-chart][data-draw-ms]', { timeout: 10000 });
+  await page.goto(`${BASE}/trade/${id}`);
+  await page.waitForSelector('[data-trade-bars="none"]');
+  await page.click('[data-trade-bars-run]');
+  await page.waitForSelector('[data-trade-bars="approx"]');
+  expect(/Approximate · CFD moved/.test(await page.textContent('[data-trade-bars-measure]')), 'labelled approximate, on the CFD');
+  const after = new DatabaseSync(path.join(dir, 'journal.db'));
+  const row = after.prepare('SELECT mfe_r, bar_measure, bar_mfe_r FROM trades WHERE id = ?').get(id);
+  after.close();
+  expect(row.mfe_r === 0.9 && row.bar_measure === 'approx' && typeof row.bar_mfe_r === 'number', `own MFE kept, new one stored: ${JSON.stringify(row)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

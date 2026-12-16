@@ -1,10 +1,12 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { Choice } from '@/components/ui/Select';
 import { BarsChart } from '@/components/bars/BarsChart';
 import { formatBytes, TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bars/bars';
+import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
 
 /*
   Settings → Replay data. Signature downloads nothing (rule 10): the trader runs `npm run fetch-bars`,
@@ -98,6 +100,7 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
             <Button onClick={() => void importFolder()} disabled={busy} data-replay-import title="Copies in the bars fetch-bars wrote to another folder. Days already here are left as they are.">{busy ? 'Importing…' : 'Import a folder…'}</Button>
             <Button onClick={() => void copy()} title="Copies the command above">{copied ? 'Copied' : 'Copy command'}</Button>
             <Button onClick={() => void load()} title="Read the folder again, after a fetch straight into it">Refresh</Button>
+            {s && s.tradingDays > 10 && <Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))} data-replay-open><Button tabIndex={-1} title="Blind sessions on these bars">Open the Replay</Button></Link>}
           </div>
           {msg && <p className="mt-1.5 text-[11px]" style={{ color: msg.bad ? 'rgb(var(--outcome-loss))' : 'var(--text-faint)' }} data-replay-msg>{msg.text}</p>}
           {s && <p className="mt-1.5 break-all text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Kept in {s.folder}{s.fetchedWith ? ` · fetched with ${s.fetchedWith}` : ''}</p>}

@@ -45,3 +45,12 @@ On a real trade whose day has a written plan, the trade form asks **"This mornin
 
 - **Plan match** then sets the trade against that one scenario (its direction, trigger and target), not against both plans at once; "Neither" is off plan.
 - **Stats** gain two widgets (in the gallery, tier "Useful"): **Your plans: A, B, neither** (R per trade by scenario; a trade outside both plans is never shown as the good side) and **With or against your bias** (R with the morning's written bias, against it, and on neutral days).
+
+## Sleep → R by sleep
+
+The check-in's existing sleep field (`daily_reviews.sleep_hours`) is read as it is; nothing about how it is
+asked or stored changes. **R by sleep** (Stats gallery, `lib/sleepBuckets.ts`) groups real trades by the
+sleep logged that morning: under 5 h, 5–6, 6–7, 7–8, 8 or more (a boundary falls upward: 6.0 is 6–7). Each
+bar has its n and, from the minimum sample on, the 80% interval of the mean R; under it, "Too early". Backtests
+are left out (dated on the day replayed, not the morning played) and days with no sleep logged are counted
+apart, never guessed. Plain colour throughout: sleep is not a rule, so no bar is ever "good".

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { TradeView } from '@/components/trade/TradeView';
+import { TradeBarsSection } from '@/components/trade-bars/TradeBarsSection';
 import { getTrade, listTrades } from '@/db/trades';
 import { getBars, listExecutions } from '@/db/executions';
 import { getPrep } from '@/db/prep';
@@ -61,6 +62,8 @@ export default async function TradePage({ params }: { params: Promise<{ id: stri
         <TradeView trade={trade} exec={exec} bars={bars} plan={plan} broken={broken} prev={prev} next={next}
           metrics={metrics} excursion={ex} entryAt={entryAt} studyNotes={notesForTrade(id)} tilt={tiltNotes}
           drawnR={Object.values(drawingsFor(shotsFor(id).map((x) => x.path))).find((d) => d.r != null)?.r ?? null} />
+        {/* New, below everything above: the trade on the Replay data and its MFE/MAE there. */}
+        <TradeBarsSection id={id} />
       </div>
     </div>
   );

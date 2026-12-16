@@ -112,7 +112,12 @@ const dirTone = (d: string) => (d === 'Long' ? WIN : LOSS);
 type PlanShape = { context: ReplayContext; scenarios: ReplayScenarios };
 /** The live session's plan, in the same builder (the morning check-in's Plan tab): today's date, saved to the day's prep. */
 export type SessionMode = { day: string; start: PlanShape | null; last: PlanShape | null; onSave: (plan: PlanShape) => Promise<string | null> };
-type BuilderProps = { open: boolean; onClose: () => void; last: ReplayDay | null; amend?: ReplayDay | null; instrument?: string | null; onLocked?: (d: ReplayDay) => void; session?: SessionMode };
+/**
+ * A blind Replay session's plan (components/replay-session): the same builder, with no date on it. `timesDay` only
+ * puts New York times on the trader's clock and is never shown; the session's own route locks the replay day.
+ */
+export type BlindMode = { label: string; timesDay: string; onSave: (plan: PlanShape) => Promise<string | null> };
+type BuilderProps = { open: boolean; onClose: () => void; last: ReplayDay | null; amend?: ReplayDay | null; instrument?: string | null; onLocked?: (d: ReplayDay) => void; session?: SessionMode; blind?: BlindMode };
 
 /** The two kinds of plan, told apart everywhere they show: a backtest's replay day, or today's live session. */
 export const PLAN_KIND = {
@@ -133,6 +138,10 @@ export function PlanKindBadge({ kind }: { kind: keyof typeof PLAN_KIND }) {
 export function SessionPlanBuilder({ session, onClose }: { session: SessionMode; onClose: () => void }) {
   return <BuilderBody open onClose={onClose} last={null} session={session} />;
 }
+/** The builder inside a blind Replay session: no date anywhere, locked through the session. */
+export function BlindPlanBuilder({ blind, onClose }: { blind: BlindMode; onClose: () => void }) {
+  return <BuilderBody open onClose={onClose} last={null} blind={blind} />;
+}
 export function ReplayBuilder(props: BuilderProps) {
   return (
     <Overlay open={props.open} onClose={props.onClose} className="max-h-[calc(100dvh-2rem)] w-[min(86rem,calc(100vw-2rem))] max-w-full overflow-y-auto rounded-[calc(24px*var(--rk))] p-5" surface="color-mix(in srgb, var(--bg-raised) 96%, transparent)">
@@ -142,13 +151,13 @@ export function ReplayBuilder(props: BuilderProps) {
   );
 }
 
-function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session }: BuilderProps) {
+function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session, blind }: BuilderProps) {
   const { prefs } = usePreferences();
   const sessionStart = session?.start ?? null;
   const start = useMemo(() => (sessionStart ? { context: sessionStart.context, scenarios: sessionStart.scenarios }
     : amend ? copyPlan({ context: amend.amended_context ?? amend.context, scenarios: amend.amended_scenarios ?? amend.scenarios }) : null), [sessionStart, amend]);
   // Today's calendar date by default (the day you sat the replay); the chart's own day can still be typed. A live session is today.
-  const [date, setDate] = useState(() => (session ? session.day : amend ? amend.replay_date : localDay()));
+  const [date, setDate] = useState(() => (session ? session.day : blind ? blind.timesDay : amend ? amend.replay_date : localDay()));
   const [context, setContext] = useState<ReplayContext>(() => start?.context ?? emptyContext());
   const [raw, setRaw] = useState<ReplayScenarios>(() => start?.scenarios ?? emptyScenarios());
   const [focus, setFocus] = useState(0);
@@ -233,8 +242,8 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
     if (missing.length) { setError(`Still to tap: ${missing.join(', ')}.`); return; }
     setSaving(true); setError(null);
     const plan = toSave();
-    if (session) {
-      const err = await session.onSave(plan);
+    if (session || blind) {
+      const err = await (session ?? blind)!.onSave(plan);
       setSaving(false);
       if (err) setError(err);
       return;
@@ -258,7 +267,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
     onLocked?.(body as ReplayDay);
     onClose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missing, amend, context, raw, date, instrument, last, onLocked, onClose, start, session, openRef, autoNews]);
+  }, [missing, amend, context, raw, date, instrument, last, onLocked, onClose, start, session, blind, openRef, autoNews]);
 
   useEffect(() => {
     if (!open) return;
@@ -364,15 +373,16 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
   };
 
   return (
-      <div data-replay-builder={session ? 'session' : amend ? 'amend' : 'plan'}>
+      <div data-replay-builder={session ? 'session' : blind ? 'blind' : amend ? 'amend' : 'plan'}>
         <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-[20px] font-semibold">{session ? 'Plan today’s session' : amend ? `Amend Day ${amend.sequence}` : 'Plan replay day'}</h1>
+              <h1 className="text-[20px] font-semibold">{session ? 'Plan today’s session' : blind ? `Plan ${blind.label}` : amend ? `Amend Day ${amend.sequence}` : 'Plan replay day'}</h1>
               <PlanKindBadge kind={session ? 'session' : 'backtest'} />
             </div>
             <p className="mt-0.5 text-[12.5px]" style={dim} data-builder-sub>
               {session ? `${new Date(`${session.day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · the same builder as the backtest. Taps only · Enter saves; change it any time today.`
+                : blind ? 'Blind: no date until the session ends. Taps only. Keys: 1–9 pick in the lit group · Tab / ↑ ↓ move · Enter locks and plays.'
                 : amend ? 'The locked plan stays as it was; this is kept beside it, and the day shows as amended everywhere.'
                 : 'Taps only. Keys: 1–9 pick in the lit group · Tab / ↑ ↓ move · Enter locks.'}
             </p>
@@ -381,7 +391,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
             <div className="flex items-end gap-2">
               {session.last && <Button onClick={() => copyFrom(session.last)} data-copy-last title="The scenarios only: the context is read fresh every day.">Copy yesterday’s scenarios</Button>}
             </div>
-          ) : (
+          ) : blind ? null : (
           <div className="flex items-end gap-2">
             <div className="w-[12.5rem]">
               <Field quiet label={`FX Replay date${date ? ` · ${weekdayOf(date) ?? 'weekend'}` : ''}`}>

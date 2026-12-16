@@ -24,8 +24,8 @@ the fetch found empty). `index.json` caches each file's counts for the Settings 
 modification time; safe to delete).
 
 The files are **never rewritten** by the app. They are market data, not the journal: not in `journal.db`,
-the daily backups, the second-folder zip or the export, and they can always be fetched again. No migration,
-no export version change.
+the daily backups, the second-folder zip or the export, and they can always be fetched again. The files
+need no migration; the Replay sessions played on them do (below).
 
 ## Reading them (`lib/bars/bars.ts`, pure and tested)
 
@@ -44,3 +44,66 @@ no export version change.
 
 `components/bars/BarsChart.tsx` (KLineChart). Used only by the new Replay screens and the Settings preview;
 the trade page's own chart (`TradeChart`) is untouched.
+
+## The Replay (`/replay`)
+
+Blind sessions on these bars. Opened from Settings → Replay data → **Open the Replay** (shown once there
+are more than ten trading days) or at `/replay`. The tab bar is unchanged.
+
+1. **Start.** A trading day not played before is picked at random from those with ten trading days
+   behind it. The session is numbered ("Session #12"); its date is stored but never sent to the screen
+   until it ends. Playback starts at 07:00 New York with the ten days drawn behind it.
+2. **Plan first, in the existing replay plan builder** (Scenario A/B: 4H, 1H, taken, news, open, draw,
+   then each scenario's zone, target and kill switch), in its **blind mode**: no date field, no date
+   anywhere. Lock & play locks it as a normal replay day (`replay_days`) dated with the session's day on
+   the server, so the Replay's trades join the existing Replay-plan stats. As anywhere, an open replay
+   day must be closed first. Play is locked until the plan is.
+3. **Play.** 1×, 2×, 5×, 10×, 30× minutes per second, +1m, Next candle. Never backwards. Keys: Space,
+   →, **D**. The Replay listens in the capture phase, so its D decides instead of the app-wide D (Day).
+   Drawings: line, box, FVG box; right-click removes one; they are saved with the session.
+4. **Decide (D).** The clock (Settings → decision seconds, 40 by default) and Step 1 as the trade form
+   asks it: direction, the four rows, the singular gap, the scenario (the plan's A/B cards above it, as
+   Step 1 shows a replay day's; A, B or Unplanned picked every time, nothing pre-picked; a no-bias plan
+   caps both at B), leg, HTF origin, target, planned R. Take (with the override
+   prompt when the grade asks for one), Pass with reasons, or "Not a setup" while nothing is answered.
+   At zero the decision is logged as **missed**.
+5. **Order with clicks.** "Market at close" or "Limit at click", nothing pre-picked. Clicks set the
+   entry (limit only), stop and target, rounded to 0.25; the order is checked (stop and target on the
+   right sides) and its R shown. No typed prices (rule 2): the clicked prices go into the existing
+   `entry_price`, `stop_loss`, `take_profit` columns.
+6. **Fills** (`lib/bars/sim.ts`, pure and tested): no spread; stop first when one candle reaches both;
+   a gap through the stop fills at the open; the target fills at the target, never better. A market
+   order enters at the last close and is judged from the next candle. A limit fills at its price, can
+   be stopped on the fill candle but not reach its target there, and is cancelled if the target trades
+   first. An open position at the end of the session closes at the last close (Time).
+7. **End.** The date appears. Each decision was logged **when it was made**, as a backtest like any
+   other (account Backtest, reason "Backtest replay", NAS100, dated on the day played), so the calendar,
+   Home and Stats treat it exactly as before. Step 2 opens the existing form with the R and the exit the
+   bars gave; outcome and lesson are written there. Step 2 waits until the end because it shows the date.
+   The plan's day is then closed with the existing "what played out?" step; the next session waits for it.
+
+### Stored (migration 057, rollback in `db/rollback/`)
+
+- `bar_sessions`: id, number, day, plan, cursor, tf, drawings, replay_day_id (the locked plan), ended_at, created_at.
+- Trades taken in a session carry the existing `replay_day_id` and `plan_scenario`.
+- On `trades`, new columns only: `bar_session_id`, `entry_type`, `bar_mfe_points`, `bar_mae_points`,
+  `bar_mfe_r`, `bar_mae_r`, `bar_reached_1r`, `bar_max_r`, `bar_measure` (`replay` exact, `approx`
+  measured afterwards on the CFD). They never feed `mfe_r` / `mae_r` / `reached_1r`, the execution checks
+  or the Flaw Deck.
+- Export **version 37**: `bar_sessions` and `bar_fills` (each replayed trade's columns by id). Restore
+  is idempotent and never writes over replay columns a trade already has. The bar files themselves stay
+  out of the export.
+
+## On the trade page (new sections, below everything that was there)
+
+`components/trade-bars/TradeBarsSection.tsx`, mounted after `TradeView` on `/trade/[id]`. Nothing above it
+moves or changes; with no Replay data imported at all it doesn't render.
+
+- **MFE / MAE on the bars.** A replayed trade shows its exact numbers (filled on these bars). Any other NQ,
+  MNQ or NAS100 trade with an entry, a stop and entry/exit times can be **measured from the bars**: the CFD
+  is moved onto the trade's prices (its entry less the CFD's close in the entry minute) and read from the
+  entry to the exit, stop first; stored as `approx` and labelled approximate. It never writes over an
+  exact one, and it never touches `mfe_r` / `mae_r` / `reached_1r`, the execution checks or the Flaw Deck.
+- **On the bars** (collapsed): three hours before the entry to two after the exit, 1m or 5m, with the
+  entry, stop and target drawn from the entry candle and the exit marked. KLineChart; `TradeChart` stays
+  as it is.

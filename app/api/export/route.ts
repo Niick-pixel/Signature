@@ -14,6 +14,7 @@ import { NextResponse } from 'next/server';
 import { listTrades } from '@/db/trades';
 import { listCashEvents } from '@/db/cash';
 import { exportRawTables } from '@/db/rawTables';
+import { exportBarReplay } from '@/db/barSessions';
 import { listJournalPages } from '@/db/journal';
 import { listDailyReviews, listWeeklyReviews } from '@/db/reviews';
 import { listPreps } from '@/db/prep';
@@ -197,7 +198,8 @@ export async function GET(request?: Request) {
     // 34: plan v3 — one first target + an optional runner, the draw (side, level), news as a list, the open reference, the stored Read badges and the news blackout; "Standing only".
     // 35: the daily trade review (055, raw table trade_reviews).
     // 36: several paths (056): `paths`, and each step's path_id, due_on and done_note.
-    version: 36,
+    // 37: the Replay (057): `bar_sessions`, and `bar_fills` — each replayed trade's entry type and MFE/MAE on the bars.
+    version: 37,
     exported_at: now.toISOString(),
     count: trades.length,
     trades,
@@ -228,6 +230,7 @@ export async function GET(request?: Request) {
     ...exportPredictions(),
     ...exportEdge(),
     ...exportRawTables(),
+    ...exportBarReplay(),
   };
 
   const zip = makeZip([

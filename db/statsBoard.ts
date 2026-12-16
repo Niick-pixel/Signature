@@ -4,6 +4,7 @@ import { consolidateBoards, listBoards, seedBoards, type StoredBoard } from './d
 import { statsEngine, type StatsParams } from './statsEngine';
 import { flawDeck, type Deck } from './flaws';
 import { processOverview } from './consistency';
+import { listDailyReviews } from './reviews';
 import { addDays } from '../lib/consistency';
 import { registry, type View } from '../lib/dashboard/catalog';
 import { DEFAULT_BOARDS, LEGACY_BOARDS } from '../lib/dashboard/defaults';
@@ -80,6 +81,9 @@ function makeViews(filters: Record<string, string>) {
     const o = processOverview(today, addDays(today, -45));
     return (routine = { today, days: o.days, streak: o.streak, earliest: o.earliest });
   };
+  // Sleep from the morning check-ins: one read per page, only when a widget asks (R by sleep).
+  let sleep: Record<string, number> | null = null;
+  const sleepOf = () => (sleep ??= Object.fromEntries(listDailyReviews().filter((d) => d.sleep_hours != null).map((d) => [d.day, d.sleep_hours as number])));
   const viewFor = (s: Source, period: string | undefined, lastN: number | null, family: FamilyScope = 'all'): View | null => {
     const key = `${s}|${period ?? ''}|${lastN ?? ''}|${family}`;
     if (views.has(key)) return views.get(key)!;
@@ -97,6 +101,7 @@ function makeViews(filters: Record<string, string>) {
       deck: () => (deck ??= flawDeck(deckSource)),
       deckAll: () => (deckAll ??= flawDeck('all')),
       routine: routineOf,
+      sleep: sleepOf,
     });
     views.set(key, v);
     return v;

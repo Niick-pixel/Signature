@@ -28,11 +28,16 @@ import { TRIAL_RUBRIC } from '../rubric';
 import { V2_SCORE_UNLOCK } from '../decision';
 import type { DeckFlaw } from '../../db/flaws';
 import type { FlawVM, ListRow } from './vm';
+import { rBySleep } from '../sleepBuckets';
 
 /** The routine (lib/consistency): every day's rings from the journal's start, read only when a widget asks. */
 export interface RoutineData { today: string; days: DayRings[]; streak: Streak; earliest: string }
 /** What a select reads: the engine for its scope, plus the flaw deck and the routine (each built only when asked). */
-export interface View extends StatsEngine { source: Source; deck: () => Deck; deckAll: () => Deck; routine: () => RoutineData }
+export interface View extends StatsEngine {
+  source: Source; deck: () => Deck; deckAll: () => Deck; routine: () => RoutineData;
+  /** The sleep logged in each morning's check-in (day → hours), read only when a widget asks. */
+  sleep: () => Readonly<Record<string, number>>;
+}
 type Sel = (v: View, cfg: import('./types').WidgetCfg) => ViewModel;
 type Att = (v: View, today: string) => Attention | null;
 
@@ -801,6 +806,25 @@ add({
     return { kind: 'bars', horizontal: true, marker: { value: 0, label: '0R' }, claim: { n, level: null },
       items: rows.filter((r) => r.n > 0).map((r) => ({ label: r.label, value: r.avgR ?? 0, display: `${R(r.avgR)} · n ${r.n}`, tone: (r.key === 'against' ? 'watch' : 'accent') as Tone })),
       caption: `R per trade · too early under ${MIN_N} each` };
+  },
+});
+
+add({
+  id: 'r-by-sleep', title: 'R by sleep', category: 'chart', kind: 'bars', sizes: ['M', 'S'], defaultSize: 'M', claims: true, minTrades: 0,
+  settings: {},
+  help: 'Real trades by the sleep you logged in that morning\'s check-in: under 5 hours, 5–6, 6–7, 7–8, 8 or more. Backtests are left out: they are dated on the day they replay, not the morning you played them. Days with no sleep logged are counted apart.',
+  select: (v) => {
+    const { rows, n, noSleep } = rBySleep(v.settled, v.sleep());
+    if (!n) return { kind: 'text', headline: '', tone: 'neutral', tooEarly: { ghost: 'bars', text: 'Needs real trades on mornings with your sleep logged in the check-in.', href: '/new', hrefLabel: 'Log a trade' } };
+    return { kind: 'bars', horizontal: true, marker: { value: 0, label: '0R' }, claim: { n, level: null, unit: 'R' },
+      items: rows.filter((r) => r.n > 0).map((r) => {
+        const early = r.n < MIN_N;
+        return { label: r.label, value: r.mean ?? 0, tone: (early ? 'muted' : 'accent') as Tone,
+          display: early ? `Too early · n ${r.n}` : `${R(r.mean)} · n ${r.n}`,
+          sub: !early && r.lo80 != null && r.hi80 != null ? `80% ${R(r.lo80)} to ${R(r.hi80)}` : undefined,
+          ...(!early && r.lo80 != null && r.hi80 != null ? { lo: r.lo80, hi: r.hi80 } : {}) };
+      }),
+      caption: `Mean R per trade · too early under ${MIN_N} each${noSleep ? ` · ${plural(noSleep, 'trade')} with no sleep logged` : ''}` };
   },
 });
 
