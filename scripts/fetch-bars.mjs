@@ -103,7 +103,8 @@ if (args.preview) {
     const session = have.at(-1), history = have.slice(-11, -1);
     const read = (d) => readFileSync(join(root, dayPath(d)), 'utf8').trim().split('\n').slice(1).map((l) => l.split(',').map(Number));
     const rows = [...history, session].flatMap(read);
-    copyFileSync(require.resolve('klinecharts/dist/umd/klinecharts.min.js'), join(root, 'bars', 'klinecharts.min.js'));
+    // klinecharts only exports its package.json and main entry, so find the browser build from the package folder.
+    copyFileSync(join(dirname(require.resolve('klinecharts/package.json')), 'dist', 'umd', 'klinecharts.min.js'), join(root, 'bars', 'klinecharts.min.js'));
     write('bars/preview.html', `<!doctype html><meta charset="utf-8"><title>Replay data preview</title>
 <body style="margin:0;font:13px system-ui;background:#f6f1e6"><div style="padding:8px 12px" id="info">Drawing…</div><div id="c" style="height:calc(100vh - 36px)"></div>
 <script src="klinecharts.min.js"></script><script>
