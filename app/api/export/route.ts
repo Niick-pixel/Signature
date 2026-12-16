@@ -15,6 +15,7 @@ import { listTrades } from '@/db/trades';
 import { listCashEvents } from '@/db/cash';
 import { exportRawTables } from '@/db/rawTables';
 import { exportBarReplay } from '@/db/barSessions';
+import { exportColdReads } from '@/db/coldRead';
 import { listJournalPages } from '@/db/journal';
 import { listDailyReviews, listWeeklyReviews } from '@/db/reviews';
 import { listPreps } from '@/db/prep';
@@ -199,7 +200,8 @@ export async function GET(request?: Request) {
     // 35: the daily trade review (055, raw table trade_reviews).
     // 36: several paths (056): `paths`, and each step's path_id, due_on and done_note.
     // 37: the Replay (057): `bar_sessions`, and `bar_fills` — each replayed trade's entry type and MFE/MAE on the bars.
-    version: 37,
+    // 38: Cold Read (058): `cold_reads` — each read, its rows, call and time.
+    version: 38,
     exported_at: now.toISOString(),
     count: trades.length,
     trades,
@@ -231,6 +233,7 @@ export async function GET(request?: Request) {
     ...exportEdge(),
     ...exportRawTables(),
     ...exportBarReplay(),
+    ...exportColdReads(),
   };
 
   const zip = makeZip([

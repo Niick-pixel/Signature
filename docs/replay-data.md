@@ -117,3 +117,4 @@ A past decision, read again without knowing how it went. Logic in `lib/coldRead.
 - **The reveal.** The date, what happened (a replayed trade's result comes from the bars once they closed it, Step 2 written or not; any other trade once Settled), my call, and the four rows cold beside the rows logged, with the letter from the rows on each side. Trades graded before Rubric v2 are shown but never compared (rule 11).
 - **Stats, each with its n.** Median decision time (timeouts excluded), cold vs logged letter agreement (v2 trades only), skipped winners (a winner passed or left to the clock), taken losers.
 - **No repeats.** An item isn't dealt again for 30 days.
+- Export **version 38**: `cold_reads`. Restore adds the reads it does not already have (by id).
