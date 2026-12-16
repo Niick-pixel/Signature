@@ -1864,8 +1864,11 @@ await check('Glass edge cases: forced colours turn glass and the wallpaper off; 
   await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 3 && document.querySelector('canvas[data-wallpaper]'), null, { timeout: 10000 });
   // Printed: no wallpaper, no glass layers.
   await page.emulateMedia({ media: 'print' });
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('canvas[data-wallpaper]')).display === 'none'
-    && getComputedStyle(document.querySelector('[data-lg-on]'), '::before').display === 'none'), 'print: plain surfaces');
+  // Asked until it holds: the wallpaper canvas and a glass panel can be swapped for new ones between two reads.
+  expect(await page.waitForFunction(() => {
+    const canvas = document.querySelector('canvas[data-wallpaper]'); const glass = document.querySelector('[data-lg-on]');
+    return canvas && glass && getComputedStyle(canvas).display === 'none' && getComputedStyle(glass, '::before').display === 'none';
+  }, null, { timeout: 5000 }).then(() => true, () => false), 'print: plain surfaces');
   await page.emulateMedia({ media: 'screen' });
   // The system's Reduce motion: the wallpaper holds one still frame.
   await page.emulateMedia({ reducedMotion: 'reduce' });
