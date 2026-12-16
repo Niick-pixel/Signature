@@ -1636,21 +1636,21 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
 }
 [data-glass-drop][data-droplet][data-lg-on]::before { --lg-clear: 1; }
 /*
-  In flight the window frosts instead of bending, and nothing inside it refracts: the backdrop under a moving,
-  growing window changes every frame, and an SVG displacement over the whole window (with the lenses of every
-  button riding in it) was re-run per frame — 5 fps on a real machine. A frost blur is a fraction of that, and
-  at flight speed the bend is not seen anyway. It lands, and the refraction comes in.
+  In flight, nothing inside the window refracts: the lenses of every button riding in a moving, growing window
+  were re-run per frame (5 fps on a real machine). The window's own rim keeps its bend on the Full level, so it
+  opens and closes as glass, not as frost that turns into glass when it lands. Below Full, or once a flight
+  this session ran slow (data-fly-frost, lib/glass/flightWatch), the window frosts in flight instead.
 */
-[data-glass-drop][data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
+:root:not([data-glass-tier='full']) [data-glass-drop][data-lg-on]::before,
+:root[data-fly-frost] [data-glass-drop][data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
 [data-glass-drop] [data-lg-on]::before { backdrop-filter: none !important; }
 /*
-  A window you are working in frosts too. Its own displacement is redrawn on every frame anything inside it
-  changes (a letter typed, a pill picked, a countdown tick), and over a whole window that is an SVG filter run
-  on the CPU — the input lag on the New trade window. With focus anywhere inside it the window keeps the
-  same frost and tint, drops only the bend at its rim; its buttons and pills keep theirs. It lands bending,
-  and bends again once you click away.
+  A window you are typing in frosts. Its own displacement is redrawn on every frame anything inside it changes,
+  and over a whole window that is an SVG filter run on the CPU — the input lag on the New trade window. Only
+  while keys are going (data-typing, set by LiquidEngine and cleared 0.8 s after the last key): the window
+  keeps the same frost and tint, drops only the bend at its rim, and bends again as soon as you pause.
 */
-:is([data-sheet], [role='dialog'], [data-settings-window])[data-lg-on]:focus-within::before {
+:is([data-sheet], [role='dialog'], [data-settings-window])[data-lg-on][data-typing]::before {
   backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important;
 }
 /*

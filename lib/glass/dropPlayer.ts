@@ -5,9 +5,49 @@
  * nothing is swapped while it moves (a drop that re-made its maps every few frames flickered, and was
  * empty until it landed), and its contents ride inside it from the first frame.
  */
+import { watchFlight } from './flightWatch';
 import { refractionSupported } from './client';
 import { CLOSE, LONGEST, MENU, OPEN, boxOf, droplet, flightSeconds, intoButton, poseAt, type Box, type DropMotion } from './drop';
 import { currentTier } from './tierStore';
+import { menuRows, playMotion } from './motionPlayer';
+import { motionPick, pickLiquid, pickTint, type AppliedMotion } from './motionPrefs';
+import type { MotionKind } from './motions';
+
+/**
+ * Which of the Motion Lab's kinds a panel is: New trade and any large dialog are big windows, a smaller
+ * dialog (a confirm, a card) is a small window, and a menu is a menu.
+ */
+export function kindOfPanel(panel: HTMLElement, kind: 'window' | 'menu'): MotionKind {
+  if (kind === 'menu') return 'menu';
+  if (panel.matches('[data-sheet], [data-capture-root] *')) return 'window';
+  return panel.offsetWidth >= 560 || panel.offsetHeight >= 520 ? 'window' : 'popover';
+}
+
+/** A pick's glass, on the panel before the engine builds it (it reads data-liquid as it fits). */
+function dressFor(panel: HTMLElement, pick: AppliedMotion) {
+  panel.setAttribute('data-liquid', pickLiquid(pick.params));
+  const tint = pickTint(pick.params);
+  if (tint) panel.style.setProperty('--lg-tint', tint); else panel.style.removeProperty('--lg-tint');
+}
+
+/** Opens with the Motion Lab's pick: its glass first, then — once the glass is there — its animation. */
+function pickedOpen(panel: HTMLElement, pick: AppliedMotion, mk: MotionKind, button: Box | null, onFly?: () => void): () => void {
+  dressFor(panel, pick);
+  panel.dataset.motionKind = mk;
+  panel.style.visibility = 'hidden';
+  let alive = true; let wait = 0; let played: { stop: () => void } | null = null;
+  const t0 = performance.now();
+  const go = () => {
+    if (!alive) return;
+    if (!panel.dataset.lgOn && performance.now() - t0 < 260) { wait = requestAnimationFrame(go); return; }
+    onFly?.();
+    played = playMotion(panel, pick.def, pick.params, button, true, 1, mk === 'menu' ? { rows: menuRows(panel) } : {});
+  };
+  go();
+  const stop = () => { alive = false; cancelAnimationFrame(wait); panel.style.visibility = ''; played?.stop(); flying.delete(panel); };
+  flying.set(panel, { stop });
+  return stop;
+}
 
 /** The window's glass: lightly frosted (you read and type on it), bending clearly at its thick rim. */
 export const WINDOW_GLASS = { bezel: 24, refraction: 1.4, frost: 3.5 } as const;
@@ -182,9 +222,11 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   const anims: Animation[] = [panel.animate(move, { ...opts, id: 'lg-drop' }), panel.animate(shape, opts)];
   if (opening) for (const r of rs) anims.push(r.el.animate(r.even ? kids : fade, opts));
   const timers: number[] = [];
+  const unwatch = watchFlight();
   let over = false;
   const finish = () => {
     if (over) return; over = true;
+    unwatch();
     for (const id of timers) clearTimeout(id);
     for (const a of anims) a.cancel();
     onEnd();
@@ -205,8 +247,13 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
  */
 export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { motion?: DropMotion; onFly?: () => void } = {}): () => void {
   flying.get(panel)?.stop();
-  const home = homeOf(panel);
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
+  // The Motion Lab's pick for this kind, when there is one, replaces the drop.
+  const mk = kindOfPanel(panel, kind);
+  const pick = motionPick(mk);
+  if (pick) return pickedOpen(panel, pick, mk, button, opt.onFly);
+  delete panel.dataset.motionKind;
+  const home = homeOf(panel);
   const from = button ? droplet(button) : { x: home.x, y: home.y, hw: 22, hh: 22, r: 22 };
   const path = dropPath(from, home, opt.motion ?? (kind === 'menu' ? MENU : OPEN), true);
   for (const c of Array.from(panel.children)) for (const a of c.getAnimations()) if (a.id === 'lg-fade') a.cancel();
@@ -239,8 +286,16 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
  */
 export function dropClose(panel: HTMLElement, origin: Element | Box | null): Promise<void> {
   flying.get(panel)?.stop();
-  const home = homeOf(panel);
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
+  // Opened with a pick: closes with it too (its own close style).
+  const mk = panel.dataset.motionKind as MotionKind | undefined;
+  const pick = mk ? motionPick(mk) : null;
+  if (pick) {
+    const played = playMotion(panel, pick.def, pick.params, button, false, 1, mk === 'menu' ? { rows: menuRows(panel) } : {});
+    flying.set(panel, { stop: played.stop });
+    return played.done.then(() => { flying.delete(panel); });
+  }
+  const home = homeOf(panel);
   const to = button ? intoButton(button) : { x: home.x, y: home.y, hw: 10, hh: 10, r: 10 };
   const path = dropPath(home, to, CLOSE, false);
   // The contents only fade on the way out (their own layers, so the flight never repaints them).

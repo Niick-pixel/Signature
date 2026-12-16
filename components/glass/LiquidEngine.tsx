@@ -3,6 +3,12 @@
 import { useEffect } from 'react';
 import { DEFAULT_PARAMS, GlassSurface, type GlassParams } from '@/lib/glass/client';
 import { currentTier, onTierChange } from '@/lib/glass/tierStore';
+import { initFlyFrost } from '@/lib/glass/flightWatch';
+
+/** The windows whose rim bend pauses while you type into them (globals.css, [data-typing]). */
+const TYPED_IN = "[data-sheet], [role='dialog'], [data-settings-window]";
+/** How long after the last key the rim bends again (ms). */
+export const TYPING_IDLE = 800;
 
 /**
  * Liquid glass on the controls (docs/liquid-glass.md, Phase 1). Every element matching TARGETS gets a
@@ -107,8 +113,22 @@ export function LiquidEngine() {
       later();
     });
     scan();
+    initFlyFrost();
+
+    // Typing: the window being typed into pauses its rim bend until the keys stop.
+    const typing = new Map<HTMLElement, number>();
+    const onInput = (e: Event) => {
+      const w = (e.target as Element | null)?.closest?.<HTMLElement>(TYPED_IN);
+      if (!w) return;
+      clearTimeout(typing.get(w));
+      w.dataset.typing = '';
+      typing.set(w, window.setTimeout(() => { delete w.dataset.typing; typing.delete(w); }, TYPING_IDLE));
+    };
+    document.addEventListener('input', onInput, true);
 
     return () => {
+      document.removeEventListener('input', onInput, true);
+      for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }
       if (frame) cancelAnimationFrame(frame);
       dom.disconnect(); attrs.disconnect(); resize.disconnect(); offTier();
       dpr?.removeEventListener('change', onDpr); contrast.removeEventListener('change', rebuildAll);

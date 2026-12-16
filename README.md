@@ -2,9 +2,26 @@
 
 A local-only trade journal for an iFVG model on NQ/MNQ. It runs on your machine
 in its own window, stores everything on disk, and never talks to a server you
-don't control.
+don't control. The one thing it fetches is the ForexFactory economic calendar,
+for the news on your chart days.
 
-It exists to expose **why** you take trades, not just what happened.
+It exists to expose **why** you take trades, not just what happened. It is a
+journal, not a gatekeeper: it warns, explains and records, and never blocks a
+trade from being logged.
+
+**What is inside**
+
+| Where | What it is for |
+|---|---|
+| **New trade** | The Signature Grade decision: four rows scored at the candle close, against a clock, then Take or Pass. The grade locks with the decision. |
+| **Home** | The day: the morning check-in, the chart prep, the news, your path and the cards you chose. |
+| **Trades** | Every trade, filtered by account, grade, source and more; each opens to its chart, its answers and its review. |
+| **Analytics** | Seven tabs: Overview, Performance, Time, Habits, Psychology, Insights and Risk. |
+| **Calendar · Journal** | The month at a glance, and your written pages day by day. |
+| **Path** | Your goals as ordered or free steps, inside the app or out of it (see below). |
+| **Prop** | Each funded or evaluation account against its firm's rules: drawdown, targets, consistency. |
+| **Study** | Notes, playbooks and video notes with their trades, flashcards, the A+ gallery, lessons, a daily question, trade review and study time. |
+| **Glass Lab** | The look of the glass (Optics) and how windows and menus open (Motion). |
 
 ## Setup
 
@@ -179,15 +196,54 @@ openable in any viewer.
 
 `./data` is gitignored. Your trades never leave your machine.
 
-## Capturing a trade
+## Capturing a trade: Signature Grade
 
-The fastest path is to copy a chart in TradingView and press **⌘V / Ctrl+V**
-anywhere on the New Trade page. Drag-and-drop and click-to-browse work too.
+**New trade** (the title bar, or **N**) is a timed decision, not a form to fill
+in afterwards. Copy a chart in TradingView and press **⌘V / Ctrl+V** anywhere
+in it to attach the screenshot; drag-and-drop and click-to-browse work too.
 
-Field order is deliberate: screenshot, then **reason**, then explanation. You
-name your motive before there is any data on screen to rationalise with. Submit
-stays disabled until there is an image, a reason, and 80 characters of
-explanation.
+At the candle close you score four rows, 0, 1 or 2 each:
+
+| Row | 2 | 1 | 0 |
+|---|---|---|---|
+| Sweep | A named level taken (PDH/PDL, PWH/PWL, Asia/London high or low, data wick, EQH/EQL, major swing) | An internal swing (ITH/ITL) | No sweep |
+| Inversion | Closes through within 3 candles, with a body larger than recent candles | Slow (4+ candles) or a small body | A wick only, no close through |
+| Path | No opposing HTF gap and no opposing swing to the target | An opposing 5m gap or one opposing swing | An opposing 15m+ gap in the way |
+| Target | Named liquidity at 2R or more | ITH/ITL at 1.5 to 2R | Under 1.5R, or no target |
+
+Out of 8: **8 is A+, 6 or 7 is A, 5 is B, 4 or less is no trade.** Any row at
+0 is no trade, and so is a planned R under 1.5. Scenario B (against the bias),
+an unplanned trade, a no-bias replay day, or a long in the premium (a short in
+the discount) of the leg caps the grade at B. You then Take or Pass, and the
+grade is locked with that decision, before the outcome is known.
+
+It is stored as `rubric_version 5` and shown everywhere as "Signature Grade
+(4 rows)". Its letters are a different scale from the old checklist's: stats
+read one family at a time and never mix them. Older trades keep the checklist
+they were graded under (see [The legacy checklist](#the-legacy-checklist-frozen)).
+
+After the close there is the review: an honest re-grade, whether the rules were
+followed, and the mistake tags. Reviews can only be harsher. If a C setup won,
+it was still a C setup.
+
+## Path: your goals, as steps
+
+**Path** turns a goal into steps with criteria, and shows where you stand. A
+path can be **ordered** (one step at a time, each opening the next) or **free**
+(every open step at once, like habits). Paths start from a template (blank, a
+goal outside the app, habits and routine, master a setup, a challenge) or a copy of another one,
+and can carry a target date; one path is your main one, shown on Home.
+
+Each step can have a due date and criteria of four kinds:
+
+- **Auto**: read from your trades (number of trades, expectancy, win rate, total R, P&L, days traded, % graded before the outcome), at least or at most a value.
+- **Manual**: ticked by you, with a note.
+- **Number**: a value you log towards a target ("$500 / $18,000").
+- **Checklist**: items you tick one by one ("2 / 3 months").
+
+A path can be about anything, inside the app or out of it: funding an account,
+saving for something, a habit. Marking a step done before its criteria are met
+is allowed ("Mark done anyway") and records why.
 
 ## Before the session: the check-in
 
@@ -230,9 +286,29 @@ own.
 
 ## Appearance
 
-Signature opens in **light mode** and stays there — it does not follow your OS
-setting. The sun/moon button in the title bar switches to dark, and that choice
-is remembered per machine.
+**Themes.** Ten themes, light and dark (Cream, Ledger, Sage, Terracotta,
+Espresso, Nightfall, Paper, Mist, Graphite, Smoke), with accent colours, fonts
+and text size in the **Theme studio**. Six ready-made looks combine them in one
+click. The choice is remembered per machine and does not follow the OS setting.
+
+**Glass.** Settings → Appearance → Glass is **Liquid**, **Classic** or **Solid**.
+Liquid is refracting glass: an SVG displacement bends what is behind a surface
+at its rim. How much of it this machine draws is measured, not assumed, at one
+of four levels:
+
+| Level | What it draws |
+|---|---|
+| Full | Refraction with dispersion (the rim splits light into colour) |
+| Lens | Refraction only, about a third of the work |
+| Frost | Blur and the rim light, no refraction |
+| Solid | No blur at all |
+
+**Glass Lab.** *Optics* tunes the glass and measures the level. *Motion* has
+five or more animations for each thing that opens (big windows, small windows,
+drop-down menus, notifications), each with its speed, bounce, stagger and glass
+on sliders. The app ships with a built-in set; a pick made in the lab replaces
+it at once, everywhere, and "Back to the default" returns to it. Picks and
+presets copy out as text and import back.
 
 ## Scripts
 
@@ -260,10 +336,12 @@ The database enforces the model rather than trusting the app:
   be written directly and can never disagree with the answers that produced
   them.
 
-## The checklist
+## The legacy checklist (frozen)
 
-Grading is the plan's own weighted 100-point checklist, in three phases —
-rubric 3, since 2026-09-29 (every version is recorded in
+Before Signature Grade, trades were graded with the plan's own weighted
+100-point checklist, in three phases. It is frozen: no new trade is graded with
+it, and no old trade is ever re-graded. Its last version was rubric 3, from
+2026-09-29 (every version is recorded in
 [`db/RUBRIC.md`](db/RUBRIC.md), and no trade is ever re-graded by a later one):
 
 | Phase | Item | Points |

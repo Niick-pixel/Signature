@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CLOSE_MS, WINDOW_LIQUID, dropClose, dropOpen, dropsAllowed, lastPressed } from '@/lib/glass/dropPlayer';
+import { pickCloseMs } from '@/lib/glass/motionPrefs';
 
 /**
  * A panel (a dialog, a menu) that opens as a drop of liquid glass out of what opened it and closes back
@@ -33,6 +34,7 @@ export function useGlassDrop(open: boolean, { kind = 'window', solid = false, fr
     attach,
     liquid,
     liquidProps: liquid ? { 'data-liquid': WINDOW_LIQUID } : {},
-    exit: { opacity: 1, transition: { duration: CLOSE_MS / 1000 } },
+    // Mounted for as long as the close takes: the built-in drop's, or a slower Motion Lab pick's.
+    exit: { opacity: 1, transition: { duration: Math.max(CLOSE_MS, liquid ? (kind === 'menu' ? pickCloseMs('menu') : Math.max(pickCloseMs('window'), pickCloseMs('popover'))) : 0) / 1000 } },
   };
 }

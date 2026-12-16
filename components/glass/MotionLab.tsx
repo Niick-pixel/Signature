@@ -6,18 +6,19 @@ import { copyText } from '@/components/review/CopyForDiscussion';
 import { boxOfElement } from '@/lib/glass/dropPlayer';
 import { homeOf, playMotion, stopMotion, type Played } from '@/lib/glass/motionPlayer';
 import {
-  CLOSE_LABEL, CURRENT_IN_APP, KIND_EXAMPLE, KIND_LABEL, MOTION_KINDS, PARAM_SPEC, closeSeconds, exportLabState, motionById, motionsOf,
+  CLOSE_LABEL, KIND_EXAMPLE, KIND_LABEL, MOTION_KINDS, PARAM_SPEC, closeSeconds, exportLabState, motionById, motionsOf,
   openTiming, paramsFor, parseLabState, type CloseStyle, type MotionDef, type MotionKind, type MotionLabState, type MotionParams, type ParamKey,
 } from '@/lib/glass/motions';
+import { APP_DEFAULTS, LAB_STORE } from '@/lib/glass/motionPrefs';
 
 /**
  * Glass Lab → Motion: every way a big window, a small window, a drop-down menu and a notification could
  * arrive and leave (lib/glass/motions), each on real glass over a busy backdrop, with its speed, bounce and
- * glass on sliders. A pick per kind is what the app will be built from: "Copy my picks" hands them over as
- * text. Nothing here changes the app; it all stays in this browser (localStorage) until copied.
+ * glass on sliders. A pick per kind is used by the app at once, everywhere that kind opens (lib/glass/motionPrefs);
+ * "Back to the default" returns that kind to the built-in set. It all stays in this browser (localStorage).
  */
 
-const STORE = 'signature.motionLab.v1';
+const STORE = LAB_STORE;
 const EMPTY: MotionLabState = { picks: {}, presets: [], tuned: {} };
 
 function load(): MotionLabState {
@@ -38,7 +39,7 @@ const MENU_ROWS = ['All accounts', 'Demo · 25K', 'Live · Main', 'Eval · Lucid
 export function MotionLab() {
   const [state, setState] = useState<MotionLabState>(EMPTY);
   const [kind, setKind] = useState<MotionKind>('window');
-  const [selected, setSelected] = useState<Record<MotionKind, string>>({ ...CURRENT_IN_APP });
+  const [selected, setSelected] = useState<Record<MotionKind, string>>(() => ({ window: APP_DEFAULTS.window.motion, popover: APP_DEFAULTS.popover.motion, menu: APP_DEFAULTS.menu.motion, toast: APP_DEFAULTS.toast.motion }));
   const [open, setOpen] = useState(false);
   const [loop, setLoop] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -49,7 +50,12 @@ export function MotionLab() {
   const [importing, setImporting] = useState(false);
   const [paste, setPaste] = useState('');
 
-  useEffect(() => { setState(load()); }, []);
+  useEffect(() => {
+    const s = load();
+    setState(s);
+    // Open on what the app uses: a pick where there is one.
+    setSelected((sel) => { const next = { ...sel }; for (const k of MOTION_KINDS) { const c = s.picks[k]; if (c && motionById(c.motion)) next[k] = c.motion; } return next; });
+  }, []);
   useEffect(() => {
     const read = () => setLiquid(document.documentElement.dataset.glass === 'liquid');
     read();
@@ -59,7 +65,7 @@ export function MotionLab() {
   }, []);
 
   const def = motionById(selected[kind]) as MotionDef;
-  const params = state.tuned[def.id] ?? paramsFor(def);
+  const params = state.tuned[def.id] ?? (APP_DEFAULTS[def.kind].motion === def.id ? APP_DEFAULTS[def.kind].params : paramsFor(def));
   const update = useCallback((next: MotionLabState) => { setState(next); save(next); }, []);
   const setParams = (p: Partial<MotionParams>) => update({ ...state, tuned: { ...state.tuned, [def.id]: { ...params, ...p } } });
 
@@ -181,8 +187,8 @@ export function MotionLab() {
               style={{ borderColor: on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.08)' : 'var(--glass-fill)' }}>
               <span className="flex items-center gap-1.5 text-[12.5px] font-semibold">
                 {d.name}
-                {CURRENT_IN_APP[kind] === d.id && <span className="rounded-full px-1.5 text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={{ background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }}>In the app</span>}
-                {pick?.motion === d.id && <span className="rounded-full px-1.5 text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }} data-motion-picked>Your pick</span>}
+                {APP_DEFAULTS[kind].motion === d.id && <span className="rounded-full px-1.5 text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={{ background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }} data-motion-default>{pick ? 'Default' : 'Default · in the app'}</span>}
+                {pick?.motion === d.id && <span className="rounded-full px-1.5 text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }} data-motion-picked>Your pick · in the app</span>}
               </span>
               <span className="mt-0.5 block text-[11px] leading-snug" style={{ color: 'var(--text-dim)' }}>{d.blurb}</span>
             </button>
@@ -284,13 +290,22 @@ export function MotionLab() {
           onClick={() => { const { [def.id]: _gone, ...tuned } = state.tuned; void _gone; update({ ...state, tuned }); }}>Reset {def.name} to its defaults</button>
 
         <section className="space-y-2 border-t pt-3" style={{ borderColor: 'var(--glass-stroke)' }}>
-          <button type="button" data-motion-pick onClick={() => { update({ ...state, picks: { ...state.picks, [kind]: { motion: def.id, params } } }); say(`${def.name} is your pick for ${KIND_LABEL[kind].toLowerCase()}s.`); }}
+          <button type="button" data-motion-pick onClick={() => { update({ ...state, picks: { ...state.picks, [kind]: { motion: def.id, params } } }); say(kind === 'toast' ? `${def.name} is kept for notifications.` : `${def.name} now opens every ${KIND_LABEL[kind].toLowerCase()} in the app.`); }}
             className="w-full rounded-full px-3 py-2 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
             {pick?.motion === def.id ? 'Update my pick with these settings' : `Pick this for ${KIND_LABEL[kind].toLowerCase()}s`}
           </button>
           <p className="text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }}>
-            {pick ? <>Your pick: <b style={{ color: 'var(--text)' }}>{motionById(pick.motion)?.name}</b>.</> : 'No pick yet for this kind.'} Picks are what the app will be built from: copy them and send them to me.
+            {pick
+              ? <>The app uses your pick: <b style={{ color: 'var(--text)' }}>{motionById(pick.motion)?.name}</b>.</>
+              : <>The app uses the default: <b style={{ color: 'var(--text)' }}>{motionById(APP_DEFAULTS[kind].motion)?.name}</b>. A pick replaces it at once, everywhere.</>}
+            {kind === 'toast' && ' No notification in the app is glass yet: this one is kept for when one is.'}
           </p>
+          {pick && (
+            <button type="button" data-motion-unpick className="text-[11.5px] underline-offset-2 hover:underline" style={{ color: 'var(--text-dim)' }}
+              onClick={() => { const { [kind]: _gone, ...picks } = state.picks; void _gone; update({ ...state, picks }); setSelected((s) => ({ ...s, [kind]: APP_DEFAULTS[kind].motion })); say(`${KIND_LABEL[kind]}s are back to the default.`); }}>
+              Back to the default ({motionById(APP_DEFAULTS[kind].motion)?.name})
+            </button>
+          )}
           <div className="flex gap-1.5">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Preset name" data-motion-preset-name
               className="min-w-0 flex-1 rounded-full border bg-transparent px-3 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)' }} />
@@ -315,7 +330,7 @@ export function MotionLab() {
         <section className="mt-auto space-y-1.5 border-t pt-3" style={{ borderColor: 'var(--glass-stroke)' }}>
           <div className="text-[12px] font-semibold">Hand them over</div>
           <p className="text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }} data-motion-summary>
-            {MOTION_KINDS.map((k) => `${KIND_LABEL[k]}: ${state.picks[k] ? motionById(state.picks[k]!.motion)?.name : '—'}`).join(' · ')}
+            {MOTION_KINDS.map((k) => `${KIND_LABEL[k]}: ${state.picks[k] ? motionById(state.picks[k]!.motion)?.name : `${motionById(APP_DEFAULTS[k].motion)?.name} (default)`}`).join(' · ')}
           </p>
           <div className="grid grid-cols-2 gap-1.5">
             <button type="button" data-motion-copy className="rounded-full border px-2 py-1.5 text-[12px] font-medium" style={{ borderColor: 'var(--glass-stroke)' }}

@@ -5,7 +5,7 @@
  * transforms and opacity only — never on the panel's own opacity, filter or clip, which would cut its glass
  * off from what it bends (the backdrop root). The glass fades through its own layers instead (::before, ::after).
  *
- * Nothing here is used by the app yet: the presets chosen in the lab are what the app will be built from.
+ * The app opens with lib/glass/motionPrefs: its built-in defaults, or a pick made in the lab.
  */
 import { spring } from './spring';
 import { MENU, OPEN, droplet, poseAt, type Box, type DropMotion } from './drop';

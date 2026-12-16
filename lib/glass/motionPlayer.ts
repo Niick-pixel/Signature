@@ -5,6 +5,7 @@
  * backdrop root and cut its glass off from what it bends): the glass fades through its own layers (::before,
  * ::after), and a reveal clips the contents, not the glass.
  */
+import { watchFlight } from './flightWatch';
 import { boxOf, type Box } from './drop';
 import { closeFrame, closeProgress, closeSeconds, openFrame, openTiming, type Frame, type MotionDef, type MotionParams } from './motions';
 
@@ -24,6 +25,10 @@ export function homeOf(panel: HTMLElement): Box {
 }
 
 /** Every animation this player started on the panel and its children, stopped. */
+/** The play that owns a panel now, and the panel's own styles from before the first of a run of plays. */
+const owner = new WeakMap<HTMLElement, object>();
+const baseline = new WeakMap<HTMLElement, { kids: Map<HTMLElement, string> }>();
+
 export function stopMotion(panel: HTMLElement) {
   for (const a of panel.getAnimations({ subtree: true })) if (a.id === ID) a.cancel();
 }
@@ -32,14 +37,38 @@ export function stopMotion(panel: HTMLElement) {
  * Plays it. `rate` slows everything (0.25 = slow motion) on top of the animation's own speed. Opening leaves
  * the panel at rest; closing leaves it hidden (visibility), for the caller to keep or unmount.
  */
-export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, origin: Box | null, opening: boolean, rate = 1): Played {
+/** The most rows a menu staggers; any after it arrive with the last. */
+export const MAX_ROWS = 14;
+
+/**
+ * A real menu's rows: its options or items wherever they sit, else the children of the first list-like box
+ * (three or more children). The lab marks its own (data-mrow).
+ */
+export function menuRows(panel: HTMLElement): HTMLElement[] {
+  const marked = Array.from(panel.querySelectorAll<HTMLElement>('[data-mrow], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]'));
+  if (marked.length >= 2) return marked;
+  const queue: Element[] = [panel];
+  while (queue.length) {
+    const el = queue.shift()!;
+    const kids = Array.from(el.children).filter((k): k is HTMLElement => k instanceof HTMLElement && k.offsetHeight > 0);
+    if (el !== panel && kids.length >= 3) return kids;
+    queue.push(...kids);
+  }
+  return [];
+}
+
+export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, origin: Box | null, opening: boolean, rate = 1, opt: { rows?: HTMLElement[] } = {}): Played {
   stopMotion(panel);
   panel.style.visibility = '';
   const to = homeOf(panel);
   const from = origin ?? { x: to.x, y: to.y, hw: 20, hh: 20, r: 20 };
   const kids = Array.from(panel.children) as HTMLElement[];
-  const rowEls = kids.filter((k) => k.hasAttribute('data-mrow'));
-  const rows = rowEls.length;
+  const rowEls = opt.rows ?? kids.filter((k) => k.hasAttribute('data-mrow'));
+  const rows = Math.min(rowEls.length, MAX_ROWS);
+  const rowOf = (el: HTMLElement) => { const i = rowEls.indexOf(el); return i < 0 ? -1 : Math.min(i, rows - 1); };
+  // Rows deeper than the panel's own children ride inside one: they move, and their parent does the rest.
+  const nested = rowEls.filter((r) => r.parentElement !== panel);
+  const nestedK: Keyframe[][] = nested.map(() => []);
   const pr = panel.getBoundingClientRect();
   const offsets = kids.map((k) => { const r = k.getBoundingClientRect(); return { x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height }; });
 
@@ -89,7 +118,7 @@ export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, or
     const even = Math.min(f.sx, f.sy);
     kids.forEach((k, j) => {
       const o = offsets[j];
-      const row = f.rows && k.hasAttribute('data-mrow') ? f.rows[rowEls.indexOf(k)] : null;
+      const row = f.rows && rowOf(k) >= 0 ? f.rows[rowOf(k)] : null;
       const kf: Keyframe = { offset };
       if (row) {
         const unsquash = f.rowsUnsquash ? ` scale(${(1 / Math.max(0.05, f.sx)).toFixed(4)}, ${(1 / Math.max(0.05, f.sy)).toFixed(4)})` : '';
@@ -105,16 +134,29 @@ export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, or
       else if (frames.some((g) => g.clip)) kf.clipPath = `circle(${(Math.hypot(pr.width, pr.height) * 2).toFixed(0)}px at 50% 50%)`;
       kidK[j].push(kf);
     });
+    nested.forEach((el, j) => {
+      const row = f.rows?.[rowOf(el)];
+      nestedK[j].push(row
+        ? { offset, transform: `translate(${row.x.toFixed(2)}px, ${row.y.toFixed(2)}px) rotate(${row.rot.toFixed(2)}deg)`, opacity: row.opacity.toFixed(3) }
+        : { offset, transform: 'none', opacity: '1' });
+    });
   });
 
-  // Children grow evenly about the panel's centre; unsquashed rows about their own top.
-  const saved = kids.map((k) => k.style.transformOrigin);
+  // Children grow evenly about the panel's centre; unsquashed rows about their own top. A play that interrupts
+  // another keeps the styles from before the first, and only the latest play cleans up: a cancelled play's
+  // finish runs a moment later and must not undo (or hide) the one that replaced it.
+  const me = {};
+  owner.set(panel, me);
+  let base = baseline.get(panel);
+  if (!base) { base = { kids: new Map() }; baseline.set(panel, base); }
+  for (const k of kids) if (!base.kids.has(k)) base.kids.set(k, k.style.transformOrigin);
   kids.forEach((k, j) => {
     const o = offsets[j];
     k.style.transformOrigin = frames.some((f) => f.rowsUnsquash) ? '50% 0' : `${(pr.width / 2 - o.x).toFixed(1)}px ${(pr.height / 2 - o.y).toFixed(1)}px`;
   });
   panel.style.transformOrigin = '50% 50%';
   panel.dataset.glassDrop = opening ? 'open' : 'close';
+  const unwatch = watchFlight();
 
   const opts: KeyframeAnimationOptions = { duration: seconds * 1000, fill: 'both', easing: 'linear', id: ID };
   const anims: Animation[] = [panel.animate(panelK, opts)];
@@ -123,17 +165,25 @@ export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, or
     anims.push(panel.animate(after, { ...opts, pseudoElement: '::after' }));
   } else anims.push(panel.animate(plain, opts));
   kids.forEach((k, j) => anims.push(k.animate(kidK[j], opts)));
+  nested.forEach((el, j) => anims.push(el.animate(nestedK[j], opts)));
 
   let over = false;
   let resolve!: () => void;
   const done = new Promise<void>((r) => { resolve = r; });
   const finish = () => {
     if (over) return; over = true;
-    if (!opening) panel.style.visibility = 'hidden';
     for (const a of anims) a.cancel();
-    kids.forEach((k, j) => { k.style.transformOrigin = saved[j]; });
-    panel.style.transformOrigin = '';
-    delete panel.dataset.glassDrop;
+    unwatch();
+    if (owner.get(panel) === me) {
+      owner.delete(panel);
+      if (!opening) panel.style.visibility = 'hidden';
+      for (const [k, o] of base.kids) k.style.transformOrigin = o;
+      baseline.delete(panel);
+      panel.style.transformOrigin = '';
+      // A "none" left by the panel's own entrance (framer) is dropped, as the built-in drop's landing did.
+      if (panel.style.transform === 'none') panel.style.transform = '';
+      delete panel.dataset.glassDrop;
+    }
     resolve();
   };
   anims[0].finished.then(finish, finish);

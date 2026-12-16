@@ -1556,6 +1556,19 @@ await check('Motion Lab: five or more animations for each kind play on real glas
   await page.fill('[data-motion-import]', copied);
   await page.click('[data-motion-import-apply]');
   expect(/Added 1 picks and 1 presets/.test(await page.locator('[data-motion-note]').innerText()), 'imported');
+  // A pick is used by the real app at once; Back to the default undoes it.
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(600);
+  const want = await page.evaluate(() => { const ls = JSON.parse(localStorage.getItem('signature.motionLab.v1')); const p = { ...ls.picks.menu.params, bezel: 31, close: 'mirror' }; ls.picks.window = { motion: 'window-rise', params: p }; localStorage.setItem('signature.motionLab.v1', JSON.stringify(ls)); return `${p.bezel},${p.refraction},${p.frost}`; });
+  await page.locator('[data-new-trade]:visible').first().click();
+  await page.waitForFunction((w) => { const s = document.querySelector('[data-sheet]'); return s?.dataset.motionKind === 'window' && s.dataset.liquid === w; }, want, { timeout: 6000 }).catch(() => expect(false, 'New trade opens with the pick and its glass'));
+  await page.waitForFunction(() => !document.querySelector('[data-glass-drop]'), null, { timeout: 8000 });
+  await page.goto(`${BASE}/lab/glass`);
+  await page.waitForSelector('[data-motion-lab]');
+  await page.click('[data-motion-kind="menu"]');
+  await page.click('[data-motion-unpick]');
+  expect(await page.evaluate(() => !JSON.parse(localStorage.getItem('signature.motionLab.v1')).picks.menu), 'back to the default');
+  expect(await page.locator('[data-motion-def="menu-drop"] [data-motion-default]').innerText().then((t) => /in the app/i.test(t)), 'the default is what the app uses again');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
@@ -1682,8 +1695,10 @@ await check('New trade opens as a glass drop from its button, the window is glas
   await page.locator('[data-new-trade]:visible').first().click();
   await page.waitForSelector('[data-glass-drop="open"]', { state: 'attached', timeout: 4000 });
   // The window itself is the drop: in flight it is moved by a transform, its contents riding in it.
-  const mid = await page.waitForFunction(() => { const s = document.querySelector('[data-sheet][data-glass-drop]'); const a = s?.getAnimations().find((x) => x.id === 'lg-drop'); const m = s && getComputedStyle(s).transform; return s && a && getComputedStyle(s).visibility === 'visible' && m && m !== 'none' ? m : null; }, null, { timeout: 4000, polling: 'raf' });
-  expect(/matrix\(/.test(await mid.jsonValue()), 'the window flies by transform');
+  const mid = await page.waitForFunction(() => { const s = document.querySelector('[data-sheet][data-glass-drop]'); const a = s?.getAnimations().find((x) => x.id === 'motion-lab'); const m = s && getComputedStyle(s).transform; return s && a && getComputedStyle(s).visibility === 'visible' && m && m !== 'none' ? { m, rim: getComputedStyle(s, '::before').backdropFilter } : null; }, null, { timeout: 4000, polling: 'raf' });
+  const flown = await mid.jsonValue();
+  expect(/matrix/.test(flown.m), 'the window flies by transform, with the built-in motion (the Motion Lab default)');
+  expect(/url\(/.test(flown.rim), `on Full glass its rim bends in flight too: ${flown.rim}`);
   expect(await page.locator('[data-glass-drop]').count() === 1, 'no separate drop element');
   // It rests, and every flight style is gone.
   await page.waitForFunction(() => !document.querySelector('[data-glass-drop]') && document.querySelector('[data-sheet]')?.dataset.lgOn, null, { timeout: 8000 });
@@ -1751,7 +1766,7 @@ await check('Liquid glass is never cut off: on every screen, nothing holding gla
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Dialogs and menus open as glass drops out of what opened them, and close back into it; a menu lands quickly and is less see-through', async () => {
+await check('Dialogs and menus open as glass drops out of what opened them, and close back into it; a menu lands quickly, in its motion tint', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/dashboard`);
   await page.waitForTimeout(1200);
@@ -1773,7 +1788,8 @@ await check('Dialogs and menus open as glass drops out of what opened them, and 
   await page.waitForFunction((sel) => { const m = document.querySelector(sel); return m?.dataset.lgOn && getComputedStyle(m).visibility === 'visible' && !document.querySelector('[data-glass-drop]'); }, list, { timeout: 8000 });
   const ms = Date.now() - t0;
   const tints = await page.evaluate((sel) => [getComputedStyle(document.querySelector(sel)).getPropertyValue('--lg-tint'), getComputedStyle(document.documentElement).getPropertyValue('--lg-window-tint')], list);
-  expect(/86%/.test(tints[0]) && /62%/.test(tints[1]), `a menu is tinted more than a window: ${tints.join(' / ')}`);
+  // The tint is the motion's (the built-in set's 30%, chosen in the Motion Lab), on the menu itself.
+  expect(/30%/.test(tints[0]) && /62%/.test(tints[1]), `a menu wears its motion's tint: ${tints.join(' / ')}`);
   expect(ms < 6000, `the menu landed (${ms} ms in this slow browser)`);
   await page.keyboard.press('Escape');
   await page.waitForFunction((sel) => !document.querySelector(sel), list, { timeout: 4000 });
