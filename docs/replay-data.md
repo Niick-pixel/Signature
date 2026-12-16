@@ -107,3 +107,13 @@ moves or changes; with no Replay data imported at all it doesn't render.
 - **On the bars** (collapsed): three hours before the entry to two after the exit, 1m or 5m, with the
   entry, stop and target drawn from the entry candle and the exit marked. KLineChart; `TradeChart` stays
   as it is.
+
+## Cold Read (Study → Cold Read)
+
+A past decision, read again without knowing how it went. Logic in `lib/coldRead.ts` (pure, tested); the database side in `db/coldRead.ts`; table `cold_reads` (migration 058, rollback in `db/rollback/`).
+
+- **Items.** (a) Replay trades from an ended session, the chart frozen at the decision candle; (b) screenshot trades with an entry line marked on the trade page ("Entry candle"), everything right of the line masked. The home card counts the screenshots that could join once their line is marked.
+- **The read.** A random item, no date or account, the 40 s clock (the decision-clock setting). Grade the four Rubric v2 rows, then Take (with a target) or Pass. The clock is measured on the server from when the item was dealt; an answer more than 3 s past the limit is stored as a timeout.
+- **The reveal.** The date, what happened (a replayed trade's result comes from the bars once they closed it, Step 2 written or not; any other trade once Settled), my call, and the four rows cold beside the rows logged, with the letter from the rows on each side. Trades graded before Rubric v2 are shown but never compared (rule 11).
+- **Stats, each with its n.** Median decision time (timeouts excluded), cold vs logged letter agreement (v2 trades only), skipped winners (a winner passed or left to the clock), taken losers.
+- **No repeats.** An item isn't dealt again for 30 days.

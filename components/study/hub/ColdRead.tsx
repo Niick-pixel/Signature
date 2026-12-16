@@ -1,0 +1,296 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Segmented } from '@/components/ui/Segmented';
+import { usePreferences } from '@/components/shell/PreferencesProvider';
+import { ReplayChart, type ReplayChartHandle } from '@/components/replay-session/ReplayChart';
+import { clock, DEFAULT_DECISION_SECONDS, ROWS, V2_TARGETS, type RowKey } from '@/lib/decision';
+import { rowsComplete, rowsLetter, type Rows } from '@/lib/coldRead';
+import { TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bars/bars';
+
+/*
+  Study → Cold Read. A past decision seen cold: a Replay decision frozen at its decision candle, or a
+  screenshot masked right of its entry line. No date, no account, no result until you answer. The four
+  Rubric v2 rows on the clock, then Take or Pass and a target. The reveal: what happened, and the grade
+  you logged at the time beside the one you just gave. Stats below, with n on each.
+*/
+
+type Item =
+  | { readId: string; kind: 'replay'; bars: Bar[]; cursor: number; open: number; end: number }
+  | { readId: string; kind: 'screenshot'; shot: string; x: number };
+interface Stats {
+  n: number;
+  medianSeconds: { n: number; value: number | null };
+  agreement: { n: number; same: number };
+  skippedWinners: { n: number; count: number };
+  takenLosers: { n: number; count: number };
+}
+interface Overview { stats: Stats; pool: { replay: number; screenshot: number; available: number }; needLine: number }
+interface Reveal {
+  date: string; account: string | null; direction: string | null;
+  decision: string | null; outcome: string | null; r: number | null; exitReason: string | null;
+  levels: { entry: number | null; stop: number | null; target: number | null };
+  family: 'v2' | 'legacy';
+  cold: { rows: Rows; letter: string | null; choice: 'take' | 'pass' | 'timeout'; target: string | null; seconds: number };
+  logged: { rows: Rows | null; rowsLetter: string | null; letter: string | null };
+  revealTo: number | null;
+}
+
+const faint = { color: 'var(--text-faint)' } as const;
+const dim = { color: 'var(--text-dim)' } as const;
+const card = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' } as const;
+const signed = (r: number) => `${r > 0 ? '+' : ''}${r.toFixed(2)}R`;
+const targetLabel = (v: string | null) => (v ? V2_TARGETS.find((t) => t.value === v)?.label.replace(/\s*\(.*\)$/, '') ?? v : '—');
+const pct = (a: number, n: number) => (n ? `${Math.round((a / n) * 100)}%` : '—');
+
+export function ColdRead() {
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [item, setItem] = useState<Item | null>(null);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => { void fetch('/api/cold-read').then((r) => r.json()).then(setOverview).catch(() => setError('Could not read Cold Read.')); }, []);
+  useEffect(load, [load]);
+
+  const next = async () => {
+    setBusy(true); setError(null); setReveal(null);
+    const r = await fetch('/api/cold-read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'next' }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) { setItem(null); setError(j.error ?? 'Nothing to read.'); load(); return; }
+    setItem(j as Item);
+  };
+  const done = () => { setItem(null); setReveal(null); load(); };
+
+  if (item) return <ItemView key={item.readId} item={item} reveal={reveal} onReveal={setReveal} onNext={() => void next()} onDone={done} />;
+
+  const s = overview?.stats;
+  return (
+    <div className="space-y-4" data-cold-home>
+      <div className="rounded-[calc(18px*var(--rk))] border p-5" style={card}>
+        <p className="text-[16px] font-semibold">Cold Read</p>
+        <p className="mt-1 max-w-[640px] text-[12.5px] leading-relaxed" style={dim}>
+          A past decision, seen cold: a Replay decision frozen at its decision candle, or a screenshot masked right of its entry line.
+          No date until you answer. Grade the four rows on the clock, then Take or Pass and a target. Then what happened, beside the grade you logged.
+        </p>
+        {overview && (
+          <p className="mt-3 text-[11.5px] tabular-nums" style={faint} data-cold-pool>
+            {overview.pool.replay} from the Replay · {overview.pool.screenshot} screenshots · {overview.pool.available} not shown in the last 30 days
+            {overview.needLine ? ` · ${overview.needLine} screenshot${overview.needLine === 1 ? '' : 's'} could join once its entry line is marked (the trade page, “Entry candle”)` : ''}
+          </p>
+        )}
+        <div className="mt-4 flex items-center gap-2">
+          <Button variant="primary" onClick={() => void next()} disabled={busy || !overview || overview.pool.available === 0} data-cold-start>Read one</Button>
+          {error && <span className="text-[11.5px]" style={dim} data-cold-error>{error}</span>}
+        </div>
+      </div>
+      {s && <StatsCards s={s} />}
+    </div>
+  );
+}
+
+function StatsCards({ s }: { s: Stats }) {
+  const tiles = [
+    { k: 'time', label: 'Median decision time', value: s.medianSeconds.value != null ? `${s.medianSeconds.value.toFixed(1)}s` : '—', n: s.medianSeconds.n, sub: 'answered before the clock ran out' },
+    { k: 'agree', label: 'Cold vs logged grade', value: pct(s.agreement.same, s.agreement.n), n: s.agreement.n, sub: `${s.agreement.same} of ${s.agreement.n} the same letter from the four rows · Signature Grade trades only` },
+    { k: 'skipped', label: 'Skipped winners', value: `${s.skippedWinners.count}`, n: s.skippedWinners.n, sub: `of ${s.skippedWinners.n} winner${s.skippedWinners.n === 1 ? '' : 's'} shown, passed or left to the clock` },
+    { k: 'losers', label: 'Taken losers', value: `${s.takenLosers.count}`, n: s.takenLosers.n, sub: `of ${s.takenLosers.n} loser${s.takenLosers.n === 1 ? '' : 's'} shown, taken` },
+  ];
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-cold-stats data-cold-n={s.n}>
+      {tiles.map((t) => (
+        <div key={t.k} className="rounded-[calc(16px*var(--rk))] border p-4" style={card} data-cold-stat={t.k}>
+          <p className="text-[11px] font-semibold uppercase tracking-wide" style={faint}>{t.label}</p>
+          <p className="mt-1 text-[24px] font-semibold tabular-nums">{t.value}</p>
+          <p className="mt-1 text-[11px] leading-snug" style={dim}>{t.sub}</p>
+          <p className="mt-1 text-[11px] tabular-nums" style={faint}>n {t.n}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reveal: Reveal | null; onReveal: (r: Reveal) => void; onNext: () => void; onDone: () => void }) {
+  const { prefs } = usePreferences();
+  const limit = prefs.decisionSeconds ?? DEFAULT_DECISION_SECONDS;
+  const [startedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const [rows, setRows] = useState<Rows>({});
+  const [target, setTarget] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [tf, setTf] = useState<Timeframe>('5m');
+  const sent = useRef(false);
+  const cursorRef = useRef(item.kind === 'replay' ? item.cursor : 0);
+  const chart = useRef<ReplayChartHandle>(null);
+  const onZero = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (reveal) return;
+    // At zero the clock ran out: logged as such, whatever was graded.
+    const id = window.setInterval(() => { const t = Date.now(); setNow(t); if (t - startedAt >= limit * 1000) onZero.current?.(); }, 200);
+    return () => window.clearInterval(id);
+  }, [reveal, startedAt, limit]);
+  const c = clock(startedAt, now, limit);
+
+  const send = useCallback(async (choice: 'take' | 'pass' | 'timeout') => {
+    if (sent.current) return;
+    if (choice !== 'timeout' && !rowsComplete(rows)) { setMsg('Grade the four rows first.'); return; }
+    if (choice === 'take' && !target) { setMsg('Pick a target to take it.'); return; }
+    sent.current = true;
+    const r = await fetch('/api/cold-read', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'answer', readId: item.readId, rows, choice, target, limit }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setMsg(j.error ?? 'Could not save the answer.'); if (r.status !== 400 || !/Already/.test(j.error ?? '')) sent.current = false; return; }
+    onReveal(j as Reveal);
+  }, [rows, target, item.readId, limit, onReveal]);
+
+  useEffect(() => { onZero.current = () => void send('timeout'); }, [send]);
+
+  // The reveal plays the chart on past the decision and draws the trade's own lines.
+  useEffect(() => {
+    if (!reveal || item.kind !== 'replay' || reveal.revealTo == null) return;
+    cursorRef.current = reveal.revealTo;
+    chart.current?.advance();
+    const L = reveal.levels;
+    if (reveal.decision === 'take' && L.entry != null) {
+      chart.current?.setMarks([
+        { key: 'entry', value: L.entry },
+        ...(L.stop != null ? [{ key: 'stop' as const, value: L.stop }] : []),
+        ...(L.target != null ? [{ key: 'target' as const, value: L.target }] : []),
+      ]);
+    }
+  }, [reveal, item.kind]);
+
+  const tone = c.tone === 'red' ? 'rgb(var(--outcome-loss))' : c.tone === 'amber' ? 'rgb(var(--grade-b))' : 'var(--text)';
+  const letter = rowsLetter(rows);
+  return (
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_380px]" data-cold-item={item.kind} data-cold-state={reveal ? 'revealed' : 'reading'}>
+      <div className="min-w-0 space-y-2">
+        <div className="flex items-center justify-between gap-2 text-[11.5px]" style={faint}>
+          <span data-cold-when>{reveal ? <b style={{ color: 'var(--text)' }}>{longDate(reveal.date)}</b> : 'No date, no account, no result — only the setup.'}</span>
+          {item.kind === 'replay' && <Segmented value={tf} onChange={setTf} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} compact />}
+        </div>
+        <div className="relative overflow-hidden rounded-[calc(14px*var(--rk))] border" style={card}>
+          {item.kind === 'replay' ? (
+            <div className="h-[min(62vh,560px)]">
+              <ReplayChart ref={chart} bars={item.bars} cursorRef={cursorRef} tf={tf} sessionOpen={item.open} drawings={[]} onDrawingsChange={() => {}} onPick={null} />
+            </div>
+          ) : (
+            <>
+              <img src={`/api/screenshots/${item.shot}?w=1400`} alt="A past setup, up to its entry" className="block w-full select-none" draggable={false} />
+              {!reveal && <div className="absolute inset-y-0 right-0" style={{ left: `${item.x * 100}%`, background: 'var(--bg-raised)', backdropFilter: 'blur(30px)' }} data-cold-mask />}
+              <div className="pointer-events-none absolute inset-y-0 w-[2px]" style={{ left: `${item.x * 100}%`, background: 'rgb(var(--accent))' }} />
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2.5 rounded-[calc(16px*var(--rk))] border p-3.5 text-[11.5px]" style={card}>
+        {reveal ? <RevealPanel r={reveal} /> : (
+          <>
+            <div className="flex items-center justify-between">
+              <p className="text-[13px] font-semibold">Read it cold</p>
+              <span className="text-[22px] font-semibold tabular-nums" style={{ color: tone }} data-cold-clock>{Math.ceil(c.left)}s</span>
+            </div>
+            {ROWS.map((r) => (
+              <div key={r.key} data-cold-row={r.key}>
+                <p className="mb-1" style={faint}>{r.label}</p>
+                <div className="grid grid-cols-3 gap-1">
+                  {([2, 1, 0] as const).map((v) => {
+                    const on = rows[r.key] === v;
+                    const t = `rgb(var(--grade-${v === 2 ? 'a' : v === 1 ? 'b' : 'f'}))`;
+                    return (
+                      <button key={v} type="button" onClick={() => setRows((x) => ({ ...x, [r.key as RowKey]: v }))} aria-pressed={on} data-option={String(v)} title={r.defs[v]}
+                        className="flex flex-col justify-start rounded-[calc(10px*var(--rk))] border px-2 py-1.5 text-left transition-colors"
+                        style={{ borderColor: on ? t : 'var(--glass-stroke)', background: on ? `color-mix(in srgb, ${t} 14%, transparent)` : 'transparent' }}>
+                        <span className="text-[13px] font-semibold tabular-nums" style={{ color: on ? t : 'var(--text-dim)' }}>{v}</span>
+                        <span className="mt-0.5 text-[10.5px] leading-snug" style={{ color: on ? 'var(--text)' : 'var(--text-faint)' }}>{r.defs[v]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+            <div>
+              <p className="mb-1" style={faint}>Target (to take it)</p>
+              <div className="flex flex-wrap gap-1">
+                {V2_TARGETS.map((t) => (
+                  <button key={t.value} type="button" onClick={() => setTarget(t.value)} title={t.label} data-cold-target={t.value} aria-pressed={target === t.value}
+                    className="rounded-full border px-2 py-0.5 text-[11px]"
+                    style={{ borderColor: target === t.value ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: target === t.value ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
+                    {targetLabel(t.value)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="tabular-nums" style={dim} data-cold-letter>{letter ? `The rows say ${letter}` : 'The rows give a letter once all four are graded.'}</p>
+            {msg && <p style={{ color: 'rgb(var(--outcome-loss))' }} data-cold-msg>{msg}</p>}
+            <div className="flex gap-1.5">
+              <Button onClick={() => void send('take')} data-cold-take>Take</Button>
+              <Button onClick={() => void send('pass')} data-cold-pass>Pass</Button>
+            </div>
+          </>
+        )}
+        {reveal && (
+          <div className="mt-1 flex gap-1.5">
+            <Button variant="primary" onClick={onNext} data-cold-next>Next</Button>
+            <Button onClick={onDone} data-cold-done>Done</Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const DECIDED: Record<string, string> = { take: 'Taken', pass: 'Passed', missed: 'Missed — too slow' };
+const CHOSE: Record<string, string> = { take: 'Take', pass: 'Pass', timeout: 'Time ran out' };
+
+function RevealPanel({ r }: { r: Reveal }) {
+  const happened = r.r != null ? `${DECIDED[r.decision ?? 'take'] ?? 'Taken'} · ${signed(r.r)}${r.exitReason ? ` · ${r.exitReason}` : ''}`
+    : r.decision === 'pass' || r.decision === 'missed' ? `${DECIDED[r.decision]} — no result to compare`
+      : 'No result yet — Step 2 not written';
+  const same = r.cold.letter != null && r.logged.rowsLetter != null && r.cold.letter === r.logged.rowsLetter;
+  return (
+    <div className="space-y-2.5" data-cold-reveal>
+      <div>
+        <p className="text-[13px] font-semibold">What happened</p>
+        <p className="mt-0.5 text-[12.5px]" data-cold-happened>{happened}</p>
+        <p className="mt-0.5" style={faint}>{[r.account, r.direction].filter(Boolean).join(' · ')}</p>
+      </div>
+      <div>
+        <p className="mb-1" style={faint}>Your call</p>
+        <p data-cold-call>{CHOSE[r.cold.choice]}{r.cold.target ? ` · ${targetLabel(r.cold.target)}` : ''} · {r.cold.seconds.toFixed(1)}s</p>
+      </div>
+      <table className="w-full text-left tabular-nums" data-cold-compare>
+        <thead><tr style={faint}><th className="py-0.5 font-normal">Row</th><th className="py-0.5 font-normal">Cold</th><th className="py-0.5 font-normal">Logged</th></tr></thead>
+        <tbody>
+          {ROWS.map((x) => (
+            <tr key={x.key} className="border-t" style={{ borderColor: 'var(--glass-stroke)' }}>
+              <td className="py-1 pr-2" style={dim}>{x.label}</td>
+              <td className="py-1">{r.cold.rows[x.key] ?? '—'}</td>
+              <td className="py-1">{r.logged.rows ? r.logged.rows[x.key] ?? '—' : '—'}</td>
+            </tr>
+          ))}
+          <tr className="border-t font-semibold" style={{ borderColor: 'var(--glass-stroke)' }}>
+            <td className="py-1 pr-2">From the rows</td>
+            <td className="py-1" data-cold-letter-cold>{r.cold.letter ?? '—'}</td>
+            <td className="py-1" data-cold-letter-logged>{r.logged.rowsLetter ?? '—'}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-[11px] leading-snug" style={dim} data-cold-agree>
+        {r.family === 'legacy'
+          ? `Logged under the Legacy rubric (${r.logged.letter ?? '—'}): shown, never compared — the two rubrics are not mixed.`
+          : r.cold.letter == null || r.logged.rowsLetter == null ? 'Not compared: a side has rows left ungraded.'
+            : `${same ? 'The same letter' : 'A different letter'} from the four rows. Logged grade with its caps: ${r.logged.letter === 'F' ? 'No trade' : r.logged.letter ?? '—'}.`}
+      </p>
+    </div>
+  );
+}
+
+function longDate(d: string): string {
+  const day = d.slice(0, 10);
+  const when = new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return /T\d\d:\d\d/.test(d) ? `${when} · ${d.slice(11, 16)}` : when;
+}

@@ -2415,6 +2415,52 @@ await check('Trade page: below everything already there, MFE and MAE on the bars
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Cold Read: a replay trade frozen at its decision, no date, a 40 s clock; graded, taken, then what happened beside the logged grade, every stat with its n', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(path.join(dir, 'journal.db'));
+  const rp = db.prepare('SELECT t.id FROM trades t JOIN bar_sessions s ON s.id = t.bar_session_id WHERE s.ended_at IS NOT NULL AND t.deleted_at IS NULL LIMIT 1').get();
+  expect(rp, 'the Replay check left an ended session with a trade');
+  // Setup only: screenshot items from earlier checks are marked as just read, so this one deals the replay trade.
+  const shots = db.prepare('SELECT id FROM trades WHERE deleted_at IS NULL AND bar_session_id IS NULL AND screenshot_path IS NOT NULL AND entry_line_x IS NOT NULL').all();
+  for (const s of shots) db.prepare('INSERT INTO cold_reads (id, trade_id, kind, shown_at, choice) VALUES (?, ?, ?, ?, ?)').run(globalThis.crypto.randomUUID(), s.id, 'screenshot', new Date().toISOString(), 'pass');
+  db.close();
+  const { page, errors } = await open({ width: 1500, height: 950 });
+  await page.goto(`${BASE}/study`);
+  await page.click('[data-study-tab="cold"]');
+  await page.waitForSelector('[data-cold-home]');
+  expect(/^1 from the Replay/.test((await page.textContent('[data-cold-pool]')).trim()), `the pool counts the replay trade: ${await page.textContent('[data-cold-pool]')}`);
+  await page.click('[data-cold-start]');
+  await page.waitForSelector('[data-cold-item="replay"][data-cold-state="reading"]');
+  await page.waitForSelector('[data-replay-chart]');
+  const body = await page.locator('[data-cold-item]').innerText();
+  expect(!/20\d\d|\b(January|February|March|April|June|July|August|September|October|November|December)\b/.test(body), `no date before the answer: ${body.slice(0, 200)}`);
+  const c0 = parseInt(await page.textContent('[data-cold-clock]'), 10);
+  expect(c0 <= 40 && c0 >= 10, `the clock starts at 40 s: ${c0}`);
+  // Take without the rows is refused, never saved.
+  await page.click('[data-cold-take]');
+  await page.waitForSelector('[data-cold-msg]');
+  for (const r of ['row_sweep', 'row_inversion', 'row_path', 'row_target']) await page.click(`[data-cold-row="${r}"] [data-option="2"]`);
+  expect(/A\+/.test(await page.textContent('[data-cold-letter]')), 'four 2s read A+');
+  await page.locator('[data-cold-target]').first().click();
+  await page.click('[data-cold-take]');
+  await page.waitForSelector('[data-cold-reveal]');
+  expect(/\w+ \d+, 2025/.test(await page.textContent('[data-cold-when]')), `the date only now: ${await page.textContent('[data-cold-when]')}`);
+  expect(await page.locator('[data-cold-compare] tbody tr').count() >= 4, 'the four rows, cold beside logged');
+  expect(await page.textContent('[data-cold-letter-cold]') === 'A+' && await page.textContent('[data-cold-letter-logged]') === 'A+', 'both letters from the rows');
+  expect(/Take/.test(await page.textContent('[data-cold-call]')), 'my call is shown');
+  expect(/^Taken · [+−-]?\d/.test(await page.textContent('[data-cold-happened]')), `the replayed result, from the bars: ${await page.textContent('[data-cold-happened]')}`);
+  await page.click('[data-cold-done]');
+  await page.waitForSelector('[data-cold-stats][data-cold-n="1"]');
+  for (const k of ['time', 'agree', 'skipped', 'losers']) expect(/n \d+$/.test((await page.textContent(`[data-cold-stat="${k}"]`)).trim()), `${k} shows its n`);
+  expect(await page.isDisabled('[data-cold-start]'), 'nothing left to read: the trade waits 30 days');
+  const after = new DatabaseSync(path.join(dir, 'journal.db'));
+  const read = after.prepare("SELECT * FROM cold_reads WHERE trade_id = ? AND kind = 'replay'").get(rp.id);
+  after.close();
+  expect(read && read.choice === 'take' && read.row_sweep === 2 && read.target && read.seconds > 0 && read.seconds < 40, `stored: ${JSON.stringify({ ...read })}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

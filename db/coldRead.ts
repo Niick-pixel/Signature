@@ -1,0 +1,202 @@
+import 'server-only';
+import crypto from 'node:crypto';
+import { getDb } from './index';
+import { getSession, sessionBars } from './barSessions';
+import { coldStats, pickItem, rowsComplete, rowsLetter, type ColdChoice, type ColdKind, type ColdStats, type PoolItem, type ReadForStats, type Rows } from '../lib/coldRead';
+import { isRubricV2, ROWS } from '../lib/decision';
+import { wallToUtc } from '../lib/traderZone';
+import type { Bar } from '../lib/bars/bars';
+
+/*
+  Cold Read, on the database (lib/coldRead is the pure side).
+
+  The pool: decisions made in the Replay, once their session has ended (so a session in play is never
+  spoiled), and trades with a screenshot and an entry line (the line Blind Re-grade already uses). A trade
+  taken in the Replay is a 'replay' item even if it also has a screenshot.
+
+  Nothing dated leaves this file before the answer: a replay item is its session's bars and the minute the
+  decision was made (the Replay's own chart shows them without a date), a screenshot item its file and line.
+*/
+
+const MIN = 60_000;
+/** How far the reveal plays past the decision candle. */
+const REVEAL_AFTER = 3 * 60 * MIN;
+
+interface TradeRow {
+  id: string; date: string; account: string | null; direction: string | null; status: string | null; outcome: string | null;
+  r_multiple: number | null; exit_reason: string | null; decision: string | null; rubric_version: number | null; letter_at_entry: string | null;
+  row_sweep: number | null; row_inversion: number | null; row_path: number | null; row_target: number | null;
+  entry_price: number | null; stop_loss: number | null; take_profit: number | null;
+  screenshot_path: string | null; entry_line_x: number | null; bar_session_id: string | null;
+}
+const TRADE_COLS = 'id, date, account, direction, status, outcome, r_multiple, exit_reason, decision, rubric_version, letter_at_entry, row_sweep, row_inversion, row_path, row_target, entry_price, stop_loss, take_profit, screenshot_path, entry_line_x, bar_session_id';
+
+const trade = (id: string) => {
+  const t = getDb().prepare(`SELECT ${TRADE_COLS} FROM trades WHERE id = ? AND deleted_at IS NULL`).get(id);
+  return t ? ({ ...t } as unknown as TradeRow) : null;
+};
+
+/** The R a read is judged against: a taken trade's R once it is known; null for a pass, a miss or a trade still open.
+    A replayed trade is known when the bars closed it (an exit), Step 2 written or not; any other trade once it is Settled. */
+const settledR = (t: TradeRow): number | null => {
+  if (t.decision === 'pass' || t.decision === 'missed' || typeof t.r_multiple !== 'number') return null;
+  if (t.bar_session_id) return t.exit_reason ? t.r_multiple : null;
+  return t.status === 'Settled' && t.outcome !== 'Not taken' ? t.r_multiple : null;
+};
+const loggedRows = (t: TradeRow): Rows | null =>
+  isRubricV2(t) ? { row_sweep: t.row_sweep, row_inversion: t.row_inversion, row_path: t.row_path, row_target: t.row_target } : null;
+
+export function coldPool(): PoolItem[] {
+  const db = getDb();
+  const replay = (db.prepare(`SELECT t.id FROM trades t JOIN bar_sessions s ON s.id = t.bar_session_id
+    WHERE t.deleted_at IS NULL AND s.ended_at IS NOT NULL`).all() as Array<{ id: string }>).map((r) => ({ tradeId: String(r.id), kind: 'replay' as const }));
+  const shots = (db.prepare(`SELECT id FROM trades WHERE deleted_at IS NULL AND bar_session_id IS NULL
+    AND screenshot_path IS NOT NULL AND entry_line_x IS NOT NULL`).all() as Array<{ id: string }>).map((r) => ({ tradeId: String(r.id), kind: 'screenshot' as const }));
+  return [...replay, ...shots];
+}
+
+const shownList = () => (getDb().prepare('SELECT trade_id, shown_at FROM cold_reads').all() as Array<{ trade_id: string; shown_at: string }>)
+  .map((r) => ({ trade_id: String(r.trade_id), shown_at: String(r.shown_at) }));
+
+export interface ColdOverview {
+  stats: ColdStats;
+  pool: { replay: number; screenshot: number; available: number };
+  /** Screenshots that could join once their entry line is marked on the trade page. */
+  needLine: number;
+}
+
+export function coldOverview(now = Date.now()): ColdOverview {
+  const pool = coldPool();
+  const shown = shownList();
+  const cutoff = now - 30 * 86_400_000;
+  const recent = new Set(shown.filter((s) => Date.parse(s.shown_at) > cutoff).map((s) => s.trade_id));
+  const needLine = Number((getDb().prepare(`SELECT COUNT(*) n FROM trades WHERE deleted_at IS NULL AND bar_session_id IS NULL
+    AND screenshot_path IS NOT NULL AND entry_line_x IS NULL`).get() as { n: number }).n);
+  return {
+    stats: coldStats(readsForStats()),
+    pool: { replay: pool.filter((p) => p.kind === 'replay').length, screenshot: pool.filter((p) => p.kind === 'screenshot').length, available: pool.filter((p) => !recent.has(p.tradeId)).length },
+    needLine,
+  };
+}
+
+/** What the screen gets before the answer: nothing dated. */
+export type ColdItem =
+  | { readId: string; kind: 'replay'; bars: Bar[]; cursor: number; open: number; end: number }
+  | { readId: string; kind: 'screenshot'; shot: string; x: number };
+
+/** The minute after the decision candle: the Replay's cursor when Decide was pressed. */
+const decisionCursor = (t: TradeRow) => wallToUtc(t.date.slice(0, 16)) + MIN;
+
+function itemFor(readId: string, kind: ColdKind, t: TradeRow): ColdItem | null {
+  if (kind === 'screenshot') return t.screenshot_path && t.entry_line_x != null ? { readId, kind, shot: t.screenshot_path, x: t.entry_line_x } : null;
+  const s = t.bar_session_id ? getSession(t.bar_session_id) : null;
+  const bars = t.bar_session_id ? sessionBars(t.bar_session_id) : null;
+  if (!s || !bars) return null;
+  return { readId, kind, bars, cursor: decisionCursor(t), open: s.open, end: s.end };
+}
+
+/** The next item, at random among those not shown in 30 days; recorded as shown now (the clock starts). */
+export function nextColdItem(now = Date.now(), rand = Math.random): ColdItem | null {
+  const pool = coldPool();
+  // A few tries: an item whose bars or screenshot have gone is skipped, not shown broken.
+  const shown = shownList();
+  for (let i = 0; i < 5; i++) {
+    const p = pickItem(pool, shown, now, rand);
+    if (!p) return null;
+    const t = trade(p.tradeId);
+    const id = crypto.randomUUID();
+    const item = t ? itemFor(id, p.kind, t) : null;
+    if (item) {
+      getDb().prepare('INSERT INTO cold_reads (id, trade_id, kind, shown_at) VALUES (?, ?, ?, ?)').run(id, p.tradeId, p.kind, new Date(now).toISOString());
+      return item;
+    }
+    shown.push({ trade_id: p.tradeId, shown_at: new Date(now).toISOString() });
+  }
+  return null;
+}
+
+export interface ColdReveal {
+  date: string; account: string | null; direction: string | null;
+  decision: string | null; outcome: string | null; r: number | null; exitReason: string | null;
+  levels: { entry: number | null; stop: number | null; target: number | null };
+  family: 'v2' | 'legacy';
+  cold: { rows: Rows; letter: string | null; choice: ColdChoice; target: string | null; seconds: number };
+  logged: { rows: Rows | null; rowsLetter: string | null; letter: string | null };
+  /** Replay items: how far the chart now plays. */
+  revealTo: number | null;
+}
+
+/**
+ * The answer: rows, Take / Pass (or the clock ran out) and a target. The time is the server's, from when the
+ * item was shown; an answer that comes after the clock (and a little for the round trip) counts as time out.
+ */
+export function answerColdRead(readId: string, body: { rows?: unknown; choice?: unknown; target?: unknown; limit?: unknown }, now = Date.now()):
+  { ok: true; reveal: ColdReveal } | { ok: false; why: string } {
+  const db = getDb();
+  const r = db.prepare('SELECT id, trade_id, kind, shown_at, answered_at FROM cold_reads WHERE id = ?').get(readId) as
+    { id: string; trade_id: string; kind: ColdKind; shown_at: string; answered_at: string | null } | undefined;
+  if (!r) return { ok: false, why: 'No such item.' };
+  if (r.answered_at) return { ok: false, why: 'Already answered.' };
+  const t = trade(String(r.trade_id));
+  if (!t) return { ok: false, why: 'The trade is gone.' };
+  const raw = (body.rows && typeof body.rows === 'object' ? body.rows : {}) as Record<string, unknown>;
+  const rows: Rows = Object.fromEntries(ROWS.map((x) => [x.key, [0, 1, 2].includes(raw[x.key] as number) ? raw[x.key] as number : null])) as Rows;
+  const limit = typeof body.limit === 'number' && body.limit >= 10 && body.limit <= 300 ? body.limit : 40;
+  const seconds = Math.max(0, (now - Date.parse(r.shown_at)) / 1000);
+  let choice: ColdChoice = body.choice === 'take' || body.choice === 'pass' ? body.choice : 'timeout';
+  if (seconds > limit + 3) choice = 'timeout';
+  const target = typeof body.target === 'string' && body.target.length <= 40 ? body.target : null;
+  if (choice !== 'timeout' && !rowsComplete(rows)) return { ok: false, why: 'Grade the four rows first.' };
+  if (choice === 'take' && !target) return { ok: false, why: 'Pick a target to take it.' };
+  db.prepare(`UPDATE cold_reads SET answered_at = ?, seconds = ?, row_sweep = ?, row_inversion = ?, row_path = ?, row_target = ?, choice = ?, target = ?
+    WHERE id = ?`).run(new Date(now).toISOString(), Math.round(seconds * 10) / 10, rows.row_sweep ?? null, rows.row_inversion ?? null,
+    rows.row_path ?? null, rows.row_target ?? null, choice, choice === 'take' ? target : null, readId);
+  const logged = loggedRows(t);
+  return {
+    ok: true,
+    reveal: {
+      date: t.date, account: t.account, direction: t.direction, decision: t.decision, outcome: t.outcome, r: settledR(t), exitReason: t.exit_reason,
+      levels: { entry: t.entry_price, stop: t.stop_loss, target: t.take_profit },
+      family: logged ? 'v2' : 'legacy',
+      cold: { rows, letter: rowsComplete(rows) ? rowsLetter(rows) : null, choice, target: choice === 'take' ? target : null, seconds: Math.round(seconds * 10) / 10 },
+      logged: { rows: logged, rowsLetter: logged && rowsComplete(logged) ? rowsLetter(logged) : null, letter: t.letter_at_entry },
+      revealTo: r.kind === 'replay' ? (() => { const s = t.bar_session_id ? getSession(t.bar_session_id) : null; const c = decisionCursor(t); return s ? Math.min(s.end, c + REVEAL_AFTER) : c + REVEAL_AFTER; })() : null,
+    },
+  };
+}
+
+function readsForStats(): ReadForStats[] {
+  const rows = getDb().prepare(`SELECT c.choice, c.seconds, c.row_sweep AS c_sweep, c.row_inversion AS c_inversion, c.row_path AS c_path, c.row_target AS c_target,
+      ${TRADE_COLS.split(', ').map((x) => `t.${x}`).join(', ')}
+    FROM cold_reads c JOIN trades t ON t.id = c.trade_id
+    WHERE c.answered_at IS NOT NULL AND t.deleted_at IS NULL`).all() as Array<Record<string, unknown>>;
+  return rows.map((x) => {
+    const t = { ...x } as unknown as TradeRow;
+    const cold: Rows = { row_sweep: x.c_sweep as number | null, row_inversion: x.c_inversion as number | null, row_path: x.c_path as number | null, row_target: x.c_target as number | null };
+    return { choice: x.choice as ColdChoice, seconds: (x.seconds as number | null) ?? null, cold, logged: loggedRows(t), r: settledR(t) };
+  });
+}
+
+/* ---------- backup ---------- */
+
+const COLUMNS = ['id', 'trade_id', 'kind', 'shown_at', 'answered_at', 'seconds', 'row_sweep', 'row_inversion', 'row_path', 'row_target', 'choice', 'target', 'created_at'] as const;
+
+export function exportColdReads(): { cold_reads: Record<string, unknown>[] } {
+  return { cold_reads: (getDb().prepare(`SELECT ${COLUMNS.join(', ')} FROM cold_reads ORDER BY shown_at`).all() as Record<string, unknown>[]).map((r) => ({ ...r })) };
+}
+
+/** Idempotent: a read already in the journal is kept as it is. */
+export function restoreColdReads(body: { cold_reads?: unknown }): number {
+  const rows = body.cold_reads;
+  if (!Array.isArray(rows)) return 0;
+  const db = getDb();
+  const ins = db.prepare(`INSERT OR IGNORE INTO cold_reads (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`);
+  let n = 0;
+  for (const r of rows) {
+    if (!r || typeof r !== 'object') continue;
+    const v = COLUMNS.map((c) => { const x = (r as Record<string, unknown>)[c]; return typeof x === 'number' || typeof x === 'string' ? x : null; });
+    try { n += Number(ins.run(...v).changes); } catch { /* a row this journal cannot hold is skipped */ }
+  }
+  return n;
+}
+
