@@ -112,6 +112,7 @@ const rows = ${JSON.stringify(rows)};
 const bars = rows.map(([t,o,h,l,c]) => ({ timestamp: t, open: o, high: h, low: l, close: c }));
 const t0 = performance.now();
 const chart = klinecharts.init('c');
+chart.setTimezone('UTC');
 chart.setSymbol({ ticker: ${JSON.stringify(LABEL)}, pricePrecision: 2 }); chart.setPeriod({ span: 1, type: 'minute' });
 chart.setDataLoader({ getBars: ({ callback }) => callback(bars, false) });
 requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementById('info').textContent =
