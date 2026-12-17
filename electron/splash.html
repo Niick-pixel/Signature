@@ -14,7 +14,7 @@
   so this page draws its own. Shapes drift behind one glass pane; the pane's
   rim bends them through an SVG displacement map built below on a canvas, with
   the same rim profile as lib/glass/maps.ts and the Motion Lab picks (bezel 20,
-  refraction 2, tint 30, frost 3). Where backdrop-filter can't take an SVG
+  refraction 1, tint 55, frost 5: toned down from the app's picks, so the loading window stays calm). Where backdrop-filter can't take an SVG
   filter, the pane falls back to plain frosted glass.
 -->
 <style>
@@ -24,10 +24,10 @@
     font: 13px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-app-region: drag; }
   /* The world behind the glass: solid shapes drifting slowly, like the Shapes wallpaper. */
   :root { --s1: hsl(174 55% 62%); --s2: hsl(24 85% 68%); --s3: hsl(330 70% 72%); --s4: hsl(214 75% 68%); --s5: hsl(46 90% 66%); --s6: hsl(266 60% 74%);
-    --tint: color-mix(in srgb, #f4efe6 30%, transparent); --rim: rgba(255,255,255,.75); --rim-soft: rgba(255,255,255,.35); --drop: rgba(40,28,10,.16); }
+    --tint: color-mix(in srgb, #f4efe6 55%, transparent); --rim: rgba(255,255,255,.75); --rim-soft: rgba(255,255,255,.35); --drop: rgba(40,28,10,.16); }
   :root.dark { --s1: hsl(174 45% 34%); --s2: hsl(24 70% 40%); --s3: hsl(330 50% 40%); --s4: hsl(214 60% 42%); --s5: hsl(46 70% 38%); --s6: hsl(266 45% 44%);
-    --tint: color-mix(in srgb, #1d1810 30%, transparent); --rim: rgba(255,240,215,.28); --rim-soft: rgba(255,240,215,.12); --drop: rgba(0,0,0,.45); }
-  .world { position: fixed; inset: 0; overflow: hidden; }
+    --tint: color-mix(in srgb, #1d1810 55%, transparent); --rim: rgba(255,240,215,.28); --rim-soft: rgba(255,240,215,.12); --drop: rgba(0,0,0,.45); }
+  .world { position: fixed; inset: 0; overflow: hidden; opacity: .45; filter: saturate(.75); }
   .world i { position: absolute; display: block; will-change: transform; animation: drift var(--t, 14s) ease-in-out infinite alternate; }
   .world i:nth-child(1) { left: -40px; top: 40px; width: 190px; height: 190px; border-radius: 50%; background: var(--s1); --dx: 60px; --dy: 30px; --t: 13s; }
   .world i:nth-child(2) { left: 120px; top: -60px; width: 170px; height: 170px; border-radius: 28px; background: var(--s2); --dx: 40px; --dy: 50px; --t: 17s; --r: 18deg; }
@@ -40,10 +40,10 @@
   /* The pane: the world refracted at its rim (url(#lens)), frosted, a 30% tint, a lit rim and a soft shadow. */
   main { position: absolute; left: 50%; top: 50%; width: 400px; height: 316px; transform: translate(-50%, -50%); border-radius: 34px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    background: var(--tint); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+    background: var(--tint); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
     box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim-soft), inset 0 -10px 24px -18px var(--rim), 0 18px 40px -12px var(--drop), 0 2px 6px var(--drop);
     animation: pane 900ms cubic-bezier(.22,1.2,.36,1) both; }
-  main.lens { -webkit-backdrop-filter: url(#lens) saturate(1.5); backdrop-filter: url(#lens) saturate(1.5); }
+  main.lens { -webkit-backdrop-filter: url(#lens) saturate(1.2); backdrop-filter: url(#lens) saturate(1.2); }
   /* The specular: light caught along the top-left of the rim. */
   main::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: radial-gradient(120% 60% at 18% 0%, var(--rim-soft), transparent 55%); mix-blend-mode: screen; }
@@ -76,7 +76,7 @@
 <body>
 <div class="world" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lens" x="0" y="0" width="400" height="316" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-  <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="frost"/>
+  <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="frost"/>
   <feImage id="lensMap" x="0" y="0" width="400" height="316" preserveAspectRatio="none" result="map"/>
   <feDisplacementMap in="frost" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/>
 </filter></svg>
@@ -117,8 +117,8 @@
       d[k] = r; d[k + 1] = g; d[k + 2] = 128; d[k + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
-    // Refraction 2 at a 20 px bezel: the largest shift stays under what would fold the image (maps.ts scaleFor).
-    const scale = 2 * BEZEL * Math.min((0.85 * (1 - LIP)) / 1.5, 0.25 * 2);
+    // Refraction 1 at a 20 px bezel: the largest shift stays under what would fold the image (maps.ts scaleFor).
+    const scale = 2 * BEZEL * Math.min((0.85 * (1 - LIP)) / 1.5, 0.25 * 1);
     document.getElementById('lensMap').setAttribute('href', c.toDataURL());
     document.querySelector('#lens feDisplacementMap').setAttribute('scale', scale.toFixed(1));
     document.getElementById('pane').classList.add('lens');
