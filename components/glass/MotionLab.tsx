@@ -290,7 +290,7 @@ export function MotionLab() {
           onClick={() => { const { [def.id]: _gone, ...tuned } = state.tuned; void _gone; update({ ...state, tuned }); }}>Reset {def.name} to its defaults</button>
 
         <section className="space-y-2 border-t pt-3" style={{ borderColor: 'var(--glass-stroke)' }}>
-          <button type="button" data-motion-pick onClick={() => { update({ ...state, picks: { ...state.picks, [kind]: { motion: def.id, params } } }); say(kind === 'toast' ? `${def.name} is kept for notifications.` : `${def.name} now opens every ${KIND_LABEL[kind].toLowerCase()} in the app.`); }}
+          <button type="button" data-motion-pick onClick={() => { update({ ...state, picks: { ...state.picks, [kind]: { motion: def.id, params } } }); say(kind === 'toast' ? `${def.name} is kept for notifications.` : kind === 'window' ? `Its glass, speed and bounce now go on every window and menu in the app.` : `${def.name} is kept here. The app opens everything with one drop, set by your big-window pick.`); }}
             className="w-full rounded-full px-3 py-2 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
             {pick?.motion === def.id ? 'Update my pick with these settings' : `Pick this for ${KIND_LABEL[kind].toLowerCase()}s`}
           </button>
@@ -300,6 +300,11 @@ export function MotionLab() {
               : <>The app uses the default: <b style={{ color: 'var(--text)' }}>{motionById(APP_DEFAULTS[kind].motion)?.name}</b>. A pick replaces it at once, everywhere.</>}
             {kind === 'toast' && ' No notification in the app is glass yet: this one is kept for when one is.'}
           </p>
+          {kind !== 'toast' && (
+            <p className="text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }} data-motion-one-drop>
+              In the app, every window, small window and menu opens with <b style={{ color: 'var(--text)' }}>one drop</b>: it travels from what you pressed to where the panel sits and swells open there, full size at 150 ms. The big window&apos;s pick sets its glass, speed and bounce for all of them; the other shapes here are for trying out.
+            </p>
+          )}
           {pick && (
             <button type="button" data-motion-unpick className="text-[11.5px] underline-offset-2 hover:underline" style={{ color: 'var(--text-dim)' }}
               onClick={() => { const { [kind]: _gone, ...picks } = state.picks; void _gone; update({ ...state, picks }); setSelected((s) => ({ ...s, [kind]: APP_DEFAULTS[kind].motion })); say(`${KIND_LABEL[kind]}s are back to the default.`); }}>

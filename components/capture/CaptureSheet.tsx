@@ -45,7 +45,7 @@ function openAsDrop(root: HTMLElement, sheet: HTMLElement): () => void {
   root.style.background = 'transparent';
   return openNewTrade(sheet, () => {
     root.style.background = inline;
-    root.animate([{ backgroundColor: 'transparent' }, { backgroundColor: tint }], { duration: 240, easing: EASE_SOFT });
+    root.animate([{ backgroundColor: 'transparent' }, { backgroundColor: tint }], { duration: 150, easing: EASE_SOFT });
   });
 }
 

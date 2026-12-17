@@ -7,11 +7,11 @@
  */
 import { watchFlight } from './flightWatch';
 import { refractionSupported } from './client';
-import { CLOSE, LONGEST, MENU, OPEN, boxOf, droplet, flightSeconds, intoButton, poseAt, type Box, type DropMotion } from './drop';
+import { CLOSE, LONGEST, MENU, boxOf, flightSeconds, type Box, type DropMotion, type Pose } from './drop';
 import { currentTier } from './tierStore';
-import { menuRows, playMotion } from './motionPlayer';
 import { motionPick, pickLiquid, pickTint, type AppliedMotion } from './motionPrefs';
 import type { MotionKind } from './motions';
+import { CLOSE_FADE, ONE_DEFAULT, closePose, closeSeconds, openPose, openSeconds, timeScale, type OneDropParams } from './oneDrop';
 
 /**
  * Which of the Motion Lab's kinds a panel is: New trade and any large dialog are big windows, a smaller
@@ -30,23 +30,14 @@ function dressFor(panel: HTMLElement, pick: AppliedMotion) {
   if (tint) panel.style.setProperty('--lg-tint', tint); else panel.style.removeProperty('--lg-tint');
 }
 
-/** Opens with the Motion Lab's pick: its glass first, then — once the glass is there — its animation. */
-function pickedOpen(panel: HTMLElement, pick: AppliedMotion, mk: MotionKind, button: Box | null, onFly?: () => void): () => void {
-  dressFor(panel, pick);
-  panel.dataset.motionKind = mk;
-  panel.style.visibility = 'hidden';
-  let alive = true; let wait = 0; let played: { stop: () => void } | null = null;
-  const t0 = performance.now();
-  const go = () => {
-    if (!alive) return;
-    if (!panel.dataset.lgOn && performance.now() - t0 < 260) { wait = requestAnimationFrame(go); return; }
-    onFly?.();
-    played = playMotion(panel, pick.def, pick.params, button, true, 1, mk === 'menu' ? { rows: menuRows(panel) } : {});
-  };
-  go();
-  const stop = () => { alive = false; cancelAnimationFrame(wait); panel.style.visibility = ''; played?.stop(); flying.delete(panel); };
-  flying.set(panel, { stop });
-  return stop;
+/**
+ * Every window, small window and menu opens with the one drop (lib/glass/oneDrop), whatever its size: the
+ * same motion everywhere, only coming from a different place. Its glass, speed and bounce are the big
+ * window's (the Motion Lab's pick for it, else the app's own), so they are one material too.
+ */
+function oneLook(): { pick: AppliedMotion | null; params: OneDropParams } {
+  const pick = motionPick('window');
+  return { pick, params: pick ? { speed: pick.params.speed, bounce: pick.params.bounce } : ONE_DEFAULT };
 }
 
 /** The window's glass: lightly frosted (you read and type on it), bending clearly at its thick rim. */
@@ -142,7 +133,6 @@ function riders(panel: HTMLElement, kind: 'window' | 'menu'): Rider[] {
   return out;
 }
 
-type Pose = ReturnType<typeof poseAt>;
 /** A pose as the window's styles: a transform of its own box, the corner undoing the scale, the rim's scale. */
 function styleOf(home: Box, pose: Pose) {
   const sx = pose.w / (2 * home.hw), sy = pose.h / (2 * home.hh);
@@ -174,8 +164,19 @@ function place(panel: HTMLElement, home: Box, pose: Pose, rs: Rider[]) {
 function lift(rs: Rider[]) { for (const r of rs) r.el.style.willChange = r.even ? 'opacity, transform' : 'opacity'; }
 function rest(rs: Rider[]) { for (const r of rs) { const st = r.el.style; st.opacity = ''; st.willChange = ''; if (r.even) { st.transform = ''; st.transformOrigin = ''; } } }
 
+/*
+  A panel bigger than the screen (New trade, Settings in a short window) flies as clear glass: tint and rim,
+  no frost. Frosting a scaled panel that reaches past the screen makes Chromium blur a backdrop it does not
+  have, and it fills the gap with a mirrored copy of the page.
+*/
+function flyClear(panel: HTMLElement, home: Box) {
+  const out = home.y - home.hh < 0 || home.y + home.hh > window.innerHeight || home.x - home.hw < 0 || home.x + home.hw > window.innerWidth;
+  if (out) panel.dataset.flyClear = ''; else delete panel.dataset.flyClear;
+}
+
 function land(panel: HTMLElement) {
   delete panel.dataset.droplet;
+  delete panel.dataset.flyClear;
   const st = panel.style;
   st.removeProperty('--lg-ix'); st.removeProperty('--lg-iy');
   st.transform = ''; st.borderRadius = ''; st.transformOrigin = ''; st.willChange = '';
@@ -194,7 +195,6 @@ const RATE = 100;
 */
 /** A path through time: the window's pose at t seconds, and how long it runs. */
 interface Path { T: number; at: (t: number) => Pose }
-const dropPath = (from: Box, to: Box, motion: DropMotion, opening: boolean): Path => ({ T: flightSeconds(motion), at: (t) => poseAt(from, to, t, motion, opening) });
 
 function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolean, rs: Rider[], onEnd: () => void): Flight {
   const T = path.T, n = Math.max(2, Math.ceil(T * RATE));
@@ -241,40 +241,31 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
 }
 
 /**
- * Opens a window as a drop out of `origin` (what was pressed), or out of its own middle. The window must
- * carry data-liquid so the engine makes it glass; the flight waits a moment for that glass (cached after the
- * first open) so it never flies bare. Returns a stop that lands it at once.
+ * Opens a window or a menu with the one drop (lib/glass/oneDrop) out of `origin` (what was pressed), or out of
+ * its own middle. The window must carry data-liquid so the engine makes it glass. `opt.motion` is no longer
+ * read: every panel opens the same way. Returns a stop that lands it at once.
  */
 export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { motion?: DropMotion; onFly?: () => void } = {}): () => void {
   flying.get(panel)?.stop();
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
-  // The Motion Lab's pick for this kind, when there is one, replaces the drop.
-  const mk = kindOfPanel(panel, kind);
-  const pick = motionPick(mk);
-  if (pick) return pickedOpen(panel, pick, mk, button, opt.onFly);
-  delete panel.dataset.motionKind;
+  const { pick, params } = oneLook();
+  if (pick) dressFor(panel, pick);
+  panel.dataset.motionKind = kindOfPanel(panel, kind);
   const home = homeOf(panel);
-  const from = button ? droplet(button) : { x: home.x, y: home.y, hw: 22, hh: 22, r: 22 };
-  const path = dropPath(from, home, opt.motion ?? (kind === 'menu' ? MENU : OPEN), true);
+  const path: Path = { T: openSeconds(params, home), at: (t) => openPose(button, home, t, params) };
   for (const c of Array.from(panel.children)) for (const a of c.getAnimations()) if (a.id === 'lg-fade') a.cancel();
-  const rs = riders(panel, kind);
+  const rs = riders(panel, 'window');
   panel.dataset.glassDrop = 'open';
-  // Placed at the droplet straight away (no frame of the full window), hidden until its glass is there.
+  flyClear(panel, home);
+  // Placed at the droplet straight away and flown at once: no frame of the full window, and no wait for the
+  // glass — the drop is frosted glass in flight (globals.css), so it needs no maps to look like glass.
   lift(rs);
   place(panel, home, path.at(0), rs);
-  panel.style.visibility = 'hidden';
-  let flight: Flight | null = null; let alive = true; let wait = 0;
-  const t0 = performance.now();
-  const go = () => {
-    if (!alive) return;
-    if (!panel.dataset.lgOn && performance.now() - t0 < 260) { wait = requestAnimationFrame(go); return; }
-    panel.style.visibility = '';
-    opt.onFly?.();
-    if (!(origin && 'hw' in origin)) recoil(origin as Element | null, true);
-    flight = run(panel, home, home, path, true, rs, () => { rest(rs); land(panel); flying.delete(panel); });
-  };
-  go();
-  const stop = () => { alive = false; cancelAnimationFrame(wait); panel.style.visibility = ''; if (flight) flight.stop(); else { rest(rs); land(panel); } flying.delete(panel); };
+  panel.style.visibility = '';
+  opt.onFly?.();
+  if (!(origin && 'hw' in origin)) recoil(origin as Element | null, true);
+  const flight = run(panel, home, home, path, true, rs, () => { rest(rs); land(panel); flying.delete(panel); });
+  const stop = () => { panel.style.visibility = ''; flight.stop(); flying.delete(panel); };
   flying.set(panel, { stop });
   return stop;
 }
@@ -287,26 +278,23 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
 export function dropClose(panel: HTMLElement, origin: Element | Box | null): Promise<void> {
   flying.get(panel)?.stop();
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
-  // Opened with a pick: closes with it too (its own close style).
-  const mk = panel.dataset.motionKind as MotionKind | undefined;
-  const pick = mk ? motionPick(mk) : null;
-  if (pick) {
-    const played = playMotion(panel, pick.def, pick.params, button, false, 1, mk === 'menu' ? { rows: menuRows(panel) } : {});
-    flying.set(panel, { stop: played.stop });
-    return played.done.then(() => { flying.delete(panel); });
-  }
+  const { params } = oneLook();
   const home = homeOf(panel);
-  const to = button ? intoButton(button) : { x: home.x, y: home.y, hw: 10, hh: 10, r: 10 };
-  const path = dropPath(home, to, CLOSE, false);
+  const T = closeSeconds(!!button, params);
+  const path: Path = { T, at: (t) => closePose(home, button, t, params) };
+  const end = path.at(T);
+  const to: Box = { x: end.x, y: end.y, hw: end.w / 2, hh: end.h / 2, r: end.r };
   // The contents only fade on the way out (their own layers, so the flight never repaints them).
   const rs = riders(panel, 'menu');
   lift(rs);
-  for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: 90, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+  for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: (CLOSE_FADE / timeScale(params)) * 1000, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
   panel.dataset.glassDrop = 'close';
+  flyClear(panel, home);
   return new Promise<void>((resolve) => {
     place(panel, home, path.at(0), []);
     const flight = run(panel, to, home, path, false, rs, () => {
       panel.style.visibility = 'hidden';
+      delete panel.dataset.flyClear;
       flying.delete(panel);
       if (!(origin && 'hw' in origin)) recoil(origin as Element | null, false);
       resolve();
@@ -316,9 +304,9 @@ export function dropClose(panel: HTMLElement, origin: Element | Box | null): Pro
 }
 
 /**
- * The New trade window: out of, and back into, the New trade button — the same quick drop as every menu
- * (MENU: the bubble pops out of the button and swells into the window). Its contents still grow evenly
- * ('window' riders), so no text is squashed while it settles.
+ * The New trade window: out of, and back into, the New trade button, with the one drop every window and
+ * menu uses (the MENU it passes is kept for older callers and not read). Its contents grow evenly, so no
+ * text is squashed while it settles.
  */
 export const openNewTrade = (sheet: HTMLElement, onFly?: () => void) => dropOpen(sheet, newTradeButton(), 'window', { motion: MENU, onFly });
 export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton());

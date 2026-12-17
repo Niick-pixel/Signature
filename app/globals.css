@@ -1657,18 +1657,33 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
 }
 [data-glass-drop][data-droplet][data-lg-on]::before { --lg-clear: 1; }
 /*
-  In flight, nothing inside the window refracts: the lenses of every button riding in a moving, growing window
-  were re-run per frame (5 fps on a real machine), so they frost until it lands. The window's own rim keeps its bend on the Full level, so it
-  opens and closes as glass, not as frost that turns into glass when it lands. Below Full, or once a flight
-  this session ran slow (data-fly-frost, lib/glass/flightWatch), the window frosts in flight instead.
+  In flight (lib/glass/oneDrop: full size at 150 ms, at rest by ~400 ms) every drop is frosted glass — its
+  frost, tint and lit rim — and it bends again the moment it lands. The bend is an SVG filter run on the CPU
+  for every frame of a moving, growing window: that, and the lenses riding inside it, is what made the
+  windows lag. The lenses inside sit the flight out: their contents are fading up on their own layer, which
+  cuts them off from what is behind anyway, so they would cost a frame and show nothing.
 */
-/* Lens bends in flight too: drops only fly on Full and Lens (dropsAllowed), and a window that frosts as it
-   moves and bends when it lands reads as two materials. */
-:root:not([data-glass-tier='full']):not([data-glass-tier='lens']) [data-glass-drop][data-lg-on]::before,
-:root[data-fly-frost] [data-glass-drop][data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
-/* The lenses riding inside frost rather than go flat: still glass (blur is cheap, on the compositor), only
-   the per-frame bend that cost 5 fps is left out, and they bend again the moment the window lands. */
-[data-glass-drop] [data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
+[data-glass-drop][data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
+[data-glass-drop] [data-lg-on]::before { backdrop-filter: none !important; }
+/* Bigger than the screen: clear glass in flight (lib/glass/dropPlayer, flyClear). */
+[data-glass-drop][data-fly-clear][data-lg-on]::before {
+  backdrop-filter: none !important;
+  /* The body frost would give: a milky tint, so it reads as the same glass as every other drop. */
+  background: color-mix(in srgb, var(--bg-raised) calc(72% - var(--lg-clear) * 40%), transparent);
+}
+/*
+  A drop flies at once, without waiting for its lens (built the first time a size is seen). Until the lens
+  is there it is the same frosted glass drawn on itself, so the hand-over mid-flight is not seen.
+*/
+html[data-glass='liquid'] [data-glass-drop]:not([data-lg-on]) {
+  background: var(--lg-tint, color-mix(in srgb, var(--bg-raised) 62%, transparent)) !important;
+  border-color: transparent !important;
+  backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important;
+  box-shadow: inset 1.5px 1.5px 1px -0.5px color-mix(in srgb, var(--glass-specular) 55%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--glass-specular) 35%, transparent),
+    0 6px 18px -6px rgb(0 0 0 / 0.20) !important;
+}
+html[data-glass='liquid'] [data-glass-drop][data-fly-clear]:not([data-lg-on]) { backdrop-filter: none !important; background: color-mix(in srgb, var(--bg-raised) 72%, transparent) !important; }
 /*
   A window you are typing in frosts. Its own displacement is redrawn on every frame anything inside it changes,
   and over a whole window that is an SVG filter run on the CPU — the input lag on the New trade window. Only

@@ -1,11 +1,10 @@
 /**
  * Watches the frame rate while a window or menu is in flight.
  *
- * On the Full glass level a flying window keeps the bend at its rim (globals.css). That is an SVG displacement
- * re-run every frame over a backdrop that changes every frame, so a machine that measured Full on still glass
- * can still drop frames in flight. If four flights run slow (the first opens are slow anyway, loading their code), the
- * root gets data-fly-frost and every later flight this session frosts instead of bending, as all flights did
- * before 3.4.272. It is never stored in the journal.
+ * Since the one drop (lib/glass/oneDrop) every flight is frosted glass and bends only once it lands
+ * (globals.css), so data-fly-frost no longer changes what a flight looks like. The watch is kept as a
+ * measure: if four flights run slow (the first opens are slow anyway, loading their code), the root gets
+ * data-fly-frost for the session. It is never stored in the journal.
  */
 const KEY = 'signature:fly-frost';
 /** A frame this long (ms) counts as slow: under ~22 fps. */
