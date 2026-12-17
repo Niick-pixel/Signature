@@ -1658,13 +1658,17 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
 [data-glass-drop][data-droplet][data-lg-on]::before { --lg-clear: 1; }
 /*
   In flight, nothing inside the window refracts: the lenses of every button riding in a moving, growing window
-  were re-run per frame (5 fps on a real machine). The window's own rim keeps its bend on the Full level, so it
+  were re-run per frame (5 fps on a real machine), so they frost until it lands. The window's own rim keeps its bend on the Full level, so it
   opens and closes as glass, not as frost that turns into glass when it lands. Below Full, or once a flight
   this session ran slow (data-fly-frost, lib/glass/flightWatch), the window frosts in flight instead.
 */
-:root:not([data-glass-tier='full']) [data-glass-drop][data-lg-on]::before,
+/* Lens bends in flight too: drops only fly on Full and Lens (dropsAllowed), and a window that frosts as it
+   moves and bends when it lands reads as two materials. */
+:root:not([data-glass-tier='full']):not([data-glass-tier='lens']) [data-glass-drop][data-lg-on]::before,
 :root[data-fly-frost] [data-glass-drop][data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
-[data-glass-drop] [data-lg-on]::before { backdrop-filter: none !important; }
+/* The lenses riding inside frost rather than go flat: still glass (blur is cheap, on the compositor), only
+   the per-frame bend that cost 5 fps is left out, and they bend again the moment the window lands. */
+[data-glass-drop] [data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
 /*
   A window you are typing in frosts. Its own displacement is redrawn on every frame anything inside it changes,
   and over a whole window that is an SVG filter run on the CPU — the input lag on the New trade window. Only

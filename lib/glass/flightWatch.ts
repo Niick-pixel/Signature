@@ -3,7 +3,7 @@
  *
  * On the Full glass level a flying window keeps the bend at its rim (globals.css). That is an SVG displacement
  * re-run every frame over a backdrop that changes every frame, so a machine that measured Full on still glass
- * can still drop frames in flight. If two flights run slow (one could be the first open, loading its code), the
+ * can still drop frames in flight. If four flights run slow (the first opens are slow anyway, loading their code), the
  * root gets data-fly-frost and every later flight this session frosts instead of bending, as all flights did
  * before 3.4.272. It is never stored in the journal.
  */
@@ -13,7 +13,7 @@ export const SLOW_FRAME = 45;
 /** Slow frames in one flight before it gives up the bend. */
 export const SLOW_LIMIT = 4;
 /** Slow flights before the bend is given up for the session. */
-export const SLOW_FLIGHTS = 2;
+export const SLOW_FLIGHTS = 4;
 /** The opening frames are skipped: the main thread is busy mounting what is flying, not drawing glass. */
 const SETTLE_MS = 120;
 
