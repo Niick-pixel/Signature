@@ -9,6 +9,7 @@ import { localDay } from '@/lib/day';
 import { navigate } from '@/lib/nav';
 import { EMPTY_FIGURES, type WelcomeFigures } from '@/lib/welcome';
 import { readPreferences } from '@/lib/preferences';
+import { SHAPE_COLOURS, blobsAt, hslCss, type Hsl } from '@/lib/glass/wallpaper';
 
 /*
   The daily welcome: once a day, the first time the app is the window in use, a slow, unhurried
@@ -72,6 +73,40 @@ const tone = (v: number | null) => (v == null || Math.abs(v) < 0.005 ? 'var(--te
 function greeting(d = new Date()) {
   const h = d.getHours();
   return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+/**
+ * Liquid glass only: the Shapes wallpaper drawn inside the welcome, which covers the whole window, so its
+ * glass has something to bend. Half resolution, 30 frames a second; one still frame under Reduce motion.
+ */
+function WelcomeWorld({ still }: { still: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = ref.current; const ctx = el?.getContext('2d');
+    if (!el || !ctx) return;
+    const root = document.documentElement;
+    const size = () => { el.width = Math.max(1, Math.round(window.innerWidth / 2)); el.height = Math.max(1, Math.round(window.innerHeight / 2)); };
+    let raf = 0; let last = 0;
+    const t0 = performance.now() - (Date.now() % 600_000);
+    const draw = (now: number) => {
+      const W = el.width, H = el.height, s = Math.min(W, H);
+      const dark = root.dataset.mode === 'dark';
+      const tone = (c: Hsl): Hsl => (dark ? [c[0], c[1] * 0.85, c[2] - 12] : c);
+      ctx.clearRect(0, 0, W, H);
+      for (const b of blobsAt((now - t0) / 1000, 7, W / s, 7, 0.8)) {
+        const r = b.r * s;
+        ctx.fillStyle = hslCss(tone(SHAPE_COLOURS[b.colour]), dark ? 0.55 : 0.5);
+        ctx.beginPath(); ctx.roundRect(b.x * s - r, b.y * s - r, r * 2, r * 2, r * b.round); ctx.fill();
+      }
+    };
+    const tick = (now: number) => { raf = requestAnimationFrame(tick); if (now - last < 31) return; last = now; draw(now); };
+    size();
+    if (still) draw(performance.now()); else raf = requestAnimationFrame(tick);
+    const onResize = () => { size(); draw(performance.now()); };
+    window.addEventListener('resize', onResize);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); };
+  }, [still]);
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 size-full" data-welcome-world />;
 }
 
 export function DailyWelcome() {
@@ -183,6 +218,8 @@ export function DailyWelcome() {
   }, [open, close]);
 
   const money = !prefs.hidePnl && data?.total != null;
+  // Liquid glass: the hero in one glass pane, the stats and Start trading as lenses, over drifting shapes.
+  const liquid = prefs.glassStyle === 'liquid';
   const wall = prefs.welcomeWallpaper;
   const speed = reduce ? 0.01 : 1;
   const big = useCountUp(data ? (money ? data.total : data.totalR) : null, 3200 * speed, 1100 * speed, open);
@@ -201,7 +238,8 @@ export function DailyWelcome() {
   const zeroY = 110 - ((0 - lo) / span) * 100;
   const up = (pts[pts.length - 1] ?? 0) >= 0;
 
-  const item = (i: number) => ({ initial: { opacity: 0, y: 22, filter: 'blur(6px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { duration: 1.4 * speed, delay: (0.35 + i * 0.25) * speed, ease: SLOW } });
+  // No blur in the entrance under liquid glass: a filter left on a lens (even blur(0px)) stops it seeing what is behind.
+  const item = (i: number) => ({ initial: liquid ? { opacity: 0, y: 22 } : { opacity: 0, y: 22, filter: 'blur(6px)' }, animate: liquid ? { opacity: 1, y: 0 } : { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { duration: 1.4 * speed, delay: (0.35 + i * 0.25) * speed, ease: SLOW } });
   const start = (to: string) => { close(); window.setTimeout(() => navigate(to), 350); };
 
   return (
@@ -209,7 +247,7 @@ export function DailyWelcome() {
       {open && data && (
         <motion.div key="welcome" className="fixed inset-0 z-[95] grid place-items-center p-6" data-daily-welcome role="dialog" aria-modal="true" aria-label="Welcome back"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.9 * speed, ease: SLOW } }} transition={{ duration: 1.1 * speed, ease: SLOW }}
-          style={{ background: 'var(--bg)' }}>
+          style={liquid ? { background: 'var(--bg)', '--text-faint': 'var(--text-dim)' } as React.CSSProperties : { background: 'var(--bg)' }}>
           {/* Full screen: your wallpaper (Settings → Personalization), drifting slowly in, under the theme's veil. */}
           {wall && (
             <motion.div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" data-welcome-wallpaper-layer>
@@ -222,6 +260,7 @@ export function DailyWelcome() {
               <div className="absolute inset-0" style={{ background: 'radial-gradient(60rem 40rem at 50% 50%, color-mix(in srgb, var(--bg) 55%, transparent), transparent 75%)' }} />
             </motion.div>
           )}
+          {liquid && !wall && <WelcomeWorld still={!!reduce} />}
           {/* Two slow lights drifting behind the card. */}
           {!reduce && (
             <>
@@ -243,8 +282,11 @@ export function DailyWelcome() {
                 Your figures couldn’t be read just now. Home has them as usual.
               </motion.p>
             )}
+            {/* Liquid glass: the number and its curve read through one pane. */}
+            <div className={liquid && !data.unavailable ? 'mx-auto mt-[4vh] rounded-[calc(34px*var(--rk))] px-[clamp(20px,3vw,44px)] pb-[3vh] pt-[3vh]' : ''}
+              data-liquid={liquid && !data.unavailable ? '22,1.6,4' : undefined} data-welcome-pane={liquid && !data.unavailable ? '' : undefined}>
             {/* The number: from zero to where you are, slowly. */}
-            {!data.unavailable && <motion.div {...item(2)} className="mt-[4vh]">
+            {!data.unavailable && <motion.div {...item(2)} className={liquid ? '' : 'mt-[4vh]'}>
               <div className="text-[12px] font-semibold uppercase tracking-[0.16em]" style={{ color: 'var(--text-faint)' }}>{money ? 'Your P&L, real accounts' : 'Your R, real accounts'}</div>
               <motion.div className="mt-2 text-[clamp(64px,8.5vw,128px)] font-semibold leading-none tracking-tight tabular-nums" data-welcome-total
                 animate={{ color: final == null || Math.abs(big - final) > Math.abs(final) * 0.02 ? 'var(--text)' : tone(final), textShadow: final != null && Math.abs(big - final) <= Math.abs(final) * 0.02 ? `0 0 38px ${final >= 0 ? 'rgb(var(--outcome-win) / 0.35)' : 'rgb(var(--outcome-loss) / 0.35)'}` : '0 0 0 transparent' }}
@@ -275,6 +317,7 @@ export function DailyWelcome() {
                 </g>
               </motion.svg>
             )}
+            </div>
 
             {/* The month around it. */}
             {!data.unavailable && <div className="mt-[4vh] grid grid-cols-2 gap-3 sm:grid-cols-5" data-welcome-stats>
@@ -285,7 +328,8 @@ export function DailyWelcome() {
                 ['Trades', String(Math.round(trades)), 'var(--text)', 'this month'],
                 ['Green days', String(Math.round(streak)), data.greenStreak ? 'rgb(var(--outcome-win))' : 'var(--text)', 'in a row'],
               ].map(([label, value, color, sub], i) => (
-                <motion.div key={label} {...item(4 + i * 0.6)} className="rounded-[calc(18px*var(--rk))] border px-4 py-3.5" style={{ borderColor: 'var(--glass-stroke)', background: 'color-mix(in srgb, var(--bg-raised) 70%, transparent)', backdropFilter: 'blur(14px)' }}>
+                <motion.div key={label} {...item(4 + i * 0.6)} className={`rounded-[calc(18px*var(--rk))] px-4 py-3.5 ${liquid ? '' : 'border'}`} data-liquid={liquid ? '16,1.6' : undefined}
+                  style={liquid ? undefined : { borderColor: 'var(--glass-stroke)', background: 'color-mix(in srgb, var(--bg-raised) 70%, transparent)', backdropFilter: 'blur(14px)' }}>
                   <div className="text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--text-faint)' }}>{label}</div>
                   <div className="mt-1 text-[clamp(20px,2vw,28px)] font-semibold tabular-nums" style={{ color }}>{value}</div>
                   {sub && <div className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{sub}</div>}
@@ -296,7 +340,11 @@ export function DailyWelcome() {
             {/* One way in: Home. Esc closes it too. */}
             <motion.div {...item(8)} className="mt-[5vh] flex justify-center">
               <motion.button type="button" onClick={() => start('/dashboard')} data-welcome-trade whileHover={{ y: -2, scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                className="rounded-full px-10 py-4 text-[17px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.85)' }}>
+                data-liquid={liquid ? '18,1.6' : undefined} data-lg-sel={liquid ? '' : undefined}
+                className="rounded-full px-10 py-4 text-[17px] font-semibold"
+                style={liquid
+                  ? { '--lg-tint': 'color-mix(in srgb, rgb(var(--accent)) 78%, transparent)', color: 'var(--on-accent)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.7)' } as React.CSSProperties
+                  : { background: 'rgb(var(--accent))', color: 'var(--on-accent)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.85)' }}>
                 Start trading
               </motion.button>
             </motion.div>
