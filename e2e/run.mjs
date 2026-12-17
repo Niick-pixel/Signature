@@ -1573,6 +1573,34 @@ await check('Motion Lab: five or more animations for each kind play on real glas
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Path horizons: Now is the page as it was; a payout logged from Someday is split into funds and unlocks Support my parents', async () => {
+  const { page, errors } = await open({ width: 1440, height: 1000 }, { nav: 'side' });
+  const j = (u, body) => fetch(`${BASE}${u}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+  await page.goto(`${BASE}/path`);
+  await page.waitForSelector('[data-path-tabs]');
+  expect(await page.locator('[data-horizon-tabs]').count() === 1, 'the horizon switch sits above the page');
+  const funded = (await j('/api/prop', { preset: 1, label: 'E2E Funded', started_on: '2026-01-05' })).account.id;
+  await page.goto(`${BASE}/path?h=someday`);
+  await page.waitForSelector('[data-funds]');
+  expect(/No payout yet/.test(await page.locator('[data-item="sd-parents"]').innerText()), 'no payout yet, never 0%');
+  await page.click('[data-log-payout]');
+  await page.waitForSelector('[data-payout-form]');
+  await page.fill('input[data-payout-amount]', '1000');
+  await page.click('[data-payout-save]');
+  await page.waitForSelector('[data-payout] [data-split]');
+  const split = await page.locator('[data-payout]').first().innerText();
+  expect(/Buffer/.test(split) && /Fun/.test(split), `the payout shows its split: ${split}`);
+  expect(await page.locator('[data-item="sd-parents"][data-state="unlocked"]').count() === 1, 'Support my parents unlocked');
+  expect(Number(await page.locator('[data-fund="buffer"] [data-bar]').getAttribute('data-bar')) > 0, 'the Buffer bar moved');
+  for (const h of ['next', 'trophies']) {
+    await page.goto(`${BASE}/path?h=${h}`);
+    await page.waitForSelector(`[data-horizons="${h}"]`);
+  }
+  expect(await page.locator('[data-trophy="item"]').count() >= 1, 'the unlock is a trophy');
+  await fetch(`${BASE}/api/prop/${funded}`, { method: 'DELETE' });
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Paths: a goal outside the app from a template — a number counted up, a checklist ticked, a step marked done by hand, a free path, the trading path untouched', async () => {
   const { page, errors } = await open({ width: 1440, height: 1000 }, { nav: 'side' });
   const before = await (await fetch(`${BASE}/api/path?summary=1`)).json();

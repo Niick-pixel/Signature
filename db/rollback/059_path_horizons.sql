@@ -1,0 +1,30 @@
+-- Rollback of 059_path_horizons.sql. Paths, steps, prop accounts and payouts are untouched; only the
+-- horizons go: the Next queue, Someday items, funds, their moves and the payout plan.
+DROP TRIGGER IF EXISTS dv_path_horizon_insert;
+DROP TRIGGER IF EXISTS dv_path_horizon_update;
+DROP TRIGGER IF EXISTS dv_path_horizon_delete;
+DROP TRIGGER IF EXISTS dv_payout_plans_delete;
+DROP TRIGGER IF EXISTS dv_payout_plans_update;
+DROP TRIGGER IF EXISTS dv_fund_moves_update;
+DROP TRIGGER IF EXISTS dv_funds_delete;
+DROP TRIGGER IF EXISTS dv_funds_insert;
+DROP TRIGGER IF EXISTS dv_someday_items_insert;
+DROP TRIGGER IF EXISTS dv_someday_items_update;
+DROP TRIGGER IF EXISTS dv_someday_items_delete;
+DROP TRIGGER IF EXISTS dv_someday_conditions_insert;
+DROP TRIGGER IF EXISTS dv_someday_conditions_update;
+DROP TRIGGER IF EXISTS dv_someday_conditions_delete;
+DROP TRIGGER IF EXISTS dv_fund_moves_insert;
+DROP TRIGGER IF EXISTS dv_fund_moves_delete;
+DROP TRIGGER IF EXISTS dv_funds_update;
+DROP TRIGGER IF EXISTS dv_payout_plans_insert;
+DROP INDEX IF EXISTS idx_someday_conditions_item;
+DROP INDEX IF EXISTS idx_fund_moves_fund;
+DROP INDEX IF EXISTS idx_fund_moves_payout;
+DROP TABLE IF EXISTS payout_plans;
+DROP TABLE IF EXISTS fund_moves;
+DROP TABLE IF EXISTS funds;
+DROP TABLE IF EXISTS someday_conditions;
+DROP TABLE IF EXISTS someday_items;
+DROP TABLE IF EXISTS path_horizon;
+DELETE FROM app_settings WHERE key LIKE 'horizons.%';

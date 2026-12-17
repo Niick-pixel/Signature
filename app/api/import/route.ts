@@ -21,6 +21,7 @@ import { restoreEdge } from '@/db/edge';
 import { restoreRawTables } from '@/db/rawTables';
 import { restoreBarReplay } from '@/db/barSessions';
 import { restoreColdReads } from '@/db/coldRead';
+import { restoreHorizons } from '@/db/horizons';
 import { restoreScreenshotFile } from '@/db/screenshots';
 import { readZip } from '@/lib/unzip';
 
@@ -252,8 +253,9 @@ export async function POST(request: Request) {
   const rawRows = restoreRawTables(body as { raw_tables?: unknown });
   const replay = restoreBarReplay(body as { bar_sessions?: unknown; bar_fills?: unknown });
   const coldReads = restoreColdReads(body as { cold_reads?: unknown });
+  const horizons = restoreHorizons(body as Record<string, unknown>);
 
   return NextResponse.json({
-    executions, prop, news, study, goals, drawings, tags, predictions, edge, rawRows, replay, coldReads, charts, imported, skipped, rejected, cash, cashSkipped, journal, journalSkipped, reviews, reviewsSkipped, preps, path: hadPath,
+    executions, prop, news, study, goals, drawings, tags, predictions, edge, rawRows, replay, coldReads, horizons, charts, imported, skipped, rejected, cash, cashSkipped, journal, journalSkipped, reviews, reviewsSkipped, preps, path: hadPath,
   });
 }
