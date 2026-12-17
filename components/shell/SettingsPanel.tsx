@@ -21,6 +21,7 @@ import { TEXT_SCALE, TEXT_SIZES, textSizeOf, type Preferences } from '@/lib/pref
 import { ThemeGrid } from './ThemeGrid';
 import { openThemeStudio } from './ThemeStudio';
 import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { DashboardSettings } from '@/components/settings/DashboardSettings';
 import { TradeSettings } from '@/components/settings/TradeSettings';
 import { PropSettings } from '@/components/settings/PropSettings';
@@ -300,6 +301,9 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
   }, [onClose]);
 
   const currentSize = textSizeOf(prefs.textScale);
+  // With Liquid glass it opens as a drop out of what was pressed (the Settings button, a reminder, a page's
+  // Customize) and closes back into it, as every window does (components/glass/useGlassDrop).
+  const { attach: dropAttach, liquid: dropLiquid, exit: dropExit } = useGlassDrop(open, {});
   // Drawn into <body>: the bottom-left cluster is its own layer, and the window must sit above the Today panel.
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
@@ -312,12 +316,14 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: exitQuick }}
             transition={spring} onClick={onClose}
-            className="fixed inset-0 z-[69]" style={{ background: 'rgba(0,0,0,0.35)' }}
+            className="fixed inset-0 z-[69]" data-scrim={dropLiquid ? 'glass' : ''}
+            style={{ background: dropLiquid ? 'var(--lg-scrim)' : 'rgba(0,0,0,0.35)' }}
           />
           <motion.div
-            initial={{ opacity: 0, y: 14, scale: 0.98 }}
+            ref={dropAttach}
+            initial={dropLiquid ? false : { opacity: 0, y: 14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98, transition: exitQuick }}
+            exit={dropLiquid ? dropExit : { opacity: 0, y: 8, scale: 0.98, transition: exitQuick }}
             transition={springSoft}
             role="dialog" aria-label="Settings" data-settings-window
             // With Liquid glass the window is a lens like the New trade window: clear, bent at the rim.

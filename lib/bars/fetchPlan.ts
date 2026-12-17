@@ -139,3 +139,15 @@ export function fetchScript(o: { from: string; to: string; dataDir: string; sour
     '',
   ].join('\n');
 }
+
+/**
+ * The cmd.exe arguments that open a visible PowerShell window running a script (Windows). `start` is what
+ * gives the window: spawning powershell.exe straight from the app's server, which has no visible console,
+ * starts it with none (Node's detached means DETACHED_PROCESS on Windows), so it ran where no one could
+ * see it. Passed verbatim (windowsVerbatimArguments): /s strips only the outer quotes, and the empty
+ * first quoted string after start is the window title slot, filled here.
+ */
+export function windowsOpenArgs(script: string): string {
+  const safe = script.replace(/"/g, '');
+  return `/d /s /c "start "Signature - fetching Replay bars" powershell.exe -NoExit -NoProfile -ExecutionPolicy Bypass -File "${safe}""`;
+}

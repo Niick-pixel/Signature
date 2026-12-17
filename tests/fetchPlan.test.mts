@@ -73,3 +73,11 @@ test('scripts go to the source folder, fetch, and say what next', () => {
   const sh = F.fetchScript({ ...o, source: '/Users/a/sig', shell: 'sh' });
   assert.match(sh, /^#!\/bin\/sh\ncd '\/Users\/a\/sig' \|\| exit 1/);
 });
+
+test('Windows opens a visible window through cmd start, the script path quoted once', () => {
+  const a = F.windowsOpenArgs('C:\\Users\\Ana B\\Signature\\data\\bars\\fetch-bars.ps1');
+  assert.equal(a, '/d /s /c "start "Signature - fetching Replay bars" powershell.exe -NoExit -NoProfile -ExecutionPolicy Bypass -File "C:\\Users\\Ana B\\Signature\\data\\bars\\fetch-bars.ps1""');
+  // /s strips only the outer pair: what cmd runs is a plain start line.
+  const inner = a.slice(a.indexOf('"') + 1, -1);
+  assert.match(inner, /^start "Signature - fetching Replay bars" powershell\.exe .* -File "C:\\Users\\Ana B\\.*\.ps1"$/);
+});

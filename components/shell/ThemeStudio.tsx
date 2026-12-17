@@ -7,6 +7,7 @@ import { exitQuick, press, spring, springSnappy, springSoft } from '@/lib/motion
 import { Segmented } from '@/components/ui/Segmented';
 import { Button } from '@/components/ui/Button';
 import { ThemeGrid } from './ThemeGrid';
+import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { usePreferences } from './PreferencesProvider';
 import { applyTheme, currentTheme, THEMES } from '@/lib/themes';
 import {
@@ -44,11 +45,14 @@ export function ThemeStudio() {
     window.addEventListener(STUDIO_OPEN, on);
     return () => window.removeEventListener(STUDIO_OPEN, on);
   }, []);
+  // With Liquid glass it opens as a drop out of what was pressed (the rail's theme button, the T grid's
+  // Theme studio row) and closes back into it, as every window does (components/glass/useGlassDrop).
+  const drop = useGlassDrop(open, {});
   if (!mounted) return null;
-  return createPortal(<AnimatePresence>{open && <Studio onClose={() => setOpen(false)} />}</AnimatePresence>, document.body);
+  return createPortal(<AnimatePresence>{open && <Studio onClose={() => setOpen(false)} drop={drop} />}</AnimatePresence>, document.body);
 }
 
-function Studio({ onClose }: { onClose: () => void }) {
+function Studio({ onClose, drop }: { onClose: () => void; drop: ReturnType<typeof useGlassDrop> }) {
   const { prefs, update } = usePreferences();
   const [themeId, setThemeId] = useState(() => currentTheme().id);
   useEffect(() => {
@@ -89,13 +93,14 @@ function Studio({ onClose }: { onClose: () => void }) {
   return (
     <>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: exitQuick }} transition={spring}
-        onClick={onClose} className="fixed inset-0 z-[69]" style={{ background: 'rgba(0,0,0,0.28)' }} />
-      <motion.div ref={box}
-        initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 8, scale: 0.98, transition: exitQuick }} transition={springSoft}
+        onClick={onClose} className="fixed inset-0 z-[69]" data-scrim={drop.liquid ? 'glass' : ''}
+        style={{ background: drop.liquid ? 'var(--lg-scrim)' : 'rgba(0,0,0,0.28)' }} />
+      <motion.div ref={(n: HTMLDivElement | null) => { box.current = n; drop.attach(n); }} {...drop.liquidProps}
+        initial={drop.liquid ? false : { opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={drop.liquid ? drop.exit : { opacity: 0, y: 8, scale: 0.98, transition: exitQuick }} transition={springSoft}
         role="dialog" aria-modal="true" aria-label="Theme studio" data-theme-studio
-        className="fixed inset-0 z-[70] m-auto flex h-[min(45rem,92vh)] w-[min(72rem,95vw)] flex-col overflow-hidden rounded-[calc(24px*var(--rk))] border"
-        style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
+        className={`fixed inset-0 z-[70] m-auto flex h-[min(45rem,92vh)] w-[min(72rem,95vw)] flex-col overflow-hidden rounded-[calc(24px*var(--rk))] ${drop.liquid ? '' : 'border'}`}
+        style={drop.liquid ? undefined : { background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
 
         <header className="flex items-center gap-4 border-b px-6 py-3" style={{ borderColor: 'var(--glass-stroke)' }}>
           <div className="min-w-0 flex-1">

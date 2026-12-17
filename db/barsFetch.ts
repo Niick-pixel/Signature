@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { DATA_DIR } from '../lib/paths';
 import { BARS_INSTRUMENT, dayOfFile } from '../lib/bars/bars';
-import { fetchScript, type ShellKind } from '../lib/bars/fetchPlan';
+import { fetchScript, windowsOpenArgs, type ShellKind } from '../lib/bars/fetchPlan';
 
 /*
   Get bars (Settings → Replay data). Signature still downloads nothing (rule 10): this finds the trader's
@@ -81,8 +81,10 @@ export function openFetchTerminal(o: { from: string; to: string; source: string 
     fs.mkdirSync(BARS(), { recursive: true });
     fs.writeFileSync(script, (win ? '\ufeff' : '') + fetchScript({ ...o, dataDir: DATA_DIR, shell: win ? 'powershell' : 'sh' }));
     if (win) {
-      // detached on Windows gives the child its own console window.
-      spawn('powershell.exe', ['-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], { cwd: o.source, detached: true, stdio: 'ignore', windowsHide: false }).unref();
+      // cmd /c start: the only way from here to a window you can see (lib/bars/fetchPlan windowsOpenArgs).
+      const child = spawn(process.env.ComSpec || 'cmd.exe', [windowsOpenArgs(script)], { cwd: o.source, windowsVerbatimArguments: true, windowsHide: true, stdio: 'ignore' });
+      child.on('error', () => { /* reported below only if spawn itself threw */ });
+      child.unref();
     } else {
       fs.chmodSync(script, 0o755);
       spawn('open', ['-a', 'Terminal', script], { detached: true, stdio: 'ignore' }).unref();
