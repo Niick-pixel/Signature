@@ -6,6 +6,7 @@ import {
   aggregate, BARS_INSTRUMENT, BARS_LABEL, dayOfFile, dropPadding, filesForTradingDay, parseDayCsv,
   tradingDayRange, tradingDaysFrom, within, type Bar, type Timeframe,
 } from '../lib/bars/bars';
+import { dayFileCsv, parseDukascopyExport } from '../lib/bars/dukascopyCsv';
 
 /*
   Replay data on disk: data/bars/usatechidxusd/m1/YYYY/YYYY-MM-DD.csv, one UTC day per file, exactly as
@@ -200,4 +201,41 @@ export function readTradingDay(day: string, tf: Timeframe): { bars: Bar[]; paddi
   const inDay = within(all.sort((a, b) => a.t - b.t), from, to);
   const kept = dropPadding(inDay);
   return { bars: aggregate(kept.bars, tf), padding: kept.dropped, missing };
+}
+
+export type CsvImportResult =
+  | { ok: true; copied: number; replaced: number; same: number; days: number; bars: number; bad: number; padding: number; first: string | null; last: string | null }
+  | { ok: false; error: string };
+
+/**
+ * A CSV the trader downloaded from Dukascopy's Historical Data Export, split into the same UTC day files
+ * fetch-bars writes (lib/bars/dukascopyCsv). A day already here is kept unless the export holds more bars
+ * for it (an earlier export that stopped mid-day); nothing is ever deleted.
+ */
+export function importExportCsv(text: string, name = ''): CsvImportResult {
+  const parsed = parseDukascopyExport(text, name);
+  if (!parsed.ok) return parsed;
+  let copied = 0, replaced = 0, same = 0;
+  const days: Record<string, unknown> = {};
+  for (const { day, bars } of parsed.days) {
+    const dest = path.join(M1(), day.slice(0, 4), `${day}.csv`);
+    const exists = fs.existsSync(dest);
+    if (exists && parseDayCsv(fs.readFileSync(dest, 'utf8')).bars.length >= bars.length) { same++; continue; }
+    const csv = dayFileCsv(bars);
+    writeAtomic(dest, csv);
+    days[day] = { bars: bars.length, bytes: Buffer.byteLength(csv), source: 'Dukascopy Historical Data Export' };
+    if (exists) replaced++; else copied++;
+  }
+  if (copied + replaced > 0) {
+    const ours = readJson<Manifest>(MANIFEST()) ?? {
+      instrument: BARS_INSTRUMENT, label: BARS_LABEL, priceType: 'bid', spread: 'none', timeframe: 'm1', timezone: 'UTC', days: {}, empty: [],
+    };
+    writeAtomic(MANIFEST(), JSON.stringify({
+      ...ours,
+      fetchedWith: ours.fetchedWith ?? 'Dukascopy Historical Data Export (CSV)',
+      days: { ...(ours.days ?? {}), ...days },
+    }, null, 2));
+  }
+  const { bars, bad, padding, first, last } = parsed;
+  return { ok: true, copied, replaced, same, days: parsed.days.length, bars, bad, padding, first, last };
 }

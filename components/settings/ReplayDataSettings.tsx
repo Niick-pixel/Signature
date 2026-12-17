@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
@@ -31,6 +31,38 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
   const [s, setS] = useState<Summary | null>(null);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const csvInput = useRef<HTMLInputElement>(null);
+
+  /** CSVs from Dukascopy's Historical Data Export, one at a time so a year-long file doesn't wait on the next. */
+  const importCsv = async (files: File[]) => {
+    if (!files.length) return;
+    setBusy(true); setMsg(null);
+    let copied = 0, replaced = 0, same = 0, bad = 0;
+    const refused: string[] = [];
+    try {
+      for (const [i, f] of files.entries()) {
+        setMsg({ text: `Reading ${f.name}${files.length > 1 ? ` (${i + 1} of ${files.length})` : ''}…` });
+        const body = new FormData(); body.append('file', f);
+        const r = await fetch('/api/market-bars/csv', { method: 'POST', body });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j) { refused.push(j?.error ?? `${f.name}: that did not work.`); continue; }
+        const { results, ...rest } = j;
+        setS(rest);
+        for (const x of results) {
+          if (!x.ok) { refused.push(x.error); continue; }
+          copied += x.copied; replaced += x.replaced; same += x.same; bad += x.bad;
+        }
+      }
+      const parts: string[] = [];
+      if (copied) parts.push(`${n(copied)} day${copied === 1 ? '' : 's'} added`);
+      if (replaced) parts.push(`${n(replaced)} partial day${replaced === 1 ? '' : 's'} completed`);
+      if (same) parts.push(`${n(same)} already here`);
+      if (bad) parts.push(`${n(bad)} line${bad === 1 ? '' : 's'} that weren't bars skipped`);
+      const done = parts.length ? parts.join(' · ') + '.' : '';
+      setMsg(refused.length ? { text: [done, ...refused].filter(Boolean).join(' '), bad: !parts.length } : { text: done || 'Nothing new in that file.' });
+    } catch { setMsg({ text: 'That did not work.', bad: true }); }
+    finally { setBusy(false); if (csvInput.current) csvInput.current.value = ''; }
+  };
 
   const load = useCallback(async () => {
     const r = await fetch('/api/market-bars').catch(() => null);
@@ -90,16 +122,35 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Button onClick={() => void importFolder()} disabled={busy} data-replay-import title="Copies in the bars fetch-bars wrote to another folder. Days already here are left as they are.">{busy ? 'Importing…' : 'Import a folder…'}</Button>
+            <Button onClick={() => csvInput.current?.click()} disabled={busy} data-replay-csv title="CSVs you downloaded from Dukascopy's Historical Data Export: split into day files. Days already here are kept.">Import Dukascopy CSV…</Button>
+            <input ref={csvInput} type="file" accept=".csv,text/csv" multiple hidden data-replay-csv-input onChange={(e) => void importCsv([...(e.target.files ?? [])])} />
             <Button onClick={() => void load()} title="Read the folder again, after a fetch straight into it">Refresh</Button>
             {s && s.tradingDays > 10 && <Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))} data-replay-open><Button tabIndex={-1} title="Blind sessions on these bars">Open the Replay</Button></Link>}
           </div>
           {msg && <p className="mt-1.5 text-[11px]" style={{ color: msg.bad ? 'rgb(var(--outcome-loss))' : 'var(--text-faint)' }} data-replay-msg>{msg.text}</p>}
+          <ExportHowTo />
           {s && <p className="mt-1.5 break-all text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Kept in {s.folder}{s.fetchedWith ? ` · fetched with ${s.fetchedWith}` : ''}</p>}
         </div>
       </Section>
       {s && <GetBars dataDir={s.dataDir} onRefresh={load} Section={Section} />}
       {s && s.days.length > 0 && <LookAtADay days={s.days} label={s.label} Section={Section} />}
     </>
+  );
+}
+
+/** How to get the CSV from Dukascopy's own page, when their download address refuses fetch-bars. */
+function ExportHowTo() {
+  return (
+    <details className="mt-2 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-dim)' }} data-replay-howto>
+      <summary className="cursor-pointer" style={{ color: 'var(--text)' }}>Getting the CSV from Dukascopy</summary>
+      <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+        <li>In your browser, open Dukascopy&apos;s Historical Data Export page (dukascopy.com, under Trading tools). Downloading asks for a free Dukascopy account.</li>
+        <li>Instrument: <b>USA 100 Technical Index</b> (USATECH.IDX/USD), under CFD → Indices.</li>
+        <li>Timeframe <b>1 minute</b>, price <b>Bid</b>, time zone <b>GMT</b> (local time works too if it carries its offset).</li>
+        <li>Pick a date range (a month to a year per file), then download as <b>CSV</b>.</li>
+        <li>Here, Import Dukascopy CSV… and choose one or more files. Weekends and closed hours are left out; days already here are kept.</li>
+      </ol>
+    </details>
   );
 }
 

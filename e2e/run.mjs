@@ -2533,6 +2533,40 @@ await check('Trade page: the position tool read off a Demo snapshot — chips, n
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Replay data: a CSV from Dukascopy\'s Historical Data Export split into day files, a wrong export refused with its reason', async () => {
+  const pad = (n) => String(n).padStart(2, '0');
+  const rows = ['Gmt time,Open,High,Low,Close,Volume'];
+  let p = 20000;
+  // Two days of 2019, far from the other checks' bars: Thursday 7 and Friday 8 March, then the Saturday's padding.
+  for (let t = Date.parse('2019-03-07T00:00:00Z'), i = 0; t < Date.parse('2019-03-10T00:00:00Z'); t += 60000, i++) {
+    const d = new Date(t), at = `${pad(d.getUTCDate())}.${pad(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:00.000`;
+    if (d.getUTCDay() === 6) { rows.push(`${at},${p},${p},${p},${p},0`); continue; }
+    const c = +(p + (i % 7) - 3).toFixed(2);
+    rows.push(`${at},${p},${Math.max(p, c) + 2},${Math.min(p, c) - 2},${c},0.01`);
+    p = c;
+  }
+  const { page, errors } = await open({ width: 1400, height: 950 }, { nav: 'side' });
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.fill('[data-settings-search]', 'dukascopy');
+  await page.click('[data-settings-cat="replay"]');
+  await page.waitForSelector('[data-replay-csv]');
+  expect(await page.locator('[data-replay-howto]').count() === 1, 'the how-to is there');
+  const before = await page.evaluate(() => fetch('/api/market-bars').then((r) => r.json()));
+  await page.setInputFiles('[data-replay-csv-input]', { name: 'USATECHIDXUSD_Candlestick_1_M_BID_07.03.2019-09.03.2019.csv', mimeType: 'text/csv', buffer: Buffer.from(rows.join('\r\n')) });
+  await page.waitForFunction(() => /2 days added/.test(document.querySelector('[data-replay-msg]')?.textContent ?? ''));
+  const after = await page.evaluate(() => fetch('/api/market-bars').then((r) => r.json()));
+  expect(after.files === before.files + 2 && after.years.some((y) => y.year === '2019' && y.files === 2), `two 2019 day files: ${JSON.stringify(after.years)}`);
+  const day = path.join(dir, 'bars', 'usatechidxusd', 'm1', '2019', '2019-03-08.csv');
+  const lines = fs.readFileSync(day, 'utf8').trim().split('\n');
+  expect(lines[0] === 't,o,h,l,c' && lines.length === 1441 && lines[1].startsWith(`${Date.parse('2019-03-08T00:00:00Z')},`), `the day file: ${lines.length} lines, ${lines[1]}`);
+  await page.setInputFiles('[data-replay-csv-input]', { name: 'USATECHIDXUSD_Candlestick_1_M_BID_07.03.2019-09.03.2019.csv', mimeType: 'text/csv', buffer: Buffer.from(rows.join('\r\n')) });
+  await page.waitForFunction(() => /2 already here/.test(document.querySelector('[data-replay-msg]')?.textContent ?? ''));
+  await page.setInputFiles('[data-replay-csv-input]', { name: 'EURUSD_Candlestick_1_M_BID_07.03.2019-09.03.2019.csv', mimeType: 'text/csv', buffer: Buffer.from(rows.join('\r\n')) });
+  await page.waitForFunction(() => /not US Tech 100/.test(document.querySelector('[data-replay-msg]')?.textContent ?? ''));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

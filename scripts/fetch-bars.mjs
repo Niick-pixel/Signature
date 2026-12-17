@@ -94,6 +94,8 @@ console.log(`Downloaded: ${formatBytes(downloaded)} in ${secs.toFixed(0)}s · st
 if (stopped) {
   console.log(`\nDukascopy kept refusing at ${stopped}, so the run stopped there. Everything before it is saved.`);
   console.log('Run the same command again later (or with a longer --pause) and it continues from that day.');
+  console.log('If it refuses every time, download the bars from Dukascopy\'s Historical Data Export page instead');
+  console.log('(USA 100 Technical Index, 1 minute, Bid, GMT, CSV) and use Settings → Replay data → Import Dukascopy CSV….');
 }
 
 if (args.preview) {
