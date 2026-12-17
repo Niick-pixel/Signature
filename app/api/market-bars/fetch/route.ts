@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     if (!validDay(from) || !validDay(to) || from > to) return NextResponse.json({ error: 'Pick a range: from before to.' }, { status: 400 });
     const src = fetchSource();
     if (!src?.ok) return NextResponse.json({ error: src?.problem ?? 'Choose the Signature source folder first.' }, { status: 400 });
-    const r = openFetchTerminal({ from, to, source: src.folder });
+    const r = await openFetchTerminal({ from, to, source: src.folder });
     return NextResponse.json(r, { status: r.ok ? 200 : 500 });
   }
   return NextResponse.json({ error: 'Unknown action.' }, { status: 400 });

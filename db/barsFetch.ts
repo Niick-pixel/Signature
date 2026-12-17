@@ -73,7 +73,7 @@ export const canOpenTerminal = (platform: NodeJS.Platform = process.platform) =>
  * Terminal on a Mac. The window belongs to the trader: it stays open when the fetch ends, and closing
  * it stops the fetch (a later run picks up where it left off).
  */
-export function openFetchTerminal(o: { from: string; to: string; source: string }): { ok: true; script: string } | { ok: false; error: string } {
+export async function openFetchTerminal(o: { from: string; to: string; source: string }): Promise<{ ok: true; script: string } | { ok: false; error: string }> {
   if (!canOpenTerminal()) return { ok: false, error: 'This computer has no terminal Signature knows how to open: copy the command instead.' };
   const win = process.platform === 'win32';
   const script = path.join(BARS(), win ? 'fetch-bars.ps1' : 'fetch-bars.command');
@@ -83,12 +83,19 @@ export function openFetchTerminal(o: { from: string; to: string; source: string 
     if (win) {
       // cmd /c start: the only way from here to a window you can see (lib/bars/fetchPlan windowsOpenArgs).
       const child = spawn(process.env.ComSpec || 'cmd.exe', [windowsOpenArgs(script)], { cwd: o.source, windowsVerbatimArguments: true, windowsHide: true, stdio: 'ignore' });
-      child.on('error', () => { /* reported below only if spawn itself threw */ });
-      child.unref();
+      // Only say it opened once it has: cmd started, then `start` exited cleanly (a bad path or a blocked
+      // PowerShell makes it exit non-zero). Before, the button said "open" whatever happened.
+      const code = await new Promise<number | string>((resolve) => {
+        child.once('error', (e) => resolve(e.message));
+        child.once('exit', (c) => resolve(c ?? 0));
+        setTimeout(() => resolve(0), 4000);
+      });
+      if (code !== 0) return { ok: false, error: `PowerShell did not open (${typeof code === 'number' ? `cmd exited with ${code}` : code}). Use Save as .cmd and double-click it, or Copy command.` };
     } else {
       fs.chmodSync(script, 0o755);
       spawn('open', ['-a', 'Terminal', script], { detached: true, stdio: 'ignore' }).unref();
     }
+    console.log(`[signature] fetch-bars: opened a terminal on ${script}`);
     return { ok: true, script };
   } catch (e) {
     return { ok: false, error: `Could not open a terminal: ${(e as Error).message}` };
