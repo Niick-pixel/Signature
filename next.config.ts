@@ -35,6 +35,19 @@ const nextConfig: NextConfig = {
   experimental: {
     staleTimes: { dynamic: 300 },
   },
+
+  // Reading a snapshot's position tool (lib/ocr) runs Tesseract on this machine:
+  // its worker script and WebAssembly core load from node_modules at run time,
+  // and the English data ships with the app — nothing is downloaded.
+  serverExternalPackages: ['tesseract.js', 'tesseract.js-core'],
+  outputFileTracingIncludes: {
+    // (a glob: the route's [id] folder would read as a character class)
+    '/api/trades/*/tool-read': [
+      './node_modules/tesseract.js/**/*',
+      './node_modules/tesseract.js-core/**/*',
+      './node_modules/@tesseract.js-data/eng/4.0.0_best_int/**/*',
+    ],
+  },
 };
 
 export default nextConfig;

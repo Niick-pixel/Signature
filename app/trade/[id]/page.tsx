@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { TradeView } from '@/components/trade/TradeView';
 import { TradeBarsSection } from '@/components/trade-bars/TradeBarsSection';
+import { ToolReadSection } from '@/components/trade-tool/ToolReadSection';
 import { getTrade, listTrades } from '@/db/trades';
 import { getBars, listExecutions } from '@/db/executions';
 import { getPrep } from '@/db/prep';
@@ -64,6 +65,8 @@ export default async function TradePage({ params }: { params: Promise<{ id: stri
           drawnR={Object.values(drawingsFor(shotsFor(id).map((x) => x.path))).find((d) => d.r != null)?.r ?? null} />
         {/* New, below everything above: the trade on the Replay data and its MFE/MAE there. */}
         <TradeBarsSection id={id} />
+        {/* New, below that: entry, stop and target read off the snapshot's position tool, as chips. */}
+        <ToolReadSection id={id} />
       </div>
     </div>
   );

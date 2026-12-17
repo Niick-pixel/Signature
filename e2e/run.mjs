@@ -2461,6 +2461,49 @@ await check('Cold Read: a replay trade frozen at its decision, no date, a 40 s c
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Trade page: the position tool read off a Demo snapshot — chips, nothing saved until tapped, each tap in the trade history', async () => {
+  const { makePositionSnapshot } = await import('./fixtures/makePositionSnapshot.mjs');
+  fs.mkdirSync(path.join(dir, 'screenshots'), { recursive: true });
+  await makePositionSnapshot(path.join(dir, 'screenshots', 'e2e-tool.png'));
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(path.join(dir, 'journal.db'));
+  const id = globalThis.crypto.randomUUID();
+  db.prepare(`INSERT INTO trades (id, date, instrument, direction, session, reason, setup_type, htf_bias, premium_discount, target_type, outcome, explanation, account, screenshot_path, entry_price)
+    VALUES (?, '2026-12-16T09:30', 'NQ', 'Long', 'NY AM', 'Rules-based (A+ setup)', 'iFVG', 'With bias', 'Discount', 'Other', 'Win', '', 'Demo', 'e2e-tool.png', 25952.4)`).run(id);
+  const backtest = db.prepare("SELECT id FROM trades WHERE account = 'Backtest (FX Replay)' AND screenshot_path <> '' LIMIT 1").get();
+  db.close();
+  const { page, errors } = await open({ width: 1400, height: 950 });
+  await page.goto(`${BASE}/trade/${id}`);
+  await page.waitForSelector('[data-tool-read]');
+  await page.click('[data-tool-read-run]');
+  await page.waitForSelector('[data-tool-read-result]', { timeout: 60000 });
+  const chip = (f) => page.locator(`[data-tool-chip="${f}"]`);
+  expect(await chip('entry_price').getAttribute('data-state') === 'same', 'the entry already on the trade is marked as such');
+  expect(await chip('stop_loss').getAttribute('data-state') === 'empty' && /25,882\.8/.test(await chip('stop_loss').innerText()), `the stop: ${await chip('stop_loss').innerText()}`);
+  expect(/26,091\.7/.test(await chip('take_profit').innerText()), 'the target');
+  expect(await chip('pnl_dollars').count() === 1 && await page.locator('[data-tool-pnl-note]').count() === 1, 'a closed P&L is offered, its caveat on the chip');
+  const usable = await page.locator('[data-tool-chip][data-state="empty"]:not([data-tool-chip="pnl_dollars"]), [data-tool-chip][data-state="differs"]:not([data-tool-chip="pnl_dollars"])').count();
+  expect((await page.textContent('[data-tool-use-all]')).includes(`Use all ${usable}`), `Use all takes the prices and size, never the P&L: ${usable}`);
+  expect(/Long · 2\.00R planned · matches the tool’s own ratio/.test(await page.textContent('[data-tool-read-summary]')), await page.textContent('[data-tool-read-summary]'));
+  const read = () => { const d = new DatabaseSync(path.join(dir, 'journal.db')); const r = { ...d.prepare('SELECT stop_loss, take_profit, contracts FROM trades WHERE id = ?').get(id) }; d.close(); return r; };
+  expect(read().stop_loss == null && read().take_profit == null, 'reading saved nothing');
+  await chip('stop_loss').click();
+  await page.waitForSelector('[data-tool-chip="stop_loss"][data-state="applied"]');
+  expect(read().stop_loss === 25882.8 && read().take_profit == null, `only the tapped chip: ${JSON.stringify(read())}`);
+  const hist = new DatabaseSync(path.join(dir, 'journal.db'));
+  const edit = hist.prepare("SELECT new_value FROM trade_edits WHERE trade_id = ? AND field = 'stop_loss'").get(id);
+  hist.close();
+  expect(/read from the snapshot/.test(edit?.new_value ?? ''), 'in the history');
+  if (backtest) {
+    await page.goto(`${BASE}/trade/${backtest.id}`);
+    await page.waitForSelector('[data-trade-page]');
+    await page.waitForTimeout(800);
+    expect(await page.locator('[data-tool-read]').count() === 0, 'not on a backtest');
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();
