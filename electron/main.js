@@ -318,7 +318,7 @@ function showSplash() {
   });
   splash.once('ready-to-show', () => splash?.show());
   splash.on('closed', () => { splash = null; });
-  splash.loadFile(path.join(__dirname, 'splash.html'), { query: { dark: dark ? '1' : '0' } }).catch(() => {});
+  splash.loadFile(path.join(__dirname, 'splash.html'), { query: { dark: dark ? '1' : '0', ground: `#${hex}` } }).catch(() => {});
 }
 function closeSplash() {
   if (splash && !splash.isDestroyed()) splash.close();

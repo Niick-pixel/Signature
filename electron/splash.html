@@ -7,47 +7,20 @@
 <!--
   The loading window (electron/main.js showSplash): shown while the journal's
   server starts, closed the moment the main window has drawn. Generated from
-  brand/signature-mark-plain.svg — the colours follow the theme last used
-  (?dark=1 for a dark one).
-
-  Liquid glass without the app: the server (and its LiquidEngine) isn't up yet,
-  so this page draws its own. Shapes drift behind one glass pane; the pane's
-  rim bends them through an SVG displacement map built below on a canvas, with
-  the same rim profile as lib/glass/maps.ts and the Motion Lab picks (bezel 20,
-  refraction 1, tint 55, frost 5: toned down from the app's picks, so the loading window stays calm). Where backdrop-filter can't take an SVG
-  filter, the pane falls back to plain frosted glass.
+  brand/signature-mark-plain.svg. Plain on purpose: the theme's own ground
+  colour (?ground=#rrggbb, ?dark=1 for a dark one), the mark, the name and a
+  bar — no wallpaper, no glass pane. A frameless window can't be real liquid
+  glass over the desktop on Windows, and half of it looked worse than none.
 -->
 <style>
   :root { --ground: #e9e2d4; --ink: #241b12; --gap: rgba(138, 82, 5, 0.38); --faint: #6f5d43; --ring: rgba(138, 82, 5, 0.85); }
   :root.dark { --ground: #131009; --ink: #f3e7d3; --gap: rgba(214, 160, 82, 0.35); --faint: #9c8767; --ring: rgba(214, 160, 82, 0.9); }
   html, body { margin: 0; height: 100%; background: var(--ground); color: var(--ink); overflow: hidden;
     font: 13px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-app-region: drag; }
-  /* The world behind the glass: solid shapes drifting slowly, like the Shapes wallpaper. */
-  :root { --s1: hsl(174 55% 62%); --s2: hsl(24 85% 68%); --s3: hsl(330 70% 72%); --s4: hsl(214 75% 68%); --s5: hsl(46 90% 66%); --s6: hsl(266 60% 74%);
-    --tint: color-mix(in srgb, #f4efe6 55%, transparent); --rim: rgba(255,255,255,.75); --rim-soft: rgba(255,255,255,.35); --drop: rgba(40,28,10,.16); }
-  :root.dark { --s1: hsl(174 45% 34%); --s2: hsl(24 70% 40%); --s3: hsl(330 50% 40%); --s4: hsl(214 60% 42%); --s5: hsl(46 70% 38%); --s6: hsl(266 45% 44%);
-    --tint: color-mix(in srgb, #1d1810 55%, transparent); --rim: rgba(255,240,215,.28); --rim-soft: rgba(255,240,215,.12); --drop: rgba(0,0,0,.45); }
-  .world { position: fixed; inset: 0; overflow: hidden; opacity: .45; filter: saturate(.75); }
-  .world i { position: absolute; display: block; will-change: transform; animation: drift var(--t, 14s) ease-in-out infinite alternate; }
-  .world i:nth-child(1) { left: -40px; top: 40px; width: 190px; height: 190px; border-radius: 50%; background: var(--s1); --dx: 60px; --dy: 30px; --t: 13s; }
-  .world i:nth-child(2) { left: 120px; top: -60px; width: 170px; height: 170px; border-radius: 28px; background: var(--s2); --dx: 40px; --dy: 50px; --t: 17s; --r: 18deg; }
-  .world i:nth-child(3) { right: 40px; top: -30px; width: 150px; height: 200px; border-radius: 26px; background: var(--s3); --dx: -50px; --dy: 40px; --t: 15s; --r: -12deg; }
-  .world i:nth-child(4) { left: 210px; top: 210px; width: 220px; height: 220px; border-radius: 50%; background: var(--s4); --dx: -60px; --dy: -40px; --t: 19s; }
-  .world i:nth-child(5) { right: -30px; top: 180px; width: 160px; height: 160px; border-radius: 24px; background: var(--s5); --dx: -40px; --dy: -50px; --t: 16s; --r: 24deg; }
-  .world i:nth-child(6) { left: 30px; bottom: -70px; width: 170px; height: 170px; border-radius: 50%; background: var(--s6); --dx: 70px; --dy: -30px; --t: 21s; }
-  @keyframes drift { from { transform: translate(0, 0) rotate(0); } to { transform: translate(var(--dx), var(--dy)) rotate(var(--r, 0deg)); } }
-
-  /* The pane: the world refracted at its rim (url(#lens)), frosted, a 30% tint, a lit rim and a soft shadow. */
-  main { position: absolute; left: 50%; top: 50%; width: 400px; height: 316px; transform: translate(-50%, -50%); border-radius: 34px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    background: var(--tint); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
-    box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim-soft), inset 0 -10px 24px -18px var(--rim), 0 18px 40px -12px var(--drop), 0 2px 6px var(--drop);
-    animation: pane 900ms cubic-bezier(.22,1.2,.36,1) both; }
-  main.lens { -webkit-backdrop-filter: url(#lens) saturate(1.2); backdrop-filter: url(#lens) saturate(1.2); }
-  /* The specular: light caught along the top-left of the rim. */
-  main::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: radial-gradient(120% 60% at 18% 0%, var(--rim-soft), transparent 55%); mix-blend-mode: screen; }
-  @keyframes pane { from { opacity: 0; transform: translate(-50%, -46%) scale(.94); } to { opacity: 1; transform: translate(-50%, -50%); } }
+  /* No card: the content sits on the window itself. */
+  main { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    animation: pane 700ms cubic-bezier(.22,1,.36,1) both; }
+  @keyframes pane { from { opacity: 0; } to { opacity: 1; } }
   /* A slow glow behind the mark, breathing while the journal opens. */
   main::before { content: ''; position: absolute; width: 300px; height: 300px; border-radius: 50%;
     background: radial-gradient(circle, var(--gap) 0%, transparent 65%); opacity: .55; animation: breathe 4.8s ease-in-out infinite; pointer-events: none; }
@@ -63,23 +36,17 @@
   .status span { position: absolute; inset: 0; transition: opacity 700ms ease, transform 700ms cubic-bezier(.22,1,.36,1); }
   .status span.out { opacity: 0; transform: translateY(-8px); }
   .status span.in { opacity: 0; transform: translateY(8px); }
-  .bar { position: relative; width: 200px; height: 4px; border-radius: 4px; overflow: hidden; background: var(--gap); box-shadow: inset 0 1px 1px var(--drop); opacity: .9; animation: fade 900ms 800ms both; }
+  .bar { position: relative; width: 200px; height: 4px; border-radius: 4px; overflow: hidden; background: var(--gap); opacity: .9; animation: fade 900ms 800ms both; }
   .bar::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 3px; background: var(--ring); animation: slide 1.9s cubic-bezier(.45,0,.55,1) infinite; }
   @keyframes slide { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
   @keyframes breathe { 0%, 100% { transform: scale(.9); opacity: .35; } 50% { transform: scale(1.08); opacity: .7; } }
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.92); } to { opacity: 1; transform: none; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .world i, main, .mark, .name, .status, .bar, main::before { animation: none; } .ring { animation-duration: 3s; } .status span { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { main, .mark, .name, .status, .bar, main::before { animation: none; } .ring { animation-duration: 3s; } .status span { transition: none; } }
 </style>
 </head>
 <body>
-<div class="world" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lens" x="0" y="0" width="400" height="316" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-  <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="frost"/>
-  <feImage id="lensMap" x="0" y="0" width="400" height="316" preserveAspectRatio="none" result="map"/>
-  <feDisplacementMap in="frost" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/>
-</filter></svg>
 <main id="pane">
   <div class="mark"><div class="ring"></div><div class="ring two"></div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="106" height="106" aria-hidden="true">
   
@@ -94,36 +61,10 @@
   <div class="bar" aria-hidden="true"></div>
 </main>
 <script>
-  // The rim's displacement map, as lib/glass/maps.ts draws it: inside a 20 px bezel, shift what is behind
-  // inward along the edge's normal, rising fast to a peak near the rim and easing out to nothing.
-  (function lens() {
-    if (!(window.CSS && CSS.supports('backdrop-filter', 'url(#a)'))) return;
-    const W = 400, H = 316, R = 34, BEZEL = 20, LIP = 13 / 64;
-    const ss = (u) => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v); };
-    const bend = (t) => (t <= 0 || t >= 1 ? 0 : t < LIP ? ss(t / LIP) : 1 - ss((t - LIP) / (1 - LIP)));
-    // Signed distance to the rounded rectangle (negative inside).
-    const sd = (x, y) => { const qx = Math.abs(x - W / 2) - (W / 2 - R), qy = Math.abs(y - H / 2) - (H / 2 - R);
-      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R; };
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const ctx = c.getContext('2d'); const img = ctx.createImageData(W, H); const d = img.data;
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const x = i + 0.5, y = j + 0.5, k = (j * W + i) * 4, inside = -sd(x, y);
-      let r = 128, g = 128;
-      if (inside > 0 && inside < BEZEL) {
-        const a = bend(inside / BEZEL);
-        const nx = sd(x + 0.5, y) - sd(x - 0.5, y), ny = sd(x, y + 0.5) - sd(x, y - 0.5), n = Math.hypot(nx, ny) || 1;
-        r = 128 - (nx / n) * a * 127; g = 128 - (ny / n) * a * 127; // inward: the lens shows what lies further in
-      }
-      d[k] = r; d[k + 1] = g; d[k + 2] = 128; d[k + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-    // Refraction 1 at a 20 px bezel: the largest shift stays under what would fold the image (maps.ts scaleFor).
-    const scale = 2 * BEZEL * Math.min((0.85 * (1 - LIP)) / 1.5, 0.25 * 1);
-    document.getElementById('lensMap').setAttribute('href', c.toDataURL());
-    document.querySelector('#lens feDisplacementMap').setAttribute('scale', scale.toFixed(1));
-    document.getElementById('pane').classList.add('lens');
-  })();
-  if (new URLSearchParams(location.search).get('dark') === '1') document.documentElement.classList.add('dark');
+  const q = new URLSearchParams(location.search);
+  if (q.get('dark') === '1') document.documentElement.classList.add('dark');
+  // The exact ground of the theme last used, so the page matches the window from its first frame.
+  if (/^#[0-9a-f]{6}$/i.test(q.get('ground') ?? '')) document.documentElement.style.setProperty('--ground', q.get('ground'));
   // What is being opened, a phrase every few seconds; after a while, why it is taking longer.
   const phrases = ['Opening your journal…', 'Loading the charts…', 'Loading the stats…', 'Reading today’s plan…', 'Counting your R…',
     'Checking the news calendar…', 'Laying out the dashboard…', 'Warming up the cockpit…', 'Finding today’s trade to review…'];
