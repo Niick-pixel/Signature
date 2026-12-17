@@ -98,11 +98,14 @@ export function Overlay({
             exit={{ opacity: 0, pointerEvents: 'none', transition: scrimExit }}
             onClick={onClose}
             className="fixed inset-0 z-[70]"
+            data-scrim={liquidGlass ? 'glass' : ''}
             style={{
               // Tint only, never a backdrop blur: a full-window blur that fades
               // in re-blurs everything behind it on every frame of the fade,
               // and under a dark tint it was barely visible anyway.
-              background: `rgb(0 0 0 / ${scrim.opacity})`,
+              // A glass window washes the page in its own ground instead (globals.css, --lg-scrim): clear glass
+              // over a calm page reads; over a page only darkened, it turned grey and the board showed through.
+              background: liquidGlass ? 'var(--lg-scrim)' : `rgb(0 0 0 / ${scrim.opacity})`,
             }}
           />
 

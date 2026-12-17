@@ -7,6 +7,7 @@ import { Choice } from '@/components/ui/Select';
 import { BarsChart } from '@/components/bars/BarsChart';
 import { formatBytes, TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bars/bars';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
+import { GetBars } from '@/components/settings/GetBars';
 
 /*
   Settings → Replay data. Signature downloads nothing (rule 10): the trader runs `npm run fetch-bars`,
@@ -30,7 +31,6 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
   const [s, setS] = useState<Summary | null>(null);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     const r = await fetch('/api/market-bars').catch(() => null);
@@ -59,11 +59,6 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
     finally { setBusy(false); }
   };
 
-  const command = s ? `npm run fetch-bars -- --year ${new Date().getFullYear() - 1} --data "${s.dataDir}"` : '';
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(command); setCopied(true); window.setTimeout(() => setCopied(false), 1600); } catch { /* it is on screen */ }
-  };
-
   return (
     <>
       <Section title="Replay data" hint="1-minute bars for the Replay, fetched by you with npm run fetch-bars from the source folder. Signature itself never downloads anything. They are kept beside the journal but aren't part of it: not in the backups or the export, and they can always be fetched again.">
@@ -90,15 +85,11 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
           )}
           {s && s.files === 0 && (
             <p className="mt-2 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-dim)' }}>
-              No bars yet. In the Signature source folder, run the command below: it fetches last year straight into this journal (about 4 MB a year, 10–15 minutes). Or run it with any other --data folder and import that folder here.
+              No bars yet. Pick a range under Get bars below and fetch it straight into this journal, or import a folder an earlier fetch wrote somewhere else.
             </p>
-          )}
-          {s && (
-            <p className="mt-2 break-all rounded-[calc(10px*var(--rk))] p-2 font-mono text-[10.5px]" style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)', color: 'var(--text-dim)' }} data-replay-command>{command}</p>
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Button onClick={() => void importFolder()} disabled={busy} data-replay-import title="Copies in the bars fetch-bars wrote to another folder. Days already here are left as they are.">{busy ? 'Importing…' : 'Import a folder…'}</Button>
-            <Button onClick={() => void copy()} title="Copies the command above">{copied ? 'Copied' : 'Copy command'}</Button>
             <Button onClick={() => void load()} title="Read the folder again, after a fetch straight into it">Refresh</Button>
             {s && s.tradingDays > 10 && <Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))} data-replay-open><Button tabIndex={-1} title="Blind sessions on these bars">Open the Replay</Button></Link>}
           </div>
@@ -106,6 +97,7 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
           {s && <p className="mt-1.5 break-all text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Kept in {s.folder}{s.fetchedWith ? ` · fetched with ${s.fetchedWith}` : ''}</p>}
         </div>
       </Section>
+      {s && <GetBars dataDir={s.dataDir} onRefresh={load} Section={Section} />}
       {s && s.days.length > 0 && <LookAtADay days={s.days} label={s.label} Section={Section} />}
     </>
   );

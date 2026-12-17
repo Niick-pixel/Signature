@@ -2,7 +2,7 @@
 import { BarGlyph } from '@/components/ui/BarButton';
 
 import { useCallback, useEffect, useState } from 'react';
-import { usePathSummary } from '@/components/path/PathBanner';
+import type { PathSummary } from '@/lib/pathSummary';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Collapse } from '@/components/ui/Collapse';
@@ -84,19 +84,31 @@ export function MorningCheckIn() {
   const [tab, setTab] = useState<CheckInTab>('morning');
   const prep = usePrepProgress();
 
-  const load = useCallback(async (d: string) => {
-    const res = await fetch(`/api/daily?day=${d}&context=1`).then((r) => r.json()).catch(() => null) as
-      { review: DailyReview | null; tradesToday: number } | null;
-    return res;
+  const [extras, setExtras] = useState<Extras>({ path: null, news: null });
+
+  /*
+    Kept warm. Everything the window shows — the answers so far, the Path step, today's news — is read before
+    it opens, so it opens at its full size in one go. It used to open first and then grow as each arrived,
+    mid-flight: the glass was built for one size, rebuilt for the next, and the drop stuttered. Read again on
+    focus, after a save, and when the pointer heads for the chip, so a tap opens it at once.
+  */
+  useEffect(() => {
+    const warm = () => { void loadBundle(localDay()); };
+    const t = window.setTimeout(warm, 1200);
+    const onSaved = () => { bundles.clear(); warm(); };
+    window.addEventListener('focus', warm);
+    window.addEventListener(SAVED, onSaved);
+    return () => { window.clearTimeout(t); window.removeEventListener('focus', warm); window.removeEventListener(SAVED, onSaved); };
   }, []);
 
-  // Opened on request: always today's, loaded fresh so an edit elsewhere shows.
+  // Opened on request: always today's. A copy read in the last minute opens it at once; otherwise it is read first.
   useEffect(() => {
     const onOpen = async (e: Event) => {
       const d = localDay();
-      const res = await load(d);
+      const res = freshBundle(d) ?? await loadBundle(d, true);
       setDay(d);
       setExisting(res?.review ?? null);
+      setExtras({ path: res?.path ?? null, news: res?.news ?? null });
       // Asked for by name, or wherever there is still something to do.
       const asked = (e as CustomEvent<CheckInTab | undefined>).detail;
       setTab(asked ?? (res?.review?.checked_in_at ? 'chart' : 'morning'));
@@ -104,7 +116,7 @@ export function MorningCheckIn() {
     };
     window.addEventListener(OPEN, onOpen);
     return () => window.removeEventListener(OPEN, onOpen);
-  }, [load]);
+  }, []);
 
   /*
     Asked once, on the first screen of a trading day — not on Saturday, not
@@ -119,17 +131,18 @@ export function MorningCheckIn() {
     if (new Date().getDay() === 6 || readAsked() === d) return;
     let cancelled = false;
     const t = window.setTimeout(async () => {
-      const res = await load(d);
+      const res = await loadBundle(d, true);
       if (cancelled || !res) return;
       writeAsked(d);
       if (res.review?.checked_in_at || res.tradesToday > 0) return;
       setDay(d);
       setExisting(res.review);
+      setExtras({ path: res.path, news: res.news });
       setTab('morning');
       setOpen(true);
     }, 900);
     return () => { cancelled = true; window.clearTimeout(t); };
-  }, [prefs.checkInPopup, pathname, load]);
+  }, [prefs.checkInPopup, pathname]);
 
   const close = useCallback(() => {
     if (day) writeAsked(day);
@@ -172,7 +185,7 @@ export function MorningCheckIn() {
             // Keyed on the day only: saving hands the new review back up, and a
             // key that changed with it would remount the form and lose the
             // "done — now the chart" screen the save just showed.
-            <CheckInForm key={day} day={day} existing={existing} onDone={close}
+            <CheckInForm key={day} day={day} existing={existing} path={extras.path} newsRead={extras.news} onDone={close}
               onSaved={setExisting} onChart={() => setTab('chart')} />
           )}
           {/* The plan: the backtest's plan builder, for the live session (components/prep/SessionPlanTab). */}
@@ -183,41 +196,76 @@ export function MorningCheckIn() {
   </>);
 }
 
-function CheckInForm({ day, existing, onDone, onSaved, onChart }: {
-  day: string; existing: DailyReview | null; onDone: () => void;
+/** Today's news as the check-in reads it: a level, the note, and where it came from. */
+interface NewsRead { level: NewsLevel | null; note: string; from: string | null }
+interface Extras { path: PathSummary | null; news: NewsRead | null }
+interface Bundle { review: DailyReview | null; tradesToday: number; path: PathSummary | null; news: NewsRead | null; at: number }
+
+type NewsJson = { events?: Array<{ impact: string; title: string; at: string; currency: string; forecast?: string | null; previous?: string | null }>; syncedAt?: string | null; auto?: boolean; error?: string } | null;
+/*
+  News from the calendar, as chart prep does: the red and orange releases in your session (ForexFactory) set
+  the answer and the note — still yours to change.
+*/
+function newsOf(j: NewsJson): NewsRead | null {
+  if (!j) return null;
+  // The pull failed and nothing is stored for today: say so rather than guess.
+  if (!j.events?.length && (j.error || !j.syncedAt)) return j.auto ? { level: null, note: '', from: 'Couldn’t reach ForexFactory just now — pick it by hand.' } : null;
+  const ev = j.events ?? [];
+  // "High" only for an FOMC meeting — the one no-trade day (lib/news FOMC_MEETING); CPI, PPI and the rest are "Medium".
+  const level: NewsLevel = ev.some((e) => isRedFolder(e as never)) ? 'High' : ev.length ? 'Medium' : 'None';
+  return {
+    level,
+    note: ev.map((e) => `${e.currency} ${e.title} ${e.at.slice(11, 16)}${figuresLine(e, true) ? ` (${figuresLine(e, true)})` : ''}`).join(', '),
+    from: ev.length ? `From ForexFactory: ${ev.length} release${ev.length === 1 ? '' : 's'} in your session.` : 'From ForexFactory: nothing red or orange in your session.',
+  };
+}
+
+const bundles = new Map<string, Promise<Bundle | null>>();
+const settled = new Map<string, Bundle>();
+/** A copy read in the last minute, if there is one: enough to open on, read again in the background. */
+function freshBundle(day: string): Bundle | null {
+  const b = settled.get(day);
+  if (!b || Date.now() - b.at > 60_000) return null;
+  void loadBundle(day, true);
+  return b;
+}
+/** Everything the window shows, read together (one in flight per day; `again` reads it anew). */
+function loadBundle(day: string, again = false): Promise<Bundle | null> {
+  const going = bundles.get(day);
+  if (going && !again) return going;
+  const json = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const p = (async () => {
+    const [daily, path] = await Promise.all([json(`/api/daily?day=${day}&context=1`), json('/api/path?summary=1')]);
+    if (!daily) return null;
+    const review = (daily as { review: DailyReview | null }).review ?? null;
+    // The news only matters while the day has no answer for it. A slow pull (ForexFactory unreachable) never
+    // holds the window: it opens without it, and the next opening has it.
+    const pull = review?.news == null ? json(`/api/news/session?day=${day}`).then((j) => newsOf(j as NewsJson)) : Promise.resolve(null);
+    const news = await Promise.race([pull, new Promise<undefined>((r) => setTimeout(() => r(undefined), 900))]);
+    const b: Bundle = { review, tradesToday: (daily as { tradesToday: number }).tradesToday ?? 0, path: path as PathSummary | null, news: news ?? null, at: Date.now() };
+    if (news === undefined) void pull.then((n) => { if (settled.get(day) === b) b.news = n; });
+    settled.set(day, b);
+    return b;
+  })();
+  bundles.set(day, p);
+  return p;
+}
+
+function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }: {
+  day: string; existing: DailyReview | null; path: PathSummary | null; newsRead: NewsRead | null; onDone: () => void;
   onSaved: (r: DailyReview) => void; onChart: () => void;
 }) {
   const [sleep, setSleep] = useState(existing?.sleep_hours?.toString() ?? '');
   const [mind, setMind] = useState<number | null>(existing?.state_of_mind ?? null);
   const [direction, setDirection] = useState<BiasDirection | null>(existing?.bias_direction ?? null);
   const [why, setWhy] = useState(existing?.bias ?? '');
-  const [news, setNews] = useState<NewsLevel | null>(existing?.news ?? null);
-  const [newsNote, setNewsNote] = useState(existing?.news_note ?? '');
-  /*
-    News from the calendar, as chart prep does: the red and orange releases in
-    your session (ForexFactory) set the answer and the note — still yours to
-    change. A day already answered is left as you answered it.
-  */
-  const [newsFrom, setNewsFrom] = useState<string | null>(null);
-  useEffect(() => {
-    if (existing?.news != null) return;
-    let live = true;
-    fetch(`/api/news/session?day=${day}`).then((r) => (r.ok ? r.json() : null)).then((j: { events?: Array<{ impact: string; title: string; at: string; currency: string; forecast?: string | null; previous?: string | null }>; syncedAt?: string | null; auto?: boolean; error?: string } | null) => {
-      if (!live || !j) return;
-      // The pull failed and nothing is stored for today: say so rather than guess.
-      if (!j.events?.length && (j.error || !j.syncedAt)) { if (j.auto) setNewsFrom('Couldn’t reach ForexFactory just now — pick it by hand.'); return; }
-      const ev = j.events ?? [];
-      // "High" only for an FOMC meeting — the one no-trade day (lib/news FOMC_MEETING); CPI, PPI and the rest are "Medium".
-      const level: NewsLevel = ev.some((e) => isRedFolder(e as never)) ? 'High' : ev.length ? 'Medium' : 'None';
-      setNews((cur) => cur ?? level);
-      if (ev.length) setNewsNote((cur) => cur || ev.map((e) => `${e.currency} ${e.title} ${e.at.slice(11, 16)}${figuresLine(e, true) ? ` (${figuresLine(e, true)})` : ''}`).join(', '));
-      setNewsFrom(ev.length ? `From ForexFactory: ${ev.length} release${ev.length === 1 ? '' : 's'} in your session.` : 'From ForexFactory: nothing red or orange in your session.');
-    }).catch(() => {});
-    return () => { live = false; };
-  }, [day, existing?.news]);
+  // News from the calendar, read before the window opened (loadBundle): a day already answered is left as it was.
+  const fromCal = existing?.news == null ? newsRead : null;
+  const [news, setNews] = useState<NewsLevel | null>(existing?.news ?? fromCal?.level ?? null);
+  const [newsNote, setNewsNote] = useState(existing?.news_note || fromCal?.note || '');
+  const newsFrom = fromCal?.from ?? null;
   const [max, setMax] = useState(existing?.trades_planned?.toString() ?? '');
   const [workingOn, setWorkingOn] = useState(existing?.working_on ?? '');
-  const path = usePathSummary();
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<DailyReview | null>(null);
 
@@ -384,6 +432,7 @@ export function CheckInChip() {
       data-checkin-chip={done ? 'done' : 'todo'}
       // Answered: today's plan, its scenarios a tap from a trade. Not yet: the check-in.
       onClick={() => (done ? openDayPlan() : openCheckIn())}
+      onPointerEnter={() => { if (!done) void loadBundle(localDay()); }}
       whileTap={press}
       whileHover={{ y: -1 }}
       initial={{ opacity: 0, y: -4 }}

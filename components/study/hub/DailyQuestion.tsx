@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { localDay } from '@/lib/day';
 import type { QuestionStats, Topic } from '@/lib/dailyQuestion';
 import { Card, Faint, Head } from './shared';
+import { Button } from '@/components/ui/Button';
 
 interface Loaded {
   question: { id: string; topic: Topic; level: 1 | 2 | 3; q: string; options: string[]; answer?: number; why?: string };
@@ -63,16 +64,24 @@ export function DailyQuestion() {
             const isMine = done && answered.choice === i;
             const tone = isAnswer ? WIN : isMine ? LOSS : null;
             const on = !done && picked === i;
+            // A lens like every other control (components/glass/LiquidEngine): clear until picked, then tinted
+            // with the accent — and after the answer, green for the right one, red for a wrong pick. The colour
+            // goes on the glass as its tint, and as a plain fill and border without Liquid glass. Not animated by
+            // Framer: an inline colour it writes is solid, which turned the rows into white slabs on glass.
+            const ink = tone ?? (on ? 'var(--accent)' : null);
             return (
               <motion.button key={i} type="button" disabled={done} onClick={() => setPicked(i)} data-option-index={i}
+                aria-pressed={on || undefined} data-liquid="" data-lg-sel={on ? '' : undefined}
                 whileTap={done ? undefined : { scale: 0.99 }} transition={soft}
-                className="flex items-center gap-3 rounded-[calc(14px*var(--rk))] border px-3.5 py-2.5 text-left text-[13px]"
-                animate={{
-                  borderColor: tone ? `rgb(${tone} / 0.55)` : on ? 'rgb(var(--accent) / 0.6)' : 'var(--glass-stroke)',
-                  backgroundColor: tone ? `rgb(${tone} / 0.10)` : on ? 'rgb(var(--accent) / 0.08)' : 'var(--glass-fill)',
+                className="flex items-center gap-3 rounded-[calc(14px*var(--rk))] border px-3.5 py-2.5 text-left text-[13px] transition-[background-color,border-color] duration-200"
+                style={{
+                  borderColor: ink ? `rgb(${ink} / 0.55)` : 'var(--glass-stroke)',
+                  background: ink ? `rgb(${ink} / ${tone ? 0.1 : 0.08})` : 'var(--glass-fill)',
+                  ['--lg-tint' as string]: ink ? `rgb(${ink} / ${tone ? 0.16 : 0.14})` : undefined,
+                  cursor: done ? 'default' : undefined,
                 }}>
                 <span className="grid size-6 shrink-0 place-items-center rounded-full text-[11.5px] font-semibold"
-                  style={{ background: tone ? `rgb(${tone} / 0.16)` : 'var(--glass-fill-strong)', color: tone ? `rgb(${tone})` : 'var(--text-dim)' }}>
+                  style={{ background: ink ? `rgb(${ink} / 0.18)` : 'var(--lq-groove-fill, var(--glass-fill-strong))', boxShadow: ink ? undefined : 'var(--lq-groove)', color: ink ? `rgb(${ink})` : 'var(--text-dim)' }}>
                   {isAnswer ? '✓' : isMine ? '✕' : 'ABCD'[i]}
                 </span>
                 <span className="min-w-0 flex-1">{o}</span>
@@ -92,10 +101,10 @@ export function DailyQuestion() {
           ) : (
             <motion.div key="ask" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-4 flex items-center justify-between gap-3">
               <span className="text-[11.5px]" style={{ color: 'var(--text-faint)' }}>One answer, final. Work it out before you pick.</span>
-              <button type="button" onClick={() => void answer()} disabled={picked == null || busy} data-question-submit
-                className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold disabled:opacity-40" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
-                Answer
-              </button>
+              <Button variant="primary" onClick={() => void answer()} disabled={picked == null || busy} data-question-submit
+                className="!rounded-full !px-4 !py-1.5 !text-[12.5px] font-semibold">
+                {busy ? 'Saving…' : 'Answer'}
+              </Button>
             </motion.div>
           )}
         </AnimatePresence>

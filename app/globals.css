@@ -1497,6 +1497,27 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   /* A menu is read at a glance, often over rows of its own kind: more ground, less see-through. */
   --lg-menu-tint: color-mix(in srgb, var(--bg-raised) 86%, transparent);
 }
+/*
+  Behind a window of glass the page is washed in its own ground, not darkened: the glass can stay clear and
+  lightly frosted (the Motion picks ask for little frost and little tint) because what it shows of the board
+  is already quiet — a pale echo, never a second layer of figures under the labels. Dark themes keep a dark
+  wash, as before.
+*/
+:root {
+  --lg-scrim: linear-gradient(rgb(0 0 0 / 0.07), rgb(0 0 0 / 0.07)), color-mix(in srgb, var(--bg) 64%, transparent);
+}
+:root[data-mode='dark'] {
+  --lg-scrim: linear-gradient(rgb(0 0 0 / 0.30), rgb(0 0 0 / 0.30)), color-mix(in srgb, var(--bg) 55%, transparent);
+}
+/*
+  Inside a glass window, small print reads as body text does: the faint grey that suits a solid card was too
+  light on glass, wherever the page behind was bright. The window's own controls (fields, chips) take a
+  little more ground than a control on the page: a placeholder never sits on a row of figures.
+*/
+:is([role='dialog'], [data-sheet], [data-settings-window])[data-lg-on] { --text-faint: var(--text-dim); }
+:where([role='dialog'], [data-sheet], [data-settings-window])[data-lg-on] [data-lg-on]:where(:not([data-lg-sel])) {
+  --lg-tint: color-mix(in srgb, var(--glass-fill-strong, var(--glass-fill)) 46%, transparent);
+}
 [role='listbox'][data-lg-on] { --lg-tint: var(--lg-menu-tint); }
 [data-capture-root] [data-sheet][data-lg-on], [role='dialog'][data-lg-on] { --lg-tint: var(--lg-window-tint); }
 /* The Settings window keeps a window's shadow, not a button's. */
@@ -1822,6 +1843,10 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 :root[data-glass='liquid'] :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']), textarea, select):not([data-lg-on]) {
   box-shadow: var(--lq-groove);
 }
+/* Bare text you type into in place — a journal page's title, a note's name, a whiteboard card — is text, not a
+   field: no groove (it drew a box around the journal page's title). Bare means a transparent ground and no
+   border of its own. */
+:root[data-glass='liquid'] :is(input, textarea).bg-transparent:not(.border) { box-shadow: none !important; }
 :root[data-glass='liquid'] :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']), textarea, select).border:not([data-lg-on]) {
   background: var(--lq-groove-fill) !important;
   border-color: transparent !important;
@@ -1838,6 +1863,7 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 :root[data-glass='liquid'] [data-input-field] :is(input, textarea) { box-shadow: none !important; }
 :root[data-glass='liquid'] [data-input-field]:focus-within { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45) !important; }
 :root[data-glass='liquid'] :is(input, textarea, select):focus-visible { box-shadow: var(--lq-groove), 0 0 0 2px rgb(var(--accent) / 0.45); }
+:root[data-glass='liquid'] :is(input, textarea).bg-transparent:not(.border):focus-visible { box-shadow: none !important; }
 
 /*
   Surfaces (cards, panels): the same edge language as the controls — the lit rim top-left and bottom-right and

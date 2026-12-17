@@ -16,6 +16,25 @@ works too: Settings → Replay data → **Import a folder…** copies it in. Duk
 with HTTP 429; the script waits (60 s, 2 min, 5 min) and stops cleanly, and a re-run continues where it
 stopped. The spike measured about 16 KB downloaded and 75 KB stored per day.
 
+### Get bars (Settings → Replay data)
+
+The same script, without typing. Three numbered parts:
+
+1. **What to fetch**: one-click ranges (last week, 30 days, 3 and 6 months, this year, each of the last
+   four years) or Custom from/to. The plan under them (`GET /api/market-bars/fetch?from&to`) counts the
+   market days, the ones already here (day files plus the manifest's fetched and empty days), what is left,
+   and the download, disk and time it should take (`lib/bars/fetchPlan.ts`, pure and tested).
+2. **Where fetch-bars lives**: the source folder, found automatically when the app runs from a clone,
+   or chosen once and remembered in `bars/fetch-source.json` beside the bars. It must hold
+   `scripts/fetch-bars.mjs` and an installed `dukascopy-node` (`db/barsFetch.ts`).
+3. **Run it**: **Open PowerShell and fetch** (Terminal on a Mac) writes `bars/fetch-bars.ps1` and opens it
+   in a new, visible window the trader can watch and close; the panel re-reads the folder every 20 s until
+   the range is complete. **Copy command** and **Save as .cmd** do the same by hand.
+
+Still rule 10: Signature never makes the request. It opens the trader's own terminal on the trader's own
+copy of the script. The command calls `node scripts/fetch-bars.mjs` directly rather than
+`npm run fetch-bars --`, because Windows PowerShell drops the `--` when it runs npm's `.ps1` shim.
+
 ## On disk
 
 `<journal>/bars/usatechidxusd/m1/YYYY/YYYY-MM-DD.csv` — one UTC day per file, header `t,o,h,l,c`, `t` the
