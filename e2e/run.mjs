@@ -1695,10 +1695,11 @@ await check('New trade opens as a glass drop from its button, the window is glas
   await page.locator('[data-new-trade]:visible').first().click();
   await page.waitForSelector('[data-glass-drop="open"]', { state: 'attached', timeout: 4000 });
   // The window itself is the drop: in flight it is moved by a transform, its contents riding in it.
-  const mid = await page.waitForFunction(() => { const s = document.querySelector('[data-sheet][data-glass-drop]'); const a = s?.getAnimations().find((x) => x.id === 'motion-lab'); const m = s && getComputedStyle(s).transform; return s && a && getComputedStyle(s).visibility === 'visible' && m && m !== 'none' ? { m, rim: getComputedStyle(s, '::before').backdropFilter } : null; }, null, { timeout: 4000, polling: 'raf' });
+  const mid = await page.waitForFunction(() => { const s = document.querySelector('[data-sheet][data-glass-drop]'); const a = s?.getAnimations().find((x) => x.id === 'lg-drop'); const m = s && getComputedStyle(s).transform; return s && a && getComputedStyle(s).visibility === 'visible' && m && m !== 'none' ? { m, rim: getComputedStyle(s, '::before').backdropFilter, clear: s.hasAttribute('data-fly-clear') } : null; }, null, { timeout: 4000, polling: 'raf' });
   const flown = await mid.jsonValue();
-  expect(/matrix/.test(flown.m), 'the window flies by transform, with the built-in motion (the Motion Lab default)');
-  expect(/url\(/.test(flown.rim), `on Full glass its rim bends in flight too: ${flown.rim}`);
+  expect(/matrix/.test(flown.m), 'the window flies by transform, with the one drop every window and menu uses');
+  // In flight it is frosted glass (or, bigger than the screen, milky glass without frost); it bends once it lands.
+  expect(flown.clear ? flown.rim === 'none' : /blur\(/.test(flown.rim), `glass in flight, no per-frame bend: ${flown.rim}`);
   expect(await page.locator('[data-glass-drop]').count() === 1, 'no separate drop element');
   // It rests, and every flight style is gone.
   await page.waitForFunction(() => !document.querySelector('[data-glass-drop]') && document.querySelector('[data-sheet]')?.dataset.lgOn, null, { timeout: 8000 });
