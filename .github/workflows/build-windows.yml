@@ -143,6 +143,7 @@ jobs:
 
           # Deliberately not a prerelease: GitHub's /releases/latest skips
           # prereleases, and so does the updater.
+          publish() {
           gh release create "v$VERSION" \
             release/Signature-Setup-*.exe \
             release/Signature-Setup-*.exe.blockmap \
@@ -162,6 +163,47 @@ jobs:
           \`SHA256SUMS.txt\` lists the checksum of every download.
 
           Built from \`${{ github.sha }}\`."
+          }
+
+          # A 500 can come back even though the release went through. Counts
+          # as published only when the release is public with all six files.
+          published() {
+            n=$(gh api "repos/$GH_REPO/releases/tags/v$VERSION" --jq '.assets | length' 2>/dev/null || echo 0)
+            [ "${n:-0}" -ge 6 ]
+          }
+
+          # Whatever a failed try left behind for this version: a draft, or a
+          # bare tag. Drafts are looked up through the API because a draft
+          # has no tag yet, so "gh release delete <tag>" can miss it. Never
+          # touches a public release.
+          clear_failed() {
+            for id in $(gh api "repos/$GH_REPO/releases?per_page=100" \
+                          --jq ".[] | select(.draft and .tag_name == \"v$VERSION\") | .id"); do
+              gh api -X DELETE "repos/$GH_REPO/releases/$id" || true
+            done
+            gh api "repos/$GH_REPO/releases/tags/v$VERSION" >/dev/null 2>&1 \
+              || gh api -X DELETE "repos/$GH_REPO/git/refs/tags/v$VERSION" >/dev/null 2>&1 || true
+          }
+
+          # GitHub's API sometimes answers a release with HTTP 500 (it did for
+          # 3.4.287 and 3.4.288, and those builds were lost). Try three times,
+          # clearing the half-made release between tries.
+          ok=
+          for try in 1 2 3; do
+            if publish; then ok=1; break; fi
+            if published; then echo "GitHub errored, but v$VERSION is published with every file."; ok=1; break; fi
+            echo "::warning::Publishing v$VERSION failed (try $try of 3)."
+            clear_failed
+            [ "$try" = 3 ] || sleep $((try * 30))
+          done
+          [ -n "$ok" ] || { echo "::error::Could not publish v$VERSION after three tries."; exit 1; }
+
+          # Empty drafts left by older failed publishes (never shown to
+          # anyone, and the updater ignores them).
+          for id in $(gh api "repos/$GH_REPO/releases?per_page=100" \
+                        --jq '.[] | select(.draft and (.assets | length) == 0) | .id'); do
+            gh api -X DELETE "repos/$GH_REPO/releases/$id" || true
+          done
 
           # The rolling release from before versioned builds; its fixed 0.1.0
           # would never be offered as an update anyway.
