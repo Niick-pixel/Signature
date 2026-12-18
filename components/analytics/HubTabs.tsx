@@ -1,25 +1,47 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { HUB_TABS, HUB_TAB_BLURB, HUB_TAB_LABEL, type HubTab } from '@/lib/dashboard/hub';
+import { SHOWN_TABS, HUB_TAB_BLURB, HUB_TAB_LABEL, type HubTab } from '@/lib/dashboard/hub';
 import { springSnappy } from '@/lib/motion';
 
 /**
- * The seven Analytics tabs, shared by the fixed tabs (AnalyticsHub) and the
+ * The Analytics tabs (Overview and Time), shared by the fixed tabs (AnalyticsHub) and the
  * Overview, which is your own board (StatsBoard). Arrow keys step along them.
  */
+/** The tab an arrow key went to: the next strip (Overview and Time are drawn by different screens) takes the focus. */
+let keyedTo: HubTab | null = null;
+
 export function HubTabs({ tab, onGo, reduce }: { tab: HubTab; onGo: (t: HubTab, fromKeys: boolean) => void; reduce: boolean }) {
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (keyedTo !== tab) return;
+    // The old screen's strip can take the focus and then leave with its screen, and the new one can be
+    // drawn twice (one per width, one hidden): for a moment, whenever the focus is not on a live tab of
+    // this name, the visible strip here takes it.
+    let raf = 0;
+    const until = performance.now() + 1200;
+    const take = () => {
+      const a = document.activeElement;
+      if (!(a instanceof HTMLElement && a.isConnected && a.dataset.hubTab === tab)) nav.current?.querySelector<HTMLElement>(`[data-hub-tab="${tab}"]`)?.focus({ preventScroll: true });
+      if (performance.now() < until) raf = requestAnimationFrame(take); else if (keyedTo === tab) keyedTo = null;
+    };
+    take();
+    return () => cancelAnimationFrame(raf);
+  }, [tab]);
   return (
-    <nav className="bar-seg min-w-0 overflow-x-auto" role="tablist" aria-label="Analytics" data-hub-tabs
+    <nav ref={nav} className="bar-seg min-w-0 overflow-x-auto" role="tablist" aria-label="Analytics" data-hub-tabs
       onKeyDown={(e) => {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
         if (!step) return;
         e.preventDefault();
-        const next = HUB_TABS[(HUB_TABS.indexOf(tab) + step + HUB_TABS.length) % HUB_TABS.length];
+        const at = Math.max(0, (SHOWN_TABS as readonly HubTab[]).indexOf(tab));
+        const next = SHOWN_TABS[(at + step + SHOWN_TABS.length) % SHOWN_TABS.length];
+        keyedTo = next;
         onGo(next, true);
         e.currentTarget.querySelector<HTMLElement>(`[data-hub-tab="${next}"]`)?.focus();
       }}>
-      {HUB_TABS.map((t) => (
+      {SHOWN_TABS.map((t) => (
         <button key={t} type="button" role="tab" aria-selected={t === tab} tabIndex={t === tab ? 0 : -1} data-hub-tab={t}
           onClick={() => onGo(t, false)} title={HUB_TAB_BLURB[t]}
           className="relative inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition-colors duration-150"

@@ -9,7 +9,6 @@ import { localDay } from '@/lib/day';
 import { navigate } from '@/lib/nav';
 import { EMPTY_FIGURES, type WelcomeFigures } from '@/lib/welcome';
 import { readPreferences } from '@/lib/preferences';
-import { SHAPE_COLOURS, blobsAt, hslCss, type Hsl } from '@/lib/glass/wallpaper';
 
 /*
   The daily welcome: once a day, the first time the app is the window in use, a slow, unhurried
@@ -73,40 +72,6 @@ const tone = (v: number | null) => (v == null || Math.abs(v) < 0.005 ? 'var(--te
 function greeting(d = new Date()) {
   const h = d.getHours();
   return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
-
-/**
- * Liquid glass only: the Shapes wallpaper drawn inside the welcome, which covers the whole window, so its
- * glass has something to bend. Half resolution, 30 frames a second; one still frame under Reduce motion.
- */
-function WelcomeWorld({ still }: { still: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const el = ref.current; const ctx = el?.getContext('2d');
-    if (!el || !ctx) return;
-    const root = document.documentElement;
-    const size = () => { el.width = Math.max(1, Math.round(window.innerWidth / 2)); el.height = Math.max(1, Math.round(window.innerHeight / 2)); };
-    let raf = 0; let last = 0;
-    const t0 = performance.now() - (Date.now() % 600_000);
-    const draw = (now: number) => {
-      const W = el.width, H = el.height, s = Math.min(W, H);
-      const dark = root.dataset.mode === 'dark';
-      const tone = (c: Hsl): Hsl => (dark ? [c[0], c[1] * 0.85, c[2] - 12] : c);
-      ctx.clearRect(0, 0, W, H);
-      for (const b of blobsAt((now - t0) / 1000, 7, W / s, 7, 0.8)) {
-        const r = b.r * s;
-        ctx.fillStyle = hslCss(tone(SHAPE_COLOURS[b.colour]), dark ? 0.55 : 0.5);
-        ctx.beginPath(); ctx.roundRect(b.x * s - r, b.y * s - r, r * 2, r * 2, r * b.round); ctx.fill();
-      }
-    };
-    const tick = (now: number) => { raf = requestAnimationFrame(tick); if (now - last < 31) return; last = now; draw(now); };
-    size();
-    if (still) draw(performance.now()); else raf = requestAnimationFrame(tick);
-    const onResize = () => { size(); draw(performance.now()); };
-    window.addEventListener('resize', onResize);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); };
-  }, [still]);
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 size-full" data-welcome-world />;
 }
 
 export function DailyWelcome() {
@@ -218,7 +183,7 @@ export function DailyWelcome() {
   }, [open, close]);
 
   const money = !prefs.hidePnl && data?.total != null;
-  // Liquid glass: the hero in one glass pane, the stats and Start trading as lenses, over drifting shapes.
+  // Liquid glass: the hero in one glass pane, the stats and Start trading as lenses, over Home, faintly.
   const liquid = prefs.glassStyle === 'liquid';
   const wall = prefs.welcomeWallpaper;
   const speed = reduce ? 0.01 : 1;
@@ -247,7 +212,9 @@ export function DailyWelcome() {
       {open && data && (
         <motion.div key="welcome" className="fixed inset-0 z-[95] grid place-items-center p-6" data-daily-welcome role="dialog" aria-modal="true" aria-label="Welcome back"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.9 * speed, ease: SLOW } }} transition={{ duration: 1.1 * speed, ease: SLOW }}
-          style={liquid ? { background: 'var(--bg)', '--text-faint': 'var(--text-dim)' } as React.CSSProperties : { background: 'var(--bg)' }}>
+          // No wallpaper of its own: the theme's colour, a little see-through, so Home shows faintly behind.
+          // No backdrop blur either: it would cut the liquid glass inside off from what it bends.
+          style={{ background: wall ? 'var(--bg)' : 'color-mix(in srgb, var(--bg) 92%, transparent)', ...(liquid ? { '--text-faint': 'var(--text-dim)' } : {}) } as React.CSSProperties}>
           {/* Full screen: your wallpaper (Settings → Personalization), drifting slowly in, under the theme's veil. */}
           {wall && (
             <motion.div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" data-welcome-wallpaper-layer>
@@ -260,7 +227,6 @@ export function DailyWelcome() {
               <div className="absolute inset-0" style={{ background: 'radial-gradient(60rem 40rem at 50% 50%, color-mix(in srgb, var(--bg) 55%, transparent), transparent 75%)' }} />
             </motion.div>
           )}
-          {liquid && !wall && <WelcomeWorld still={!!reduce} />}
           {/* Two slow lights drifting behind the card. */}
           {!reduce && (
             <>

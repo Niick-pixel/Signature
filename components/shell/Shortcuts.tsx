@@ -50,7 +50,7 @@ export function Shortcuts() {
         case 'a': return go('/analytics');
         case 'g': e.preventDefault(); openGoals(); return;
         case 'r': return go('/reports');
-        case 'f': return go('/analytics?tab=insights');
+        case 'f': return go('/analytics?tab=overview');
       }
     };
     // Listening on document, like every screen-level handler, so a dialog's own

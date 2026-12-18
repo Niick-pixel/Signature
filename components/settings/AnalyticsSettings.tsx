@@ -44,7 +44,7 @@ export function AnalyticsSettings({ Section }: { Section: SectionComp }) {
         <L label="Ask quotes back this many of your sentences">
           <Segmented<string> value={String(prefs.askQuotes)} onChange={(v) => update({ askQuotes: Number(v) })} options={['0', '2', '3', '5']} labelFor={(v) => v} />
         </L>
-        <L label="Words looked for in your writing — on the Psychology tab. The start of a word is enough: “hesitat” finds hesitated and hesitation">
+        <L label="Words looked for in your writing — by the Psychology card in the Analytics gallery. The start of a word is enough: “hesitat” finds hesitated and hesitation">
           <div className="flex flex-wrap gap-1.5" data-settings-words>
             {prefs.analyticsWords.map((w) => (
               <span key={w} className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)' }}>

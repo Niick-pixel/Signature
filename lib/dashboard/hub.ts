@@ -14,6 +14,16 @@ import type { BoardLayout, SizeKey, Tile } from './types';
 export const HUB_TABS = ['overview', 'performance', 'time', 'habits', 'psychology', 'insights', 'risk'] as const;
 export type HubTab = (typeof HUB_TABS)[number];
 
+/**
+ * The tabs Analytics shows: your board and Time. The other five (Performance,
+ * Habits, Psychology, Insights, Risk) were taken off the strip at the user's
+ * ask; their layouts stay below, unused, so they can come back with one line.
+ * Their widgets are all in the gallery, and the flaws and drill are on the
+ * default Overview board.
+ */
+export const SHOWN_TABS = ['overview', 'time'] as const satisfies readonly HubTab[];
+export type ShownTab = (typeof SHOWN_TABS)[number];
+
 export const HUB_TAB_LABEL: Record<HubTab, string> = {
   overview: 'Overview', performance: 'Performance', time: 'Time', habits: 'Habits',
   psychology: 'Psychology', insights: 'Insights', risk: 'Risk',
@@ -100,6 +110,12 @@ export function hubTabFor(asked: string | null | undefined): HubTab {
     whatif: 'insights', ask: 'insights',
   };
   return (asked && old[asked]) || 'overview';
+}
+
+/** The tab to show: a link to a tab no longer shown (and the old ones that pointed there) lands on Overview. */
+export function shownTabFor(asked: string | null | undefined): ShownTab {
+  const t = hubTabFor(asked);
+  return (SHOWN_TABS as readonly string[]).includes(t) ? (t as ShownTab) : 'overview';
 }
 
 /** Every widget id the hub uses: the unit test checks each exists in the catalog. */

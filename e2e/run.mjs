@@ -249,7 +249,7 @@ await check('New trade is as wide over a page as on its own page (Start fresh lo
 
 await check('side rail: every screen has one 44px title bar, its header inside it, nothing spilling out', async () => {
   const { page } = await open({ width: 1280, height: 720 }, { nav: 'side' });
-  for (const u of ['/dashboard', '/analytics', '/analytics?tab=risk', '/calendar', '/journal', '/path', '/study', '/goals', '/trash']) {
+  for (const u of ['/dashboard', '/analytics', '/analytics?tab=time', '/calendar', '/journal', '/path', '/study', '/goals', '/trash']) {
     await page.goto(`${BASE}${u}`); await page.waitForTimeout(900);
     const r = await page.evaluate(() => {
       const slot = document.querySelector('[data-title-slot]'); const s = slot.getBoundingClientRect();
@@ -329,13 +329,13 @@ await check('deep dives: the old Reports links open on your board in Analytics',
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Analytics: Overview is your board, the other six are tabs to read; tabs by click and arrow, there and back; old Stats links land on the board', async () => {
+await check('Analytics: Overview is your board, Time is a tab to read; tabs by click and arrow, there and back; old tab and Stats links land on the board', async () => {
   // The saved filter reads real and backtests: an address without ?src= must not overwrite it with a guess.
   const { page, errors } = await open(undefined, { dashWorld: 'all' });
   await page.goto(`${BASE}/analytics`); await page.waitForSelector('[data-stats-board] [data-tile]');
   await page.waitForURL(/[?&]src=all/);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('signature:preferences') || '{}').dashWorld) === 'all', 'the saved filter kept');
-  expect(await page.locator('[data-hub-tab]').count() === 7, 'seven tabs');
+  expect(await page.locator('[data-hub-tab]').count() === 2, 'two tabs: Overview and Time');
   expect(await page.locator('[data-hub-tab][aria-selected="true"]').getAttribute('data-hub-tab') === 'overview', 'Overview first');
   expect(await page.locator('[data-edit]:visible').count() === 1, 'Overview is your board: Edit board is on it');
   expect(await page.locator('a[href="/stats"]').count() === 0, 'no separate Stats tab any more');
@@ -350,20 +350,24 @@ await check('Analytics: Overview is your board, the other six are tabs to read; 
     overflow = JSON.stringify(r);
     return r.doc <= 1 && r.grid <= 1;
   };
-  await page.click('[data-hub-tab="risk"]');
-  await page.waitForSelector('[data-analytics-hub="risk"] [data-tile]');
-  expect(/[?&]tab=risk/.test(page.url()) && /[?&]src=all/.test(page.url()), `the address says so, the filter kept: ${page.url()}`);
-  expect(await page.locator('[data-tile-title]', { hasText: 'Risk size' }).count() === 1, 'Risk size is on Risk');
+  await page.click('[data-hub-tab="time"]');
+  await page.waitForSelector('[data-analytics-hub="time"] [data-tile]');
+  expect(/[?&]tab=time/.test(page.url()) && /[?&]src=all/.test(page.url()), `the address says so, the filter kept: ${page.url()}`);
   expect(await page.locator('[data-edit]').count() === 0, 'the fixed tabs are to read, not edit');
-  expect(await fits(), `Risk fits 1440×900 with no scroll: ${overflow}`);
-  await page.locator('[data-hub-tab="risk"]').focus();
+  expect(await fits(), `Time fits 1440×900 with no scroll: ${overflow}`);
+  await page.locator('[data-hub-tab="time"]').focus();
   await page.keyboard.press('ArrowLeft');
-  await page.waitForSelector('[data-analytics-hub="insights"] [data-tile]');
-  expect(await page.evaluate(() => document.activeElement?.getAttribute('data-hub-tab')) === 'insights', 'the arrow moved focus with it');
-  for (const [old, tab] of [['tilt', 'psychology'], ['news', 'time'], ['whatif', 'insights'], ['habits', 'habits']]) {
-    await page.goto(`${BASE}/analytics?tab=${old}`); await page.waitForSelector(`[data-analytics-hub="${tab}"] [data-tile]`);
-    expect(await fits(), `${tab} fits: ${overflow}`);
+  await page.waitForSelector('[data-stats-board] [data-tile]');
+  await page.waitForURL(/[?&]tab=overview/);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('data-hub-tab')) === 'overview', 'the arrow moved focus with it');
+  await page.goto(`${BASE}/analytics?tab=news`); await page.waitForSelector('[data-analytics-hub="time"] [data-tile]');
+  expect(await fits(), `time fits: ${overflow}`);
+  for (const old of ['risk', 'insights', 'psychology', 'habits', 'performance', 'tilt', 'whatif']) {
+    await page.goto(`${BASE}/analytics?tab=${old}`); await page.waitForSelector('[data-stats-board] [data-tile]');
+    expect(await page.locator('[data-hub-tab][aria-selected="true"]').getAttribute('data-hub-tab') === 'overview', `?tab=${old} lands on Overview`);
   }
+  await page.goto(`${BASE}/analytics?tab=time`); await page.waitForSelector('[data-analytics-hub="time"] [data-tile]');
   await page.click('[data-hub-tab="overview"]');
   await page.waitForSelector('[data-stats-board] [data-tile]');
   expect(/[?&]tab=overview/.test(page.url()), `back on the board: ${page.url()}`);
