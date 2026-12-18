@@ -390,7 +390,7 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
       // A dialog over Step 1 (the plan view, Amend, Next replay day) owns the keys while it is open. It says
       // so itself (dataset.replayDialog, as a dropdown sets menuOpen): asking the page for "any dialog"
       // also caught one fading out on a slow machine and dropped the first keys of a fresh Step 1.
-      if (document.documentElement.dataset.menuOpen || document.documentElement.dataset.replayDialog || closing || freshAsk || gate || planning) return;
+      if (document.documentElement.dataset.menuOpen || document.documentElement.dataset.replayDialog || closing || freshAsk || planning || (gate && e.key !== 'Escape')) return;
       const k = e.key.toLowerCase();
       const ours = asking ? ['enter', 't', 'escape'] : ['0', '1', '2', 'arrowdown', 'arrowup', 'l', 's', 'a', 'b', 'u', 'g', 'h', 't', 'p', 'm', 'escape'];
       if (ours.includes(k) || e.key.length === 1) { e.stopPropagation(); if (k !== 'escape') e.preventDefault(); }
@@ -451,8 +451,21 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
           </Field>
           <Field quiet label="Scenario" badge={<Key k="A / B / U" />} required={!scenario} group className={flashing && !scenario ? 'need-flash' : ''}
             hint={backtest ? 'Chosen every time: A with the bias, B against it, or Unplanned (max B).' : 'Pre-selected from this morning’s plan when its direction matches. Unplanned caps at B.'}>
-            <Segmented value={scenario ?? ('' as Scenario)} onChange={(v) => { if (!(noPlan && backtest)) setScenario(v); }}
+            <Segmented value={scenario ?? ('' as Scenario)} onChange={(v) => { if (!(noPlan && backtest) && !gate) setScenario(v); }}
               options={['A', 'B', 'none'] as const} labelFor={(v) => (v === 'none' ? 'Unplanned' : v)} titleFor={(v) => SCENARIO_LABEL[v]} accentFor={scenarioTone} />
+            {gate && (
+              // No replay day planned: said here, on the question it changes, not over the whole window.
+              <div className="mt-2 rounded-[calc(12px*var(--rk))] border px-3 py-2" data-replay-gate
+                style={{ borderColor: 'rgb(var(--outcome-loss) / 0.45)', background: 'rgb(var(--outcome-loss) / 0.08)' }}>
+                <p className="text-[11.5px] leading-snug" style={{ color: 'rgb(var(--outcome-loss))' }}>
+                  <b>No replay day is planned.</b> Plan A and B for it, or accept trading it unplanned — capped at B. The clock starts after.
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <button type="button" onClick={() => setPlanning(true)} data-gate-plan className="rounded-full border px-3 py-1 text-[11.5px] font-medium" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.45)', color: 'rgb(var(--outcome-loss))' }}>Plan this day</button>
+                  <button type="button" onClick={() => setNoPlan(true)} data-gate-noplan className="rounded-full px-3 py-1 text-[11.5px] font-semibold" style={{ background: 'rgb(var(--outcome-loss))', color: '#fff' }}>Accept: trade unplanned</button>
+                </div>
+              </div>
+            )}
           </Field>
           <Field quiet label="Leg location" hint={LEG_HELP}>
             <Segmented value={leg ?? ('' as LegLocation)} onChange={setLeg} options={LEG_LOCATIONS} accentFor={legTone(direction)} />
@@ -573,18 +586,6 @@ function DecideStep({ onSaved, onFresh, keep }: { onSaved: (t: Trade) => void; o
         </div>
         </div>
       </div>
-      {gate && (
-        <div className="absolute inset-0 z-20 grid place-items-center rounded-[calc(28px*var(--rk))]" style={{ background: 'color-mix(in srgb, var(--bg-raised) 82%, transparent)' }} data-replay-gate>
-          <div className="max-w-[30rem] rounded-[20px] border p-5 text-center" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)', boxShadow: 'var(--shadow-panel)' }}>
-            <h2 className="text-[16px] font-semibold">No replay day is planned</h2>
-            <p className="mt-1 text-[12.5px]" style={dim}>Plan A and B for the day you are replaying (30 seconds of taps), or trade it unplanned — capped at B. The clock starts after.</p>
-            <div className="mt-4 flex justify-center gap-2">
-              <button type="button" onClick={() => setPlanning(true)} data-gate-plan className="rounded-full px-4 py-2 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Plan this day</button>
-              <button type="button" onClick={() => setNoPlan(true)} data-gate-noplan className="rounded-full border px-4 py-2 text-[12.5px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>Trade without a plan</button>
-            </div>
-          </div>
-        </div>
-      )}
       <ReplayBuilder open={planning} onClose={() => setPlanning(false)} last={replay?.last ?? null} instrument={instrument} />
       <CloseDialog open={freshAsk} onCancel={() => setFreshAsk(false)}
         title="Start fresh?"
