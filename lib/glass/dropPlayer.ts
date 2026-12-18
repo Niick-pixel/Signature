@@ -181,6 +181,7 @@ function land(panel: HTMLElement) {
   st.removeProperty('--lg-ix'); st.removeProperty('--lg-iy');
   st.transform = ''; st.borderRadius = ''; st.transformOrigin = ''; st.willChange = '';
   delete panel.dataset.glassDrop;
+  delete panel.dataset.lgRadius;
 }
 
 /** Keyframes per second of flight. The compositor interpolates between them at the display's own rate. */
@@ -255,6 +256,7 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
   const path: Path = { T: openSeconds(params, home), at: (t) => openPose(button, home, t, params) };
   for (const c of Array.from(panel.children)) for (const a of c.getAnimations()) if (a.id === 'lg-fade') a.cancel();
   const rs = riders(panel, 'window');
+  panel.dataset.lgRadius = String(home.r);
   panel.dataset.glassDrop = 'open';
   flyClear(panel, home);
   // Placed at the droplet straight away and flown at once: no frame of the full window, and no wait for the
@@ -288,6 +290,7 @@ export function dropClose(panel: HTMLElement, origin: Element | Box | null): Pro
   const rs = riders(panel, 'menu');
   lift(rs);
   for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: (CLOSE_FADE / timeScale(params)) * 1000, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+  panel.dataset.lgRadius = String(home.r);
   panel.dataset.glassDrop = 'close';
   flyClear(panel, home);
   return new Promise<void>((resolve) => {

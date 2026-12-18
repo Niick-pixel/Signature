@@ -2567,6 +2567,34 @@ await check('Replay data: a CSV from Dukascopy\'s Historical Data Export split i
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Liquid glass: a window that opened as a drop lands with its lens built for its own corner, not the drop\'s', async () => {
+  const { page, errors } = await open({ width: 1460, height: 990 }, { nav: 'side' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1200);
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.waitForTimeout(1800);
+  const r = await page.evaluate(async () => {
+    const el = document.querySelector('[data-settings-window][data-lg-on]') ?? [...document.querySelectorAll('[data-lg-on]')].sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0];
+    if (!el) return null;
+    const id = el.style.getPropertyValue('--lg-filter').match(/#(\w+)/)?.[1];
+    const href = id && document.getElementById(id)?.querySelector('feImage')?.getAttribute('href');
+    if (!href) return null;
+    const img = new Image(); img.src = href; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const m = Math.ceil(24 * img.width / el.offsetWidth);
+    let bent = 0;
+    for (let y = m; y < c.height - m; y++) for (let x = m; x < c.width - m; x++) { const k = (y * c.width + x) * 4; if (Math.abs(d[k] - 128) > 2 || Math.abs(d[k + 1] - 128) > 2) bent++; }
+    return { bent, flying: el.dataset.glassDrop ?? null, held: el.dataset.lgRadius ?? null };
+  });
+  expect(r != null, 'the Settings window is liquid glass');
+  expect(r.bent === 0, `nothing bends inside the window, only at its rim: ${r.bent} map pixels do`);
+  expect(r.flying === null && r.held === null, 'landed, the held corner is let go');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

@@ -44,7 +44,11 @@ function paramsFor(el: HTMLElement, h: number): GlassParams {
 }
 
 function radiusOf(el: HTMLElement, w: number, h: number): number {
-  const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  // In flight the corner is animated (huge while the window is a droplet): a map built then from the
+  // computed corner was a stadium, its rim a big arc across the landed window. The player keeps the
+  // resting corner on the element for the flight (data-lg-radius).
+  const resting = el.dataset.glassDrop != null ? Number(el.dataset.lgRadius) : NaN;
+  const r = Number.isFinite(resting) ? resting : parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
   return Math.min(r, w / 2, h / 2);
 }
 

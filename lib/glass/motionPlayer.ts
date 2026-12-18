@@ -155,6 +155,7 @@ export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, or
     k.style.transformOrigin = frames.some((f) => f.rowsUnsquash) ? '50% 0' : `${(pr.width / 2 - o.x).toFixed(1)}px ${(pr.height / 2 - o.y).toFixed(1)}px`;
   });
   panel.style.transformOrigin = '50% 50%';
+  panel.dataset.lgRadius = String(to.r);
   panel.dataset.glassDrop = opening ? 'open' : 'close';
   const unwatch = watchFlight();
 
@@ -183,6 +184,7 @@ export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, or
       // A "none" left by the panel's own entrance (framer) is dropped, as the built-in drop's landing did.
       if (panel.style.transform === 'none') panel.style.transform = '';
       delete panel.dataset.glassDrop;
+      delete panel.dataset.lgRadius;
     }
     resolve();
   };
