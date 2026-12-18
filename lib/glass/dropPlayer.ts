@@ -81,8 +81,20 @@ if (typeof window !== 'undefined') {
 export const lastPressed = () => (performance.now() - pressedAt < 1000 ? pressed : null);
 
 /** Any element on screen as a box, rounded by its own corner (a button, a chip, a row). */
+/*
+  What was pressed, when it can be: a control, not the page. A window opened with a key (M, S, N) has
+  nothing focused, so "what opened it" is <body>: it then grows from its own middle, and the page is never
+  the button that recoils (the whole screen gave a bounce when the check-in closed).
+*/
+const MAX_OPENER = { w: 480, h: 240 };
+function isOpener(el: Element | null): el is HTMLElement {
+  if (!(el instanceof HTMLElement) || !el.isConnected || el === document.body || el === document.documentElement) return false;
+  const r = el.getBoundingClientRect();
+  return r.width <= MAX_OPENER.w && r.height <= MAX_OPENER.h;
+}
+
 export function boxOfElement(el: Element | null): Box | null {
-  if (!(el instanceof HTMLElement) || !el.isConnected) return null;
+  if (!isOpener(el)) return null;
   const r = el.getBoundingClientRect();
   if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > window.innerHeight) return null;
   const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || Math.min(r.width, r.height) / 2;
@@ -91,7 +103,7 @@ export function boxOfElement(el: Element | null): Box | null {
 
 /** The button a droplet leaves gives a little, then springs back: it let go of something. */
 function recoil(el: Element | null, swell: boolean) {
-  if (!(el instanceof HTMLElement) || !el.isConnected) return;
+  if (!isOpener(el)) return;
   el.animate(swell
     ? [{ transform: 'scale(1)' }, { transform: 'scale(1.09)', offset: 0.35 }, { transform: 'scale(0.97)', offset: 0.7 }, { transform: 'scale(1)' }]
     : [{ transform: 'scale(1)' }, { transform: 'scale(0.9)', offset: 0.3 }, { transform: 'scale(1.05)', offset: 0.65 }, { transform: 'scale(1)' }],

@@ -98,6 +98,14 @@ export function closeCapture(): void { navigate(underneath && underneath !== '/n
 /** New trade to open again once the screen underneath has arrived (navigate). */
 let reopen: string | null = null;
 
+/*
+  New trade is closing: its flight back into the button, then the move underneath. A press on New trade in
+  that time used to push /new again while the move was still pending — the router kept /new, the closed
+  window stayed mounted and invisible, no tab was lit, and every later press was "the same screen". Now the
+  press waits and reopens it once the move has landed (arrived).
+*/
+let sheetClosing = false;
+
 /** The board's entrance already played on the click (navigate), not on arrival. */
 let enteredEarly = false;
 
@@ -107,6 +115,7 @@ export function registerNavigator(p: Push) { push = p; }
 /** Called by <NavTransitions/> when the new path has rendered — before it is painted. */
 export function arrived() {
   arrive?.(); arrive = null;
+  if (window.location.pathname !== '/new') sheetClosing = false;
   if (reopen && window.location.pathname !== '/new') { const href = reopen; reopen = null; navigate(href); return; }
   if (entering) {
     if (!enteredEarly) enter(entering, enterDir);
@@ -139,7 +148,10 @@ export function navigate(href: string): void {
     Still on /new with no window open: a close that never got to move away. A second press on New trade was
     then "the same screen" and did nothing until a tab switch. Go back underneath, then open it again.
   */
-  if (to === '/new' && from === '/new' && !document.querySelector('[data-capture-root], [data-sheet]')) {
+  if (to === '/new' && sheetClosing) { reopen = href; return; }
+  // A window that is mounted but closed (its root no longer takes clicks) counts as no window.
+  const live = document.querySelector<HTMLElement>('[data-capture-root]');
+  if (to === '/new' && from === '/new' && (!live || live.style.pointerEvents === 'none' || !document.querySelector('[data-sheet]'))) {
     reopen = href;
     push(underneath && underneath !== '/new' ? underneath : '/');
     return;
@@ -152,6 +164,9 @@ export function navigate(href: string): void {
   if (from === '/new' && document.documentElement.dataset.capture !== undefined) {
     const back = underneath;
     const changed = peekStale();
+    sheetClosing = true;
+    // If the move never lands (an error), New trade must not stay waiting for it.
+    window.setTimeout(() => { sheetClosing = false; }, 4000);
     void closeSheet().then(() => {
       // Back to the screen it was opened over: nothing to enter, it never left
       // — and nothing rebuilds it, so after a save it is told to reload.

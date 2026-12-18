@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { arrived, navigate, registerNavigator } from '@/lib/nav';
 import { freshPush, watchWrites } from '@/lib/freshness';
+import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 
 /**
  * Routes every internal link through lib/nav.ts, so moving between screens
@@ -16,6 +17,18 @@ export function NavTransitions() {
 
   useEffect(() => { watchWrites(); }, []);
   useEffect(() => { registerNavigator((href) => freshPush(router, href)); }, [router]);
+  /*
+    New trade's code, loaded while the app sits idle after it starts. Its first open used to fetch and run
+    ~100 KB of script mid-flight, and the drop stuttered until something else (Analytics) had happened to
+    load the same code. A full prefetch brings every chunk of the route (and its screen, kept like any
+    visited screen: dropped after a save, lib/freshness).
+  */
+  useEffect(() => {
+    const warm = () => { try { router.prefetch('/new', { kind: PrefetchKind.FULL }); } catch { /* only a warm-up */ } };
+    const idle = window.requestIdleCallback?.(warm, { timeout: 2500 });
+    const timer = idle == null ? window.setTimeout(warm, 1500) : 0;
+    return () => { if (idle != null) window.cancelIdleCallback(idle); window.clearTimeout(timer); };
+  }, [router]);
   // The new screen has rendered: let the transition (or entrance) play —
   // before the browser paints it, so the entrance owns its first frame.
   useLayoutEffect(() => { arrived(); }, [pathname]);
@@ -27,10 +40,10 @@ export function NavTransitions() {
       if (!a || a.target || a.hasAttribute('download') || a.dataset.noTransition !== undefined) return;
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin || url.pathname.startsWith('/api/')) return;
-      // Same screen (a filter, a month): let the link do its own thing.
-      // (New trade when no window is open is not: lib/nav.ts recovers a close that never moved away.)
-      const lost = url.pathname === '/new' && !document.querySelector('[data-capture-root], [data-sheet]');
-      if (url.pathname === window.location.pathname && !lost) return;
+      // Same screen (a filter, a month): let the link do its own thing. Never New trade: lib/nav.ts decides
+      // (a press while the window is closing reopens it once the move lands; its own push then kept a
+      // closed, invisible window on /new, and New trade stopped answering).
+      if (url.pathname === window.location.pathname && url.pathname !== '/new') return;
       e.preventDefault();
       navigate(url.pathname + url.search + url.hash);
     };

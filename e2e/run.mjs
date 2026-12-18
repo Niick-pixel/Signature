@@ -2595,6 +2595,45 @@ await check('Liquid glass: a window that opened as a drop lands with its lens bu
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('A window opened by a key (M) and closed with Escape leaves the page still: nothing big recoils, only a button would', async () => {
+  const { page, errors } = await open({ width: 1460, height: 990 });
+  await page.goto(`${BASE}/analytics`);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { document.activeElement?.blur?.(); window.__big = []; const orig = Element.prototype.animate; Element.prototype.animate = function (...a) { const r = this.getBoundingClientRect(); if (r.width > 480 && r.height > 240 && !this.closest('[role="dialog"],[data-glass-drop],[data-sheet]')) window.__big.push(this.tagName); return orig.apply(this, a); }; });
+  await page.keyboard.press('m');
+  await page.waitForTimeout(1200);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1200);
+  const big = await page.evaluate(() => window.__big);
+  expect(!big.includes('BODY') && !big.includes('HTML') && !big.includes('MAIN'), `the page itself did not bounce: ${big.join(', ')}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('New trade pressed again while it is still closing opens again: never a missing tab, never a window that cannot open', async () => {
+  const { page, errors } = await open({ width: 1460, height: 990 });
+  await page.goto(`${BASE}/analytics`);
+  await page.waitForTimeout(1500);
+  const btn = page.locator('[data-new-trade]:visible').first();
+  for (const gap of [40, 150, 300]) {
+    await btn.click();
+    await page.waitForSelector('[data-sheet]');
+    await page.waitForTimeout(600);
+    await page.locator('[data-close]').first().click();
+    if (await page.locator('[data-close-dialog]').count()) await page.locator('[data-close-action]').last().click();
+    await page.waitForTimeout(gap);
+    await btn.click();
+    await page.waitForTimeout(1500);
+    const s = await page.evaluate(() => { const r = document.querySelector('[data-capture-root]'); const sh = document.querySelector('[data-sheet]'); return { path: location.pathname, live: !!r && r.style.pointerEvents !== 'none', shown: !!sh && getComputedStyle(sh).visibility !== 'hidden' }; });
+    expect(s.path === '/new' && s.live && s.shown, `pressed again ${gap} ms into the close, New trade is open and usable: ${JSON.stringify(s)}`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(1200);
+    if (await page.locator('[data-close-dialog]').count()) { await page.locator('[data-close-action]').last().click(); await page.waitForTimeout(1200); }
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();
