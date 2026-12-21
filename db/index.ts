@@ -1,4 +1,5 @@
 import 'server-only';
+import { BE_THRESHOLD, setBreakevenUpTo } from '../lib/edge/metrics';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { DATA_DIR, DB_PATH } from '../lib/paths';
@@ -21,6 +22,14 @@ export type Db = DatabaseSync;
 
 // One connection per process, cached across dev-server hot reloads.
 const globalForDb = globalThis as unknown as { __signatureDb?: DatabaseSync; __signatureTimer?: ReturnType<typeof setInterval> };
+
+/** The breakeven band's top (db/breakeven, Settings → Analytics), set for this process on open. */
+export function loadBreakevenBand(db: DatabaseSync): void {
+  try {
+    const v = Number((db.prepare("SELECT value FROM app_settings WHERE key = 'breakeven_up_to_r'").get() as { value: string } | undefined)?.value);
+    setBreakevenUpTo(Number.isFinite(v) ? v : BE_THRESHOLD);
+  } catch { setBreakevenUpTo(BE_THRESHOLD); }
+}
 
 export function getDb(): DatabaseSync {
   if (globalForDb.__signatureDb) return globalForDb.__signatureDb;
@@ -54,6 +63,7 @@ export function getDb(): DatabaseSync {
   }
 
   migrate(db);
+  loadBreakevenBand(db);
 
   /*
     The daily copy was taken only when the journal was first opened, so an

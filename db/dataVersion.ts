@@ -1,5 +1,5 @@
 import 'server-only';
-import { getDb } from './index';
+import { getDb, loadBreakevenBand } from './index';
 
 /**
  * The journal's data version (migration 053): one number, moved by triggers whenever a table the
@@ -13,6 +13,7 @@ export function dataVersion(): number {
 /** Per database connection: a restore that swaps the file starts with nothing cached. */
 const caches = new WeakMap<object, Map<string, { v: number; value: unknown }>>();
 const MAX = 32;
+const lastSeen = new WeakMap<object, number>();
 
 /**
  * A heavy read kept until the journal's data changes: the same key on the same data version
@@ -24,6 +25,8 @@ export function cachedByData<T>(key: string, compute: () => T): T {
   let m = caches.get(db);
   if (!m) { m = new Map(); caches.set(db, m); }
   const v = dataVersion();
+  // Data that moved may be a restore or an import carrying another breakeven band: read it again.
+  if (v !== lastSeen.get(db)) { lastSeen.set(db, v); loadBreakevenBand(db); }
   const hit = v >= 0 ? m.get(key) : undefined;
   if (hit && hit.v === v) { m.delete(key); m.set(key, hit); return hit.value as T; }
   const value = compute();

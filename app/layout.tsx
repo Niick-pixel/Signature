@@ -2,6 +2,7 @@ import { Chrome } from '@/components/shell/Chrome';
 import { CockpitAuto } from '@/components/cockpit/CockpitLauncher';
 import { AppTimeTracker } from '@/components/shell/AppTimeTracker';
 import { THEME_BOOTSTRAP } from '@/lib/themes';
+import { BreakevenBand } from '@/components/shell/BreakevenBand';
 import type { Metadata } from 'next';
 import './globals.css';
 import { BottomLeftControls } from '@/components/shell/SettingsPanel';
@@ -56,6 +57,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <BreakevenBand />
       </head>
       <body>
         <PreferencesProvider>

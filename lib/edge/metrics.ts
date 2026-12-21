@@ -2,8 +2,11 @@
  * The canonical trade metrics: the one place a win, a loss, an average or an
  * adherence rate is defined. Every page reads these; nothing recomputes them.
  *
- *  - A trade's result class comes from its R, not its label: R above +0.10 is
- *    a win, below −0.10 a loss, anything between a breakeven (BE_THRESHOLD).
+ *  - A trade's result class comes from its R, not its label: below −0.10 is a
+ *    loss (BE_THRESHOLD), above the breakeven band's top a win, and anything
+ *    between a breakeven. The top is yours (Settings → Analytics): +0.10R as
+ *    shipped, or +0.25R / +0.50R for a stop moved to a small profit. A loss
+ *    stays a loss whatever the band: an early cut is never tidied into a BE.
  *  - Win rate = W / (W + L); breakevens are counted, never in the rate.
  *  - Avg win = mean R of wins only; avg loss = mean R of losses only.
  *  - Expectancy = mean R over every trade, breakevens included.
@@ -16,8 +19,31 @@ import { bootstrapMean, type MeanInterval } from './bootstrap';
 export const BE_THRESHOLD = 0.10;
 export type ResultClass = 'W' | 'L' | 'BE';
 
-export function resultClass(r: number, threshold = BE_THRESHOLD): ResultClass {
-  return r > threshold ? 'W' : r < -threshold ? 'L' : 'BE';
+/** How high a small profit still counts as breakeven: the choices in Settings → Analytics. */
+export const BE_BANDS = [0.10, 0.25, 0.5] as const;
+const BAND_KEY = '__signatureBeUpTo';
+
+/**
+ * The top of the breakeven band in use. Held on globalThis so the server (set from app_settings,
+ * db/breakeven) and the page (set by the layout's first script) read the same value everywhere.
+ */
+export function breakevenUpTo(): number {
+  const v = (globalThis as Record<string, unknown>)[BAND_KEY];
+  return typeof v === 'number' && (BE_BANDS as readonly number[]).includes(v) ? v : BE_THRESHOLD;
+}
+export function setBreakevenUpTo(v: number): number {
+  const ok = (BE_BANDS as readonly number[]).includes(v) ? v : BE_THRESHOLD;
+  (globalThis as Record<string, unknown>)[BAND_KEY] = ok;
+  return ok;
+}
+/** The script that sets the band on the page before anything is drawn. */
+export const breakevenScript = (v: number) => `globalThis.${BAND_KEY}=${Number(v)};`;
+
+/** W, L or BE by R. A threshold given makes the band symmetric (±threshold); without one, the band in use. */
+export function resultClass(r: number, threshold?: number): ResultClass {
+  const up = threshold ?? breakevenUpTo();
+  const down = threshold ?? BE_THRESHOLD;
+  return r > up ? 'W' : r < -down ? 'L' : 'BE';
 }
 
 /** One trade as the metrics see it, in time order. */

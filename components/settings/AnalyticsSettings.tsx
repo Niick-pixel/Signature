@@ -3,6 +3,8 @@
 import { Labeled as L } from '@/components/ui/Help';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { BE_BANDS, breakevenUpTo, setBreakevenUpTo } from '@/lib/edge/metrics';
 import { Segmented } from '@/components/ui/Segmented';
 import { Button } from '@/components/ui/Button';
 import { ThemeWords } from './ThemeWords';
@@ -15,6 +17,14 @@ type SectionComp = (p: { title: string; hint?: string; children: React.ReactNode
 export function AnalyticsSettings({ Section }: { Section: SectionComp }) {
   const { prefs, update } = usePreferences();
   const [word, setWord] = useState('');
+  const router = useRouter();
+  const [beUpTo, setBeUpTo] = useState(() => breakevenUpTo());
+  const saveBand = async (v: number) => {
+    setBeUpTo(v); setBreakevenUpTo(v);
+    const r = await fetch('/api/settings/breakeven', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ upTo: v }) }).catch(() => null);
+    if (r?.ok) { const { upTo } = (await r.json()) as { upTo: number }; setBeUpTo(upTo); setBreakevenUpTo(upTo); }
+    router.refresh();
+  };
   const addWord = () => {
     const w = word.trim().toLowerCase();
     if (w.length >= 2 && !prefs.analyticsWords.includes(w)) update({ analyticsWords: [...prefs.analyticsWords, w] });
@@ -30,6 +40,12 @@ export function AnalyticsSettings({ Section }: { Section: SectionComp }) {
         <L label="Reads">
           <Segmented<Preferences['analyticsWorld']> value={prefs.analyticsWorld} onChange={(analyticsWorld) => update({ analyticsWorld })}
             options={['real', 'backtest', 'all']} labelFor={(v) => ({ real: 'Real accounts', backtest: 'Backtests', all: 'Both' }[v])} />
+        </L>
+        <L label="Breakeven: a trade from −0.10R up to this counts as breakeven, out of the win rate. Above it is a win; below −0.10R is always a loss">
+          <div data-breakeven-band={beUpTo.toFixed(2)}>
+            <Segmented<string> value={beUpTo.toFixed(2)} onChange={(v) => void saveBand(Number(v))}
+              options={BE_BANDS.map((b) => b.toFixed(2))} labelFor={(v) => `+${v}R`} />
+          </div>
         </L>
         <L label="Fewer trades than this is an early signal (shown faded, never ranked)">
           <Segmented<string> value={String(prefs.analyticsMinN)} onChange={(v) => update({ analyticsMinN: Number(v) })} options={['3', '5', '10', '20']} labelFor={(v) => v} />

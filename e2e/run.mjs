@@ -1357,6 +1357,30 @@ await check('Settings: "cockpit" finds its own category; the Cockpit button can 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Settings → Analytics: the breakeven band can reach up to +0.50R, kept by the app and set on every page before it draws', async () => {
+  const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
+  const read = async () => {
+    await page.goto(`${BASE}/dashboard`); await page.waitForTimeout(1500);
+    return page.evaluate(async () => {
+      return { band: globalThis.__signatureBeUpTo, api: (await (await fetch('/api/settings/breakeven')).json()).upTo };
+    });
+  };
+  const before = await read();
+  expect(before.band === 0.1 && before.api === 0.1, `as shipped, +0.10R: ${JSON.stringify(before)}`);
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.fill('[data-settings-search]', 'breakeven');
+  await page.click('[data-settings-cat="analytics"]');
+  await page.waitForSelector('[data-breakeven-band]');
+  await page.locator('[data-breakeven-band] button', { hasText: '+0.50R' }).click();
+  await page.waitForSelector('[data-breakeven-band="0.50"]');
+  await page.waitForTimeout(600);
+  const after = await read();
+  expect(after.band === 0.5 && after.api === 0.5, `kept, and on the page from its first script: ${JSON.stringify(after)}`);
+  await page.evaluate(() => fetch('/api/settings/breakeven', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ upTo: 0.1 }) }));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Side menu: Theme and Settings sit at its foot as labelled rows, the shape of the tabs', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', railLabels: true });
   await page.waitForSelector('[data-bottom-controls="rail"]');
