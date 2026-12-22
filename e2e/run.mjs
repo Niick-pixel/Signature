@@ -1999,25 +1999,6 @@ await check('The bar switches: one choice of trades for every screen, R or dolla
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Morning check-in: an intention is a tap, saved in the day\'s line and shown in Today; recent form is by the rules', async () => {
-  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', sidebar: 'everywhere' });
-  const day = new Date().toLocaleDateString('en-CA');
-  const before = await page.evaluate((d) => fetch(`/api/daily?day=${d}`).then((r) => r.json()).then((r) => r?.working_on ?? null).catch(() => null), day);
-  await page.goto(`${BASE}/dashboard`);
-  await page.waitForTimeout(1500);
-  await page.keyboard.press('m');
-  await page.waitForSelector('[data-checkin-intentions]', { timeout: 8000 });
-  const chip = page.locator('[data-checkin-intentions] button', { hasText: 'Stop after two losses' });
-  if (await chip.getAttribute('aria-pressed') !== 'true') await chip.click();
-  await page.locator('button', { hasText: /Start the session|Update the morning/ }).click();
-  await page.waitForFunction(() => /Stop after two losses/.test(document.querySelector('[data-today-intention]')?.textContent ?? ''), null, { timeout: 8000 });
-  const form = await page.evaluate(() => { const n = document.querySelector('[data-recent-form]'); return n && { n: Number(n.dataset.recentForm), kept: n.querySelectorAll('[data-form="kept"]').length, broke: n.querySelectorAll('[data-form="broke"]').length, rows: new Set([...n.children].map((c) => Math.round(c.getBoundingClientRect().top))).size }; });
-  expect(form && form.n > 0 && form.kept + form.broke === form.n && form.rows === 1, JSON.stringify(form));
-  await page.evaluate(([d, w]) => fetch('/api/daily', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day: d, working_on: w ?? '' }) }), [day, before]);
-  await page.context().close();
-  expect(!errors.length, errors.join(' | '));
-});
-
 await check('The top tabs fade at their ends only when they scroll: a fitting strip carries no mask, so the active tab keeps its glass', async () => {
   const { page, errors } = await open({ width: 1180, height: 800 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/journal`);
@@ -3302,6 +3283,32 @@ await check('Strategies: customised, given a rubric, tested on it, duplicated an
     await card(n).waitFor({ state: 'detached' });
   }
   await page.evaluate((r) => fetch(`/api/rubrics/${r}`, { method: 'DELETE' }), rubric);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+// Last on purpose: it answers today's check-in, which the checks above need still open.
+await check('Morning check-in: an intention is a tap, readiness is a shape, both saved in the day and shown in Today; recent form is by the rules', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', sidebar: 'everywhere' });
+  const day = new Date().toLocaleDateString('en-CA');
+  const before = await page.evaluate((d) => fetch(`/api/daily?day=${d}`).then((r) => r.json()).then((r) => r?.working_on ?? null).catch(() => null), day);
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('m');
+  await page.waitForSelector('[data-checkin-intentions]', { timeout: 8000 });
+  const chip = page.locator('[data-checkin-intentions] button', { hasText: 'Stop after two losses' });
+  if (await chip.getAttribute('aria-pressed') !== 'true') await chip.click();
+  // Readiness: a tap rates, the shape grows, another tap on the same clears it.
+  const shape = () => page.locator('[data-readiness] [data-readiness-shape]').getAttribute('aria-label');
+  for (const k of ['focus-4', 'calm-2', 'energy-3']) { const b = page.locator(`[data-readiness-set="${k}"]`); if (await b.getAttribute('aria-pressed') !== 'true') await b.click(); }
+  await page.locator('[data-readiness-set="energy-3"]').click();
+  expect(/focus 4\/5, calm 2\/5/.test(await shape()) && !/energy/.test(await shape()), `the shape says ${await shape()}`);
+  await page.locator('button', { hasText: /Start the session|Update the morning/ }).click();
+  await page.waitForFunction(() => /Stop after two losses/.test(document.querySelector('[data-today-intention]')?.textContent ?? ''), null, { timeout: 8000 });
+  await page.waitForFunction(() => /focus 4\/5, calm 2\/5/.test(document.querySelector('[data-today-readiness]')?.textContent ?? ''), null, { timeout: 8000 });
+  const form = await page.evaluate(() => { const n = document.querySelector('[data-recent-form]'); return n && { n: Number(n.dataset.recentForm), kept: n.querySelectorAll('[data-form="kept"]').length, broke: n.querySelectorAll('[data-form="broke"]').length, rows: new Set([...n.children].map((c) => Math.round(c.getBoundingClientRect().top))).size }; });
+  expect(form && form.n > 0 && form.kept + form.broke === form.n && form.rows === 1, JSON.stringify(form));
+  await page.evaluate(([d, w]) => fetch('/api/daily', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day: d, working_on: w ?? '' }) }), [day, before]);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

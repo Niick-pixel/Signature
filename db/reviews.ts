@@ -2,6 +2,7 @@ import 'server-only';
 import crypto from 'node:crypto';
 import type { SQLInputValue } from 'node:sqlite';
 import { getDb } from './index';
+import { parseReadiness } from '../lib/readiness';
 import type { DailyReview, Playbook, RiskLimits, WeeklyReview } from '../lib/types';
 
 const asBool = (v: unknown) => (v == null ? null : v ? 1 : 0);
@@ -11,11 +12,11 @@ const asBool = (v: unknown) => (v == null ? null : v ? 1 : 0);
 const DAILY_FIELDS = [
   'account', 'bias', 'bias_screenshot', 'planned_killzones', 'planned_levels',
   'what_happened', 'bias_held', 'trades_planned', 'screen_minutes', 'sleep_hours',
-  'state_of_mind', 'notes', 'bias_direction', 'news', 'news_note', 'working_on',
+  'state_of_mind', 'notes', 'bias_direction', 'news', 'news_note', 'working_on', 'readiness',
 ] as const;
 
 function hydrateDaily(row: Record<string, unknown>): DailyReview {
-  return { ...row, bias_held: row.bias_held == null ? null : Boolean(row.bias_held) } as DailyReview;
+  return { ...row, bias_held: row.bias_held == null ? null : Boolean(row.bias_held), readiness: parseReadiness(row.readiness) } as DailyReview;
 }
 
 export function getDailyReview(day: string): DailyReview | null {
@@ -43,7 +44,7 @@ export function saveDailyReview(
   const values: Record<string, SQLInputValue> = { day };
   for (const f of DAILY_FIELDS) {
     const v = (input as Record<string, unknown>)[f];
-    values[f] = f === 'bias_held' ? asBool(v) : (v === undefined ? null : v as SQLInputValue);
+    values[f] = f === 'bias_held' ? asBool(v) : f === 'readiness' ? (v ? JSON.stringify(v) : null) : (v === undefined ? null : v as SQLInputValue);
   }
   /*
     Only what was sent is overwritten.

@@ -1554,6 +1554,9 @@ html[data-glass='liquid'] :has([data-lg-on]) { backdrop-filter: none !important;
     linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 14%, transparent), transparent 44%),
     color-mix(in srgb, var(--bg-raised) 86%, transparent);
 }
+/* A panel that opens in the page (Filters, Cards) is wide enough to hold a wallpaper's brightest streak, where the light
+   menu tint left white words on white (Smoke): with a wallpaper it takes a window's tint. */
+:root[data-glass='liquid'][data-wallpaper] [data-drop-reveal][data-lg-on] { --lg-tint: color-mix(in srgb, var(--bg-raised) 80%, transparent) !important; }
 /*
   Legibility on clear glass. A control's label sits on whatever the lens is bending — a bright wallpaper
   blob one moment, a dark row the next. A soft halo in the page's own ground keeps it readable over both,

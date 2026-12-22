@@ -1,3 +1,4 @@
+import { readinessLine } from './readiness';
 import { signed } from './signed';
 import { isBacktest, isHypothetical, isTaken } from './domain';
 import { replayDayLines, type ReplayDay } from './replay';
@@ -120,6 +121,7 @@ export function journalExport(input: JournalExportInput): { filename: string; ma
         r.checked_in_at ? `checked in ${new Date(r.checked_in_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : null,
         r.sleep_hours != null ? `slept ${r.sleep_hours}h` : null,
         r.state_of_mind != null ? `mind ${r.state_of_mind}/5` : null,
+        readinessLine(r.readiness),
         r.bias_direction || r.bias ? `bias ${[r.bias_direction, r.bias].filter(Boolean).join(' — ')}` : null,
         r.news ? `news ${r.news}${r.news_note ? ` (${r.news_note})` : ''}` : null,
         r.trades_planned != null ? `planned at most ${r.trades_planned}` : null,

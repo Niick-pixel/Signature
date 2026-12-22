@@ -402,6 +402,8 @@ export interface DailyReview {
   checked_in_at: string | null;
   /** "Today I'm working on…" — the morning's one intention for the current Path step (025). */
   working_on: string | null;
+  /** The morning's ratings, 1 to 5 each, only those given (lib/readiness, 064). */
+  readiness: import('./readiness').Readiness | null;
   created_at: string;
   updated_at: string;
 }

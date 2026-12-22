@@ -20,6 +20,8 @@ import { usePrepProgress } from '@/components/prep/ChartPrep';
 import { SessionPlanTab } from '@/components/prep/SessionPlanTab';
 import { DayPlanWindow, openDayPlan } from '@/components/prep/DayPlanWindow';
 import { figuresLine, isRedFolder } from '@/lib/news';
+import type { Readiness } from '@/lib/readiness';
+import { ReadinessPicker } from './ReadinessShape';
 import { INTENTIONS, hasIntention, toggleIntention } from '@/lib/intentions';
 
 /*
@@ -267,6 +269,7 @@ function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }
   const newsFrom = fromCal?.from ?? null;
   const [max, setMax] = useState(existing?.trades_planned?.toString() ?? '');
   const [workingOn, setWorkingOn] = useState(existing?.working_on ?? '');
+  const [ready, setReady] = useState<Readiness>(existing?.readiness ?? {});
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<DailyReview | null>(null);
 
@@ -281,7 +284,7 @@ function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }
         day, check_in: true,
         sleep_hours: num(sleep), state_of_mind: mind, bias_direction: direction, bias: why,
         news, news_note: news === 'None' ? '' : newsNote, trades_planned: num(max),
-        working_on: workingOn.trim(),
+        working_on: workingOn.trim(), readiness: ready,
       }),
     });
     setSaving(false);
@@ -370,6 +373,10 @@ function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }
               </Field>
               <Scale value={mind} onChange={setMind} label="State of mind" hint="1 rattled, 5 clear." />
             </div>
+
+            <Field label="Ready to trade?" hint="Tap what fits, skip what doesn’t. It stops nothing." group>
+              <ReadinessPicker value={ready} onChange={setReady} />
+            </Field>
 
             <Field label="Bias" group>
               <Choice name="Bias direction" value={direction} onChange={setDirection}

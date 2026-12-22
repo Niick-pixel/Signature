@@ -1,3 +1,4 @@
+import { parseReadiness } from '@/lib/readiness';
 import { NextResponse } from 'next/server';
 import { getTrade, importTrade } from '@/db/trades';
 import { restorePath } from '@/db/path';
@@ -181,6 +182,7 @@ export async function POST(request: Request) {
         news: NEWS_LEVELS.find((n) => n === raw.news) ?? null,
         news_note: strOrNull(raw.news_note),
         working_on: strOrNull(raw.working_on),
+        readiness: parseReadiness(raw.readiness),
       });
       // When the morning was written is part of what the morning says.
       if (typeof raw.checked_in_at === 'string') restoreCheckIn(raw.day, raw.checked_in_at);

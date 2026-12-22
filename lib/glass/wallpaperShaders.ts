@@ -26,6 +26,14 @@ float noise(vec2 p){
 /* A slow number between -1 and 1 that never settles into a loop: how each form wanders. */
 float drift(float s){ return noise(vec2(u_t * 0.045 + s * 17.3, s * 5.1)) * 2.0 - 1.0; }
 /* A little grain, so soft colour never bands. */
+/* Room for words: labels sit straight on this. On a dark theme the highlights bend over before white (white text on a
+   white streak vanished), keeping their hue; on a light one the deepest folds lift a little. */
+vec3 legible(vec3 c){
+  float y = dot(c, vec3(0.299, 0.587, 0.114));
+  if (u_dark > 0.5) { float k = 0.26; if (y > k) c *= (k + (0.47 - k) * (1.0 - exp(-(y - k) / (0.47 - k)))) / y; return min(c, vec3(0.86)); }
+  float f = 0.66; if (y < f) c = mix(c, vec3(1.0), (f - y) * 0.8);
+  return c;
+}
 vec3 finish(vec3 c){ return clamp(c + (hash(gl_FragCoord.xy) - 0.5) * 0.012, 0.0, 1.0); }
 `;
 
@@ -79,7 +87,7 @@ void main(){
   vec4 sh = band(p + vec2(0.05, 0.09), 1.0, 0.37, 0.2, 0.075);
   col *= 1.0 - 0.24 * sh.a * (1.0 - near.a);
   col = mix(col, near.rgb, near.a);
-  gl_FragColor = vec4(finish(mix(col, u_g, u_dark > 0.5 ? 0.22 : 0.12)), 1.0);
+  gl_FragColor = vec4(finish(legible(mix(col, u_g, u_dark > 0.5 ? 0.22 : 0.12))), 1.0);
 }`;
 
 const WAVES = `
@@ -104,7 +112,7 @@ void main(){
     face += vec3(0.32) * exp(-max(d, 0.0) * 150.0) * lit;
     col = mix(col, face, sheet);
   }
-  gl_FragColor = vec4(finish(mix(col, u_g, u_dark > 0.5 ? 0.3 : 0.2)), 1.0);
+  gl_FragColor = vec4(finish(legible(mix(col, u_g, u_dark > 0.5 ? 0.3 : 0.2))), 1.0);
 }`;
 
 const SILK = `
@@ -141,7 +149,7 @@ void main(){
   vec4 k = cloth(p * 0.8 + vec2(0.15, t * 0.015), t * 0.5, 0.0, 3.4, u_c, 0.8, 26.0, l); col = mix(col, k.rgb, k.a);
   k = cloth(p + vec2(t * 0.012, -0.1), t * 0.75, 1.0, 4.6, u_b, 0.5, 40.0, l); col = mix(col, k.rgb, k.a);
   k = cloth(p * 1.15 + vec2(-t * 0.008, t * 0.02), t, 2.0, 6.0, u_a, 0.55, 60.0, l); col = mix(col, k.rgb, k.a);
-  gl_FragColor = vec4(finish(mix(col, u_g, u_dark > 0.5 ? 0.26 : 0.18)), 1.0);
+  gl_FragColor = vec4(finish(legible(mix(col, u_g, u_dark > 0.5 ? 0.26 : 0.18))), 1.0);
 }`;
 
 export const FRAGMENT: Record<Form, string> = { ribbon: HEAD + RIBBON, waves: HEAD + WAVES, silk: HEAD + SILK };

@@ -14,6 +14,8 @@ import { BOARD_SHOWN } from '@/lib/keys';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
 import { localDay } from '@/lib/day';
 import { RecentForm } from '@/components/stats/RecentForm';
+import { ReadinessShape } from '@/components/shell/ReadinessShape';
+import { readinessLine, type Readiness } from '@/lib/readiness';
 import type { RecentFormData } from '@/lib/recentForm';
 import { navigate } from '@/lib/nav';
 import { openGoals } from '@/components/goals/GoalsSheet';
@@ -28,6 +30,7 @@ interface TodayData {
   pastGrades?: Array<{ day: string; score: number | null; letter: string | null }>;
   form?: RecentFormData;
   intention?: string | null;
+  readiness?: Readiness | null;
   plan: Array<{ label: string; value: string }>;
   prep: { done: number; total: number; started: boolean };
   rules: { trades: number; kept: number; broken: Array<{ short: string; count: number }> };
@@ -116,6 +119,14 @@ export function TodayPanel() {
             {data?.intention && (
               <Section title="Today I’m working on">
                 <p className="leading-snug" style={{ color: 'var(--text)' }} data-today-intention>{data.intention}</p>
+              </Section>
+            )}
+            {data?.readiness && (
+              <Section title="This morning">
+                <div className="flex items-center gap-3" data-today-readiness>
+                  <ReadinessShape value={data.readiness} size={58} />
+                  <p className="min-w-0 flex-1 leading-snug first-letter:uppercase" style={{ color: 'var(--text-dim)' }}>{readinessLine(data.readiness)}</p>
+                </div>
               </Section>
             )}
             {s.rings && process && (

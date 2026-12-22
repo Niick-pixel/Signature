@@ -59,6 +59,6 @@ export async function GET(request: Request) {
     grade: gradeOf(today), pastGrades: days.map((d) => { const g = gradeOf(d); return { day: d, score: g.score, letter: g.letter }; }).filter((g) => g.score != null),
     plan, prep: { done, total: progress?.total ?? PREP_STEPS.length, started: Boolean(prep) },
     rules: { trades: session.length, kept, broken: [...counts].sort((a, b) => b[1] - a[1]).map(([short, count]) => ({ short, count })) },
-    recent, form, intention: getDailyReview(today)?.working_on?.trim() || null,
+    recent, form, intention: getDailyReview(today)?.working_on?.trim() || null, readiness: getDailyReview(today)?.readiness ?? null,
   });
 }

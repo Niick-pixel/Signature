@@ -1,3 +1,4 @@
+import { parseReadiness } from '@/lib/readiness';
 import { NextResponse } from 'next/server';
 import { getDailyReview, listDailyReviews, saveDailyReview } from '@/db/reviews';
 import { listTrades } from '@/db/trades';
@@ -60,6 +61,7 @@ export async function PUT(request: Request) {
   take('news', (v) => pick(v, NEWS_LEVELS));
   take('news_note', str);
   take('working_on', str);
+  take('readiness', parseReadiness);
 
   return NextResponse.json(saveDailyReview(body.day as string, fields, { checkIn: body.check_in === true }));
 }
