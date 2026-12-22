@@ -6,6 +6,8 @@
  * plan, the scenario and the leg belong to that model and are not asked here.
  */
 
+import { AlsoOn, alsoOnPayload } from '@/components/accounts/AlsoOn';
+import type { AccountOption } from '@/lib/tradeCopies';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -67,6 +69,8 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher }: {
   const focusRef = useRef(0);
   const answersRef = useRef<Answers>({});
   const setFocus = useCallback((i: number) => { focusRef.current = i; setFocusState(i); }, []);
+  /** The other accounts it is taken on: picked each time, never remembered. */
+  const [alsoOn, setAlsoOn] = useState<AccountOption[]>([]);
   const [slots, setSlots] = useState<SlotFiles>({});
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -129,6 +133,7 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher }: {
     const first = SHOT_SLOTS.find((s) => slots[s]) ?? null;
     if (first) { body.append('screenshot', slots[first]!); body.append('screenshot_slot', first); }
     body.append('trade', JSON.stringify(payload));
+    if (choice === 'take' && alsoOn.length) body.append('also_on', alsoOnPayload(alsoOn, payload));
     try {
       const res = await fetch('/api/trades', { method: 'POST', body });
       const json = await res.json().catch(() => null) as (Trade & { error?: string }) | null;
@@ -220,7 +225,7 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher }: {
         </div>
       </div>
       <HeaderStrip backtest={backtest} replay={switcher((go) => clearThen(true, go), kept)}
-        context={<SetupContext account={account} instrument={instrument} session={session} onAccount={setAccount} onInstrument={setInstrument} onSession={setSession} />} />
+        context={<><SetupContext account={account} instrument={instrument} session={session} onAccount={setAccount} onInstrument={setInstrument} onSession={setSession} /><AlsoOn own={{ account, account_label: carry?.accountLabel }} picked={alsoOn} onChange={setAlsoOn} /></>} />
 
       <div className="grid flex-1 items-stretch gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
         <div className="flex flex-col gap-4" data-facts>

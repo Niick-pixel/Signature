@@ -1,3 +1,4 @@
+import { pnlAll, accountsText, legsOf, onAccounts } from './tradeCopies';
 import { customLines } from './customRubric';
 import { signed } from './signed';
 import { adherenceOf } from './adherence';
@@ -10,7 +11,7 @@ import {
 import { openFlagsFor } from './flags';
 import { repeatedLessons } from './lessons';
 import { missedPatterns } from './missed';
-import { aggregate, discipline, edge, modelBreakdowns, money, pnlOf } from './stats';
+import { aggregate, discipline, edge, modelBreakdowns, money } from './stats';
 import type { CashEvent, DailyReview, JournalPage, Trade, TradeShot, WeeklyReview } from './types';
 import { prepMarkdown, type SessionPrep } from './prep';
 
@@ -120,11 +121,11 @@ export function tradeSection(t: Trade, shots: Map<string, Array<{ slot: string; 
   const out: string[] = [];
   const h = (s: string) => out.push('', s, '');
   const p = (s: string) => out.push(s);
-  const pnl = pnlOf(t);
+  const pnl = pnlAll(t);
   const verdict = adherenceOf(t);
   const v2 = onDecisionForm(t);
   const outcome = (v2 ? v2Result(t) : null) ?? (t.outcome === 'Not taken' ? 'Passed' : `${t.outcome} ${r1(t.r_multiple)}${pnl != null && !isHypothetical(t.account) ? ` (${usd(pnl)})` : ''}`);
-  h(`### ${when(t)} · ${t.account}${isHypothetical(t.account) ? (countsInStats(t) ? ' (would have, written before)' : ' (would have — Hindsight, not counted)') : ''} · ${t.instrument} ${t.direction} · ${outcome} · \`${ref(t)}\``);
+  h(`### ${when(t)} · ${t.copies?.length ? accountsText(t) : t.account}${isHypothetical(t.account) ? (countsInStats(t) ? ' (would have, written before)' : ' (would have — Hindsight, not counted)') : ''} · ${t.instrument} ${t.direction} · ${outcome} · \`${ref(t)}\``);
   if (v2) {
     // Signature Grade: the rows, the facts and the decision, in place of the checklist's lines.
     p(`- **Setup:** ${setupName(t)} · ${t.session}`);
@@ -212,7 +213,7 @@ export function monthlyReview(input: MonthlyInput): MonthlyReview {
   const prevReal = trades.filter((t) => t.date.slice(0, 7) === prev && !isHypothetical(t.account));
   // Live, Funded, Demo in the app's own order; anything older (a backtest) after.
   const rank = (a: Account) => (MONEY_ACCOUNTS.includes(a) ? MONEY_ACCOUNTS.indexOf(a) : 99);
-  const accounts = [...new Set(real.map((t) => t.account))].sort((a, b) => rank(a) - rank(b));
+  const accounts = [...new Set(real.flatMap(legsOf).map((t) => t.account))].sort((a, b) => rank(a) - rank(b));
 
   const out: string[] = [];
   const h = (s: string) => out.push('', s, '');
@@ -253,18 +254,18 @@ export function monthlyReview(input: MonthlyInput): MonthlyReview {
     p(table(
       ['Account', 'Taken', 'Passed', 'Win rate', 'Net R', 'Expectancy', 'Profit factor', 'Net $', 'Adherence', 'Best', 'Worst'],
       accounts.map((acc) => {
-        const { a, e, m, d } = numbers(real.filter((t) => t.account === acc));
+        const { a, e, m, d } = numbers(onAccounts(real, (t) => t.account === acc));
         return [acc, a.taken, a.passed, pct(a.winRate), r1(a.totalR), r2(e.expectancy),
           e.profitFactor == null ? '—' : e.profitFactor.toFixed(2), m.priced ? usd(m.net) : '—',
           pct(d.adherenceRate), r1(e.bestR), r1(e.worstR)];
       }),
     ));
-    const prevAccounts = accounts.filter((acc) => prevReal.some((t) => t.account === acc));
+    const prevAccounts = accounts.filter((acc) => onAccounts(prevReal, (t) => t.account === acc).length > 0);
     if (prevAccounts.length) {
       h(`### Against ${MONTHS[Number(prev.slice(5, 7)) - 1]}`);
       p(table(['Account', 'Taken (then → now)', 'Win rate', 'Net R', 'Adherence'], prevAccounts.map((acc) => {
-        const was = numbers(prevReal.filter((t) => t.account === acc));
-        const is = numbers(real.filter((t) => t.account === acc));
+        const was = numbers(onAccounts(prevReal, (t) => t.account === acc));
+        const is = numbers(onAccounts(real, (t) => t.account === acc));
         return [acc, `${was.a.taken} → ${is.a.taken}`, `${pct(was.a.winRate)} → ${pct(is.a.winRate)}`,
           `${r1(was.a.totalR)} → ${r1(is.a.totalR)}`, `${pct(was.d.adherenceRate)} → ${pct(is.d.adherenceRate)}`];
       })));
@@ -276,7 +277,7 @@ export function monthlyReview(input: MonthlyInput): MonthlyReview {
       trades would send the review after the wrong problem.
     */
     for (const acc of accounts) {
-      const scoped = real.filter((t) => t.account === acc);
+      const scoped = onAccounts(real, (t) => t.account === acc);
       const taken = scoped.filter((t) => isTaken(t.outcome));
       const d = discipline(scoped);
       h(accounts.length > 1 ? `## ${acc}: following the rules` : '## Following the rules');

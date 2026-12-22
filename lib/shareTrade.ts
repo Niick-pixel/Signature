@@ -1,3 +1,4 @@
+import { recordedAll } from './tradeCopies';
 import type { Trade } from './types';
 import { accountLabel, isTaken, outcomeLabel } from './domain';
 import { plannedRNumber, setupName } from './decision';
@@ -97,9 +98,9 @@ export function shareTrade(t: Trade, path: TradePath | null): ShareTradeFigures 
     label: day ? shareLabel('day', day, day) : 'Undated backtest',
     day,
     instrument: String(t.instrument ?? ''), direction: t.direction === 'Short' ? 'Short' : 'Long',
-    setup: setupName(t), account: accountLabel(t.account),
+    setup: setupName(t), account: t.copies?.length ? `${accountLabel(t.account)} + ${t.copies.length} more` : accountLabel(t.account),
     outcome: outcomeLabel(t),
-    r: taken ? t.r_multiple ?? null : null, pnl: taken ? t.pnl_dollars ?? null : null,
+    r: taken ? t.r_multiple ?? null : null, pnl: taken ? recordedAll(t) ?? null : null,
     entryTime, exitTime,
     heldMinutes: entryTime && exitTime ? (mins(exitTime) - mins(entryTime) + 1440) % 1440 : null,
     prices: { entry: e ?? null, stop: s ?? null, target: tp ?? null, exit: t.exit_price ?? null },

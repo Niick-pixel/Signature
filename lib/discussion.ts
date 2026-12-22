@@ -1,5 +1,6 @@
+import { pnlAll, accountsText } from './tradeCopies';
 import { countsInStats, isBacktest, isHypothetical, isTaken } from './domain';
-import { aggregate, edge, money, pnlOf } from './stats';
+import { aggregate, edge, money } from './stats';
 import { signed } from './signed';
 import type { Trade } from './types';
 
@@ -138,12 +139,12 @@ export function discussionText(input: DiscussionInput): Discussion {
     p('| When | Account | Trade | Grade | Result | Rules | What I wrote |');
     p('| --- | --- | --- | --- | --- | --- | --- |');
     for (const t of shown) {
-      const pnl = pnlOf(t);
+      const pnl = pnlAll(t);
       const result = t.outcome === 'Not taken' && !isHypothetical(t.account) ? 'passed'
         : `${t.r_multiple == null ? t.outcome : r1(t.r_multiple)}${pnl != null && !isHypothetical(t.account) && !isBacktest(t.account) ? ` (${usd(pnl)})` : ''}${isHypothetical(t.account) ? ' would have' : ''}`;
       const rules = !isTaken(t.outcome) || isHypothetical(t.account) ? '—' : broke(t).length ? `broke: ${broke(t).join(', ')}` : 'kept';
       const wrote = oneLine(t.lesson?.trim() ? `Lesson: ${t.lesson}` : t.explanation) || '—';
-      p(`| ${shortDay(t.date.slice(0, 10))} ${t.date.slice(11, 16)} | ${t.account} | ${t.instrument} ${t.direction} · ${oneLine(t.setup_type, 40)} | ${t.grade_letter ?? '—'} | ${result} | ${rules} | ${wrote} |`);
+      p(`| ${shortDay(t.date.slice(0, 10))} ${t.date.slice(11, 16)} | ${t.copies?.length ? accountsText(t) : t.account} | ${t.instrument} ${t.direction} · ${oneLine(t.setup_type, 40)} | ${t.grade_letter ?? '—'} | ${result} | ${rules} | ${wrote} |`);
     }
     if (listed.length > shown.length) { p(); p(`_The latest ${shown.length}; ${listed.length - shown.length} older ${listed.length - shown.length === 1 ? 'one' : 'ones'} left out to keep this short (the numbers above count them all)._`); }
   }

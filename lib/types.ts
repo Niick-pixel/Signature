@@ -1,3 +1,4 @@
+import type { TradeCopy } from './tradeCopies';
 import type { RubricRecord } from './customRubric';
 import type {
   Account, ChecklistAnswer, Direction, HtfBias, Instrument, MistakeTag, Outcome, PremiumDiscount, Reason,
@@ -126,6 +127,8 @@ export interface Trade {
 
   account: Account;
   account_label: string | null;
+  /** The other accounts the same trade was taken on (063); absent when there are none. */
+  copies?: TradeCopy[];
 
   status: TradeStatus;
   /**

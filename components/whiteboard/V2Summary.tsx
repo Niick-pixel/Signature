@@ -1,5 +1,6 @@
 'use client';
 
+import { recordedAll } from '@/lib/tradeCopies';
 import { answerText, gradeCustom } from '@/lib/customRubric';
 import { signed } from '@/lib/signed';
 import { useEffect, useState } from 'react';
@@ -240,7 +241,7 @@ export function V2Summary({ trade, plan, onChanged }: { trade: Trade; plan: Plan
             <Row label="Max R reached" value={trade.mfe_r != null ? `${trade.mfe_r}R` : null} />
             <Row label="Reached 1R" value={trade.reached_1r == null ? null : trade.reached_1r ? 'Yes' : 'No'} />
             <Row label="Management" value={trade.management} />
-            <Row label="Contracts · P&L" value={`${trade.contracts ?? '—'} · ${trade.pnl_dollars == null ? '—' : `${trade.pnl_dollars < 0 ? '−' : ''}$${Math.abs(trade.pnl_dollars).toFixed(2)}`}`} />
+            <Row label="Contracts · P&L" value={`${trade.contracts ?? '—'} · ${recordedAll(trade) == null ? '—' : `${recordedAll(trade)! < 0 ? '−' : ''}$${Math.abs(recordedAll(trade)!).toFixed(2)}`}`} />
           </> : <>
             <Row label="R it would have made" value={signedR(trade.would_be_r)} />
             <Row label="Max R it would have reached" value={trade.would_be_mfe_r != null ? `${trade.would_be_mfe_r}R` : null} />

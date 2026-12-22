@@ -1,3 +1,4 @@
+import { pnlAll } from '@/lib/tradeCopies';
 import { NextResponse } from 'next/server';
 import { reviewInputs } from '@/db/review';
 import { listExecutions } from '@/db/executions';
@@ -26,8 +27,10 @@ export async function GET() {
   const tags = tradeTagMap();
   const gross = new Map<string, number>();
   for (const e of listExecutions({ limit: 2000 })) if (e.trade_id && e.gross_dollars != null) gross.set(e.trade_id, e.gross_dollars);
+  // The executions are one account's: the other accounts' money goes on top, as it does in the net.
+  const grossOf = (t: (typeof ts)[number]) => { const g = gross.get(t.id); return g == null ? null : g + ((pnlAll(t) ?? 0) - (pnlOf(t) ?? 0)); };
   const rows = ts.map((t) => reportRow(t, {
-    tags: tags.get(t.id) ?? [], nyMin: t.undated ? null : nyMinutes(tradeEntryAt(t)), money: pnlOf(t), execGross: gross.get(t.id) ?? null, backtest: isBacktest(t.account),
+    tags: tags.get(t.id) ?? [], nyMin: t.undated ? null : nyMinutes(tradeEntryAt(t)), money: pnlAll(t), execGross: grossOf(t), backtest: isBacktest(t.account),
   }));
 
   const breaks = dayBreaksByTrade(all, ctxFor, cfg);
@@ -38,7 +41,7 @@ export async function GET() {
   const days: DayCell[] = [...byDay].map(([day, list]) => {
     const prep = getPrep(day)?.data ?? null;
     const g = dayGrade(day, all, prep, getDailyReview(day), stopAfterFor(prep, settings));
-    const money = list.map(pnlOf).filter((v): v is number => v != null);
+    const money = list.map(pnlAll).filter((v): v is number => v != null);
     return {
       day, trades: list.length, kept: list.filter((t) => brokenFor(t, breaks, cfg, eras).length === 0).length,
       netR: Math.round(list.reduce((s, t) => s + (t.r_multiple ?? 0), 0) * 100) / 100,

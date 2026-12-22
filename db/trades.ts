@@ -1,7 +1,7 @@
 import 'server-only';
 import crypto from 'node:crypto';
 import type { SQLInputValue } from 'node:sqlite';
-import { MISTAKE_TAG_VALUES, WORKED_TAG_VALUES, MARKET_TAG_VALUES, type MistakeTag } from '../lib/domain';
+import { isTaken, signForOutcome, MISTAKE_TAG_VALUES, WORKED_TAG_VALUES, MARKET_TAG_VALUES, type MistakeTag } from '../lib/domain';
 import { CURRENT_RUBRIC, gradeUnder } from '../lib/rubric';
 import { RUBRIC_CUSTOM, RUBRIC_V2, gradeV2, step1Answers, storedGrade, type RowKey, type Step1Answers, type Step1Original } from '../lib/decision';
 import { cleanAnswers, gradeCustom, readRecord, storedCustom, type Answers } from '../lib/customRubric';
@@ -11,6 +11,8 @@ import { GRADE_LETTERS } from '../lib/grade';
 import { getDb } from './index';
 import { sanitizeOverrides } from '../lib/overrides';
 import { deleteScreenshot } from './screenshots';
+import { copiesFor } from './tradeAccounts';
+import { standingCopies, type TradeCopy } from '../lib/tradeCopies';
 import type {
   BulkPatch, SettleInput, Trade, TradeEdit, TradeFilters, TradeInput,
 } from '../lib/types';
@@ -390,7 +392,7 @@ export function importTrade(
 export function getTrade(id: string): Trade | null {
   const row = getDb().prepare('SELECT * FROM trades WHERE id = ?').get(id) as Row | undefined;
   if (!row) return null;
-  return hydrate(row, dismissalsFor([id]).get(id) ?? {});
+  return withCopies(hydrate(row, dismissalsFor([id]).get(id) ?? {}), copiesFor(id));
 }
 
 /*
@@ -450,7 +452,17 @@ function readTrades(filters: TradeFilters): Trade[] {
   const sql = `SELECT * FROM trades${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY date DESC`;
   const rows = getDb().prepare(sql).all(params) as Row[];
   const dismissed = dismissalsFor(rows.map((r) => r.id));
-  return rows.map((r) => hydrate(r, dismissed.get(r.id) ?? {}));
+  const copies = copiesFor();
+  return rows.map((r) => withCopies(hydrate(r, dismissed.get(r.id) ?? {}), copies));
+}
+
+/** The other accounts it was taken on (063), when there are any that stand. */
+function withCopies(t: Trade, all: Map<string, TradeCopy[]>): Trade {
+  const mine = all.get(t.id);
+  // A written figure takes the side of the outcome as it is now, as the trade's own does when it is saved.
+  const stand = mine ? standingCopies(t, mine).map((c) => (isTaken(t.outcome) ? { ...c, pnl_dollars: signForOutcome(c.pnl_dollars, t.outcome) } : c)) : [];
+  if (stand.length) t.copies = stand;
+  return t;
 }
 
 /**
@@ -801,7 +813,7 @@ export function purgeTrade(id: string): boolean {
   db.exec('BEGIN');
   try {
     for (const t of ['trade_edits', 'flag_dismissals', 'trade_screenshots', 'trade_partials', 'trade_custom_tags',
-      'predictions', 'blind_grades', 'trade_bars', 'study_note_trades', 'execution_unlinks']) {
+      'predictions', 'blind_grades', 'trade_bars', 'study_note_trades', 'execution_unlinks', 'trade_accounts']) {
       db.prepare(`DELETE FROM ${t} WHERE trade_id = ?`).run(id);
     }
     db.prepare('UPDATE executions SET trade_id = NULL WHERE trade_id = ?').run(id);

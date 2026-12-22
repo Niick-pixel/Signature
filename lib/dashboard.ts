@@ -5,7 +5,7 @@
  */
 import { resultClass } from './edge/metrics';
 import { isBacktest, isHypothetical, isTaken, type Account } from './domain';
-import { pnlOf } from './stats';
+import { legsOf, onAccounts, pnlAll } from './tradeCopies';
 import type { Trade } from './types';
 
 export type DashWorld = 'real' | 'backtest' | 'all';
@@ -27,12 +27,16 @@ export function inAccounts(t: Trade, keys: ReadonlySet<string>): boolean {
   return inWorld(t, 'all') && (keys.has(accountKey(t)) || keys.has(t.account));
 }
 
+/** The trades of the chosen accounts (or of the world, with none chosen), each holding those accounts' money only. */
+export const inScope = (trades: readonly Trade[], world: DashWorld, accounts?: ReadonlySet<string>): Trade[] =>
+  onAccounts(trades, (t) => (accounts?.size ? inAccounts(t, accounts) : inWorld(t, world)));
+
 /** The accounts the journal's filter offers: each account, and each label under it, with how many trades. Missed only by name. */
 export function filterAccounts(trades: readonly Trade[]): Array<{ key: string; label: string; n: number }> {
   const counts = new Map<string, number>();
   for (const t of trades.filter((x) => inWorld(x, 'all') || (isHypothetical(x.account) && !x.deleted_at && (x.would_be_r ?? x.r_multiple) != null))) {
-    counts.set(t.account, (counts.get(t.account) ?? 0) + 1);
-    if (t.account_label?.trim()) counts.set(accountKey(t), (counts.get(accountKey(t)) ?? 0) + 1);
+    // On several accounts: one trade on each of them, and one on an account it holds twice (two labels).
+    for (const k of new Set(legsOf(t).flatMap((l) => [l.account, accountKey(l)]))) counts.set(k, (counts.get(k) ?? 0) + 1);
   }
   // Every account type is offered, traded or not yet (an Eval or a Funded account before its first trade),
   // in one fixed order; an account's labels ("Eval · Lucid 50K") follow it.
@@ -66,7 +70,7 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((s, v) => s + v, 0) / xs.l
 export interface Totals { trades: number; wins: number; losses: number; money: number | null; r: number }
 
 export function totals(ts: readonly Trade[]): Totals {
-  const priced = ts.map(pnlOf).filter((v): v is number => v != null);
+  const priced = ts.map(pnlAll).filter((v): v is number => v != null);
   return {
     trades: ts.length,
     wins: ts.filter((t) => classOf(t) === 'W').length,
@@ -91,13 +95,13 @@ export function tileValues(ts: readonly Trade[]): TileValues {
   // Canonical classes (lib/edge/metrics): averages over wins only and losses only; PF over every positive and negative R.
   const wins = ts.filter((t) => classOf(t) === 'W'); const losses = ts.filter((t) => classOf(t) === 'L');
   const winsR = wins.map((t) => t.r_multiple as number);
-  const winsM = wins.map(pnlOf).filter((v): v is number => v != null);
-  const lossM = losses.map(pnlOf).filter((v): v is number => v != null).map(Math.abs);
+  const winsM = wins.map(pnlAll).filter((v): v is number => v != null);
+  const lossM = losses.map(pnlAll).filter((v): v is number => v != null).map(Math.abs);
   const sumW = ts.filter((t) => (t.r_multiple ?? 0) > 0).reduce((s, t) => s + (t.r_multiple as number), 0);
   const sumL = Math.abs(ts.filter((t) => (t.r_multiple ?? 0) < 0).reduce((s, t) => s + (t.r_multiple as number), 0));
   const r = (v: number | null) => (v == null ? null : round(v));
   const lossR = losses.map((t) => t.r_multiple).filter((v): v is number => v != null).map(Math.abs);
-  const pricedAll = ts.map(pnlOf).filter((v): v is number => v != null);
+  const pricedAll = ts.map(pnlAll).filter((v): v is number => v != null);
   return {
     avgLossR: r(mean(lossR)),
     grossWinR: round(sumW), grossLossR: round(sumL),
@@ -161,7 +165,7 @@ export interface DashboardData {
 }
 
 export function dashboardData(trades: readonly Trade[], world: DashWorld, today: string, rulesKeptShare: number | null, accounts?: ReadonlySet<string>, filter?: (t: Trade) => boolean): DashboardData {
-  const ts = trades.filter((t) => (accounts?.size ? inAccounts(t, accounts) : inWorld(t, world)) && (!filter || filter(t)))
+  const ts = inScope(trades, world, accounts).filter((t) => !filter || filter(t))
     // A missed setup counts as what it would have made.
     .map((t) => (isHypothetical(t.account) ? { ...t, r_multiple: t.would_be_r ?? t.r_multiple } : t))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -170,13 +174,13 @@ export function dashboardData(trades: readonly Trade[], world: DashWorld, today:
   let cr = 0; let cm = 0; let priced = false;
   const curve = ts.map((t) => {
     cr += t.r_multiple ?? 0;
-    const m = pnlOf(t); if (m != null) { cm += m; priced = true; }
+    const m = pnlAll(t); if (m != null) { cm += m; priced = true; }
     return { day: dayOf(t), r: round(cr), money: priced ? round(cm) : null };
   });
   // By day (an undated backtest counts on the day it was logged, so group first, then run the total).
   const byDay = new Map<string, { netR: number; netMoney: number | null; trades: number }>();
   for (const t of ts) {
-    const k = dayOf(t); const m = pnlOf(t);
+    const k = dayOf(t); const m = pnlAll(t);
     const e = byDay.get(k) ?? { netR: 0, netMoney: null, trades: 0 };
     e.netR += t.r_multiple ?? 0; e.trades += 1;
     if (m != null) e.netMoney = (e.netMoney ?? 0) + m;
@@ -202,7 +206,7 @@ export function dashboardData(trades: readonly Trade[], world: DashWorld, today:
     curve, daily, week,
     axes: scoreAxes(ts, rulesKeptShare),
     recent: [...ts].reverse().slice(0, 8).map((t) => ({
-      id: t.id, day: dayOf(t), account: t.account, setup: t.setup_type, direction: t.direction, outcome: t.outcome, r: t.r_multiple, money: pnlOf(t),
+      id: t.id, day: dayOf(t), account: t.account, setup: t.setup_type, direction: t.direction, outcome: t.outcome, r: t.r_multiple, money: pnlAll(t),
     })),
   };
 }

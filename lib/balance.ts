@@ -1,3 +1,4 @@
+import { onAccounts, recordedAll } from './tradeCopies';
 import type { Account } from './domain';
 import { isTaken } from './domain';
 import type { CashEvent, Trade } from './types';
@@ -32,7 +33,7 @@ export interface Balance {
 
 /** Realised P&L of one trade, or null when none was recorded. */
 function realisedOf(t: Trade): number | null {
-  return isTaken(t.outcome) ? t.pnl_dollars : null;
+  return isTaken(t.outcome) ? recordedAll(t) : null;
 }
 
 export function balanceFor(
@@ -54,7 +55,8 @@ export function balanceFor(
   }
 
   const mine = events.filter((e) => e.account === account);
-  const myTrades = trades.filter((t) => t.account === account);
+  // On several accounts: this one's own money only.
+  const myTrades = onAccounts(trades, (t) => t.account === account);
 
   /*
     The latest reconcile wins, and its own date is the floor. Anything dated

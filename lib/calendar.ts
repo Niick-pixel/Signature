@@ -1,3 +1,4 @@
+import { recordedAll } from './tradeCopies';
 import { isTaken } from './domain';
 import type { Trade } from './types';
 
@@ -56,8 +57,9 @@ export function cellsByDay(trades: Trade[], brokenIds: ReadonlySet<string>): Map
     if (t.outcome === 'Win') cell.wins += 1;
     if (t.outcome === 'Loss') cell.losses += 1;
     if (t.r_multiple != null) cell.totalR += t.r_multiple;
-    if (t.pnl_dollars == null) cell.unpriced += 1;
-    else cell.pnl = (cell.pnl ?? 0) + t.pnl_dollars;
+    const pnl = recordedAll(t);
+    if (pnl == null) cell.unpriced += 1;
+    else cell.pnl = (cell.pnl ?? 0) + pnl;
     if (brokenIds.has(t.id)) cell.broken += 1;
     map.set(day, cell);
   }

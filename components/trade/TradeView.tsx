@@ -1,4 +1,6 @@
 'use client';
+import { TradeAccounts } from '@/components/accounts/TradeAccounts';
+import { accountsText, pnlAll } from '@/lib/tradeCopies';
 import { gradeCustom } from '@/lib/customRubric';
 import { signed } from '@/lib/signed';
 import { BarButton, type BarKind } from '@/components/ui/BarButton';
@@ -16,7 +18,7 @@ import { OPEN_TRADE_KEY } from '@/components/stats/OpenOnBoard';
 import { ShotGallery } from '@/components/whiteboard/ShotGallery';
 import { EntryLine } from './EntryLine';
 import { OUTCOME_COLOR } from '@/components/whiteboard/TradeNode';
-import { outcomeLabel, CONTEXT_FLAG_LIST, SWEEP_TIER_SPEC, accountLabel } from '@/lib/domain';
+import { outcomeLabel, CONTEXT_FLAG_LIST, SWEEP_TIER_SPEC } from '@/lib/domain';
 import { PLAN_LABEL, type PlanMatch } from '@/lib/planMatch';
 import { tradeWhen } from '@/lib/when';
 import { navigate } from '@/lib/nav';
@@ -93,7 +95,8 @@ export function TradeView(p: TradeViewProps) {
     }).then((r) => r.json()).then((j: { linked?: number }) => { if (j.linked) router.refresh(); }).catch(() => {});
   }, [prefs.importAutoLink, prefs.importWindow, prefs.importOverwrite, prefs.importPnlAfterFees, p.exec, t.undated, router]);
 
-  const money = m.net;
+  // On several accounts: the money of all of them, as Home counts it.
+  const money = t.copies?.length ? pnlAll(t) : m.net;
   const outcomeColor = `rgb(${OUTCOME_COLOR[t.outcome]})`;
   const flags = CONTEXT_FLAG_LIST.filter((f) => (t as unknown as Record<string, unknown>)[f.key] === true);
   const mfeR = t.mfe_r ?? (p.excursion && t.stop_points ? p.excursion.mfePoints / t.stop_points : null);
@@ -129,7 +132,7 @@ export function TradeView(p: TradeViewProps) {
             {setupName(t)} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: 'var(--text-faint)' }}>· {t.instrument}</span>
           </h1>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Chip>{accountLabel(t.account)}{t.account_label ? ` · ${t.account_label}` : ''}</Chip>
+            <Chip>{accountsText(t)}</Chip>
             <Chip color={outcomeColor}>{outcomeLabel(t)}</Chip>
             <Chip>{v2 ? decisionGradeText(t) : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
             <Chip>{t.session}</Chip>
@@ -153,7 +156,7 @@ export function TradeView(p: TradeViewProps) {
         <div className="flex flex-wrap items-start justify-between gap-4" data-trade-head>
           <div className="min-w-0">
           <div className="flex flex-wrap gap-1.5">
-            <Chip>{accountLabel(t.account)}{t.account_label ? ` · ${t.account_label}` : ''}</Chip>
+            <Chip>{accountsText(t)}</Chip>
             <Chip color={outcomeColor}>{outcomeLabel(t)}</Chip>
             <Chip>{v2 ? decisionGradeText(t) : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
             <Chip>{t.session}</Chip>
@@ -213,6 +216,7 @@ export function TradeView(p: TradeViewProps) {
         </div>
 
         <div className="space-y-4">
+          <TradeAccounts key={t.id} trade={t} frame={(body) => <Card title="Accounts">{body}</Card>} />
           {on.chips && !v2 && (
             <Card title="Plan and confluences">
               <div className="space-y-3" data-trade-chips>

@@ -337,7 +337,7 @@ function Unfinished({ trades, onDelete }: { trades: Trade[]; onDelete: (t: Trade
           <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-1 py-2 text-[12.5px]" style={{ borderColor: 'var(--glass-stroke)' }} data-unfinished-row={t.id}>
             <span className="tabular-nums" style={{ color: 'var(--text-faint)' }}>{tradeDay(t, { month: 'short', day: 'numeric' })} {t.date.slice(11, 16)}</span>
             <span className="font-medium">{t.instrument} {t.direction}</span>
-            <span style={{ color: 'var(--text-dim)' }}>{accountLabel(t.account)}</span>
+            <span style={{ color: 'var(--text-dim)' }}>{t.copies?.length ? `${accountLabel(t.account)} + ${t.copies.length}` : accountLabel(t.account)}</span>
             <span style={{ color: 'var(--text-dim)' }}>{t.decision ? DECISION_LABEL[t.decision as Decision] : '—'}</span>
             <span className="rounded-full px-1.5 text-[11px] font-semibold"
               style={{ color: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']})`, background: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']} / 0.14)` }}>{t.grade_letter ?? '—'}<V2Mark t={t} /></span>
@@ -459,7 +459,7 @@ const Row = memo(function Row({ t, first, onOpen, onPeek }: { t: Trade; first: b
       <span className="truncate tabular-nums" style={{ color: 'var(--text-dim)' }}>{tradeDay(t, { day: 'numeric', month: 'short' })}{!t.undated && t.date.length > 11 ? ` · ${t.date.slice(11, 16)}` : ''}</span>
       <span className="truncate">{t.direction}</span>
       <span className="truncate font-medium">{setupName(t)}</span>
-      <span className="truncate" style={{ color: 'var(--text-dim)' }}>{accountLabel(t.account)}</span>
+      <span className="truncate" style={{ color: 'var(--text-dim)' }}>{t.copies?.length ? `${accountLabel(t.account)} + ${t.copies.length}` : accountLabel(t.account)}</span>
       <span className="truncate" style={{ color: 'var(--text-faint)' }}>{t.target_type}</span>
       <span className="text-right font-semibold tabular-nums" style={{ color: `rgb(${out})` }}>
         {t.decision && !t.outcome_at ? <span data-outcome-pending style={{ color: 'rgb(var(--accent))' }}>Outcome pending</span>

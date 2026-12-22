@@ -33,6 +33,8 @@ export const RAW_TABLES = [
   'strategies', 'strategy_shots', 'strategy_trades',
   // 062: no-trade days.
   'no_trade_days',
+  // 063: the other accounts a trade was taken on.
+  'trade_accounts',
 ] as const;
 
 export function exportRawTables(): { raw_tables: Record<string, Record<string, unknown>[]> } {

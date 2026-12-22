@@ -1,3 +1,4 @@
+import { legsOf, onAccounts, pnlAll, wasOn } from './tradeCopies';
 import { signed } from './signed';
 import {
   ACCOUNT_VALUES, accountLabel, isDated, isHypothetical, isReal, isSeparate, CHECKLIST_ITEMS, CONFIDENCE_LEVELS, GRADE_BANDS, MIN_SAMPLE, REASONS,
@@ -63,20 +64,7 @@ export interface Money {
   biggestLoss: number;
 }
 
-/**
- * What one trade did to the account, in money.
- *
- * A recorded figure always wins. Falling back to risk x R is an estimate
- * multiplied by an estimate, and it is not bounded by the risk — losing 2R on
- * $2.50 really is a $5 loss, which reads like the app inflating the number
- * when it is actually saying "you lost twice what you meant to". True, useful,
- * and still not a substitute for the number on the statement.
- */
-export function pnlOf(t: Trade): number | null {
-  if (t.pnl_dollars != null) return t.pnl_dollars;
-  if (t.risk_dollars == null || t.r_multiple == null) return null;
-  return t.risk_dollars * t.r_multiple;
-}
+export { pnlOf } from './tradeCopies';
 
 export function money(trades: Trade[]): Money {
   let won = 0;
@@ -89,12 +77,12 @@ export function money(trades: Trade[]): Money {
 
   for (const t of trades) {
     if (!isTaken(t.outcome)) continue;
-    const pnl = pnlOf(t);
+    const pnl = pnlAll(t);
     if (pnl == null) continue;
 
     priced += 1;
     if (t.pnl_dollars == null) derived += 1;
-    totalRisked += t.risk_dollars ?? 0;
+    for (const leg of legsOf(t)) totalRisked += leg.risk_dollars ?? 0;
 
     if (pnl >= 0) {
       won += pnl;
@@ -516,7 +504,7 @@ export function forAccount(trades: Trade[], account: Account | 'All'): Trade[] {
   // is the only way in (domain.ts SEPARATE_ACCOUNTS).
   return account === 'All'
     ? trades.filter((t) => isReal(t.account))
-    : trades.filter((t) => t.account === account);
+    : onAccounts(trades, (t) => t.account === account);
 }
 
 /**
@@ -530,7 +518,7 @@ export function accountsInUse(trades: Trade[]): Array<{ account: Account; count:
   // ACCOUNT_VALUES, not ACCOUNTS: a retired label still has trades in it and
   // has to stay switchable, or the history under it becomes unreachable.
   return ACCOUNT_VALUES
-    .map((account) => ({ account, count: trades.filter((t) => t.account === account).length }))
+    .map((account) => ({ account, count: trades.filter((t) => wasOn(t, account)).length }))
     .filter((a) => a.count > 0)
     .sort((a, b) => b.count - a.count);
 }
@@ -1093,7 +1081,7 @@ export function riskSizing(trades: readonly Trade[], last = 30): RiskSizing {
   const keyOf = (risk: number): RiskBucket['key'] => (risk > usual * 1.5 ? 'over' : risk < usual * 0.5 ? 'under' : 'usual');
   const buckets = (['under', 'usual', 'over'] as const).map((key) => {
     const inIt = rows.filter((r) => keyOf(r.risk) === key);
-    const known = inIt.map((r) => pnlOf(r.t)).filter((v): v is number => v != null);
+    const known = inIt.map((r) => pnlAll(r.t)).filter((v): v is number => v != null);
     return { key, n: inIt.length, net: known.length ? Math.round(known.reduce((a, b) => a + b, 0) * 100) / 100 : null };
   });
   return { n: rows.length, inferred: rows.filter((r) => r.inferred).length, usual: Math.round(usual * 100) / 100,

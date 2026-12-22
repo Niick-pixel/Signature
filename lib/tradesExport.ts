@@ -1,7 +1,8 @@
+import { pnlAll } from './tradeCopies';
 import { signed } from './signed';
 import { groupRows, table, tradeSection } from './monthly';
 import { replayDayLines, type ReplayDay } from './replay';
-import { aggregate, pnlOf } from './stats';
+import { aggregate } from './stats';
 import { isHypothetical } from './domain';
 import { RUBRIC_V2_EXPLAINER } from './decision';
 import type { Trade, TradeShot } from './types';
@@ -33,7 +34,7 @@ export function tradesExport(input: TradesExportInput) {
   const trades = [...input.trades].sort((a, b) => a.date.localeCompare(b.date));
   const real = trades.filter((t) => !isHypothetical(t.account));
   const a = aggregate(real);
-  const pnl = real.reduce((s, t) => s + (pnlOf(t) ?? 0), 0);
+  const pnl = real.reduce((s, t) => s + (pnlAll(t) ?? 0), 0);
   const first = trades[0]?.date.slice(0, 10);
   const last = trades[trades.length - 1]?.date.slice(0, 10);
   const charts: Array<{ name: string; source: string }> = [];

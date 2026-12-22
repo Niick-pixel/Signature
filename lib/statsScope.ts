@@ -1,3 +1,4 @@
+import { onAccounts } from './tradeCopies';
 import {
   ACCOUNT_VALUES, DIRECTIONS, SESSIONS, isBacktest, isDated, isHypothetical, isReal, marketDay,
   type Account, type Direction, type Session,
@@ -97,10 +98,9 @@ export function periodStart(period: PeriodKey, now = new Date()): string | null 
 export function applyStatsScope(trades: Trade[], scope: StatsScope, now = new Date()): Trade[] {
   const from = periodStart(scope.period, now);
   const ranged = scope.from != null || scope.to != null;
-  return trades.filter((t) => {
+  return onAccounts(trades, (t) => scope.accounts.includes(t.account)).filter((t) => {
     const day = marketDay(t);
-    return scope.accounts.includes(t.account)
-      && (from == null || (isDated(t) && t.date.slice(0, 10) >= from))
+    return (from == null || (isDated(t) && t.date.slice(0, 10) >= from))
       && (!ranged || (day != null && (scope.from == null || day >= scope.from) && (scope.to == null || day <= scope.to)))
       && (!scope.rubrics.length || scope.rubrics.includes(t.rubric_version))
       && (!scope.sessions.length || scope.sessions.includes(t.session))

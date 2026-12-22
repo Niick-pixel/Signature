@@ -4,7 +4,7 @@
 */
 import type { Trade } from './types';
 import { isReal, isTaken } from './domain';
-import { pnlOf } from './stats';
+import { pnlAll } from './tradeCopies';
 
 export interface WelcomeFigures {
   /** Every real account's P&L, all time: the number that counts up. Null when no trade has a $ figure. */
@@ -29,7 +29,7 @@ export interface WelcomeFigures {
   unavailable?: boolean;
 }
 
-const sum = (ts: Trade[]) => { const v = ts.map(pnlOf).filter((x): x is number => x != null && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+const sum = (ts: Trade[]) => { const v = ts.map(pnlAll).filter((x): x is number => x != null && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
 /** A usable day: a row without one (an odd import, a half-saved trade) is left out, never fatal. */
 const DAY = /^\d{4}-\d{2}-\d{2}/;
 const rOf = (t: Trade) => (typeof t.r_multiple === 'number' && Number.isFinite(t.r_multiple) ? t.r_multiple : 0);

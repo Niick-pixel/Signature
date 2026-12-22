@@ -1,5 +1,6 @@
 'use client';
 
+import { accountsText, recordedAll } from '@/lib/tradeCopies';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { V2GradeBlock, V2Summary } from './V2Summary';
 import { setupName, onDecisionForm, isRubricV2 } from '@/lib/decision';
@@ -27,7 +28,7 @@ import { History } from './History';
 import { TradeGallery, type GalleryShot } from './TradeGallery';
 import { ShotGallery } from './ShotGallery';
 import { tradeWhen } from '@/lib/when';
-import { outcomeLabel, accountLabel } from '@/lib/domain';
+import { outcomeLabel } from '@/lib/domain';
 import { PLAN_LABEL, planDay, planMatch, type PlanMatch } from '@/lib/planMatch';
 import { signed, tradeR } from '@/lib/signed';
 
@@ -436,7 +437,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                   <Group>
                     <Row
                       label="Account"
-                      value={accountLabel(trade.account) + (trade.account_label ? ` · ${trade.account_label}` : '')}
+                      value={accountsText(trade)}
                     />
                     <Row
                       label="Stage"
@@ -537,9 +538,9 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                     />
                     <Row label="Contracts / P&L / stop"
                       value={`${trade.contracts ?? '—'} · ${
-                        trade.pnl_dollars == null
+                        recordedAll(trade) == null
                           ? '—'
-                          : `${trade.pnl_dollars < 0 ? '−' : ''}$${Math.abs(trade.pnl_dollars).toFixed(2)}`
+                          : `${recordedAll(trade)! < 0 ? '−' : ''}$${Math.abs(recordedAll(trade)!).toFixed(2)}`
                       } · ${trade.stop_points ?? '—'}pt`} />
                   </Group>
                 </div>

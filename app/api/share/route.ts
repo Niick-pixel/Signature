@@ -1,3 +1,4 @@
+import { onAccounts } from '@/lib/tradeCopies';
 import { NextResponse } from 'next/server';
 import { listTrades } from '@/db/trades';
 import { ACCOUNT_VALUES, accountLabel, countsInStats, isReal, type Account } from '@/lib/domain';
@@ -18,6 +19,6 @@ export async function GET(request: Request) {
   }
   const asked = q.get('account') ?? '';
   const one = (ACCOUNT_VALUES as readonly string[]).includes(asked) ? (asked as Account) : null;
-  const trades = listTrades().filter((t) => countsInStats(t) && (one ? t.account === one : isReal(t.account)));
+  const trades = onAccounts(listTrades().filter(countsInStats), (t) => (one ? t.account === one : isReal(t.account)));
   return NextResponse.json({ ...shareFigures(trades, period, day), account: one ? accountLabel(one) : 'Real accounts' });
 }

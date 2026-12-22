@@ -1,3 +1,4 @@
+import { recordedAll } from '@/lib/tradeCopies';
 import { setupName } from '@/lib/decision';
 import Link from 'next/link';
 import { V2Mark } from '@/components/ui/V2Mark';
@@ -30,8 +31,8 @@ export function DayTrades({ trades }: { trades: Trade[] }) {
     );
   }
 
-  const priced = trades.filter((t) => t.pnl_dollars != null);
-  const net = priced.reduce((sum, t) => sum + (t.pnl_dollars as number), 0);
+  const priced = trades.map(recordedAll).filter((v): v is number => v != null);
+  const net = priced.reduce((sum, t) => sum + t, 0);
   const totalR = trades.reduce((sum, t) => sum + (t.r_multiple ?? 0), 0);
 
   return (
@@ -83,7 +84,7 @@ export function DayTrades({ trades }: { trades: Trade[] }) {
             <span className="shrink-0 text-right">
               <span className="block tabular-nums text-[13px] font-semibold"
                 style={{ color: `rgb(${OUTCOME_COLOR[t.outcome]})` }}>
-                {t.pnl_dollars != null ? usd(t.pnl_dollars) : '—'}
+                {recordedAll(t) != null ? usd(recordedAll(t)!) : '—'}
               </span>
               <span className="block tabular-nums text-[11px]" style={{ color: 'var(--text-faint)' }}>
                 {t.r_multiple != null ? `${tradeR(t.r_multiple)}` : t.outcome}

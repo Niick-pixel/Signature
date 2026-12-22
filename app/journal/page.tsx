@@ -1,3 +1,4 @@
+import { recordedAll } from '@/lib/tradeCopies';
 import { setupName } from '@/lib/decision';
 import { listJournalPages } from '@/db/journal';
 import { listTrades } from '@/db/trades';
@@ -45,7 +46,7 @@ export default async function JournalRoute({ searchParams }: { searchParams: Pro
       setup_type: setupName(t),
       outcome: t.outcome,
       r_multiple: t.r_multiple,
-      pnl_dollars: t.pnl_dollars,
+      pnl_dollars: recordedAll(t),
       grade_letter: t.grade_letter,
       rubric_version: t.rubric_version,
       mistake_tags: t.mistake_tags,

@@ -8,6 +8,7 @@
  * being logged. Firms change their rules often — the presets are typical
  * values to start from, editable on every account.
  */
+import { legsOf } from './tradeCopies';
 import { isTaken } from './domain';
 import { pnlOf } from './stats';
 import { wallToUtc } from './traderZone';
@@ -190,11 +191,15 @@ const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
 export function tradesFor(a: Pick<PropAccount, 'id' | 'label' | 'journal_account' | 'started_on' | 'ended_on'>, trades: readonly Trade[],
   all: ReadonlyArray<Pick<PropAccount, 'id' | 'label' | 'journal_account'>>, boundary: DayBoundary = 'calendar'): Trade[] {
   const claimed = new Set(all.filter((o) => o.id !== a.id && o.journal_account === a.journal_account && o.label.trim()).map((o) => norm(o.label)));
-  return trades.filter((t) => {
+  // A trade on several accounts reaches each with that account's own size and money — and one account once.
+  const seen = new Set<string>();
+  return trades.flatMap(legsOf).filter((t) => {
     if (t.deleted_at || t.undated || t.status === 'Planned' || !isTaken(t.outcome) || t.account !== a.journal_account) return false;
     if (a.label.trim() ? norm(t.account_label) !== norm(a.label) : claimed.has(norm(t.account_label))) return false;
     const d = sessionDay(t.date, boundary);
-    return d >= a.started_on && (!a.ended_on || d <= a.ended_on);
+    if (d < a.started_on || (a.ended_on && d > a.ended_on) || seen.has(t.id)) return false;
+    seen.add(t.id);
+    return true;
   }).sort((x, y) => x.date.localeCompare(y.date));
 }
 

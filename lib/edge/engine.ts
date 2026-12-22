@@ -3,6 +3,7 @@
  * shows for a set of trades, cached by a hash of the trades and the options,
  * so the same data never recomputes and never changes between reloads.
  */
+import { pnlAll } from '../tradeCopies';
 import { edgeMetrics, type EdgeMetrics } from './metrics';
 import { explore, type Explorer } from './explorer';
 import { completeness, PREDICTORS, FIELDS, INTERACTIONS, interaction, regimeField, type FieldDef } from './fields';
@@ -11,7 +12,6 @@ import { DEFAULT_HALF_LIFE, type Window } from './recency';
 import { hashString } from './rng';
 import { tradeStates, withState } from './state';
 import type { Thresholds } from './verdict';
-import { pnlOf } from '../stats';
 import type { Trade } from '../types';
 
 export interface EngineOptions { window?: Window; halfLife?: number; rubric?: number; thresholds?: Thresholds; backtest?: { trades: readonly Trade[]; weight: number } }
@@ -44,7 +44,7 @@ export function runEngine(input: readonly Trade[], opts: EngineOptions = {}): En
   const hit = cache.get(hash);
   if (hit) return hit;
   const halfLife = window === 'recent' ? (opts.halfLife ?? DEFAULT_HALF_LIFE) : null;
-  const metrics = edgeMetrics(trades.map((t) => ({ r: t.r_multiple as number, money: pnlOf(t) })));
+  const metrics = edgeMetrics(trades.map((t) => ({ r: t.r_multiple as number, money: pnlAll(t) })));
   const result: EngineResult = {
     hash, window, n: trades.length, metrics,
     // State is computed over the trades in view, in order: trade of the day, losses in a row before…

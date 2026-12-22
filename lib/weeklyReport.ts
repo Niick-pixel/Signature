@@ -7,6 +7,7 @@
  * It describes; it never says which trade to take. A trade that broke a rule is never shown as the
  * good side, whatever it made.
  */
+import { recordedAll } from './tradeCopies';
 import { isBacktest, isHypothetical, isTaken } from './domain';
 import { planMatch, type PlanStatus } from './planMatch';
 import type { PrepData } from './prep';
@@ -59,8 +60,8 @@ export function weeklyReport(trades: readonly Trade[], monday: string, o: {
     .sort((a, b) => a.date.localeCompare(b.date));
   const real = week.filter((t) => !isBacktest(t.account));
 
-  const withMoney = real.filter((t) => t.pnl_dollars != null);
-  const money = { net: withMoney.length ? round(withMoney.reduce((s, t) => s + (t.pnl_dollars as number), 0)) : null,
+  const withMoney = real.map(recordedAll).filter((v): v is number => v != null);
+  const money = { net: withMoney.length ? round(withMoney.reduce((s, v) => s + v, 0)) : null,
     fees: real.some((t) => t.fees_dollars != null) ? round(real.reduce((s, t) => s + (t.fees_dollars ?? 0), 0)) : null, trades: real.length };
 
   const plan = { in: 0, off: 0, none: 0, reasons: [] as Array<{ text: string; n: number }> };

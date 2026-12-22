@@ -1,5 +1,7 @@
 'use client';
 
+import { AlsoOn, alsoOnPayload } from '@/components/accounts/AlsoOn';
+import type { AccountOption } from '@/lib/tradeCopies';
 import { type CustomRubric } from '@/lib/customRubric';
 import { DrillChip, type DrillKept } from './DrillChip';
 import { DecisionFlow } from './DecisionFlow';
@@ -198,6 +200,7 @@ function TradeForm({ trade, pastLessons = {}, backtestLessons = {}, onNext }: {
   const [workedTags, setWorkedTags] = useState<WorkedTag[]>(trade?.worked_tags ?? []);
   const [account, setAccount] = useState<Account>(trade?.account ?? (carry?.account as Account | undefined) ?? 'Live');
   const [accountLabel, setAccountLabel] = useState(trade?.account_label ?? '');
+  const [alsoOn, setAlsoOn] = useState<AccountOption[]>([]);
   const [status, setStatus] = useState<TradeStatus>(trade?.status ?? 'Settled');
   const [pnlDollars, setPnlDollars] = useState(trade?.pnl_dollars?.toString() ?? '');
   const [reached1R, setReached1R] = useState<Tri>(trade?.reached_1r ?? null);
@@ -782,6 +785,7 @@ function TradeForm({ trade, pastLessons = {}, backtestLessons = {}, onNext }: {
 
     try {
       const savedId = trade?.id ?? null;
+      if (!savedId && alsoOn.length) body.append('also_on', alsoOnPayload(alsoOn, { account, account_label: accountLabel }));
       const res = await fetch(savedId ? `/api/trades/${savedId}` : '/api/trades', {
         method: savedId ? 'PUT' : 'POST',
         body,
@@ -975,6 +979,7 @@ function TradeForm({ trade, pastLessons = {}, backtestLessons = {}, onNext }: {
             <Input placeholder="—" value={accountLabel} onChange={(e) => setAccountLabel(e.target.value)} />
           </Field>
           <PropPicker account={account} label={accountLabel} onPick={setAccountLabel} />
+          {!trade && <div className="flex empty:hidden sm:col-span-2"><AlsoOn own={{ account, account_label: accountLabel }} picked={alsoOn} onChange={setAlsoOn} /></div>}
           {isHypothetical(account) && (
             <div className={`sm:col-span-2 ${need('writtenBefore')}`} data-written-before>
               <TriState inline value={writtenBefore} onChange={setWrittenBefore}

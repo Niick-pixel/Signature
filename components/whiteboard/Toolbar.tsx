@@ -1,5 +1,6 @@
 'use client';
 
+import { wasOn } from '@/lib/tradeCopies';
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { OUTCOMES, SESSIONS, type Outcome, type Session } from '@/lib/domain';
@@ -55,7 +56,7 @@ export function applyFilters(filters: Filters) {
     // 'All' is every account, Missed included. Backtest and Missed each sit in
     // a group of their own (lib/layout.ts withBacktestsApart), so neither a
     // replay nor a setup that never happened lands in a real cluster's total.
-    if (filters.account !== 'All' && t.account !== filters.account) return false;
+    if (filters.account !== 'All' && !wasOn(t, filters.account)) return false;
     return true;
   };
 }

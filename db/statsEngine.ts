@@ -1,3 +1,4 @@
+import { onAccounts, pnlAll, wasOn } from '@/lib/tradeCopies';
 import 'server-only';
 import { replayStats } from '../lib/replayStats';
 import { listReplayDays } from './replay';
@@ -15,7 +16,7 @@ import { cachedByData } from './dataVersion';
 import { decisionStats } from '@/lib/decisionStats';
 import { listTrades, redatedTradeIds } from './trades';
 import { countsInStats, isBacktest, isDated, isHypothetical, isSeparate } from '../lib/domain';
-import { accountsInUse, aggregate, deliveryOnlyVerdict, equityCurves, pnlOf, preGradedOnly, whenTrades } from '../lib/stats';
+import { accountsInUse, aggregate, deliveryOnlyVerdict, equityCurves, preGradedOnly, whenTrades } from '../lib/stats';
 import { edgeInputs } from './edgeInputs';
 import { planBreaks } from '../lib/review';
 import { edgeMetrics, adherence } from '../lib/edge/metrics';
@@ -88,7 +89,7 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   const single = scope.accounts.length === 1 ? scope.accounts[0] : null;
   // The URL value for this selection, carried by every link on the page.
   const account = accountParam(scope.accounts, accounts.map((a) => a.account));
-  const inAccounts = measuredTrades(all.filter((t) => scope.accounts.includes(t.account)), scope).inView;
+  const inAccounts = measuredTrades(onAccounts(all, (t) => scope.accounts.includes(t.account)), scope).inView;
   // Missed setups never join taken trades in a number; backtests stay when you select them (the page says it is mixed).
   const { inView: scoped, leftOut: leftOutWorlds } = measuredTrades(applyStatsScope(all, scope), scope);
   const undatedOut = scope.period !== 'all' ? inAccounts.filter((t) => !isDated(t)).length : 0;
@@ -135,17 +136,17 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   const curves = equityCurves(trades, (t) => planBreaks(t, breaks, cfg, eras).length === 0);
   // The canonical metrics (lib/edge/metrics), over settled trades in the order they happened.
   const settled = trades.filter((t) => t.outcome !== 'Not taken' && t.r_multiple != null).sort((a, b) => a.date.localeCompare(b.date));
-  const metrics = edgeMetrics(settled.map((t) => ({ r: t.r_multiple as number, money: pnlOf(t) })));
+  const metrics = edgeMetrics(settled.map((t) => ({ r: t.r_multiple as number, money: pnlAll(t) })));
   // Mostly replay? Then the real result leads, the hero and the one-liner both (lib/edge/flaws coverSplit).
   const replay = coverSplit(settled);
   const realSettled = replay.mostlyReplay ? settled.filter((t) => sourceOf(t.account) !== 'backtest') : [];
-  const realMetrics = replay.mostlyReplay ? edgeMetrics(realSettled.map((t) => ({ r: t.r_multiple as number, money: pnlOf(t) }))) : null;
+  const realMetrics = replay.mostlyReplay ? edgeMetrics(realSettled.map((t) => ({ r: t.r_multiple as number, money: pnlAll(t) }))) : null;
   const breaksOf = ei.breaksOf;
   // Behaviour and state: computed from the order of the trades (lib/edge/state, tilt).
   const states = tradeStates(settled, ctxFor);
   const stateful = withState(settled, states);
   const tilt = tiltIndex(settled, states, breaksOf);
-  const hesitation = hesitations(all.filter((t) => scope.accounts.includes(t.account) || isHypothetical(t.account)));
+  const hesitation = hesitations(all.filter((t) => scope.accounts.some((a) => wasOn(t, a)) || isHypothetical(t.account)));
   // Where the trades in the numbers came from, so a blended total is never read as a live one.
   const mix = (['live', 'demo', 'eval', 'backtest', 'missed'] as const)
     .map((s) => [s, settled.filter((t) => sourceOf(t.account) === s).length] as const).filter(([, n]) => n > 0);
@@ -194,7 +195,7 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   const blind = { ...blindCounter(blindGrades, localDay()), kappa: blindK.kappa, kappaN: blindK.n };
   const preCompleteness = engine.completeness.filter((c) => PREDICTORS.some((f) => f.key === c.key)).sort((a, b) => b.filled - a.filled);
   const lang = language(settled);
-  const missed = missedStats(everything.filter((t) => (scope.accounts.includes(t.account) || isHypothetical(t.account)) && (!family || rubricFamily(t) === family)), family ?? 'legacy');
+  const missed = missedStats(everything.filter((t) => (scope.accounts.some((a) => wasOn(t, a)) || isHypothetical(t.account)) && (!family || rubricFamily(t) === family)), family ?? 'legacy');
   const rs = settled.map((t) => t.r_multiple as number);
   const cone = equityCone(rs);
   const kept = settled.filter((t) => breaksOf(t).length === 0);

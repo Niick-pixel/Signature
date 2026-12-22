@@ -1,3 +1,4 @@
+import { recordedAll } from './tradeCopies';
 import type { Trade } from './types';
 import { isTaken } from './domain';
 import { dayKey } from './calendar';
@@ -101,8 +102,9 @@ export function shareFigures(trades: readonly Trade[], period: SharePeriod, anch
     if (t.outcome === 'Win') wins += 1;
     if (t.outcome === 'Loss') losses += 1;
     if (t.r_multiple != null) { cell.r += t.r_multiple; netR += t.r_multiple; }
-    if (t.pnl_dollars == null) unpriced += 1;
-    else { cell.pnl = (cell.pnl ?? 0) + t.pnl_dollars; net = (net ?? 0) + t.pnl_dollars; }
+    const pnl = recordedAll(t);
+    if (pnl == null) unpriced += 1;
+    else { cell.pnl = (cell.pnl ?? 0) + pnl; net = (net ?? 0) + pnl; }
   }
   const days = [...byDay.values()];
   const traded = days.filter((d) => d.taken > 0);
@@ -123,7 +125,7 @@ export function shareFigures(trades: readonly Trade[], period: SharePeriod, anch
     trades: period === 'day' ? inside.map((t) => ({
       time: t.date.length > 10 ? t.date.slice(11, 16) : '',
       instrument: String(t.instrument ?? ''), direction: String(t.direction ?? ''), setup: String(t.setup_type ?? ''),
-      outcome: t.outcome, r: t.r_multiple ?? null, pnl: t.pnl_dollars ?? null,
+      outcome: t.outcome, r: t.r_multiple ?? null, pnl: recordedAll(t) ?? null,
     })) : [],
   };
 }

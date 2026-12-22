@@ -1,3 +1,4 @@
+import { onAccounts, recordedAll } from './tradeCopies';
 import { signed } from './signed';
 /**
  * The Path: ordered steps toward a funded account.
@@ -231,10 +232,11 @@ export const PATH_CURRENT_RUBRICS: readonly number[] = [CURRENT_RUBRIC, RUBRIC_V
 export function criterionTrades(c: Criterion, trades: readonly Trade[], step: Pick<PathStep, 'started_at'>): Trade[] {
   const f = c.filter ?? {};
   const rubrics = f.rubric === 'current' ? PATH_CURRENT_RUBRICS : f.rubric != null ? [f.rubric] : null;
-  return trades.filter((t) => {
+  // Named accounts: a trade on several of them counts once, with those accounts' money.
+  const pool = f.accounts?.length ? onAccounts(trades, (t) => f.accounts!.includes(t.account)) : trades;
+  return pool.filter((t) => {
     if (t.deleted_at) return false;
     if (!isTaken(t.outcome)) return false;
-    if (f.accounts?.length && !f.accounts.includes(t.account)) return false;
     if (rubrics && !rubrics.includes(t.rubric_version)) return false;
     if (f.preGraded && t.graded_post_hoc) return false;
     if (f.followed && !derivedAdherence(t)) return false;
@@ -323,7 +325,7 @@ export function measure(c: Criterion, trades: readonly Trade[], step: PathStep):
     return { criterion: c, value: rs.length ? v : null, n: rs.length, met, fraction: target > 0 ? clamp01(v / target) : null, display: rs.length ? `${signedR(v)} / ${target}R` : empty() };
   }
   if (c.metric === 'pnl') {
-    const ps = pool.map((t) => t.pnl_dollars).filter((r): r is number => r != null);
+    const ps = pool.map(recordedAll).filter((r): r is number => r != null);
     const v = ps.reduce((s, r) => s + r, 0);
     const met = ps.length > 0 && compare(v, c.op, target);
     return { criterion: c, value: ps.length ? v : null, n: ps.length, met, fraction: target > 0 ? clamp01(v / target) : null, display: ps.length ? `${withUnit(v, '$')} / ${withUnit(target, '$')}` : empty() };

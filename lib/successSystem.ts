@@ -1,3 +1,4 @@
+import { pnlAll } from './tradeCopies';
 import { signed } from './signed';
 /**
  * Success, measured from the journal itself — the process, not the P&L.
@@ -10,7 +11,6 @@ import { signed } from './signed';
  * do your high-scoring trades actually pay? Pure; no model, nothing online.
  */
 import { THEMES, sentences, themeSentences, themesOf } from './insights';
-import { pnlOf } from './stats';
 import type { Trade } from './types';
 
 export type CheckId = 'plan' | 'rules' | 'graded' | 'clean' | 'words' | 'lesson' | 'grade';
@@ -100,7 +100,7 @@ export function scoreTrade(t: Trade, ctx: SuccessContext): ScoredTrade {
   const judged = checks.filter((c) => c.passed != null);
   return {
     id: t.id, date: t.date, setup: t.setup_type, direction: t.direction, outcome: t.outcome, account: t.account,
-    r: R(t), money: pnlOf(t), score: judged.length ? Math.round((judged.filter((c) => c.passed).length / judged.length) * 100) : null,
+    r: R(t), money: pnlAll(t), score: judged.length ? Math.round((judged.filter((c) => c.passed).length / judged.length) * 100) : null,
     checks, themes: THEMES.filter((d) => themes.includes(d.id)).map((d) => d.title), good,
     lesson: lesson ? sentences(lesson, false)[0] ?? null : null,
   };

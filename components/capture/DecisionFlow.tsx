@@ -1,5 +1,8 @@
 'use client';
 
+import { accountName } from '@/lib/tradeCopies';
+import { AlsoOn, alsoOnPayload } from '@/components/accounts/AlsoOn';
+import type { AccountOption } from '@/lib/tradeCopies';
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { fillsSummary, type ExecutionRow, type FillsSummary } from '@/lib/executions';
@@ -173,6 +176,8 @@ function DecideStep({ onSaved, onFresh, keep, switcher }: { onSaved: (t: Trade) 
     focusRef.current = typeof f === 'function' ? f(focusRef.current) : f;
     setFocusState(focusRef.current);
   }, []);
+  /** The other accounts it is taken on: picked each time, never remembered. */
+  const [alsoOn, setAlsoOn] = useState<AccountOption[]>([]);
   const [slots, setSlots] = useState<SlotFiles>({});
   // The compare peek: your three nearest A+ charts, over the chart box (charts only, no results).
   const [comparing, setComparing] = useState(false);
@@ -322,6 +327,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher }: { onSaved: (t: Trade) 
       for (const s of SHOT_SLOTS) if (s !== first && slots[s]) { body.append('shots', slots[s]!); body.append('shot_slots', s); }
     }
     body.append('trade', JSON.stringify(payload));
+    if (choice === 'take' && alsoOn.length) body.append('also_on', alsoOnPayload(alsoOn, payload));
     try {
       const res = await fetch('/api/trades', { method: 'POST', body });
       const text = await res.text();
@@ -335,7 +341,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher }: { onSaved: (t: Trade) 
       setSaving(false);
       setError(e instanceof Error ? e.message : 'Could not save the decision.');
     }
-  }, [startedAt, timed, limit, grade, scoredAt, backtest, instrument, direction, session, carry, scenario, leg, target, rows, plannedR, entry, confidence, account, slots, onSaved, gap, htfOrigin, day]);
+  }, [alsoOn, startedAt, timed, limit, grade, scoredAt, backtest, instrument, direction, session, carry, scenario, leg, target, rows, plannedR, entry, confidence, account, slots, onSaved, gap, htfOrigin, day]);
 
   const owedText = owed.join(', ');
   const decide = useCallback((choice: 'take' | 'pass') => {
@@ -439,7 +445,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher }: { onSaved: (t: Trade) 
       </div>
       {/* The session's running tally, the replay day and the Path: one thin strip under the title. */}
       <HeaderStrip backtest={backtest} replay={<>{switcher?.((go) => { if (touched) setSwitching(() => go); else go(); }, { account, instrument, session })}{backtest ? <ReplayDayControl instrument={instrument} /> : null}</>}
-        context={<SetupContext account={account} instrument={instrument} session={session} onAccount={setAccount} onInstrument={setInstrument} onSession={setSession} />} />
+        context={<><SetupContext account={account} instrument={instrument} session={session} onAccount={setAccount} onInstrument={setInstrument} onSession={setSession} /><AlsoOn own={{ account, account_label: carry?.accountLabel }} picked={alsoOn} onChange={setAlsoOn} /></>} />
 
       {/* Fields and rows keep their own size; only the chart grows, so the card reaches the bottom without stretched boxes. */}
       {/* Column 1: the facts. Columns 2 and 3: the four rows, two each (Sweep and Inversion, then Path and Target),
@@ -901,7 +907,7 @@ function OutcomeStep({ trade, onNext, onBack }: { trade: Trade; onNext?: () => v
         </div>
       </div>
       <HeaderStrip backtest={backtest} context={<>
-        <SetupContext account={account} instrument={trade.instrument} session={trade.session} onAccount={setAccount} accountOnly />
+        <SetupContext account={account} instrument={trade.instrument} session={trade.session} onAccount={setAccount} accountOnly />{trade.copies?.length ? <span className="self-center text-[11.5px]" style={faint} data-also-line>Also on {trade.copies.map(accountName).join(', ')}: the same result there, unless its page says otherwise</span> : null}
         <label className="glass flex items-center gap-1.5 rounded-full py-0.5 pl-3 pr-1 text-[11.5px]" data-field="when"
           title={account === BACKTEST ? 'The day replayed, and the time of the entry.' : 'When you took it — the day and the time of the entry.'}>
           <span className="font-medium" style={!whenOk ? { color: 'rgb(var(--grade-f))' } : dim}>When</span>

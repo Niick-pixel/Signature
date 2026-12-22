@@ -1,5 +1,6 @@
 'use client';
 
+import { recordedAll } from '@/lib/tradeCopies';
 import { setupName } from '@/lib/decision';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { useEffect, useMemo, useState } from 'react';
@@ -44,8 +45,8 @@ export function GroupViewer({
     return [...list].sort((a, b) => b.date.localeCompare(a.date));
   }, [group, hidden, everything]);
   const partial = hidden.size > 0 && !everything;
-  const net = trades.reduce((sum, t) => sum + (t.pnl_dollars ?? 0), 0);
-  const priced = trades.filter((t) => t.pnl_dollars != null).length;
+  const net = trades.reduce((sum, t) => sum + (recordedAll(t) ?? 0), 0);
+  const priced = trades.filter((t) => recordedAll(t) != null).length;
   const totalR = trades.reduce((sum, t) => sum + (t.r_multiple ?? 0), 0);
   const broken = trades.filter((t) => adherenceOf(t) === 'broken').length;
 
@@ -153,7 +154,7 @@ export function GroupViewer({
                       <div className="mt-2.5 flex items-baseline justify-between gap-2">
                         <span className="tabular-nums text-[13px] font-semibold"
                           style={{ color: `rgb(${OUTCOME_COLOR[t.outcome]})` }}>
-                          {t.pnl_dollars != null ? usd(t.pnl_dollars)
+                          {recordedAll(t) != null ? usd(recordedAll(t)!)
                             : t.r_multiple != null ? `${tradeR(t.r_multiple)}`
                             : t.outcome}
                         </span>

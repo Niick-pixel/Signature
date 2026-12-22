@@ -2309,6 +2309,44 @@ await check('Share: the month card draws from the calendar, steps to a week and 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('One trade on several accounts: picked in New trade, one trade with the money of both, its own share on each, and nothing extra with one account', async () => {
+  const j = (u, method, body) => fetch(`${BASE}${u}`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+  const made = [];
+  for (const label of ['COPY-1', 'COPY-2']) made.push((await j('/api/prop', 'POST', { preset: 1, label, started_on: '2026-01-05', journal_account: 'Funded' })).account.id);
+  const { page, errors } = await openNewTrade({ decisionSeconds: 90 });
+  await page.locator('[data-context="account"] [data-option="Backtest (FX Replay)"]').click();
+  expect(await page.locator('[data-also-on]').count() === 0, 'nothing to copy a backtest to');
+  await page.locator('[data-context="account"] [data-option="Funded"]').click();
+  await page.waitForSelector('[data-also-on]');
+  expect(await page.locator('[data-also][aria-pressed="true"]').count() === 0, 'nothing is picked for you');
+  await page.click('[data-also="Funded|copy-1"]');
+  await page.click('[data-also="Funded|copy-2"]');
+  for (const k of ['2', '2', '2', '2', 'l', 'a']) await page.keyboard.press(k);
+  await gateAndR(page);
+  await page.keyboard.press('t');
+  await page.waitForSelector('[data-outcome-step][data-decision="take"]');
+  expect(/COPY-2/.test(await page.locator('[data-also-line]').innerText()), 'the outcome step says where else it is');
+  const t = await page.evaluate(async () => (await (await fetch('/api/trades?pending=1')).json()).find((x) => x.account_label === 'COPY-1'));
+  expect(t && t.copies?.length === 1 && t.copies[0].account_label === 'COPY-2', `one trade, on both: ${JSON.stringify(t?.copies)}`);
+  await page.evaluate(async (t) => { const f = new FormData(); f.append('trade', JSON.stringify({ ...t, status: 'Settled', outcome: 'Win', outcome_at: new Date().toISOString(), r_multiple: 2, pnl_dollars: 500, contracts: 2, explanation: 'x'.repeat(200), lesson: 'y'.repeat(200) }));
+    const r = await fetch(`/api/trades/${t.id}`, { method: 'PUT', body: f }); if (!r.ok) throw new Error(await r.text()); }, t);
+  await page.goto(`${BASE}/trade/${t.id}`);
+  await page.waitForSelector('[data-trade-accounts="2"]');
+  expect(/1,000\.00/.test(await page.locator('[data-trade-accounts-total]').innerText()), 'both accounts together');
+  const size = page.locator('[data-trade-account="Funded|copy-2"] input').first();
+  await size.fill('1'); await size.press('Enter');
+  await page.waitForFunction(() => /750\.00/.test(document.querySelector('[data-trade-accounts-total]')?.textContent ?? ''), null, { timeout: 5000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-money]')].filter((e) => /750\.00/.test(e.textContent)).length >= 2, null, { timeout: 8000 });
+  for (const [id, want] of [[made[0], 500], [made[1], 250]]) {
+    const row = await page.evaluate((i) => fetch(`/api/prop/${i}`).then((r) => r.json()), id);
+    expect(row.trades.length === 1 && row.trades[0].pnl === want, `its own share: ${JSON.stringify(row.trades)}`);
+  }
+  await page.context().close();
+  await fetch(`${BASE}/api/trades/${t.id}`, { method: 'DELETE' });
+  for (const id of made) await fetch(`${BASE}/api/prop/${id}`, { method: 'DELETE' });
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('No-trade day: one tap from the Today panel, on the calendar and the day, in no figure, and gone when removed', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side', sidebar: 'everywhere' });
   // A quiet day of this month (or today): none of the sample trades on it.

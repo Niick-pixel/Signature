@@ -4,7 +4,9 @@ import { SHOT_SLOTS, type ShotSlot } from '@/lib/domain';
 
 const readSlot = (v: unknown, fallback: ShotSlot): ShotSlot =>
   typeof v === 'string' && (SHOT_SLOTS as readonly string[]).includes(v) ? (v as ShotSlot) : fallback;
-import { createTrade, listTrades } from '@/db/trades';
+import { saveCopies } from '@/db/tradeAccounts';
+import { optionsNow, readCopies } from '../trade-accounts/shared';
+import { createTrade, getTrade, listTrades } from '@/db/trades';
 import { deleteScreenshot, saveScreenshot } from '@/db/screenshots';
 import { guardTrade, recordTradeOverrides } from '@/db/path';
 import { applyRules } from '@/db/rules';
@@ -79,6 +81,12 @@ export async function POST(request: Request) {
       it.
     */
     recordTradeOverrides(created.id, guarded.added);
+    // The other accounts it was taken on (063). The trade is already recorded: a bad list must not undo it.
+    const also = form.get('also_on');
+    if (typeof also === 'string') {
+      try { saveCopies(created.id, created, readCopies(JSON.parse(also), created.outcome), optionsNow()); created = getTrade(created.id) ?? created; }
+      catch (err) { logError('POST /api/trades (other accounts)', err); }
+    }
     if (screenshot_path) addShot(created.id, screenshot_path, readSlot(form.get('screenshot_slot'), 'Entry'));
     const extras = form.getAll('shots');
     const labels = form.getAll('shot_slots');

@@ -1,3 +1,4 @@
+import { onAccounts, recordedAll } from '@/lib/tradeCopies';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { accountCookie } from '@/lib/account-pref';
@@ -117,10 +118,11 @@ export default async function CalendarPage(
     && (!label || (t.account_label ?? '').trim().toLowerCase() === label)
     && (!sessions.length || sessions.includes(t.session ?? '')) && (!dirs.length || dirs.includes(t.direction))
     && (!pregraded || !t.graded_post_hoc);
+  const labelled = (ts: typeof all) => (label ? onAccounts(ts, (t) => (t.account_label ?? '').trim().toLowerCase() === label) : ts);
   const inPicked = (t: (typeof all)[number]) => multi!.some((m) => m.account === t.account && (!m.label || (t.account_label ?? '').trim().toLowerCase() === m.label))
     && (!isBacktest(t.account) || isDated(t));
-  const scoped = multi ? all.filter(inPicked).filter(keep)
-    : (backtest ? forAccount(all, account).filter(isDated) : forAccount(all, account)).filter(keep);
+  const scoped = multi ? onAccounts(all, inPicked).filter(keep)
+    : labelled(backtest ? forAccount(all, account).filter(isDated) : forAccount(all, account)).filter(keep);
   const balance = balanceFor(all, events, account);
   const visibleEvents = account === 'All' ? events : events.filter((e) => e.account === account);
 
@@ -216,10 +218,9 @@ export default async function CalendarPage(
               <div className="min-w-0 space-y-5">
             {multi ? (
               <SeveralCard rows={multi.map((m) => {
-                const ts = scoped.filter((t) => t.account === m.account && (!m.label || (t.account_label ?? '').trim().toLowerCase() === m.label)
-                  && !t.deleted_at && isTaken(t.outcome) && grid.includes(dayKey(t.date)));
+                const ts = onAccounts(scoped, (t) => t.account === m.account && (!m.label || (t.account_label ?? '').trim().toLowerCase() === m.label)).filter((t) => !t.deleted_at && isTaken(t.outcome) && grid.includes(dayKey(t.date)));
                 return { key: m.key, n: ts.length, r: ts.reduce((a, t) => a + (t.r_multiple ?? 0), 0),
-                  usd: ts.some((t) => t.pnl_dollars != null) ? ts.reduce((a, t) => a + (t.pnl_dollars ?? 0), 0) : null, backtest: isBacktest(m.account) };
+                  usd: ts.some((t) => recordedAll(t) != null) ? ts.reduce((a, t) => a + (recordedAll(t) ?? 0), 0) : null, backtest: isBacktest(m.account) };
               })} month={MONTHS[month]} />
             ) : account !== 'All' && isHypothetical(account) ? (
               <>

@@ -1,3 +1,4 @@
+import { onAccounts } from '@/lib/tradeCopies';
 import { listTrades } from '@/db/trades';
 import { getDailyReview } from '@/db/reviews';
 import { TitleBarSpace } from '@/components/shell/TitleBar';
@@ -30,8 +31,7 @@ export default async function DayPage(
   const picked = typeof sp.accts === 'string' ? sp.accts.split(',').map((k) => k.split('|')[0]).filter(Boolean) : [];
   const day = typeof asked === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : localDay();
   // Otherwise never a backtest: a day page is a day traded.
-  const onDay = listTrades()
-    .filter((t) => (picked.length ? picked.includes(t.account) && !(isBacktest(t.account) && t.undated)
+  const onDay = onAccounts(listTrades(), (t) => (picked.length ? picked.includes(t.account) && !(isBacktest(t.account) && t.undated)
       : backtests ? isBacktest(t.account) && !t.undated : !isBacktest(t.account)) && t.date.slice(0, 10) === day)
     .sort((a, b) => a.date.localeCompare(b.date));
 

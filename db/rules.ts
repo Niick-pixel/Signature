@@ -1,3 +1,4 @@
+import { wasOn } from '../lib/tradeCopies';
 import 'server-only';
 import { getDb } from './index';
 import { getPrep } from './prep';
@@ -110,7 +111,7 @@ export interface DayLimit { day: string | null; stopAfter: number; losses: numbe
 export function dayLimit(account: string, day: string | null, excludeId: string | null = null, settings = getRuleSettings()): DayLimit {
   const stopAfter = stopAfterFor(day ? getPrep(day)?.data ?? null : null, settings);
   if (!day || isBacktest(account)) return { day: null, stopAfter, losses: 0, reached: false };
-  const losses = listTrades().filter((t) => t.id !== excludeId && t.account === account && t.outcome === 'Loss'
+  const losses = listTrades().filter((t) => t.id !== excludeId && wasOn(t, account) && t.outcome === 'Loss'
     && marketDay(t) === day).length;
   return { day, stopAfter, losses, reached: stopAfter > 0 && losses >= stopAfter };
 }
