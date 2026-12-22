@@ -2302,7 +2302,7 @@ await check('Replay data: empty at first, a fetched folder imported, a day drawn
   expect(await page.locator('[data-settings-cat="replay"]').count() === 1, 'found by name');
   await page.click('[data-settings-cat="replay"]');
   await page.waitForSelector('[data-replay-data="none"]');
-  expect((await page.textContent('[data-replay-command]')).includes('--data'), 'the command fetches straight into this journal');
+  expect(await page.locator('[data-replay-step]').count() === 3 && await page.locator('[data-replay-command]').count() === 0, 'three steps, no script command');
   page.once('dialog', (d) => d.accept(src));
   await page.click('[data-replay-import]');
   await page.waitForSelector('[data-replay-data="some"]');
@@ -2624,7 +2624,6 @@ await check('Replay data: the three steps, their newer export read, a missing da
   // 7 March at 09:30 New York is 14:30 UTC, minute 870: five candles from 7001.
   const d = await page.evaluate(() => fetch('/api/market-bars?day=2018-03-07&tf=5m').then((r) => r.json()));
   expect(d.open && d.open.t === Date.parse('2018-03-07T14:30:00Z') && d.open.o === 7000 + (870 % 11) && d.open.c === 7000 + (874 % 11) + 1, `the 09:30 candle: ${JSON.stringify(d.open)}`);
-  expect(!(await page.locator('[data-replay-step] [data-replay-command]').count()), 'the script is outside the steps');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

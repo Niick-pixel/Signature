@@ -7,18 +7,15 @@ import { Choice } from '@/components/ui/Select';
 import { BarsChart } from '@/components/bars/BarsChart';
 import { formatBytes, TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bars/bars';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
-import { fetchCommand } from '@/lib/bars/fetchPlan';
 import type { BarsCheck } from '@/lib/bars/check';
 import { nyWallToUtc } from '@/lib/bars/bars';
 import { utcToWall } from '@/lib/traderZone';
-import { localDay } from '@/lib/day';
 
 /*
   Settings → Replay data. Signature downloads nothing (rule 10): the trader downloads 1-minute bars from
   Dukascopy's own page as CSV, picks the files here, and checks them. Three numbered steps: download, bring
   them in, check. No folder to find: a file is read from wherever it was saved and split into day files in
-  the journal's Replay data folder. The fetch-bars script stays as a last, folded note, because Dukascopy
-  often turns scripts away.
+  the journal's Replay data folder.
 */
 
 interface Summary {
@@ -80,8 +77,8 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
 
   const importFolder = async () => {
     const picked = window.signature?.pickFolder
-      ? await window.signature.pickFolder('The folder you gave fetch-bars as --data')
-      : window.prompt('Full path of the folder you gave fetch-bars as --data:', '');
+      ? await window.signature.pickFolder('The folder that holds the bars (another copy of this Replay data)')
+      : window.prompt('Full path of the folder that holds the bars:', '');
     if (!picked) return;
     setBusy(true); setMsg(null);
     try {
@@ -129,7 +126,7 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
             </p>
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Button onClick={() => void importFolder()} disabled={busy} data-replay-import title="Copies in day files from another copy of this folder (another computer, or the fetch-bars script). For Dukascopy CSVs use step 2 below.">{busy ? 'Importing…' : 'Import a folder…'}</Button>
+            <Button onClick={() => void importFolder()} disabled={busy} data-replay-import title="Copies in day files from another copy of this folder (from another computer, say). For Dukascopy CSVs use step 2 below.">{busy ? 'Importing…' : 'Import a folder…'}</Button>
             <Button onClick={() => void load()} title="Read the folder again">Refresh</Button>
             {s && s.tradingDays > 10 && <Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))} data-replay-open><Button tabIndex={-1} title="Blind sessions on these bars">Open the Replay</Button></Link>}
           </div>
@@ -172,7 +169,6 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
         </div>
       </Section>
       {s && s.days.length > 0 && <LookAtADay key={look ?? 'latest'} days={s.days} start={look} label={s.label} Section={Section} />}
-      {s && <ByScript dataDir={s.dataDir} />}
     </>
   );
 }
@@ -236,19 +232,6 @@ function CheckBars({ days, onLook }: { days: string[]; onLook: (day: string) => 
       )}
       <p className="mt-1.5">Then compare one candle with TradingView: it is written under the chart in Look at a day.</p>
     </div>
-  );
-}
-
-/** The fetch-bars script, folded away: Dukascopy often answers scripts with "too many requests" (HTTP 429). */
-function ByScript({ dataDir }: { dataDir: string }) {
-  const y = Number(localDay().slice(0, 4)) - 1;
-  const win = typeof navigator === 'undefined' || /win/i.test(navigator.userAgent);
-  return (
-    <details className="mt-4 text-[11px] leading-relaxed" style={{ color: 'var(--text-faint)' }}>
-      <summary className="cursor-pointer">For developers: the fetch-bars script</summary>
-      <p className="mt-1">Run from a clone of the source, not needed if you use the steps above. Dukascopy often refuses it (HTTP 429).</p>
-      <p className="mt-1 break-all font-mono text-[10.5px]" data-replay-command>{fetchCommand({ from: `${y}-01-01`, to: `${y}-12-31`, dataDir, shell: win ? 'powershell' : 'sh' })}</p>
-    </details>
   );
 }
 

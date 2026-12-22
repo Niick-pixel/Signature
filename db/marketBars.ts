@@ -167,7 +167,7 @@ export function importBars(folder: string): ImportResult {
   const abs = path.resolve(/* turbopackIgnore: true */ folder.trim());
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) return { ok: false, error: 'That folder does not exist.' };
   const src = findSource(abs);
-  if (!src) return { ok: false, error: `No bars there. Choose the folder you gave fetch-bars as --data (it holds bars/${BARS_INSTRUMENT}/m1).` };
+  if (!src) return { ok: false, error: `No bars there. Choose the folder that holds bars/${BARS_INSTRUMENT}/m1.` };
   const same = (a: string, b: string) => { try { return fs.realpathSync(a) === fs.realpathSync(b); } catch { return false; } };
   if (fs.existsSync(M1()) && same(src.m1, M1())) return { ok: false, error: 'That is the Replay data folder itself: these bars are already here.' };
 
