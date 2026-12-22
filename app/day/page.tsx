@@ -2,6 +2,7 @@ import { listTrades } from '@/db/trades';
 import { getDailyReview } from '@/db/reviews';
 import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { DailyReviewForm } from '@/components/review/DailyReviewForm';
+import { NoTrade } from '@/components/review/NoTrade';
 import { DayTrades } from '@/components/review/DayTrades';
 import { localDay } from '@/lib/day';
 import { BACKTEST, isBacktest } from '@/lib/domain';
@@ -53,6 +54,8 @@ export default async function DayPage(
               {!picked.length && onDay.length > 0 && <ShareButton period="day" day={day} account={backtests ? BACKTEST : undefined} label="Share day" />}
             </div>
             <DayTrades trades={onDay} />
+            {/* A day with no trade can be an entry of its own: one tap, and why. */}
+            {!backtests && day <= localDay() && <div className="mt-5 empty:hidden"><NoTrade key={day} day={day} /></div>}
           </div>
 
           {/* The daily review is about the day traded, not the day replayed. */}

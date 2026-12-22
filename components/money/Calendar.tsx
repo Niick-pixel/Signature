@@ -40,8 +40,10 @@ function weekOf(days: Array<string | null>, cells: Map<string, DayCell>) {
  * not saturate into a single block of red.
  */
 export function Calendar({
-  grid, cells, today, scale, written, dayQuery = '',
+  grid, cells, today, scale, written, satOut, dayQuery = '',
 }: {
+  /** Days marked as no-trade days, and why (lib/noTrade). */
+  satOut?: ReadonlyMap<string, string>;
   /** Appended to each day's link — the Backtest calendar opens Backtest days. */
   dayQuery?: string;
   grid: Array<string | null>;
@@ -101,10 +103,13 @@ export function Calendar({
 
           // No trades: an empty square, not a zero. A day I did not trade is
           // not a day I broke even.
+          // One marked as a no-trade day says so, in no colour: it is not a result.
           if (!cell) {
+            const why = satOut?.get(day);
             return (
-              <div key={day}
-                className="h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(12px*var(--rk))] border p-2"
+              <Link key={day} href={`/day?day=${day}${dayQuery}`} prefetch={false} data-cal-none={day} data-cal-sat-out={why}
+                title={why ? `No trade: ${why.toLowerCase()}` : undefined}
+                className="flex h-[clamp(2.9rem,5.6vh,4.5rem)] flex-col justify-between rounded-[calc(12px*var(--rk))] border p-2"
                 style={{
                   borderColor: isToday ? 'rgb(var(--accent) / 0.55)' : 'var(--glass-stroke)',
                   background: 'var(--glass-fill)',
@@ -116,7 +121,8 @@ export function Calendar({
                   </span>
                   {written.has(day) && <WrittenDot />}
                 </span>
-              </div>
+                {why && <span className="truncate text-[10px]" style={{ color: 'var(--text-dim)' }}>No trade</span>}
+              </Link>
             );
           }
 

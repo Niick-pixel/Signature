@@ -1,5 +1,7 @@
 import { reviewInputs } from '@/db/review';
 import { listDailyReviews, getWeeklyReview } from '@/db/reviews';
+import { listNoTradeDays } from '@/db/noTrade';
+import { noTradeLine, standing } from '@/lib/noTrade';
 import { listTrades } from '@/db/trades';
 import { discussionText, shortDay } from '@/lib/discussion';
 import { loggedDay, mondayOfDay } from '@/lib/review';
@@ -26,6 +28,12 @@ function weekDoc(asked: string, note: string | undefined) {
   const week = trades.filter((t) => { const d = loggedDay(t); return d >= monday && d <= base.sunday; });
   const days = listDailyReviews().filter((r) => r.day >= monday && r.day <= base.sunday).sort((a, b) => a.day.localeCompare(b.day))
     .map((r) => ({ day: r.day, text: [r.what_happened, r.notes].filter((s) => s?.trim()).join(' — ') }));
+  // A no-trade day is a line of its own, before what was written that day.
+  for (const e of standing(listNoTradeDays(), listTrades()).filter((x) => x.day >= monday && x.day <= base.sunday)) {
+    const d = days.find((x) => x.day === e.day);
+    if (d) d.text = [noTradeLine(e), d.text].filter(Boolean).join(' — '); else days.push({ day: e.day, text: noTradeLine(e) });
+  }
+  days.sort((a, b) => a.day.localeCompare(b.day));
   const doc = discussionText({
     kind: 'week',
     title: `My trading week: ${shortDay(monday)} – ${shortDay(base.sunday)} ${base.sunday.slice(0, 4)}`,

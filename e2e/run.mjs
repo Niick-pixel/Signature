@@ -2309,6 +2309,47 @@ await check('Share: the month card draws from the calendar, steps to a week and 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('No-trade day: one tap from the Today panel, on the calendar and the day, in no figure, and gone when removed', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side', sidebar: 'everywhere' });
+  // A quiet day of this month (or today): none of the sample trades on it.
+  const today = new Date().toLocaleDateString('en-CA');
+  await page.goto(`${BASE}/calendar`);
+  const day = await page.evaluate((t) => { const d = [...document.querySelectorAll('[data-cal-none]')].map((e) => e.dataset.calNone).filter((x) => x <= t); return d[d.length - 1] ?? null; }, today);
+  expect(day, 'an empty day in the month');
+  const figures = () => page.evaluate(() => document.querySelector('[data-month-figures]').innerText.replace(/ · \d+ no-trade/, '').replace(/\d+ no-trade days?/, 'Nothing traded'));
+  const before = await figures();
+  await page.click(`[data-cal-none="${day}"]`);
+  await page.waitForSelector('[data-no-trade="ask"]', { timeout: 8000 });
+  await page.getByRole('radio', { name: 'No setup', exact: true }).click();
+  await page.waitForSelector('[data-no-trade="saved"]');
+  await page.fill('[aria-label="A line about the no-trade day"]', 'Range all morning');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((d) => fetch(`/api/no-trade?day=${d}`).then((r) => r.json()).then((j) => j.entry?.note === 'Range all morning'), day, { timeout: 5000 });
+  await page.goto(`${BASE}/calendar`);
+  await page.waitForSelector(`[data-cal-none="${day}"][data-cal-sat-out="No setup"]`);
+  expect(await figures() === before, 'the month\'s figures did not move');
+  await page.goto(`${BASE}/day?day=${day}`);
+  await page.click('[data-no-trade] [data-no-trade-remove]');
+  await page.waitForSelector('[data-no-trade="ask"]');
+  await page.goto(`${BASE}/calendar`);
+  await page.waitForSelector(`[data-cal-none="${day}"]`);
+  expect(await page.locator('[data-cal-sat-out]').count() === 0, 'removed from the calendar');
+  // Today's panel: the same entry, small.
+  const todayState = await page.evaluate((d) => fetch(`/api/no-trade?day=${d}`).then((r) => r.json()), today);
+  if (!todayState.traded) {
+    const opener = page.locator('[data-today="open"] [data-no-trade="open"]');
+    if (await opener.count()) {
+      await opener.click();
+      await page.locator('[data-today="open"]').getByRole('radio', { name: 'News', exact: true }).click();
+      await page.waitForSelector('[data-today="open"] [data-no-trade="saved"]');
+      await page.click('[data-today="open"] [data-no-trade-remove]');
+      await page.waitForSelector('[data-today="open"] [data-no-trade="open"]');
+    }
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Payout: marked paid it plays once, with the same totals as the hub; asked for only, or an old one, it does not', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
   await page.goto(`${BASE}/prop`);

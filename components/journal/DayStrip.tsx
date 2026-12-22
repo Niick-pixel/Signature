@@ -44,8 +44,8 @@ const usd = (v: number) =>
  * record. Absent entirely on a day with no trades, because a strip that says
  * "0 trades" is noise on a page about an idea.
  */
-export function DayStrip({ trades }: { trades: DayTradeSummary[] }) {
-  if (trades.length === 0) return null;
+export function DayStrip({ trades, noTrade }: { trades: DayTradeSummary[]; noTrade?: string }) {
+  if (trades.length === 0) return noTrade ? <p className="mb-6 shrink-0 text-[12px]" style={{ color: 'var(--text-dim)' }} data-strip-no-trade>{noTrade}</p> : null;
 
   const priced = trades.filter((t) => t.pnl_dollars != null);
   const net = priced.reduce((sum, t) => sum + (t.pnl_dollars as number), 0);

@@ -206,7 +206,8 @@ export async function GET(request?: Request) {
     // 38: Cold Read (058): `cold_reads` — each read, its rows, call and time.
     // 39: Path horizons (059): `path_horizon`, `someday_items`, `someday_conditions`, `funds`, `fund_moves`, `payout_plans`.
     // 40: rubrics of your own (060, raw table custom_rubrics; rubric_id, rubric_rev and rubric_record on a trade) and strategies (061, raw tables).
-    version: 40,
+    // 41: no-trade days (062, raw table no_trade_days).
+    version: 41,
     exported_at: now.toISOString(),
     count: trades.length,
     trades,

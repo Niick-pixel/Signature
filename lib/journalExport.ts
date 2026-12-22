@@ -4,6 +4,7 @@ import { replayDayLines, type ReplayDay } from './replay';
 import { RUBRIC_V2_EXPLAINER, isCustomRubric, onDecisionForm, setupName, rubricName, v2Result } from './decision';
 import { prepMarkdown, type SessionPrep } from './prep';
 import { toMarkdown } from './sanitise';
+import { noTradeLine, standing, type NoTradeDay } from './noTrade';
 import type { DailyReview, JournalPage, Trade } from './types';
 
 /**
@@ -31,6 +32,8 @@ export interface JournalExportInput {
   trades: Trade[];
   reviews: DailyReview[];
   preps: SessionPrep[];
+  /** Days marked as no-trade days (062). */
+  noTradeDays?: NoTradeDay[];
   now?: Date;
 }
 
@@ -60,10 +63,11 @@ export function journalExport(input: JournalExportInput): { filename: string; ma
   const reviews = new Map(input.reviews.filter((r) => inRange(r.day)).map((r) => [r.day, r]));
   const preps = new Map(input.preps.filter((p) => inRange(p.day)).map((p) => [p.day, p]));
 
+  const satOut = new Map(standing((input.noTradeDays ?? []).filter((e) => inRange(e.day)), input.trades).map((e) => [e.day, e]));
   const days = [...new Set([
     ...pages.map((p) => p.day), ...trades.map((t) => t.date.slice(0, 10)),
     ...[...reviews.values()].filter((r) => r.checked_in_at || r.what_happened || r.notes).map((r) => r.day),
-    ...preps.keys(),
+    ...preps.keys(), ...satOut.keys(),
   ])].sort();
 
   const label = JOURNAL_RANGES.find((r) => r.id === input.range)!.label.toLowerCase();
@@ -130,6 +134,8 @@ export function journalExport(input: JournalExportInput): { filename: string; ma
       p(`**${heading}:**`);
       p(lines.join('\n'));
     }
+    const out0 = satOut.get(day);
+    if (out0) p(`**${noTradeLine(out0)}** _(marked on purpose: I was there and took nothing)_`);
     if (dayTrades.length) {
       p('**Trades:**');
       for (const t of dayTrades) {

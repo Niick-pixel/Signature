@@ -5,6 +5,8 @@ import { listTrades } from '@/db/trades';
 import { listCashEvents } from '@/db/cash';
 import { journalDays } from '@/db/journal';
 import { listDailyReviews } from '@/db/reviews';
+import { listNoTradeDays } from '@/db/noTrade';
+import { standing } from '@/lib/noTrade';
 import { ACCOUNT_VALUES, MONEY_ACCOUNTS, isBacktest, isDated, isHypothetical, isReal, isTaken, type Account } from '@/lib/domain';
 import { adherenceOf } from '@/lib/adherence';
 import { balanceFor } from '@/lib/balance';
@@ -166,6 +168,11 @@ export default async function CalendarPage(
     ...reviews.map((r) => r.day),
   ]);
 
+  // Days marked as no-trade days and not traded on any real account since; a replayed calendar has none.
+  const satOut = backtest || (multi && multi.every((m) => isBacktest(m.account))) ? new Map<string, string>()
+    : new Map(standing(listNoTradeDays(), all).map((e) => [e.day, e.reason]));
+  const satOutHere = grid.filter((d) => d && satOut.has(d) && !cells.has(d)).length;
+
   // The month taken apart: weekday, session, grade, streaks — the trades inside this month's grid.
   const monthTrades = scoped.filter((t) => grid.includes(dayKey(t.date)));
   const apart = monthApart(monthTrades, inMonth, (t) => effectiveGrade(t) || null, SESSIONS);
@@ -201,7 +208,7 @@ export default async function CalendarPage(
                   home={href(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)} />
               </div>
 
-              <Calendar grid={grid} cells={cells} today={today} scale={scale} written={written}
+              <Calendar grid={grid} cells={cells} today={today} scale={scale} written={written} satOut={satOut}
                 dayQuery={multi ? `&accts=${encodeURIComponent(multi.map((m) => m.key).join(','))}` : backtest ? `&account=${encodeURIComponent(account)}` : ''} />
             </Panel>
 
@@ -246,7 +253,7 @@ export default async function CalendarPage(
               <Stat
                 label="Green / red"
                 value={`${summary.greenDays} / ${summary.redDays}`}
-                sub={summary.tradedDays ? `${summary.tradedDays} day${summary.tradedDays === 1 ? '' : 's'} traded` : 'Nothing traded'}
+                sub={summary.tradedDays ? `${summary.tradedDays} day${summary.tradedDays === 1 ? '' : 's'} traded${satOutHere ? ` · ${satOutHere} no-trade` : ''}` : satOutHere ? `${satOutHere} no-trade day${satOutHere === 1 ? '' : 's'}` : 'Nothing traded'}
               />
               <Stat
                 label="Best day"

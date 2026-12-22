@@ -31,6 +31,8 @@ export const RAW_TABLES = [
   'custom_rubrics',
   // 061: strategies, their charts, and the trades put on them by hand.
   'strategies', 'strategy_shots', 'strategy_trades',
+  // 062: no-trade days.
+  'no_trade_days',
 ] as const;
 
 export function exportRawTables(): { raw_tables: Record<string, Record<string, unknown>[]> } {

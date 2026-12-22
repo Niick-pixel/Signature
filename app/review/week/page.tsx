@@ -1,6 +1,8 @@
 import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { WeeklyReportView } from '@/components/review/WeeklyReportView';
 import { reviewInputs } from '@/db/review';
+import { listNoTradeDays } from '@/db/noTrade';
+import { standing } from '@/lib/noTrade';
 import { listPreps } from '@/db/prep';
 import { getWeeklyReview } from '@/db/reviews';
 import { describeKey } from '@/lib/edge/flaws';
@@ -25,7 +27,7 @@ export default async function WeeklyReportPage({ searchParams }: { searchParams:
     <div className="flex h-dvh flex-col">
       <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
-        <WeeklyReportView report={report} note={saved?.summary ?? ''} reviewedIds={saved?.reviewed_ids ?? []} thisWeek={mondayOfDay(localDay()) === monday} />
+        <WeeklyReportView report={report} note={saved?.summary ?? ''} noTrade={standing(listNoTradeDays(), trades).filter((e) => e.day >= monday && e.day <= report.sunday).sort((a, b) => a.day.localeCompare(b.day)).map((e) => ({ day: e.day, reason: e.reason }))} reviewedIds={saved?.reviewed_ids ?? []} thisWeek={mondayOfDay(localDay()) === monday} />
       </div>
     </div>
   );

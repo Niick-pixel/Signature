@@ -31,7 +31,9 @@ const longDate = (day: string) =>
  * and quiet — a journal with a Save button is a journal with unsaved work in
  * it.
  */
-export function JournalBook({ initial, tradesByDay, openPage = null }: {
+export function JournalBook({ initial, tradesByDay, noTradeByDay = {}, openPage = null }: {
+  /** Days marked as no-trade days, as a line. */
+  noTradeByDay?: Record<string, string>;
   initial: JournalPage[];
   /** Open this page first (?page=<id>) — e.g. a red-day page just written. */
   openPage?: string | null;
@@ -306,7 +308,7 @@ export function JournalBook({ initial, tradesByDay, openPage = null }: {
             </div>
           </div>
 
-          <DayStrip key="strip" trades={onThisDay} />
+          <DayStrip key="strip" trades={onThisDay} noTrade={open ? noTradeByDay[open.day] : undefined} />
 
           {/* The writing takes the page; beside it, what to write about and the page in numbers. */}
           <div key="body" className="flex min-h-0 flex-col gap-5 lg:flex-1 lg:flex-row">

@@ -252,7 +252,7 @@ export interface RestorePreview { rows: Array<{ label: string; now: number; back
 const PREVIEW: Array<[string, string]> = [
   ['Trades', 'SELECT count(*) n FROM trades WHERE deleted_at IS NULL'], ['Chart preps', 'SELECT count(*) n FROM session_prep'],
   ['Replay days', 'SELECT count(*) n FROM replay_days'], ['Daily reviews', 'SELECT count(*) n FROM daily_reviews'],
-  ['Weekly reviews', 'SELECT count(*) n FROM weekly_reviews'], ['Journal pages', 'SELECT count(*) n FROM journal_pages'],
+  ['No-trade days', 'SELECT count(*) n FROM no_trade_days'], ['Weekly reviews', 'SELECT count(*) n FROM weekly_reviews'], ['Journal pages', 'SELECT count(*) n FROM journal_pages'],
 ];
 
 /** The journal now beside the backup, before anything is replaced: counts, the last trade, and the trades only here now. */

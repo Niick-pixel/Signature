@@ -51,7 +51,7 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: s
  * The week on one page (big update, #6). Everything but the paragraph is read from the journal; the
  * paragraph is the week's review summary — the same one the review walk-through saves.
  */
-export function WeeklyReportView({ report: w, note, reviewedIds, thisWeek }: { report: WeeklyReport; note: string; reviewedIds: string[]; thisWeek: boolean }) {
+export function WeeklyReportView({ report: w, note, noTrade = [], reviewedIds, thisWeek }: { report: WeeklyReport; note: string; noTrade?: Array<{ day: string; reason: string }>; reviewedIds: string[]; thisWeek: boolean }) {
   const [text, setText] = useState(note);
   const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [pdf, setPdf] = useState<string | null>(null);
@@ -103,6 +103,9 @@ export function WeeklyReportView({ report: w, note, reviewedIds, thisWeek }: { r
         <Kpi label="Plan kept" value={plannedOf ? `${w.plan.in} of ${plannedOf}` : '—'} sub={w.plan.none ? `${w.plan.none} with no plan written` : plannedOf ? 'Trades on planned days' : 'No plan to compare with'} />
         <Kpi label="Backtest" value={bt.n ? signed(bt.netR) : '—'} tone={bt.n ? rTone(bt.netR) : undefined} sub={bt.n ? `${plural(bt.n, 'trade')} · ${bt.wins}W / ${bt.losses}L` : 'No backtests'} />
       </div>
+
+      {noTrade.length > 0 && <p className="mt-2.5 px-1 text-[12px]" style={{ color: 'var(--text-dim)' }} data-report-no-trade>
+        No-trade days: {noTrade.map((e) => `${shortDay(e.day)} (${e.reason.toLowerCase()})`).join(' · ')}</p>}
 
       <div className="mt-2.5 grid gap-2.5 md:grid-cols-2">
         <Card title="Rules broken">

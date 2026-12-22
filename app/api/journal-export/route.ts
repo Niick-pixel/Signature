@@ -2,6 +2,7 @@ import { listTrades } from '@/db/trades';
 import { listReplayDays } from '@/db/replay';
 import { listJournalPages } from '@/db/journal';
 import { listDailyReviews } from '@/db/reviews';
+import { listNoTradeDays } from '@/db/noTrade';
 import { listPreps } from '@/db/prep';
 import { journalExport, type JournalRange } from '@/lib/journalExport';
 
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   const asked = new URL(request.url).searchParams.get('range') ?? '30';
   const range: JournalRange = asked === '90' || asked === 'all' ? asked : '30';
   const doc = journalExport({
-    range, pages: listJournalPages(), trades: listTrades(), reviews: listDailyReviews(), preps: listPreps(), replayDays: listReplayDays(),
+    range, pages: listJournalPages(), trades: listTrades(), reviews: listDailyReviews(), preps: listPreps(), replayDays: listReplayDays(), noTradeDays: listNoTradeDays(),
   });
   return new Response(doc.markdown, {
     headers: {

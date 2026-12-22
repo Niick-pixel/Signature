@@ -3,6 +3,8 @@ import { listJournalPages } from '@/db/journal';
 import { listTrades } from '@/db/trades';
 import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
+import { listNoTradeDays } from '@/db/noTrade';
+import { noTradeLine, standing } from '@/lib/noTrade';
 import { JournalBook } from '@/components/journal/JournalBook';
 import { ReviewExport } from '@/components/money/ReviewExport';
 import { JOURNAL_RANGES } from '@/lib/journalExport';
@@ -87,7 +89,7 @@ export default async function JournalRoute({ searchParams }: { searchParams: Pro
           </header>
             } />
 
-          <JournalBook key={openPage ?? 'latest'} initial={pages} tradesByDay={byDay} openPage={openPage ?? null} />
+          <JournalBook key={openPage ?? 'latest'} initial={pages} tradesByDay={byDay} noTradeByDay={Object.fromEntries(standing(listNoTradeDays(), listTrades()).map((e) => [e.day, noTradeLine(e)]))} openPage={openPage ?? null} />
         </div>
       </div>
     </div>

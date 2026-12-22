@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { CloseX } from '@/components/review/CloseX';
+import { NoTrade } from '@/components/review/NoTrade';
 import { TodayNotifications } from './TodayNotifications';
 import { openTrade } from '@/components/trade/openTrade';
 import { PropMini } from '@/components/prop/PropMini';
@@ -138,7 +139,7 @@ export function TodayPanel() {
             )}
             {s.rules && (
               <Section title="Rules today" right={data?.rules.trades ? `${data.rules.kept}/${data.rules.trades} kept` : undefined}>
-                {!data?.rules.trades ? <Faint>No trades logged today.</Faint>
+                {!data?.rules.trades ? <><Faint>No trades logged today.</Faint><div className="mt-2 empty:hidden"><NoTrade day={localDay()} compact /></div></>
                   : data.rules.broken.length === 0 ? <p style={{ color: 'rgb(var(--outcome-win))' }}>Every rule kept.</p>
                   : <div className="flex flex-wrap gap-1">{data.rules.broken.map((b) => (
                       <span key={b.short} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.3)', color: 'rgb(var(--outcome-loss))' }}>
