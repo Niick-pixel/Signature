@@ -35,6 +35,7 @@ import { RedDayPrompt } from '@/components/path/RedDayPrompt';
 import { TodayPanel } from '@/components/today/TodayPanel';
 import { Watermark } from '@/components/personal/Watermark';
 import { Backdrop } from '@/components/personal/Backdrop';
+import { HideMoney } from '@/components/shell/HideMoney';
 import { NavMove } from '@/components/shell/NavMove';
 import { Wallpaper } from '@/components/glass/Wallpaper';
 import { StudyTimerWidget } from '@/components/study/StudyTimerWidget';
@@ -113,6 +114,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           <Backdrop />
           <Wallpaper />
           <NavMove />
+          <HideMoney />
           {/* The mark, faint, behind every screen (Settings → Appearance). */}
           <Watermark />
           <StudyTimerWidget />

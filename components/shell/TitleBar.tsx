@@ -14,6 +14,7 @@ import { NotificationBell, openReminderRoute } from './Reminders';
 import { usePreferences } from './PreferencesProvider';
 import { setTitleSlot } from './TitleSlot';
 import { TAB_ICON } from './tabIcons';
+import { BarSwitches } from './BarSwitches';
 
 export const TABS = [
   { href: '/dashboard', label: 'Home' },
@@ -209,7 +210,7 @@ export function TitleBar() {
       }}
     >
       {/* With the side rail the mark and the tabs are on the rail (globals.css hides these two). */}
-      <div data-title-wordmark><Wordmark /></div>
+      <div data-title-wordmark className="flex items-center gap-4"><Wordmark /><BarSwitches /></div>
 
       {/* Wide windows: centred on the window, not on the space left over — so the
           tabs stay put regardless of what sits either side of them. Narrower: in
@@ -271,6 +272,7 @@ export function TitleBar() {
 
       {/* Right-hand side, clear of the window buttons (see the padding above). */}
       <div ref={chipsRef} className={`relative ml-auto flex min-w-0 items-center justify-end ${crowded ? '' : 'xl:max-w-[var(--chips-max)]'}`}>
+        {prefs.nav === 'side' && <div className="mr-1.5"><BarSwitches compact /></div>}
         <UpdateChip />
         <NotificationBell />
         <CockpitButton />

@@ -1,3 +1,4 @@
+import { recentForm } from '../recentForm';
 import { signed } from '../signed';
 /**
  * The Stats dashboard's widgets: every one a view over the engine's outputs
@@ -57,7 +58,7 @@ const TIER: Record<string, 1 | 2> = {
   'flaw-1': 1, 'flaw-2': 1, 'flaw-3': 1, 'flaw-4': 1, 'flaw-5': 1, 'point-fix': 1, 'point-keep': 1, 'active-drill': 1,
   'theme-costs': 1, rolling: 1, 'avg-win-loss': 1,
   'profit-factor': 2, 'losing-run': 2, 'by-source': 2, tier: 2, 'eval-odds': 2, underwater: 2, 'real-vs-backtest': 2,
-  'r-dist': 2, when: 2, tilt: 2, 'mfe-losers': 2, 'be-cost': 2, 'rule-breaks': 2, 'point-rules': 2, 'point-risk': 2,
+  'r-dist': 2, when: 2, tilt: 2, 'mfe-losers': 2, 'be-cost': 2, 'rule-breaks': 2, 'recent-form': 2, 'point-rules': 2, 'point-risk': 2,
   focus: 2, integrity: 2, 'v2-total': 2, 'v2-rows': 2, 'v2-scenario': 2, 'v2-time': 2, 'v2-decisions': 2, 'v2-gap': 2, 'v2-origin': 2, 'v2-mirrors': 2, 'v2-pass-reasons': 2, 'v2-fear-rule': 2, 'replay-outcomes': 2, 'replay-scenarios': 2, 'replay-not-taken': 2, 'replay-zones': 2, 'replay-kills': 2, 'plan-scenarios': 2, 'plan-bias': 2, 'plan-matched': 2, 'plan-kills-held': 2, 'plan-targets': 2, 'plan-by-bias': 2, 'plan-by-overnight': 2, 'fix-data': 2, losses: 2, 'day-audit': 2, lessons: 2, 'exit-reasons': 2, 'planned-rr': 2, trial: 2,
 };
 /** About a flaw to fix, or a strength to keep (the faint tint). Everything else is plain data. */
@@ -452,6 +453,16 @@ add({
     return { kind: 'kpi', value: R(-b.costR, 1), tone: b.ids.length ? 'bad' : 'neutral', caption: 'given up to early breakeven',
       compare: `${b.ids.length} of ${plural(stops.length, 'breakeven stop')} went on to the target${unchecked ? ` · ${unchecked} not checked` : ''}`,
       claim: { n: stops.length } };
+  },
+});
+
+add({
+  id: 'recent-form', title: 'Recent form', category: 'chart', kind: 'custom', view: 'form', sizes: ['S', 'M'], defaultSize: 'M', minTrades: 1,
+  settings: { scope: true },
+  help: 'Your last 20 trades as squares: filled when every rule was kept, open when one was broken. The result is not in the colour: a losing trade by the rules is good form.',
+  select: (v) => {
+    const form = recentForm(v.settled, (t) => v.breaksOf(t).map((b) => b.short));
+    return { kind: 'custom', view: 'form', claim: { n: form.squares.length }, data: form };
   },
 });
 

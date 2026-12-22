@@ -5,6 +5,7 @@
  * sparkline; at M it adds its chart. A flaw at M is its chart and the drill;
  * at L, the whole card. Never the same layout scaled.
  */
+import { RecentForm } from '@/components/stats/RecentForm';
 import { ReportsView } from '@/components/reports/ReportsView';
 import { AnalyticsView } from '@/components/analytics/AnalyticsView';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -446,6 +447,7 @@ function Custom({ view, data }: { view: string; data: any }) {
     );
     case 'eval': return <ScrollBox className="h-full"><LabProvider rows={data.rows}><EvalPanel presets={data.presets} /></LabProvider></ScrollBox>;
     case 'rulelab': return <ScrollBox className="h-full"><LabProvider rows={data.rows}><RuleLabPanel each={data.each} family={data.family ?? null} /></LabProvider></ScrollBox>;
+    case 'form': return <div className="flex h-full flex-col justify-center gap-2"><RecentForm form={data} size={15} /><span className="text-[11.5px]" style={{ color: 'var(--text-dim)' }}>{data.kept} of {data.squares.length} by the rules</span></div>;
     case 'quality': return <ScrollBox className="h-full"><QualityPanel {...data} /></ScrollBox>;
     case 'anatomy': return <ScrollBox className="h-full"><AnatomyExplorer {...data} /></ScrollBox>;
     case 'similar': return <ScrollBox className="h-full"><SimilarLookup {...data} /></ScrollBox>;

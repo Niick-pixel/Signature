@@ -20,6 +20,7 @@ import { usePrepProgress } from '@/components/prep/ChartPrep';
 import { SessionPlanTab } from '@/components/prep/SessionPlanTab';
 import { DayPlanWindow, openDayPlan } from '@/components/prep/DayPlanWindow';
 import { figuresLine, isRedFolder } from '@/lib/news';
+import { INTENTIONS, hasIntention, toggleIntention } from '@/lib/intentions';
 
 /*
   The morning check-in.
@@ -348,6 +349,20 @@ function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }
                 </div>
               </div>
             )}
+            <Field label={path?.step ? 'Or tap an intention' : 'Today I’m working on'} group>
+              <div className="flex flex-wrap gap-1.5" data-checkin-intentions>
+                {INTENTIONS.map((x) => {
+                  const on = hasIntention(workingOn, x);
+                  return (
+                    <button key={x} type="button" aria-pressed={on} onClick={() => setWorkingOn((w) => toggleIntention(w, x))}
+                      className="rounded-full border px-3 py-1.5 text-[12px] font-medium"
+                      style={{ borderColor: on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.16)' : 'var(--glass-fill)', color: on ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
+                      {x}
+                    </button>
+                  );
+                })}
+              </div>
+            </Field>
             <div className="grid grid-cols-[7rem_1fr] gap-4">
               <Field label="Slept">
                 <Input type="number" step="0.5" min="0" max="24" placeholder="hours" aria-label="Hours slept"

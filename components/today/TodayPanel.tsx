@@ -13,6 +13,8 @@ import { PropMini } from '@/components/prop/PropMini';
 import { BOARD_SHOWN } from '@/lib/keys';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
 import { localDay } from '@/lib/day';
+import { RecentForm } from '@/components/stats/RecentForm';
+import type { RecentFormData } from '@/lib/recentForm';
 import { navigate } from '@/lib/nav';
 import { openGoals } from '@/components/goals/GoalsSheet';
 import type { Goal, GoalProgress } from '@/lib/goals';
@@ -24,6 +26,8 @@ interface TodayData {
   tilt?: { lossAt: string; lossR: number; minutesSince: number | null; fastUnder: number; usualWait: number | null; tiltedAvg: number | null; patientAvg: number | null; flaggedToday: number } | null;
   grade?: { score: number | null; letter: string | null; trades: number; parts: Array<{ id: string; label: string; kept: boolean | null; detail: string }> };
   pastGrades?: Array<{ day: string; score: number | null; letter: string | null }>;
+  form?: RecentFormData;
+  intention?: string | null;
   plan: Array<{ label: string; value: string }>;
   prep: { done: number; total: number; started: boolean };
   rules: { trades: number; kept: number; broken: Array<{ short: string; count: number }> };
@@ -65,7 +69,7 @@ export function TodayPanel() {
     if (!shown) return;
     load();
     // 'signature:prep' is PREP_SAVED: a plan saved ticks the Prep ring at once.
-    const events = [BOARD_SHOWN, JOURNAL_CHANGED, 'signature:prep', 'focus'];
+    const events = [BOARD_SHOWN, JOURNAL_CHANGED, 'signature:prep', 'signature:checkin', 'focus'];
     for (const e of events) window.addEventListener(e, load);
     return () => { for (const e of events) window.removeEventListener(e, load); };
   }, [shown, load]);
@@ -109,6 +113,11 @@ export function TodayPanel() {
           </div>
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4 pt-2 text-[12px]">
             {prefs.tiltWatch && data?.tilt && <TiltLine t={data.tilt} />}
+            {data?.intention && (
+              <Section title="Today I’m working on">
+                <p className="leading-snug" style={{ color: 'var(--text)' }} data-today-intention>{data.intention}</p>
+              </Section>
+            )}
             {s.rings && process && (
               <Section title="Process" right={process.streak.current ? `${process.streak.current} day${process.streak.current === 1 ? '' : 's'} in a row` : undefined}>
                 <button type="button" onClick={() => navigate('/consistency')} data-today-rings className="flex w-full items-center gap-3 text-left" title="Your week in process">
@@ -145,6 +154,11 @@ export function TodayPanel() {
                       <span key={b.short} className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.3)', color: 'rgb(var(--outcome-loss))' }}>
                         {b.short}{b.count > 1 ? ` ×${b.count}` : ''}
                       </span>))}</div>}
+              </Section>
+            )}
+            {s.rules && data?.form && data.form.squares.length > 0 && (
+              <Section title="Recent form" right={`${data.form.kept}/${data.form.squares.length} by the rules`}>
+                <RecentForm form={data.form} />
               </Section>
             )}
             {s.prop && <PropSection />}

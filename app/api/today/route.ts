@@ -11,6 +11,11 @@ import { stopAfterFor } from '@/lib/rules';
 import { isHypothetical, isTaken } from '@/lib/domain';
 import { analysable } from '@/lib/analytics';
 import { tiltNow } from '@/lib/behaviour';
+import { recentForm } from '@/lib/recentForm';
+import type { Trade } from '@/lib/types';
+
+/** Every trade that was taken for real or in a backtest and has finished: what Recent form reads. */
+const finished = (trades: Trade[]) => trades.filter((t) => !t.deleted_at && !isHypothetical(t.account) && isTaken(t.outcome) && t.status !== 'Planned' && t.r_multiple != null);
 
 /**
  * GET ?today= — the Today panel: the morning's plan (from the chart prep),
@@ -42,6 +47,7 @@ export async function GET(request: Request) {
     .sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 6)
     // The newest logged first, each with the day it HAPPENED (its date — a backtest, the replayed day), not when it was logged.
     .map((t) => ({ id: t.id, at: t.date, undated: Boolean(t.undated), account: t.account, setup: t.setup_type, direction: t.direction, outcome: t.outcome, r: t.r_multiple, money: pnlAll(t) }));
+  const form = recentForm(finished(trades), (t) => brokenFor(t, breaks, cfg, eras).map((x) => x.short));
   // The plan graded against the day (lib/dayGrade), today and the last trading days.
   const settings = getRuleSettings();
   const gradeOf = (day: string) => { const p = getPrep(day)?.data ?? null; return dayGrade(day, trades, p, getDailyReview(day), stopAfterFor(p, settings), day === today); };
@@ -53,6 +59,6 @@ export async function GET(request: Request) {
     grade: gradeOf(today), pastGrades: days.map((d) => { const g = gradeOf(d); return { day: d, score: g.score, letter: g.letter }; }).filter((g) => g.score != null),
     plan, prep: { done, total: progress?.total ?? PREP_STEPS.length, started: Boolean(prep) },
     rules: { trades: session.length, kept, broken: [...counts].sort((a, b) => b[1] - a[1]).map(([short, count]) => ({ short, count })) },
-    recent,
+    recent, form, intention: getDailyReview(today)?.working_on?.trim() || null,
   });
 }

@@ -1124,13 +1124,13 @@ html[data-reduce-motion='true'] .signature-glow::after { animation: none; opacit
 
 /*
   Hide P&L: every money figure marked data-money is blurred (the Dashboard,
-  the Today panel, Stats). Hover one to peek; R values stay readable.
+  the Today panel, Stats), and everything else that shows dollars (components/shell/HideMoney). Hover one to peek; R values stay readable.
 */
-html[data-hide-pnl='true'] [data-money] {
+html[data-hide-pnl='true'] :is([data-money], [data-money-auto]) {
   filter: blur(7px);
   transition: filter 160ms ease;
 }
-html[data-hide-pnl='true'] [data-money]:hover { filter: none; }
+html[data-hide-pnl='true'] :is([data-money], [data-money-auto]):hover { filter: none; }
 
 /* The Today panel docks on the right; the New trade button moves left of it. */
 /* …and every screen's content makes room for it, at any window width. */

@@ -32,7 +32,7 @@ import { DailyCurve, NetPnl, STEP, Score, Tiles, rr, tone, usd } from './Panels'
 export interface AccountOption { key: string; label: string; n: number }
 
 export function DashboardView({ data, today, accounts = [] }: { data: Record<DashWorld, DashboardData>; today: string; accounts?: AccountOption[] }) {
-  const { prefs, update } = usePreferences();
+  const { prefs } = usePreferences();
   // The journal's one filter (components/filters/JournalFilters): the same rows on Stats and the Calendar.
   const jf = useJournalFilter(accounts);
   const { chosen, f, filtered } = jf;
@@ -62,7 +62,6 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           <div className="flex items-center gap-1.5" data-dash-accounts>
           <JournalFilterChip filter={jf} open={open} onToggle={() => setOpen((o) => !o)} />
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
-          <BarButton kind="toggle" on={prefs.hidePnl} onClick={() => update({ hidePnl: !prefs.hidePnl })} title="Blur every money figure — hover one to peek" data-dash-action="hide-pnl">Hide P&amp;L</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
           <ShareButton period="week" day={today} account={prefs.dashWorld === 'backtest' ? BACKTEST : undefined} />
           {/* A control, not a figure: the filter never hides where backtest days are planned. */}
@@ -82,7 +81,6 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
         <div className="flex flex-wrap items-center gap-1.5" data-dash-accounts>
           <JournalFilterChip filter={jf} open={open} onToggle={() => setOpen((o) => !o)} />
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
-          <BarButton kind="toggle" on={prefs.hidePnl} onClick={() => update({ hidePnl: !prefs.hidePnl })} title="Blur every money figure — hover one to peek" data-dash-action="hide-pnl">Hide P&amp;L</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
           <ShareButton period="week" day={today} account={prefs.dashWorld === 'backtest' ? BACKTEST : undefined} />
           {/* A control, not a figure: the filter never hides where backtest days are planned. */}

@@ -1970,6 +1970,54 @@ await check('Moving the tabs to the top happens once in the desktop app, with on
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('The bar switches: one choice of trades for every screen, R or dollars, and the eye hides money everywhere', async () => {
+  const { page, errors } = await open({ width: 1600, height: 900 }, { nav: 'top', sidebar: 'everywhere' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-bar-world="real"]');
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('signature:preferences')));
+  await page.click('[data-bar-world="real"]');
+  expect((await saved()).dashWorld === 'real', 'Live is the journal\'s filter');
+  await page.goto(`${BASE}/calendar`);
+  await page.waitForSelector('[data-bar-world="real"][aria-pressed="true"]', { timeout: 8000 });
+  await page.click('[data-bar-world="all"]');
+  await page.click('[data-bar-unit="money"]');
+  await page.waitForSelector('[data-bar-unit="r"]');
+  await page.click('[data-bar-unit="r"]');
+  // No dollar figure readable, on screens that never marked their money too.
+  const bare = () => page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => !e.closest('script, [data-money], [data-money-auto]') && /\$\s?\d/.test([...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join(''))).map((e) => e.textContent.slice(0, 40)));
+  await page.click('[data-bar-eye]:visible');
+  for (const path of ['/dashboard', '/analytics', '/calendar', '/prop', '/review/week', '/']) {
+    await page.goto(BASE + path);
+    await page.waitForTimeout(1500);
+    const b = await bare();
+    expect(!b.length, `${path} still shows ${b.slice(0, 3).join(' | ')}`);
+    expect(await page.locator('[data-bar-eye]:visible').count() === 1, `the eye is on ${path}`);
+  }
+  await page.click('[data-bar-eye]:visible');
+  await page.waitForFunction(() => !document.querySelector('[data-money-auto]'));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Morning check-in: an intention is a tap, saved in the day\'s line and shown in Today; recent form is by the rules', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', sidebar: 'everywhere' });
+  const day = new Date().toLocaleDateString('en-CA');
+  const before = await page.evaluate((d) => fetch(`/api/daily?day=${d}`).then((r) => r.json()).then((r) => r?.working_on ?? null).catch(() => null), day);
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('m');
+  await page.waitForSelector('[data-checkin-intentions]', { timeout: 8000 });
+  const chip = page.locator('[data-checkin-intentions] button', { hasText: 'Stop after two losses' });
+  if (await chip.getAttribute('aria-pressed') !== 'true') await chip.click();
+  await page.locator('button', { hasText: /Start the session|Update the morning/ }).click();
+  await page.waitForFunction(() => /Stop after two losses/.test(document.querySelector('[data-today-intention]')?.textContent ?? ''), null, { timeout: 8000 });
+  const form = await page.evaluate(() => { const n = document.querySelector('[data-recent-form]'); return n && { n: Number(n.dataset.recentForm), kept: n.querySelectorAll('[data-form="kept"]').length, broke: n.querySelectorAll('[data-form="broke"]').length, rows: new Set([...n.children].map((c) => Math.round(c.getBoundingClientRect().top))).size }; });
+  expect(form && form.n > 0 && form.kept + form.broke === form.n && form.rows === 1, JSON.stringify(form));
+  await page.evaluate(([d, w]) => fetch('/api/daily', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day: d, working_on: w ?? '' }) }), [day, before]);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('The top tabs fade at their ends only when they scroll: a fitting strip carries no mask, so the active tab keeps its glass', async () => {
   const { page, errors } = await open({ width: 1180, height: 800 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/journal`);
