@@ -1,5 +1,6 @@
 'use client';
 
+import { celebratePayout } from '@/components/prop/PayoutMoment';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
@@ -459,8 +460,10 @@ function PayoutForm({ s, onClose, onSaved }: { s: HorizonsSummary; onClose: () =
     if (!account) return;
     const r = await fetch(`/api/prop/${encodeURIComponent(account)}/payouts`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ date, amount: Number(amount), received: received.trim() === '' ? null : Number(received), status: 'paid', note }) });
-    if (!r.ok) { setError((await r.json()).error ?? 'Could not log it.'); return; }
+    const j = await r.json() as { error?: string; payout?: { id: string; date: string } };
+    if (!r.ok) { setError(j.error ?? 'Could not log it.'); return; }
     await onSaved(); onClose();
+    if (j.payout) void celebratePayout(j.payout.id, j.payout.date);
   };
   if (!s.accounts.length) return (
     <div className="space-y-3"><h2 className="text-[17px] font-semibold">Log a payout</h2>

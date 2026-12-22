@@ -1,5 +1,6 @@
 'use client';
 
+import { celebratePayout, playPayout } from './PayoutMoment';
 import { Choice } from '@/components/ui/Select';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { SwapIn } from '@/components/ui/Motion';
@@ -282,10 +283,13 @@ function Payouts({ data, reload }: { data: AccountData; reload: () => void }) {
     const j = await r.json();
     if (!r.ok) { setErr(j.error); return; }
     setErr(null); setAmount(''); setReceived(''); reload();
+    if (j.payout?.status === 'paid') void celebratePayout(j.payout.id, j.payout.date);
   };
   const mark = async (p: PropPayout, st: PropPayout['status']) => {
     await fetch(`/api/prop/payouts/${p.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: st }) });
     reload();
+    // Paid today, whenever it was asked for.
+    if (st === 'paid') void celebratePayout(p.id, localDay());
   };
   const remove = async (p: PropPayout) => {
     if (!(await confirm({ title: 'Delete this payout?', body: 'The balance goes back up by its amount.', action: 'Delete payout' }))) return;
@@ -319,6 +323,7 @@ function Payouts({ data, reload }: { data: AccountData; reload: () => void }) {
                   <span className="flex items-center gap-2">
                     <Chip color={p.status === 'paid' ? 'rgb(var(--outcome-win))' : p.status === 'denied' ? 'rgb(var(--outcome-loss))' : 'rgb(var(--accent))'}>{p.status}</Chip>
                     {p.status === 'requested' && <><PillButton onClick={() => mark(p, 'paid')}>Paid</PillButton><PillButton onClick={() => mark(p, 'denied')}>Denied</PillButton></>}
+                    {p.status === 'paid' && <button type="button" onClick={() => void playPayout(p.id)} title="Play its animation" className="text-[11px]" style={{ color: 'var(--text-faint)' }} data-payout-play>Play</button>}
                     <button type="button" onClick={() => remove(p)} className="text-[11px]" style={{ color: 'var(--text-faint)' }}>Delete</button>
                   </span>
                 </li>

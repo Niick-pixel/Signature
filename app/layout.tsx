@@ -10,6 +10,7 @@ import { DailyWelcome } from '@/components/shell/DailyWelcome';
 import { WhatsNew } from '@/components/shell/WhatsNew';
 import { GlassLight } from '@/components/shell/GlassLight';
 import { LiquidEngine } from '@/components/glass/LiquidEngine';
+import { PayoutMoment } from '@/components/prop/PayoutMoment';
 import { ShareSheet } from '@/components/share/ShareSheet';
 import { AccountWizard } from '@/components/accounts/AccountWizard';
 import { PreferencesProvider } from '@/components/shell/PreferencesProvider';
@@ -87,6 +88,8 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           <LiquidEngine />
           {/* A day, week or month as a picture to save or copy (Share on the calendar, a day, Home). */}
           <ShareSheet />
+          {/* A payout marked paid: one screen for it (Settings → Prop turns it off). */}
+          <PayoutMoment />
           <AccountWizard />
           {/* Every part of the look in one window (the theme button's panel, Settings, L). */}
           <ThemeStudio />

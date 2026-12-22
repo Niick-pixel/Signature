@@ -1,5 +1,13 @@
 import { NextResponse } from 'next/server';
-import { deletePayout, updatePayoutStatus } from '@/db/prop';
+import { deletePayout, listPayouts, listPropAccounts, updatePayoutStatus } from '@/db/prop';
+import { listPurchases } from '@/db/path';
+import { payoutMoment } from '@/lib/payoutMoment';
+
+/** GET — a paid payout's figures, for its animation: what was received, which one it is, and the total so far. */
+export async function GET(_request: Request, ctx: { params: Promise<{ pid: string }> }) {
+  const m = payoutMoment((await ctx.params).pid, listPropAccounts(), listPayouts(), listPurchases());
+  return m ? NextResponse.json(m) : NextResponse.json({ error: 'No such paid payout.' }, { status: 404 });
+}
 
 /** PATCH { status, received? } — a requested payout paid or denied. */
 export async function PATCH(request: Request, ctx: { params: Promise<{ pid: string }> }) {

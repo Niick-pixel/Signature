@@ -137,6 +137,8 @@ export interface Preferences {
   propDayBoundary: 'calendar' | 'cme';
   /** Warn when this share (%) of the drawdown or daily limit is all that is left. */
   propWarnPct: number;
+  /** The payout animation, when a payout is marked paid (components/prop/PayoutMoment). */
+  payoutMoment: boolean;
   /** Show passed, failed and archived accounts in the hub. */
   propShowEnded: boolean;
   /** Phase 4. Analytics: which tab opens, which trades, and how it reads them. */
@@ -376,6 +378,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   planCardAdded: true,
   propDayBoundary: 'cme',
   propWarnPct: 25,
+  payoutMoment: true,
   propShowEnded: false,
   analyticsTab: 'time',
   analyticsWorld: 'all',

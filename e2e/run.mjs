@@ -2309,6 +2309,45 @@ await check('Share: the month card draws from the calendar, steps to a week and 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Payout: marked paid it plays once, with the same totals as the hub; asked for only, or an old one, it does not', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
+  await page.goto(`${BASE}/prop`);
+  const today = new Date().toLocaleDateString('en-CA');
+  const id = await page.evaluate(async (d) => (await fetch('/api/prop', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ firm: 'Lucid Trading', plan: '50K', label: 'PAYOUT-E2E', phase: 'funded', journal_account: 'Funded', started_on: d, start_balance: 50000, max_drawdown: 2000, payout_split: 0.9 }) }).then((r) => r.json())).account?.id, today);
+  expect(id, 'the funded account was made');
+  await page.goto(`${BASE}/prop/${id}?tab=payouts`);
+  await page.waitForSelector('[data-log-payout]');
+  await page.fill('[aria-label="Payout amount"]', '1000');
+  await page.getByText('Log payout', { exact: true }).click();
+  await page.waitForSelector('[data-payouts="1"]');
+  await page.waitForTimeout(500);
+  expect(await page.locator('[data-payout-moment]').count() === 0, 'only asked for: nothing plays');
+  await page.getByText('Paid', { exact: true }).first().click();
+  await page.waitForSelector('[data-payout-moment]', { timeout: 6000 });
+  await page.waitForFunction(() => document.querySelector('[data-payout-amount-shown]')?.textContent === '$900.00', null, { timeout: 6000 });
+  const hub = await page.evaluate(() => fetch('/api/prop').then((r) => r.json()).then((j) => j.ledger));
+  const facts = await page.textContent('[data-payout-facts]');
+  expect(facts.includes(`$${Math.round(hub.received).toLocaleString('en-US')}received in all`), `the hub's total: ${facts} vs ${hub.received}`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-payout-moment]', { state: 'detached', timeout: 4000 });
+  // An old one typed in to catch up.
+  await page.fill('[aria-label="Payout date"]', '2025-01-10');
+  await page.fill('[aria-label="Payout amount"]', '500');
+  await page.getByText('Already paid', { exact: true }).click();
+  await page.getByText('Log payout', { exact: true }).click();
+  await page.waitForSelector('[data-payouts="2"]');
+  await page.waitForTimeout(700);
+  expect(await page.locator('[data-payout-moment]').count() === 0, 'an old payout does not set it off');
+  await page.locator('[data-payout-play]').first().click();
+  await page.waitForSelector('[data-payout-moment]');
+  await page.click('[data-payout-close]');
+  await page.waitForSelector('[data-payout-moment]', { state: 'detached', timeout: 4000 });
+  await page.evaluate((i) => fetch(`/api/prop/${i}`, { method: 'DELETE' }), id);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Share a trade: the price replays to its result, saves as a picture and a video, on a picture of your own', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
   // A demo trade with prices, and the minutes around it as its price file.
