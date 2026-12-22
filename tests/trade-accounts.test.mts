@@ -158,4 +158,5 @@ test('a bad list never loses the trade; a wrong request is refused', async () =>
 test('the rollback leaves nothing of it behind', () => {
   getDb().exec(ROLLBACK);
   assert.equal((getDb().prepare("SELECT count(*) n FROM sqlite_master WHERE name LIKE '%trade_accounts%'").get() as { n: number }).n, 0);
+  assert.ok(trades.listTrades().length > 0 && trades.listTrades().every((x) => !x.copies), 'every trade still reads');
 });

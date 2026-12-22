@@ -2342,7 +2342,7 @@ await check('One trade on several accounts: picked in New trade, one trade with 
     expect(row.trades.length === 1 && row.trades[0].pnl === want, `its own share: ${JSON.stringify(row.trades)}`);
   }
   await page.context().close();
-  await fetch(`${BASE}/api/trades/${t.id}`, { method: 'DELETE' });
+  expect((await fetch(`${BASE}/api/trades/${t.id}?purge=1`, { method: 'DELETE' })).ok, 'the trade and its copies are gone for the checks after this one');
   for (const id of made) await fetch(`${BASE}/api/prop/${id}`, { method: 'DELETE' });
   expect(!errors.length, errors.join(' | '));
 });

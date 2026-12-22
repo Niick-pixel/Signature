@@ -6,7 +6,10 @@ import { placeTrade, type AccountOption, type TradeCopy } from '@/lib/tradeCopie
 type Row = TradeCopy & { trade_id: string };
 
 export function copiesFor(id?: string): Map<string, TradeCopy[]> {
-  const db = getDb(); const cols = 'SELECT trade_id, account, account_label, contracts, pnl_dollars FROM trade_accounts';
+  const db = getDb();
+  // A journal rolled back to before 063 still opens: every trade on its own account.
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'trade_accounts'").get()) return new Map();
+  const cols = 'SELECT trade_id, account, account_label, contracts, pnl_dollars FROM trade_accounts';
   const rows = (id ? db.prepare(`${cols} WHERE trade_id = ? ORDER BY created_at, rowid`).all(id) : db.prepare(`${cols} ORDER BY created_at, rowid`).all()) as unknown as Row[];
   const out = new Map<string, TradeCopy[]>();
   for (const { trade_id, ...c } of rows) out.set(trade_id, [...(out.get(trade_id) ?? []), { ...c }]);
