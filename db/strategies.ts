@@ -10,6 +10,7 @@ import {
   SIGNATURE, progress, readDoc, readStatus, strategyResults, strategyTrades,
   type ExampleKind, type Strategy, type StrategyDoc, type StrategyShot, type StrategyStatus, type WorldResult,
 } from '../lib/strategy';
+import type { RubricDefinition } from '../lib/customRubric';
 import type { Trade } from '../lib/types';
 
 /** Strategies (061): the page, its charts, and which trades are its own. The reading is lib/strategy. */
@@ -31,21 +32,25 @@ const shotsOf = (id: string): StrategyShot[] => (getDb().prepare('SELECT * FROM 
 const links = (): Map<string, string> => new Map((getDb().prepare('SELECT trade_id, strategy_id FROM strategy_trades').all() as Array<{ trade_id: string; strategy_id: string }>).map((r) => [r.trade_id, r.strategy_id]));
 
 /** The rubric it names, if it still exists. Its latest revision is the one its results are read at. */
-function rubricOf(s: Strategy): { id: string; name: string; revision: number | null } | null {
+export interface StrategyRubric { id: string; name: string; revision: number | null; description: string; trades: number;
+  /** What it asks. Null: Signature Grade, which is not made of steps you edit. */
+  definition: RubricDefinition | null; archived: boolean }
+function rubricOf(s: Strategy): StrategyRubric | null {
   if (!s.rubric_id) return null;
-  if (s.rubric_id === SIGNATURE) return { id: SIGNATURE, name: 'Signature Grade', revision: null };
+  if (s.rubric_id === SIGNATURE) return { id: SIGNATURE, name: 'Signature Grade', revision: null, description: '', trades: 0, definition: null, archived: false };
   const r = getRubric(s.rubric_id);
-  return r ? { id: r.id, name: r.name, revision: r.revision } : null;
+  return r ? { id: r.id, name: r.name, revision: r.revision, description: r.description, trades: r.trades ?? 0, definition: r.definition, archived: r.archived_at != null } : null;
 }
 
-export interface StrategyCard { id: string; name: string; summary: string; status: StrategyStatus; cover: string | null; progress: { done: number; of: number }; rubric: string | null; sample: number | null; results: { backtest: WorldResult; real: WorldResult } }
+export interface StrategyCard { color: string | null; id: string; name: string; summary: string; status: StrategyStatus; cover: string | null; progress: { done: number; of: number }; rubric: string | null; sample: number | null; results: { backtest: WorldResult; real: WorldResult } }
 export function strategyCards(): StrategyCard[] {
   const trades = listTrades(); const byHand = links();
   return allStrategies().map((s) => {
     const shots = shotsOf(s.id); const rubric = rubricOf(s);
     return {
       id: s.id, name: s.name, summary: s.summary, status: s.status,
-      cover: (shots.find((x) => x.place === 'idea') ?? shots.find((x) => x.kind === 'textbook') ?? shots[0])?.path ?? null,
+      color: s.doc.look.color,
+      cover: (shots.find((x) => x.id === s.doc.look.cover) ?? shots.find((x) => x.place === 'idea') ?? shots.find((x) => x.kind === 'textbook') ?? shots[0])?.path ?? null,
       progress: progress(s.doc, shots), rubric: rubric?.name ?? null, sample: s.doc.test.sample,
       results: strategyResults(strategyTrades(trades, { id: s.id, rubric_id: rubric?.id ?? null }, byHand, rubric?.revision ?? null).trades),
     };
@@ -59,7 +64,7 @@ const row = (t: Trade, byHand: boolean): StrategyTradeRow => ({
   grade: t.grade_letter ?? null, shot: t.screenshot_path || null, byHand,
 });
 export interface StrategyPage {
-  strategy: Strategy; shots: StrategyShot[]; rubric: { id: string; name: string } | null; older: number;
+  strategy: Strategy; shots: StrategyShot[]; rubric: StrategyRubric | null; older: number;
   /** Rubrics it can be graded on: yours not taken by another strategy, and Signature Grade when free. */
   rubrics: Array<{ id: string; name: string }>;
   results: { backtest: WorldResult; real: WorldResult }; trades: StrategyTradeRow[];
@@ -76,7 +81,7 @@ export function strategyPage(id: string): StrategyPage | null {
   const here = new Set(mine.trades.map((t) => t.id));
   const newest = (a: Trade, b: Trade) => b.date.localeCompare(a.date);
   return {
-    strategy: s, shots: shotsOf(id), rubric: rubric && { id: rubric.id, name: rubric.name }, older: mine.older,
+    strategy: s, shots: shotsOf(id), rubric, older: mine.older,
     rubrics: [{ id: SIGNATURE, name: 'Signature Grade' }, ...listRubrics({ archived: true }).filter((r) => !r.archived_at || r.id === rubric?.id).map((r) => ({ id: r.id, name: r.name }))].filter((r) => !taken.has(r.id)),
     results: strategyResults(mine.trades),
     trades: [...mine.trades].sort(newest).map((t) => row(t, byHand.get(t.id) === s.id)),
@@ -91,6 +96,23 @@ export function createStrategy(raw: { name?: unknown; summary?: unknown; doc?: u
   const id = crypto.randomUUID();
   getDb().prepare('INSERT INTO strategies (id, name, summary, doc) VALUES (?, ?, ?, ?)').run(id, text(raw.name, 80) || 'New strategy', text(raw.summary, 300), JSON.stringify(readDoc(raw.doc)));
   return getStrategy(id)!;
+}
+
+/** The same page to change: its words, layout and charts. Not its trades, its rubric (one strategy each) or its status. */
+export function duplicateStrategy(id: string): Strategy | null {
+  const s = getStrategy(id);
+  if (!s) return null;
+  const db = getDb(); const copy = crypto.randomUUID();
+  let cover: string | null = null;
+  db.exec('SAVEPOINT copy_strategy');
+  try {
+    db.prepare('INSERT INTO strategies (id, name, summary, doc) VALUES (?, ?, ?, ?)').run(copy, `${s.name.slice(0, 75)} copy`, s.summary, JSON.stringify(s.doc));
+    // The files are shared: one is deleted with the last page or trade that shows it.
+    for (const x of shotsOf(id)) { const made = addStrategyShot(copy, x.place, x.path, x.kind, x.caption); if (x.id === s.doc.look.cover) cover = made.id; }
+    db.prepare('UPDATE strategies SET doc = ? WHERE id = ?').run(JSON.stringify({ ...s.doc, look: { ...s.doc.look, cover } }), copy);
+    db.exec('RELEASE copy_strategy');
+  } catch (e) { db.exec('ROLLBACK TO copy_strategy; RELEASE copy_strategy'); throw e; }
+  return getStrategy(copy);
 }
 
 /** Only what was sent changes: the page saves its words, the header its status and rubric. */

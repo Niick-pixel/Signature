@@ -136,7 +136,8 @@ function DecideStep({ onSaved, onFresh, keep, switcher }: { onSaved: (t: Trade) 
     if (planAsk?.source === 'replay') return BACKTEST;
     const asked = query.get('account');
     if (planAsk?.source === 'prep' && asked && (PLAN_ACCOUNTS as readonly string[]).includes(asked)) return asked as Account;
-    const last = keep?.account ?? carry?.account ?? read(LAST_ACCOUNT_KEY);
+    // ?test=1: opened from a strategy's page to log a backtest of it.
+    const last = keep?.account ?? (query.get('test') === '1' ? BACKTEST : null) ?? carry?.account ?? read(LAST_ACCOUNT_KEY);
     return (ACCOUNTS as readonly string[]).includes(last ?? '') ? last as Account : BACKTEST;
   });
   const backtest = account === BACKTEST;

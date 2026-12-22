@@ -3,10 +3,13 @@
 /** The Strategies tab: every strategy as a card, and where a new one starts. */
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
+import { useConfirm } from '@/components/ui/Confirm';
 import { navigate } from '@/lib/nav';
+import { hexToRgb } from '@/lib/preferences';
 import { press, spring } from '@/lib/motion';
 import { STATUS_LABEL, STATUS_MEANS, STRATEGY_STARTERS, sampleState, type StrategyStarter, type StrategyStatus } from '@/lib/strategy';
 import type { StrategyCard } from '@/db/strategies';
@@ -22,6 +25,18 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const confirm = useConfirm();
+  const [menu, setMenu] = useState<string | null>(null);
+  const act = async (url: string, init: RequestInit) => {
+    setMenu(null); setError(null);
+    const r = await fetch(url, init).catch(() => null);
+    if (r?.ok) router.refresh(); else setError('Not saved. Try again.');
+  };
+  const duplicate = (c: StrategyCard) => void act('/api/strategies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: c.id }) });
+  const remove = async (c: StrategyCard) => {
+    if (await confirm({ title: `Delete ${c.name}?`, body: 'The page and its charts are deleted for good. Its trades and its rubric stay in the journal.', action: 'Delete strategy' })) await act(`/api/strategies/${c.id}`, { method: 'DELETE' });
+  };
   const open = choosing || cards.length === 0;
   const start = async (s: StrategyStarter) => {
     if (busy) return;
@@ -38,6 +53,7 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
       <InTitleBar merged={<MergedHeader data="strategies" title="Strategies" sub={sub}>{add}</MergedHeader>}
         inline={<div className="mb-5 flex items-end justify-between gap-4"><div><h1 className="text-[24px] font-semibold tracking-tight">Strategies</h1><p className="mt-0.5 text-[12.5px]" style={faint}>{sub}</p></div>{add}</div>} />
 
+      {error && <p role="alert" className="mb-3 text-[12px]" style={{ color: 'rgb(var(--grade-f))' }}>{error}</p>}
       {open && (
         <section className="mb-6" data-strategy-starters>
           <h2 className="text-[14px] font-semibold">{cards.length ? 'Start from' : 'Write your first strategy'}</h2>
@@ -51,7 +67,6 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
               </motion.button>
             ))}
           </div>
-          {error && <p role="alert" className="mt-2 text-[12px]" style={{ color: 'rgb(var(--grade-f))' }}>{error}</p>}
         </section>
       )}
 
@@ -64,7 +79,7 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
               <span aria-hidden className="size-1.5 rounded-full" style={{ background: STATUS_TONE[status] }} />{STATUS_LABEL[status]} <span className="font-normal tabular-nums">{list.length}</span>
             </h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {list.map((c) => <Card key={c.id} c={c} />)}
+              {list.map((c) => <Card key={c.id} c={c} menu={menu === c.id} onMenu={() => setMenu((m) => (m === c.id ? null : c.id))} onDuplicate={() => duplicate(c)} onDelete={() => void remove(c)} />)}
             </div>
           </section>
         );
@@ -73,17 +88,28 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
   );
 }
 
-function Card({ c }: { c: StrategyCard }) {
+function Card({ c, menu, onMenu, onDuplicate, onDelete }: { c: StrategyCard; menu: boolean; onMenu: () => void; onDuplicate: () => void; onDelete: () => void }) {
   const line = (label: string, n: number, avg: number | null) => (n ? (
     <span key={label} className="tabular-nums"><span style={faint}>{label} </span>{n} trade{n === 1 ? '' : 's'}{sampleState(n, c.sample).early ? <span style={faint}> · early</span> : <> · {rText(avg)} avg</>}</span>
   ) : null);
   const { backtest, real } = c.results;
+  const tone = hexToRgb(c.color);
+  const chip = 'rounded-full border px-2.5 py-1 text-[11.5px] font-medium';
+  const chipStyle = { background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)' } as const;
   return (
-    <motion.button type="button" onClick={() => navigate(`/strategy/${c.id}`)} whileTap={press} whileHover={{ y: -2 }} transition={spring} data-strategy-card={c.id}
-      className="glass flex flex-col overflow-hidden rounded-[calc(22px*var(--rk))] text-left" style={{ opacity: c.status === 'retired' ? 0.75 : 1 }}>
+    <motion.div className="relative grid" whileHover={{ y: -2 }} transition={spring} style={tone ? { ['--accent' as string]: tone } : undefined}>
+    <div className="absolute right-3 top-3 z-10 flex gap-1.5" data-card-tools>
+      {menu && <>
+        <button type="button" onClick={onDuplicate} className={chip} style={chipStyle} data-card-duplicate>Duplicate</button>
+        <button type="button" onClick={onDelete} className={chip} style={{ ...chipStyle, color: 'rgb(var(--grade-f))' }} data-card-delete>Delete</button>
+      </>}
+      <button type="button" onClick={onMenu} aria-expanded={menu} aria-label={`Options for ${c.name}`} className="grid size-7 place-items-center rounded-full border text-[13px] leading-none" style={{ ...chipStyle, ...dim }} data-card-menu>{menu ? '✕' : '⋯'}</button>
+    </div>
+    <motion.button type="button" onClick={() => navigate(`/strategy/${c.id}`)} whileTap={press} transition={spring} data-strategy-card={c.id}
+      className="glass flex min-w-0 flex-col overflow-hidden rounded-[calc(22px*var(--rk))] text-left" style={{ opacity: c.status === 'retired' ? 0.75 : 1 }}>
       {c.cover && <img src={`/api/screenshots/${c.cover}?w=720`} alt="" className="aspect-[16/8] w-full object-cover" loading="lazy" />}
       <span className="flex flex-1 flex-col px-5 py-4">
-        <span className="block truncate text-[15px] font-semibold tracking-tight">{c.name}</span>
+        <span className={`flex items-center gap-2 text-[15px] font-semibold tracking-tight ${c.cover ? '' : 'pr-9'}`}>{tone && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: `rgb(${tone})` }} />}<span className="truncate">{c.name}</span></span>
         <span className="mt-1 line-clamp-2 block text-[12px] leading-snug" style={dim}>{c.summary || 'No summary yet.'}</span>
         <span className="mt-auto block pt-3.5">
           <span className="flex items-center gap-2.5 text-[11px]" style={faint}>
@@ -97,5 +123,6 @@ function Card({ c }: { c: StrategyCard }) {
         </span>
       </span>
     </motion.button>
+    </motion.div>
   );
 }

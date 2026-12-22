@@ -241,9 +241,14 @@ preview grades as you build. New trade then asks your steps, with the same clock
 
 A page for each strategy (key **9**): the idea, where it works, indicators, the steps with your charts,
 the trade, examples, what makes it wrong, the test, and notes. It saves as you type, and a pasted chart goes to
-the part you are in. **Make a rubric from the steps** joins it to New trade: every trade graded on
+the part you are in. Its rubric joins it to New trade: every trade graded on
 that rubric appears on the page. You can also add trades by hand. Results show backtests and real accounts
 apart, and say when it is too early to tell.
+
+**Customize** changes one strategy's page: the order and names of its sections, which ones show, sections of
+your own, its colour, and the chart on its card. **Its rubric** makes a rubric from the steps, from scratch or
+from an outline (or takes one you have), lets you try it on the page, and opens New trade on it to log a
+backtest. Duplicate and Delete are there and under **⋯** on each card; deleting a page keeps its trades.
 
 ## Path: your goals, as steps
 

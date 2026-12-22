@@ -24,6 +24,21 @@ export interface StrategyStep { id: string; title: string; body: string }
 export interface Mistake { id: string; what: string; instead: string }
 export interface StrategyNote { id: string; at: string; body: string }
 export interface StrategyTest { expect: string; how: string; sample: number | null; keepIf: string; dropIf: string }
+/** A section of your own: a title, words, and charts at `own:<id>`. */
+export interface OwnSection { id: string; title: string; body: string }
+/** How this page is laid out. Everything empty: the page as it comes. */
+export interface StrategyLook {
+  /** Section keys, own ones as `own:<id>`; one that is missing sits where it comes by default. */
+  order: string[];
+  /** Left out of the page. What was written in them is kept. */
+  hidden: string[];
+  /** Built-in sections under another title. */
+  names: Partial<Record<SectionKey, string>>;
+  /** The page's colour (hex), over the theme's. */
+  color: string | null;
+  /** The chart on its card: a shot's id. Null: the first one. */
+  cover: string | null;
+}
 export interface StrategyDoc {
   what: string; why: string;
   markets: string; sessions: string; timeframes: string; works: string; avoid: string;
@@ -33,6 +48,8 @@ export interface StrategyDoc {
   invalid: string; mistakes: Mistake[];
   test: StrategyTest;
   notes: StrategyNote[];
+  own: OwnSection[];
+  look: StrategyLook;
 }
 export type ExampleKind = 'textbook' | 'failed';
 export interface StrategyShot { id: string; strategy_id: string; place: string; path: string; caption: string; kind: ExampleKind | null; created_at: string }
@@ -52,7 +69,7 @@ export const EARLY = 20;
 export const emptyDoc = (): StrategyDoc => ({
   what: '', why: '', markets: '', sessions: '', timeframes: '', works: '', avoid: '', indicators: [], steps: [],
   entry: '', stop: '', target: '', manage: '', invalid: '', mistakes: [],
-  test: { expect: '', how: '', sample: null, keepIf: '', dropIf: '' }, notes: [],
+  test: { expect: '', how: '', sample: null, keepIf: '', dropIf: '' }, notes: [], own: [], look: { order: [], hidden: [], names: {}, color: null, cover: null },
 });
 export const newItemId = (): string => `i${Math.random().toString(36).slice(2, 10)}`;
 
@@ -86,15 +103,28 @@ export function readDoc(raw: unknown): StrategyDoc {
     mistakes: items<Mistake>(r.mistakes, (x) => ({ what: long(x.what, 1000), instead: long(x.instead, 1000) })),
     test: { expect: long(t.expect), how: long(t.how), sample: Number.isInteger(sample) && sample > 0 && sample <= 1000 ? sample : null, keepIf: long(t.keepIf), dropIf: long(t.dropIf) },
     notes: items<StrategyNote>(r.notes, (x) => ({ at: typeof x.at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.at) ? x.at : '', body: long(x.body) })),
+    own: items<OwnSection>(r.own, (x) => ({ title: line(x.title, 60), body: long(x.body) })),
+    look: readLook(r.look),
+  };
+}
+const isPlace = (v: unknown): v is string => typeof v === 'string' && (SECTIONS.some((s) => s.key === v) || /^own:[a-z0-9]{1,24}$/i.test(v));
+function readLook(raw: unknown): StrategyLook {
+  const r = obj(raw); const names = obj(r.names);
+  const keys = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).filter(isPlace))].slice(0, SECTIONS.length + MAX_ITEMS);
+  return {
+    order: keys(r.order), hidden: keys(r.hidden),
+    names: Object.fromEntries(SECTIONS.flatMap((s) => { const n = line(names[s.key], 60).trim(); return n && n !== s.title ? [[s.key, n]] : []; })),
+    color: typeof r.color === 'string' && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : null,
+    cover: typeof r.cover === 'string' && /^[a-z0-9-]{1,40}$/i.test(r.cover) ? r.cover : null,
   };
 }
 export const readStatus = (v: unknown): StrategyStatus => (STATUSES.includes(v as StrategyStatus) ? v as StrategyStatus : 'idea');
 /** A place a chart can sit on the page. */
-export const readPlace = (v: unknown): string | null => (typeof v === 'string' && /^(idea|example|(step|indicator):[a-z0-9]{1,24})$/i.test(v) ? v : null);
+export const readPlace = (v: unknown): string | null => (typeof v === 'string' && /^(idea|example|(step|indicator|own):[a-z0-9]{1,24})$/i.test(v) ? v : null);
 
 /* ───────────────────────── the page's sections ───────────────────────── */
 
-export type SectionKey = 'idea' | 'where' | 'indicators' | 'steps' | 'trade' | 'examples' | 'mistakes' | 'test' | 'notes';
+export type SectionKey = 'idea' | 'where' | 'indicators' | 'steps' | 'trade' | 'examples' | 'mistakes' | 'rubric' | 'test' | 'notes';
 export const SECTIONS: ReadonlyArray<{ key: SectionKey; title: string; ask: string; optional?: boolean }> = [
   { key: 'idea', title: 'The idea', ask: 'What it is, and why it should work.' },
   { key: 'where', title: 'Where it works', ask: 'The market, the hours, and the conditions that suit it.' },
@@ -103,12 +133,31 @@ export const SECTIONS: ReadonlyArray<{ key: SectionKey; title: string; ask: stri
   { key: 'trade', title: 'The trade', ask: 'Entry, stop, target, and what you do in between.' },
   { key: 'examples', title: 'Examples', ask: 'Charts: the textbook ones, and the ones that failed.' },
   { key: 'mistakes', title: 'When it is wrong', ask: 'What cancels the setup, and the mistakes you make with it.' },
+  { key: 'rubric', title: 'Its rubric', ask: 'The questions New trade asks before you take it. Every trade graded on it joins this page.', optional: true },
   { key: 'test', title: 'The test', ask: 'How many trades, and what result keeps it or drops it. Write it before the results.' },
   { key: 'notes', title: 'Notes', ask: 'What you understand so far, and what you do not yet.', optional: true },
 ];
+/** One section as this page shows it. */
+export interface PlacedSection { key: string; title: string; ask: string; optional: boolean; hidden: boolean; own: OwnSection | null }
+/** Every section in this page's order, the hidden ones marked. */
+export function placedSections(d: Pick<StrategyDoc, 'own' | 'look'>): PlacedSection[] {
+  const all: PlacedSection[] = [
+    ...SECTIONS.map((s) => ({ key: s.key as string, title: d.look.names[s.key] ?? s.title, ask: s.ask, optional: !!s.optional, own: null })),
+    ...d.own.map((o) => ({ key: `own:${o.id}`, title: o.title.trim() || 'Untitled', ask: 'A section of your own.', optional: true, own: o })),
+  ].map((s) => ({ ...s, hidden: d.look.hidden.includes(s.key) }));
+  const by = new Map(all.map((s) => [s.key, s]));
+  const order = d.look.order.filter((k) => by.has(k));
+  // One the saved order has never seen goes after the one it follows by default.
+  all.forEach((s, i) => {
+    if (order.includes(s.key)) return;
+    const before = all.slice(0, i).reverse().find((x) => order.includes(x.key));
+    order.splice(before ? order.indexOf(before.key) + 1 : 0, 0, s.key);
+  });
+  return order.map((k) => by.get(k)!);
+}
 const has = (...v: string[]) => v.some((x) => x.trim() !== '');
 /** Which sections have something in them. */
-export function filled(d: StrategyDoc, shots: ReadonlyArray<Pick<StrategyShot, 'place'>>): Record<SectionKey, boolean> {
+export function filled(d: StrategyDoc, shots: ReadonlyArray<Pick<StrategyShot, 'place'>>, rubric = false): Record<string, boolean> {
   return {
     idea: has(d.what, d.why) || shots.some((s) => s.place === 'idea'),
     where: has(d.markets, d.sessions, d.timeframes, d.works, d.avoid),
@@ -119,12 +168,13 @@ export function filled(d: StrategyDoc, shots: ReadonlyArray<Pick<StrategyShot, '
     mistakes: has(d.invalid) || d.mistakes.some((x) => has(x.what, x.instead)),
     // How it will be tested is not yet a test: that takes a number of trades, or a line that keeps or drops it.
     test: d.test.sample != null || has(d.test.keepIf, d.test.dropIf),
-    notes: d.notes.some((x) => has(x.body)),
+    notes: d.notes.some((x) => has(x.body)), rubric,
+    ...Object.fromEntries(d.own.map((o) => [`own:${o.id}`, has(o.body) || shots.some((s) => s.place === `own:${o.id}`)])),
   };
 }
-/** How much of it is written: the sections every strategy needs. */
+/** How much of it is written: the sections every strategy needs, less the ones this page leaves out. */
 export function progress(d: StrategyDoc, shots: ReadonlyArray<Pick<StrategyShot, 'place'>>): { done: number; of: number } {
-  const f = filled(d, shots); const need = SECTIONS.filter((s) => !s.optional);
+  const f = filled(d, shots); const need = SECTIONS.filter((s) => !s.optional && !d.look.hidden.includes(s.key));
   return { done: need.filter((s) => f[s.key]).length, of: need.length };
 }
 
@@ -195,14 +245,17 @@ export function strategyText(s: Pick<Strategy, 'name' | 'summary' | 'status' | '
   out.push(`Status: ${STATUS_LABEL[s.status]}${rubric ? `. Graded on ${rubric}` : ''}.`, '');
   const section = (title: string, parts: Array<string | null>) => { const p = parts.filter((x): x is string => !!x); if (p.length) out.push(`## ${title}`, '', ...p.flatMap((x) => [x, ''])); };
   const part = (label: string, v: string) => (v.trim() ? `**${label}:** ${v.trim()}` : null);
-  section('The idea', [d.what.trim(), part('Why it should work', d.why)]);
-  section('Where it works', [part('Markets', d.markets), part('Hours', d.sessions), part('Timeframes', d.timeframes), part('Suits it', d.works), part('Stay out when', d.avoid)]);
-  section('Indicators and tools', d.indicators.map((x) => (has(x.name, x.settings, x.use) ? `- **${x.name.trim() || 'Unnamed'}**${x.settings.trim() ? ` (${x.settings.trim()})` : ''}${x.use.trim() ? `: ${x.use.trim()}` : ''}` : null)));
-  section('The steps', d.steps.filter((x) => has(x.title, x.body)).map((x, i) => `${i + 1}. **${x.title.trim() || 'Untitled'}**${x.body.trim() ? `\n   ${x.body.trim().replace(/\n/g, '\n   ')}` : ''}`));
-  section('The trade', [part('Entry', d.entry), part('Stop', d.stop), part('Target', d.target), part('Management', d.manage)]);
-  section('When it is wrong', [part('Cancels it', d.invalid), ...d.mistakes.map((x) => (has(x.what, x.instead) ? `- ${x.what.trim()}${x.instead.trim() ? ` Instead: ${x.instead.trim()}` : ''}` : null))]);
-  section('The test', [part('What I expect', d.test.expect), part('How', d.test.how), d.test.sample ? `**Sample:** ${d.test.sample} trades` : null, part('Keep it if', d.test.keepIf), part('Drop it if', d.test.dropIf)]);
-  section('Notes', d.notes.map((x) => (x.body.trim() ? `${x.at ? `**${x.at}** ` : ''}${x.body.trim()}` : null)));
+  const parts: Partial<Record<string, Array<string | null>>> = {
+    idea: [d.what.trim(), part('Why it should work', d.why)],
+    where: [part('Markets', d.markets), part('Hours', d.sessions), part('Timeframes', d.timeframes), part('Suits it', d.works), part('Stay out when', d.avoid)],
+    indicators: d.indicators.map((x) => (has(x.name, x.settings, x.use) ? `- **${x.name.trim() || 'Unnamed'}**${x.settings.trim() ? ` (${x.settings.trim()})` : ''}${x.use.trim() ? `: ${x.use.trim()}` : ''}` : null)),
+    steps: d.steps.filter((x) => has(x.title, x.body)).map((x, i) => `${i + 1}. **${x.title.trim() || 'Untitled'}**${x.body.trim() ? `\n   ${x.body.trim().replace(/\n/g, '\n   ')}` : ''}`),
+    trade: [part('Entry', d.entry), part('Stop', d.stop), part('Target', d.target), part('Management', d.manage)],
+    mistakes: [part('Cancels it', d.invalid), ...d.mistakes.map((x) => (has(x.what, x.instead) ? `- ${x.what.trim()}${x.instead.trim() ? ` Instead: ${x.instead.trim()}` : ''}` : null))],
+    test: [part('What I expect', d.test.expect), part('How', d.test.how), d.test.sample ? `**Sample:** ${d.test.sample} trades` : null, part('Keep it if', d.test.keepIf), part('Drop it if', d.test.dropIf)],
+    notes: d.notes.map((x) => (x.body.trim() ? `${x.at ? `**${x.at}** ` : ''}${x.body.trim()}` : null)),
+  };
+  for (const x of placedSections(d)) if (!x.hidden) section(x.title, x.own ? [x.own.body.trim()] : parts[x.key] ?? []);
   return `${out.join('\n').trim()}\n`;
 }
 

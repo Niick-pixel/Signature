@@ -29,8 +29,17 @@ export const TYPING_IDLE = 800;
 // Not inside a widget's scroll box: its edge fade is a mask, which would cut the lens off from what is
 // behind it (the backdrop-root rule). Those controls get the shadow-drawn rim instead (globals.css).
 const TARGETS = '.bar-ctl, [data-liquid]';
-/** After the last scroll event, how long until the lenses in that scroller bend again (ms). */
-const SCROLL_IDLE = 150;
+/**
+ * The box this lens scrolls in is moved as one piece (globals.css, [data-lg-scroller]). Left to itself the
+ * browser moves the glass and the previews at once and repaints the text around them a frame later, so they
+ * slide apart; as one piece the lenses can keep bending what is behind them while it scrolls.
+ */
+function markScroller(el: HTMLElement) {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (p.dataset.lgScroller != null) return;
+    if (/auto|scroll/.test(getComputedStyle(p).overflowY)) { p.dataset.lgScroller = ''; return; }
+  }
+}
 
 function paramsFor(el: HTMLElement, h: number): GlassParams {
   const [bezel, refraction, frost] = (el.dataset.liquid ?? '').split(',').map((v) => (v === '' ? NaN : Number(v)));
@@ -84,6 +93,7 @@ export function LiquidEngine() {
       for (const el of want) {
         if (surfaces.has(el)) continue;
         surfaces.set(el, new GlassSurface(el));
+        markScroller(el);
         resize.observe(el);
         fit(el);
       }
@@ -132,28 +142,8 @@ export function LiquidEngine() {
     };
     document.addEventListener('input', onInput, true);
 
-    /*
-      Scrolling: the lenses inside whatever is scrolling frost until it stops. The bend is an SVG filter
-      run on the CPU; the scroll itself runs on the compositor, so mid-scroll every lens was redrawn a beat
-      behind the text around it (Settings showed it most: buttons and labels sliding apart). Frost runs on
-      the compositor too, so the two move as one; the bend comes back 150 ms after the last scroll.
-    */
-    const scrolling = new Map<Element, number>();
-    const onScroll = (e: Event) => {
-      const t = e.target;
-      const el = t instanceof Element ? t : t === document ? root : null;
-      if (!el || !surfaces.size) return;
-      const known = scrolling.get(el);
-      if (known != null) clearTimeout(known);
-      else el.setAttribute('data-lg-scrolling', '');
-      scrolling.set(el, window.setTimeout(() => { el.removeAttribute('data-lg-scrolling'); scrolling.delete(el); }, SCROLL_IDLE));
-    };
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-
     return () => {
       document.removeEventListener('input', onInput, true);
-      document.removeEventListener('scroll', onScroll, true);
-      for (const [el, id] of scrolling) { clearTimeout(id); el.removeAttribute('data-lg-scrolling'); }
       for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }
       if (frame) cancelAnimationFrame(frame);
       dom.disconnect(); attrs.disconnect(); resize.disconnect(); offTier();

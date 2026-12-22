@@ -2768,6 +2768,87 @@ await check('Strategies: a page from a starter saves as you type, takes charts, 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Scrolling: a box that holds lenses moves as one piece, and its glass keeps bending while it scrolls', async () => {
+  const { page, errors } = await open({ width: 1500, height: 900 }, { glassStyle: 'liquid', glassTier: 'full' });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('signature:settings-toggle', { detail: { cat: 'appearance' } })));
+  await page.waitForSelector('[data-settings-window] [data-lg-scroller] [data-lg-on]');
+  await page.waitForFunction(() => !document.querySelector('[data-glass-drop]'));
+  const s = await page.evaluate(async () => {
+    const box = [...document.querySelectorAll('[data-settings-window] [data-lg-scroller]')].find((x) => x.scrollHeight > x.clientHeight + 200); const lens = box.querySelector('[data-lg-on]');
+    box.style.scrollBehavior = 'auto'; box.scrollTop = 60;
+    const seen = [];
+    for (let i = 0; i < 4; i++) { await new Promise((r) => requestAnimationFrame(r)); box.scrollTop += 10; seen.push(getComputedStyle(lens, '::before').backdropFilter); }
+    return { moved: box.scrollTop > 60, will: getComputedStyle(box).willChange, seen };
+  });
+  expect(s.moved && s.will === 'scroll-position', `it moves as one: ${s.will}`);
+  expect(s.seen.every((f) => /url\(/.test(f)), `it bends on every frame of the scroll: ${s.seen.join(' | ')}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Strategies: customised, given a rubric, tested on it, duplicated and deleted, all from its page and its card', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 }, { nav: 'side' });
+  const id = await page.evaluate(async () => (await (await fetch('/api/strategies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'E2E layout', doc: { what: 'w', steps: [{ id: 'a', title: 'Trend' }] } }) })).json()).id);
+  await page.goto(`${BASE}/strategy/${id}?edit=1`);
+  await page.waitForSelector('[data-strategy-outline]');
+  await page.waitForTimeout(600);
+  const doc = () => page.evaluate(async (i) => (await (await fetch(`/api/strategies/${i}`)).json()).strategy.doc, id);
+  const keys = () => page.locator('[data-section]').evaluateAll((l) => l.map((x) => x.dataset.section));
+  await page.click('[data-customize]');
+  await page.waitForSelector('[data-strategy-customize]');
+  await page.click('[data-layout-row=where] [data-section-show]');
+  await page.click('[data-layout-row=steps] [aria-label*=" up"]');
+  await page.fill('[data-layout-row=idea] input', 'Thesis');
+  await page.click('[data-add-section]');
+  const own = await page.locator('[data-layout-row^="own:"]').getAttribute('data-layout-row');
+  await page.fill(`[data-layout-row="${own}"] input`, 'Psychology');
+  await page.locator('[data-page-color^="#"]').first().click();
+  await page.click('[data-customize-done]');
+  await page.waitForSelector('[data-strategy-customize]', { state: 'detached' });
+  await page.waitForSelector('[data-save-state=saved]');
+  const k = await keys(); const d = await doc();
+  expect(!k.includes('where') && k.indexOf('steps') < k.indexOf('indicators') && k.at(-1) === own, `the page follows: ${k.join()}`);
+  expect(d.look.names.idea === 'Thesis' && d.own[0].title === 'Psychology' && /^#/.test(d.look.color), `it is saved: ${JSON.stringify(d.look)}`);
+  // Its rubric, from an outline that is already whole; then tried, then a backtest opened on it.
+  await page.click('[data-rubric-way=blank] [data-blank-rubric]');
+  await page.waitForSelector('[data-rubric-editor]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-rubric-editor]', { state: 'detached' });
+  await page.locator('[data-rubric-way=outline] button').first().click();
+  await page.locator('[role=option]').filter({ hasText: 'VWAP' }).first().click();
+  await page.waitForSelector('[data-rubric-editor]');
+  await page.locator('[data-rubric-editor] button', { hasText: /^(Save|Create)/ }).first().click();
+  await page.waitForSelector('[data-log-backtest]');
+  await page.click('[data-try-rubric]');
+  await page.waitForSelector('[data-rubric-try] [data-rubric=custom]');
+  const rubric = await page.locator('[data-strategy-rubric]').getAttribute('data-strategy-rubric');
+  await page.evaluate(() => localStorage.setItem('signature.lastAccount', 'Live'));
+  await page.click('[data-log-backtest]');
+  await page.waitForSelector(`[data-custom-rubric]`);
+  await page.waitForSelector(`[data-rubric-switch="${rubric}"]`);
+  expect(/Backtest/.test(await page.locator('[data-custom-rubric]').innerText()), 'on the backtest account');
+  await windowSettled(page);
+  await page.keyboard.press('Escape');
+  await page.waitForURL(`**/strategy/${id}*`);
+  // A copy and a delete, from the cards.
+  await page.goto(`${BASE}/strategy`);
+  const card = (n) => page.locator('[data-card-tools]').filter({ has: page.locator(`[aria-label="Options for ${n}"]`) });
+  await page.waitForTimeout(500);
+  await card('E2E layout').locator('[data-card-menu]').click();
+  await card('E2E layout').locator('[data-card-duplicate]').click();
+  await card('E2E layout copy').waitFor();
+  for (const n of ['E2E layout copy', 'E2E layout']) {
+    await card(n).locator('[data-card-menu]').click();
+    await card(n).locator('[data-card-delete]').click();
+    await page.locator('[data-confirm] button', { hasText: 'Delete strategy' }).click();
+    await card(n).waitFor({ state: 'detached' });
+  }
+  await page.evaluate((r) => fetch(`/api/rubrics/${r}`, { method: 'DELETE' }), rubric);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

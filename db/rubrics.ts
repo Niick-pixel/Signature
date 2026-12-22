@@ -83,5 +83,8 @@ export function setActiveRubric(id: string | null): string | null {
   return activeRubric();
 }
 
-/** What New trade needs: your rubrics and the one it opens with. */
-export const rubricsForForm = (): { rubrics: CustomRubric[]; active: string | null } => ({ rubrics: listRubrics(), active: activeRubric() });
+/** What New trade needs: your rubrics and the one it opens with: the one asked for (?rubric=, 'signature' is Signature Grade), else the usual one. */
+export function rubricsForForm(asked?: string): { rubrics: CustomRubric[]; active: string | null } {
+  const rubrics = listRubrics();
+  return { rubrics, active: asked === 'signature' ? null : rubrics.find((r) => r.id === asked)?.id ?? activeRubric() };
+}

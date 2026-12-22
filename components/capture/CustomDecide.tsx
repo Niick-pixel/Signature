@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { Segmented } from '@/components/ui/Segmented';
@@ -44,8 +45,10 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher }: {
   const [now, setNow] = useState(() => Date.now());
   const [carry] = useState(() => (typeof window === 'undefined' ? null : readCarry()));
   useEffect(() => { clearCarry(); }, []);
+  // ?test=1: opened from a strategy's page to log a backtest of it.
+  const testing = useSearchParams().get('test') === '1';
   const [account, setAccount] = useState<Account>(() => {
-    const last = keep?.account ?? carry?.account ?? read(LAST_ACCOUNT_KEY);
+    const last = keep?.account ?? (testing ? BACKTEST : null) ?? carry?.account ?? read(LAST_ACCOUNT_KEY);
     return (ACCOUNTS as readonly string[]).includes(last ?? '') ? last as Account : BACKTEST;
   });
   const backtest = account === BACKTEST;

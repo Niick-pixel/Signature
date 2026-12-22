@@ -6,29 +6,30 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
-import { Select } from '@/components/ui/Select';
 import { Overlay } from '@/components/ui/Overlay';
 import { useConfirm } from '@/components/ui/Confirm';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { RubricEditor, type EditorTarget } from '@/components/rubric/RubricEditor';
 import { navigate } from '@/lib/nav';
 import { localDay } from '@/lib/day';
+import { hexToRgb } from '@/lib/preferences';
 import { press, spring } from '@/lib/motion';
 import {
-  SAMPLES, SECTIONS, STATUSES, STATUS_LABEL, STATUS_MEANS, filled, newItemId, rubricFromSteps, strategyText,
+  SAMPLES, STATUSES, STATUS_LABEL, STATUS_MEANS, filled, newItemId, placedSections, rubricFromSteps, strategyText,
   type ExampleKind, type SectionKey, type StrategyDoc, type StrategyShot, type StrategyStatus,
 } from '@/lib/strategy';
 import type { StrategyPage } from '@/db/strategies';
 import { StrategyResults } from './StrategyResults';
+import { StrategyCustomize } from './StrategyCustomize';
+import { StrategyRubricPart } from './StrategyRubricPart';
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
 const tight = '!px-3.5 !py-1.5 !text-[12px]';
-const small = '!px-3 !py-1 !text-[11.5px]';
 const IMAGES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'];
 type Save = 'saved' | 'saving' | 'failed';
 type Words = Partial<{ name: string; summary: string; doc: StrategyDoc }>;
@@ -166,7 +167,8 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
   const [big, setBig] = useState<StrategyShot | null>(null);
   const [bigShown, setBigShown] = useState<StrategyShot | null>(null);
   const [rubricDraft, setRubricDraft] = useState<EditorTarget | null>(null);
-  const [current, setCurrent] = useState<SectionKey>('idea');
+  const [current, setCurrent] = useState<string>('idea');
+  const [customizing, setCustomizing] = useState(false);
   const { state, queue, flush } = useAutosave(id);
   const { strategy: s, shots, rubric } = page;
   const base = `/api/strategies/${id}`;
@@ -192,6 +194,10 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
     return j as T;
   }, []);
   const reload = useCallback(async () => { const p = await call<StrategyPage>(base, 'GET'); if (p) setPage(p); }, [base, call]);
+  // Back from New trade (it opens over this page): what was logged there is here.
+  const here = usePathname() === `/strategy/${id}`;
+  const wasHere = useRef(true);
+  useEffect(() => { if (here && !wasHere.current) void reload(); wasHere.current = here; }, [here, reload]);
   const setStatus = async (status: StrategyStatus) => { if (await call(base, 'PATCH', { status })) setPage((p) => ({ ...p, strategy: { ...p.strategy, status } })); };
   const setRubric = async (rubric_id: string | null) => { if (await call(base, 'PATCH', { rubric_id })) await reload(); };
 
@@ -234,9 +240,10 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
     return () => { document.removeEventListener('pointermove', move); document.removeEventListener('paste', paste); };
   }, [edit, addShots]);
 
-  const isFilled = filled(doc, shots);
-  const visible = SECTIONS.filter((x) => edit || isFilled[x.key] || (x.key === 'test' && (page.trades.length > 0 || !!(doc.test.how + doc.test.expect).trim())));
-  const empty = SECTIONS.filter((x) => !isFilled[x.key] && !x.optional);
+  const isFilled = filled(doc, shots, rubric != null);
+  const sections = placedSections(doc).filter((x) => !x.hidden);
+  const visible = sections.filter((x) => edit || isFilled[x.key] || (x.key === 'test' && (page.trades.length > 0 || !!(doc.test.how + doc.test.expect).trim())));
+  const empty = sections.filter((x) => !isFilled[x.key] && !x.optional);
   // The outline follows the scroll.
   const seen = visible.map((x) => x.key).join();
   useEffect(() => {
@@ -247,13 +254,13 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
       const els = [...root.querySelectorAll<HTMLElement>('[data-section]')];
       const atEnd = root.scrollTop + root.clientHeight >= root.scrollHeight - 4 && root.scrollTop > 0;
       const at = atEnd ? els[els.length - 1] : els.filter((el) => el.getBoundingClientRect().top <= top).pop() ?? els[0];
-      if (at) setCurrent(at.dataset.section as SectionKey);
+      if (at) setCurrent(at.dataset.section!);
     };
     on();
     root.addEventListener('scroll', on, { passive: true });
     return () => root.removeEventListener('scroll', on);
   }, [seen]);
-  const go = (k: SectionKey) => document.querySelector(`[data-section="${k}"]`)?.scrollIntoView({ block: 'start', behavior: document.documentElement.dataset.reduceMotion === 'true' ? 'auto' : 'smooth' });
+  const go = (k: string) => document.querySelector(`[data-section="${k}"]`)?.scrollIntoView({ block: 'start', behavior: document.documentElement.dataset.reduceMotion === 'true' ? 'auto' : 'smooth' });
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(strategyText({ name, summary, status: s.status, doc }, rubric?.name ?? null)); setCopied(true); window.setTimeout(() => setCopied(false), 1600); }
@@ -265,16 +272,23 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
     if (await call(base, 'DELETE')) { router.refresh(); navigate('/strategy'); }
   };
   const back = async () => { if (await flush()) { router.refresh(); navigate('/strategy'); } };
-  const editRubric = async () => {
-    if (!rubric) { setRubricDraft({ id: null, ...rubricFromSteps({ name, summary, doc }) }); return; }
-    const all = await call<{ rubrics: Array<EditorTarget & { id: string }> }>('/api/rubrics', 'GET');
-    const r = all?.rubrics.find((x) => x.id === rubric.id);
-    if (r) setRubricDraft(r);
+  const duplicate = async () => {
+    if (!await flush()) return;
+    const made = await call<{ id: string }>('/api/strategies', 'POST', { from: id });
+    if (made) { router.refresh(); navigate(`/strategy/${made.id}?edit=1`); }
   };
+  const removeOwn = (own: string) => {
+    const charts = shots.filter((x) => x.place === `own:${own}`);
+    change({ own: doc.own.filter((x) => x.id !== own), look: { ...doc.look, order: doc.look.order.filter((k) => k !== `own:${own}`), hidden: doc.look.hidden.filter((k) => k !== `own:${own}`) } });
+    void Promise.all(charts.map((c) => fetch(`${base}/shots?shot=${c.id}`, { method: 'DELETE' }).catch(() => null)));
+    if (charts.length) setPage((p) => ({ ...p, shots: p.shots.filter((x) => x.place !== `own:${own}`) }));
+  };
+  const log = async (backtest: boolean) => { if (rubric && await flush()) navigate(`/new?rubric=${encodeURIComponent(rubric.id)}${backtest ? '&test=1' : ''}`); };
 
   const buttons = <>
     <Segmented<string> compact value={edit ? 'edit' : 'read'} onChange={(v) => { setEdit(v === 'edit'); void flush(); }} options={['read', 'edit']} labelFor={(v) => (v === 'edit' ? 'Edit' : 'Read')} />
-    <Button className={`${tight} max-[900px]:!hidden`} onClick={() => void copy()} title="The page as text, without the charts" data-copy-strategy>{copied ? 'Copied' : 'Copy text'}</Button>
+    <Button className={tight} onClick={() => setCustomizing(true)} title="Sections, names, colour, duplicate, delete" data-customize>Customize</Button>
+    <Button className={`${tight} max-[1100px]:!hidden`} onClick={() => void copy()} title="The page as text, without the charts" data-copy-strategy>{copied ? 'Copied' : 'Copy text'}</Button>
   </>;
   const saving = <span data-save-state={state} role="status" style={state === 'failed' ? { color: 'rgb(var(--grade-f))' } : undefined}>
     {state === 'failed' ? <>Not saved. <button type="button" className="underline" onClick={() => void flush()}>Try again</button></> : state === 'saving' ? 'Saving…' : 'Saved'}</span>;
@@ -332,14 +346,6 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
         ))}
       </ol>
       {edit && <Add data="step" onClick={() => change({ steps: [...doc.steps, { id: newItemId(), title: '', body: '' }] })}>Add a step</Add>}
-      {(edit || rubric) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[calc(16px*var(--rk))] border px-4 py-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-strategy-rubric={rubric?.id ?? ''}>
-          <div className="min-w-0 flex-1 basis-[16rem]"><div className="text-[12.5px] font-semibold">Graded on: {rubric?.name ?? 'no rubric yet'}</div>
-            <p className="text-[11.5px] leading-snug" style={faint}>{rubric ? 'Pick this rubric in New trade and the trade joins this page.' : 'Turn the steps into a rubric: New trade asks them one by one, grades the trade, and it joins this page.'}</p></div>
-          {edit && page.rubrics.length > 0 && <Select compact value={rubric?.id ?? 'none'} options={['none', ...page.rubrics.map((r) => r.id)]} labelFor={(v) => (v === 'none' ? 'No rubric' : page.rubrics.find((r) => r.id === v)?.name ?? v)} onChange={(v) => void setRubric(v === 'none' ? null : v)} />}
-          {rubric?.id !== 'signature' && <Button variant={rubric ? 'ghost' : 'primary'} className={small} onClick={() => void editRubric()} data-make-rubric>{rubric ? 'Edit rubric' : 'Make a rubric from the steps'}</Button>}
-        </div>
-      )}
     </>,
     trade: <div className="grid gap-4 md:grid-cols-2">
       <Text label="Entry" value={doc.entry} onChange={(entry) => change({ entry })} edit={edit} ask="Exactly when you click." />
@@ -358,6 +364,8 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
       ) : (x.what.trim() || x.instead.trim()) && <p key={x.id} className="text-[13.5px] leading-relaxed">{x.what.trim()} {x.instead.trim() && <span style={dim}>→ {x.instead.trim()}</span>}</p>))}
       {edit && <Add data="mistake" onClick={() => change({ mistakes: [...doc.mistakes, { id: newItemId(), what: '', instead: '' }] })}>Add a mistake</Add>}
     </>,
+    rubric: <StrategyRubricPart page={page} edit={edit} name={name} stepCount={doc.steps.filter((x) => x.title.trim()).length} fromSteps={() => ({ id: null, ...rubricFromSteps({ name, summary, doc }) })}
+      onDraft={setRubricDraft} onPick={(v) => void setRubric(v)} onLog={(b) => void log(b)} />,
     test: <>
       <div className="grid gap-4 md:grid-cols-2">
         <Text label="What I expect" value={doc.test.expect} onChange={(expect) => change({ test: { ...doc.test, expect } })} edit={edit} ask="Win rate, average R, how many a week." />
@@ -386,8 +394,15 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
     </>,
   };
 
+  const ownBody = (x: { id: string; body: string }) => <>
+    <Text value={x.body} rows={4} onChange={(v) => change({ own: doc.own.map((o) => (o.id === x.id ? { ...o, body: v } : o)) })} edit={edit} ask="Anything this strategy needs." />
+    <Shots place={`own:${x.id}`} shots={shots} edit={edit} a={actions} />
+  </>;
+  // The page's own colour, over the theme's: everything below draws from the same variable.
+  const tone = hexToRgb(doc.look.color);
+
   return (
-    <div data-strategy={id} data-mode={edit ? 'edit' : 'read'}>
+    <div data-strategy={id} data-mode={edit ? 'edit' : 'read'} style={tone ? { ['--accent' as string]: tone } : undefined}>
       <InTitleBar
         merged={<MergedHeader data="strategy" title={<><button type="button" onClick={() => void back()} style={faint} data-back>Strategies</button> <span style={faint}>/</span> {name || 'Untitled'}</>} sub={saving}>{buttons}</MergedHeader>}
         inline={<div className="mb-3 flex items-center justify-between gap-4"><div className="flex items-center gap-3 text-[12px]" style={faint}><button type="button" onClick={() => void back()} className="font-medium" style={{ color: 'rgb(var(--accent))' }} data-back>← Strategies</button>{saving}</div><div className="flex items-center gap-2">{buttons}</div></div>} />
@@ -405,7 +420,7 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
 
       <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <nav className="hidden lg:sticky lg:top-2 lg:block" aria-label="Sections" data-strategy-outline>
-          {SECTIONS.map((x, i) => {
+          {sections.map((x, i) => {
             const shown = visible.includes(x); const on = current === x.key && shown;
             return (
               <motion.button key={x.key} type="button" whileTap={press} transition={spring} onClick={() => { if (shown) go(x.key); else { setEdit(true); window.setTimeout(() => go(x.key), 60); } }} aria-current={on ? 'true' : undefined} data-outline={x.key} data-filled={isFilled[x.key] || undefined}
@@ -415,15 +430,15 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
               </motion.button>
             );
           })}
-          <button type="button" onClick={() => void remove()} className="mt-4 px-2.5 text-[11.5px]" style={faint} data-delete-strategy>Delete strategy</button>
+          <button type="button" onClick={() => setCustomizing(true)} className="mt-4 px-2.5 text-[11.5px]" style={faint}>Customize this page</button>
         </nav>
 
         <div className="min-w-0 space-y-5">
           {visible.map((x) => (
-            <section key={x.key} data-section={x.key} data-place={x.key === 'idea' ? 'idea' : x.key === 'examples' ? 'example' : undefined} className="glass scroll-mt-3 rounded-[calc(24px*var(--rk))] p-6">
+            <section key={x.key} data-section={x.key} data-place={x.own ? x.key : x.key === 'idea' ? 'idea' : x.key === 'examples' ? 'example' : undefined} className="glass scroll-mt-3 rounded-[calc(24px*var(--rk))] p-6">
               <h2 className="text-[17px] font-semibold tracking-tight">{x.title}</h2>
-              {edit && <p className="mt-0.5 text-[12px]" style={faint}>{x.ask}{x.optional ? ' Optional.' : ''}</p>}
-              <div className="mt-4 space-y-4">{body[x.key]}</div>
+              {edit && !x.own && <p className="mt-0.5 text-[12px]" style={faint}>{x.ask}{x.optional ? ' Optional.' : ''}</p>}
+              <div className="mt-4 space-y-4">{x.own ? ownBody(x.own) : body[x.key as SectionKey]}</div>
             </section>
           ))}
           {!edit && empty.length > 0 && (
@@ -435,6 +450,8 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
       <Overlay open={big != null} onClose={() => setBig(null)} className="max-h-[calc(100dvh-2rem)] w-[min(96vw,110rem)] overflow-hidden rounded-[calc(22px*var(--rk))] p-3" scrim={{ opacity: 0.6 }}>
         {bigShown && <button type="button" onClick={() => setBig(null)} className="block w-full" aria-label="Close the chart"><img src={`/api/screenshots/${bigShown.path}`} alt={bigShown.caption || 'Chart'} className="mx-auto max-h-[calc(100dvh-6rem)] rounded-[calc(14px*var(--rk))] object-contain" />{bigShown.caption && <span className="mt-2 block text-[12.5px]" style={dim}>{bigShown.caption}</span>}</button>}
       </Overlay>
+      <StrategyCustomize open={customizing} onClose={() => setCustomizing(false)} doc={doc} shots={shots} change={change} onRemoveOwn={removeOwn}
+        onDuplicate={() => { setCustomizing(false); void duplicate(); }} onDelete={() => { setCustomizing(false); void remove(); }} />
       <RubricEditor target={rubricDraft} onClose={() => setRubricDraft(null)} onSaved={(r) => { const fresh = !rubricDraft?.id; setRubricDraft(null); if (fresh) void setRubric(r.id).then(() => router.refresh()); else { void reload(); router.refresh(); } }} />
     </div>
   );

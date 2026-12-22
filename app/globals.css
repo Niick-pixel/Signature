@@ -1694,11 +1694,11 @@ html[data-glass='liquid'] [data-glass-drop][data-fly-clear]:not([data-lg-on]) { 
   backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important;
 }
 /*
-  Scrolling (data-lg-scrolling on the scroller, set by LiquidEngine, cleared 150 ms after the last scroll):
-  the lenses riding in it frost instead of bending, so they move on the compositor with the text around
-  them instead of a beat behind it. The scroller itself, if it is glass, keeps its bend: it isn't moving.
+  Scrolling: a box that holds lenses (marked by LiquidEngine) scrolls as one layer, so its text, its previews
+  and its glass move in the same frame and every lens bends what passes behind it live. Not `transform`: that
+  would make the box the containing block of anything fixed inside it.
 */
-[data-lg-scrolling] [data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
+html[data-glass='liquid'] [data-lg-scroller] { will-change: scroll-position; }
 /*
   The rim stays a crisp ring on screen at any size of the flight: the player passes the inverse of the
   window's two scales (registered, not inherited: only the window and its rim restyle, never its contents),

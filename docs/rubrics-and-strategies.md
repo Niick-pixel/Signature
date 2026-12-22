@@ -126,3 +126,10 @@ All five are built (migrations 060 and 061, export 40).
 - Mike Bellafiore, *The PlayBook*: the book that made "one page per setup" standard on prop desks.
 - David Aronson, *Evidence-Based Technical Analysis*: why the test is written before the results.
 - Atul Gawande, *The Checklist Manifesto*: why short checklists beat long ones.
+
+## Customize, and testing from the page
+
+`StrategyDoc.own` holds sections of your own, `StrategyDoc.look` the order, names, hidden sections, colour and
+cover; both live in the page's JSON, so there is no migration and an older page reads as the usual one. A hidden
+section keeps its words and is not counted as missing. New trade reads `?rubric=<id>` and `?test=1` (the backtest
+account) when it is opened from a strategy.

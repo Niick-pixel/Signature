@@ -12,14 +12,14 @@ export const dynamic = 'force-dynamic';
 export default async function NewTradePage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; rubric?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, rubric } = await searchParams;
   const trade = edit ? getTrade(edit) : null;
   if (edit && !trade) notFound();
 
   const trades = listTrades();
-  const own = rubricsForForm();
+  const own = rubricsForForm(rubric);
 
   return (
     <div className="relative h-dvh overflow-hidden">

@@ -420,3 +420,11 @@ also drives the bell (Reminders), the "Discuss with Claude" export menu, the boa
 More menu and the focus picker. Each gets the menu tint (`--lg-menu-tint`) so text
 stays readable over busy pages. The account menu itself is gone: the title bar is
 now pinned in the root layout, and Trades keeps its account choice in its own filters.
+
+## Bending while it scrolls
+
+Text and glass sliding apart in Settings (17 Dec) was first blamed on the lens filter, and lenses were frosted
+during a scroll. Measured frame by frame, the tear was the same with the frost as without it, and plain previews
+tore too: the browser moved the composited layers at once and repainted the text a frame later. The box a lens
+scrolls in is now marked (`data-lg-scroller`, LiquidEngine) and composited whole (`will-change: scroll-position`):
+no torn frames at 100% and 125%, and the lenses bend live throughout.
