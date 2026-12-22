@@ -329,6 +329,21 @@ await check('deep dives: the old Reports links open on your board in Analytics',
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('deep dives: one opened from a link stays open when the saved filter is not the board\'s own, and Escape closes it for good', async () => {
+  for (const dashWorld of ['backtest', 'all', 'real']) {
+    const { page, errors } = await open(undefined, { dashWorld });
+    await page.goto(`${BASE}/analytics?tab=overview&open=report-heatmap`); await page.waitForSelector('[data-open-widget]');
+    await page.waitForTimeout(1500);
+    expect(await page.locator('[data-open-widget=report-heatmap]').count() === 1, `still open with the filter on ${dashWorld}: ${page.url()}`);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-open-widget]', { state: 'detached', timeout: 5000 });
+    await page.waitForTimeout(1000);
+    expect(await page.locator('[data-open-widget]').count() === 0, `stays closed with the filter on ${dashWorld}`);
+    await page.context().close();
+    expect(!errors.length, errors.join(' | '));
+  }
+});
+
 await check('Analytics: Overview is your board, Time is a tab to read; tabs by click and arrow, there and back; old tab and Stats links land on the board', async () => {
   // The saved filter reads real and backtests: an address without ?src= must not overwrite it with a guess.
   const { page, errors } = await open(undefined, { dashWorld: 'all' });
@@ -2691,6 +2706,32 @@ await check('New trade pressed again while it is still closing opens again: neve
     await page.waitForTimeout(1200);
     if (await page.locator('[data-close-dialog]').count()) { await page.locator('[data-close-action]').last().click(); await page.waitForTimeout(1200); }
   }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('New trade closed twice within four seconds still answers the next press: an old close never ends a newer one', async () => {
+  const { page, errors } = await open({ width: 1460, height: 990 });
+  await page.goto(`${BASE}/analytics`);
+  await page.waitForTimeout(1500);
+  const btn = page.locator('[data-new-trade]:visible').first();
+  const close = async () => {
+    await page.locator('[data-close]').first().click();
+    if (await page.locator('[data-close-dialog]').count()) await page.locator('[data-close-action]').last().click();
+  };
+  await btn.click(); await page.waitForSelector('[data-sheet]'); await page.waitForTimeout(700);
+  const t0 = Date.now();
+  await close();
+  await page.waitForTimeout(1300);
+  await btn.click(); await page.waitForSelector('[data-sheet]');
+  // The second close is in flight as the first one's four-second limit passes, and the press comes just after.
+  await page.waitForTimeout(Math.max(0, 3900 - (Date.now() - t0)));
+  await close();
+  await page.waitForTimeout(Math.max(0, 4120 - (Date.now() - t0)));
+  await btn.click();
+  await page.waitForTimeout(1800);
+  const s = await page.evaluate(() => { const r = document.querySelector('[data-capture-root]'); return { path: location.pathname, live: !!r && r.style.pointerEvents !== 'none', sheet: !!document.querySelector('[data-sheet]') }; });
+  expect(s.path === '/new' && s.live && s.sheet, `New trade is open: ${JSON.stringify(s)}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

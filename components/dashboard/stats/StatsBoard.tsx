@@ -340,11 +340,17 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
     pregraded: jf.f.pregraded ? '1' : undefined,
   };
   const wantKey = JSON.stringify(wantQuery);
+  // The deep dive just closed: it goes on the press, not once the server has worked the whole board out again.
+  const [shut, setShut] = useState<string | null>(null);
+  useEffect(() => { if (!page.open) setShut(null); }, [page.open]);
+  const diving = !!page.open && page.open.widget !== shut;
+  const closeDive = () => { setShut(page.open?.widget ?? null); router.push(href({ open: undefined }), { scroll: false }); };
   useEffect(() => {
     if (adopting()) return;
     const have: Record<string, string | undefined> = { src: page.source === board.settings.source ? undefined : page.source };
     for (const k of ['accts', 'period', 'session', 'dir', 'pregraded']) have[k] = filters[k] || undefined;
-    if (Object.keys(wantQuery).some((k) => (wantQuery[k] ?? '') !== (have[k] ?? ''))) router.replace(href(wantQuery), { scroll: false });
+    // A deep dive opened from a link stays open: this used to drop ?open= and close it a moment after it opened.
+    if (Object.keys(wantQuery).some((k) => (wantQuery[k] ?? '') !== (have[k] ?? ''))) router.replace(href({ ...wantQuery, open: diving ? page.open?.widget : undefined }), { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantKey, board.id]);
   const sourceAndPeriod = (<>
@@ -443,7 +449,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         )}
       </div>
       {/* A deep dive opened from a link: large, over the board, with its siblings one tap away. */}
-      <Overlay open={!!page.open} onClose={() => router.push(href({ open: undefined }), { scroll: false })} className="flex h-[min(88vh,860px)] w-[min(1240px,94vw)] flex-col p-6"
+      <Overlay open={diving} onClose={closeDive} className="flex h-[min(88vh,860px)] w-[min(1240px,94vw)] flex-col p-6"
         // Something to read and work in: solid enough that the board behind stays behind.
         surface="color-mix(in srgb, var(--bg-raised) 96%, transparent)">
         {page.open && (() => {

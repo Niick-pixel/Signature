@@ -105,6 +105,8 @@ let reopen: string | null = null;
   press waits and reopens it once the move has landed (arrived).
 */
 let sheetClosing = false;
+/** Its safety limit: one at a time, so an earlier close can never end a later one that is still in flight. */
+let closingLimit = 0;
 
 /** The board's entrance already played on the click (navigate), not on arrival. */
 let enteredEarly = false;
@@ -166,7 +168,8 @@ export function navigate(href: string): void {
     const changed = peekStale();
     sheetClosing = true;
     // If the move never lands (an error), New trade must not stay waiting for it.
-    window.setTimeout(() => { sheetClosing = false; }, 4000);
+    window.clearTimeout(closingLimit);
+    closingLimit = window.setTimeout(() => { sheetClosing = false; }, 4000);
     void closeSheet().then(() => {
       // Back to the screen it was opened over: nothing to enter, it never left
       // — and nothing rebuilds it, so after a save it is told to reload.
