@@ -5,7 +5,7 @@ import { ReplayScreen } from '@/components/replay-session/ReplayScreen';
 export const dynamic = 'force-dynamic';
 
 /**
- * The Replay: blind sessions on the bars fetched with npm run fetch-bars (Settings → Replay data).
+ * The Replay: blind sessions on the bars downloaded from Dukascopy (Settings → Replay data).
  * Not to be confused with the replay days of FX Replay backtests (lib/replay.ts), which this leaves alone.
  */
 export default function ReplayPage() {

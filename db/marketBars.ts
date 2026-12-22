@@ -3,16 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../lib/paths';
 import {
-  aggregate, BARS_INSTRUMENT, BARS_LABEL, dayOfFile, dropPadding, filesForTradingDay, parseDayCsv,
+  aggregate, BARS_INSTRUMENT, BARS_LABEL, dayOfFile, dropPadding, filesForTradingDay, nyWallToUtc, parseDayCsv,
   tradingDayRange, tradingDaysFrom, within, type Bar, type Timeframe,
 } from '../lib/bars/bars';
+import { checkBars, type BarsCheck } from '../lib/bars/check';
 import { dayFileCsv, parseDukascopyExport } from '../lib/bars/dukascopyCsv';
 
 /*
-  Replay data on disk: data/bars/usatechidxusd/m1/YYYY/YYYY-MM-DD.csv, one UTC day per file, exactly as
-  `npm run fetch-bars` wrote them — the files are never rewritten, so a better padding filter only means
-  reading them again. They are market data, not the journal: not in journal.db, the daily backups or the
-  export, and they can always be fetched again.
+  Replay data on disk: data/bars/usatechidxusd/m1/YYYY/YYYY-MM-DD.csv, one UTC day per file, as an import
+  or `npm run fetch-bars` wrote them — a bar in them is never changed (an import only adds minutes a day
+  lacks), so a better padding filter only means reading them again. They are market data, not the journal: not in journal.db, the daily backups or the
+  export, and they can always be downloaded again.
 
   Signature itself downloads nothing (rule 10). Settings → Replay data shows what is here and copies in a
   folder the script wrote somewhere else.
@@ -79,8 +80,8 @@ function listFiles(m1: string): FileInfo[] {
   return out.sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** What is in the Replay data folder. */
-export function barsSummary(): BarsSummary {
+/** The day files with what each holds, counted once and remembered until a file changes. */
+function countedFiles(): { files: FileInfo[]; counts: Record<string, IndexEntry> } {
   const files = listFiles(M1());
   const index = readJson<{ v: number; files: Record<string, IndexEntry> }>(INDEX());
   const known = index?.v === 1 ? index.files : {};
@@ -97,6 +98,12 @@ export function barsSummary(): BarsSummary {
   if (changed || Object.keys(known).length !== files.length) {
     try { writeAtomic(INDEX(), JSON.stringify({ v: 1, files: next })); } catch { /* a summary still works without its cache */ }
   }
+  return { files, counts: next };
+}
+
+/** What is in the Replay data folder. */
+export function barsSummary(): BarsSummary {
+  const { files, counts: next } = countedFiles();
   const manifest = readJson<Manifest>(MANIFEST());
   const years = new Map<string, number>();
   for (const f of files) years.set(f.day.slice(0, 4), (years.get(f.day.slice(0, 4)) ?? 0) + 1);
@@ -117,6 +124,12 @@ export function barsSummary(): BarsSummary {
     holidays: Array.isArray(manifest?.empty) ? manifest.empty.length : 0,
     fetchedWith: typeof manifest?.fetchedWith === 'string' ? manifest.fetchedWith : null,
   };
+}
+
+/** Is it all there: market days missing between the first and the last, and days that stop short (lib/bars/check). */
+export function barsCheck(): BarsCheck {
+  const { files, counts } = countedFiles();
+  return checkBars(files.map((f) => ({ day: f.day, bars: counts[f.day].bars })));
 }
 
 /** Trading days the Replay data can play, oldest first. */
@@ -189,7 +202,7 @@ export function importBars(folder: string): ImportResult {
 }
 
 /** A trading day's bars on a timeframe, padding left out: 18:00 New York the evening before to 17:00. */
-export function readTradingDay(day: string, tf: Timeframe): { bars: Bar[]; padding: number; missing: string[] } {
+export function readTradingDay(day: string, tf: Timeframe): { bars: Bar[]; padding: number; missing: string[]; open: Bar | null } {
   const { from, to } = tradingDayRange(day);
   const all: Bar[] = [];
   const missing: string[] = [];
@@ -200,7 +213,10 @@ export function readTradingDay(day: string, tf: Timeframe): { bars: Bar[]; paddi
   }
   const inDay = within(all.sort((a, b) => a.t - b.t), from, to);
   const kept = dropPadding(inDay);
-  return { bars: aggregate(kept.bars, tf), padding: kept.dropped, missing };
+  // The 09:30 New York 5-minute candle, to hold against the same candle on another chart.
+  const bell = nyWallToUtc(day, 9.5);
+  const open = aggregate(within(kept.bars, bell, bell + 5 * 60_000), '5m')[0] ?? null;
+  return { bars: aggregate(kept.bars, tf), padding: kept.dropped, missing, open };
 }
 
 export type CsvImportResult =
@@ -209,18 +225,20 @@ export type CsvImportResult =
 
 /**
  * A CSV the trader downloaded from Dukascopy's Historical Data Export, split into the same UTC day files
- * fetch-bars writes (lib/bars/dukascopyCsv). A day already here is kept unless the export holds more bars
- * for it (an earlier export that stopped mid-day); nothing is ever deleted.
+ * fetch-bars writes (lib/bars/dukascopyCsv). A day already here keeps every bar it has and gains the minutes
+ * only the export holds: two exports that meet part-way through a day make one whole day. Nothing is deleted.
  */
 export function importExportCsv(text: string, name = ''): CsvImportResult {
   const parsed = parseDukascopyExport(text, name);
   if (!parsed.ok) return parsed;
   let copied = 0, replaced = 0, same = 0;
   const days: Record<string, unknown> = {};
-  for (const { day, bars } of parsed.days) {
+  for (const { day, bars: theirs } of parsed.days) {
     const dest = path.join(M1(), day.slice(0, 4), `${day}.csv`);
     const exists = fs.existsSync(dest);
-    if (exists && parseDayCsv(fs.readFileSync(dest, 'utf8')).bars.length >= bars.length) { same++; continue; }
+    const here = exists ? parseDayCsv(fs.readFileSync(dest, 'utf8')).bars : [];
+    const bars = [...new Map([...theirs, ...here].map((b) => [b.t, b])).values()].sort((a, b) => a.t - b.t);
+    if (exists && bars.length === here.length) { same++; continue; }
     const csv = dayFileCsv(bars);
     writeAtomic(dest, csv);
     days[day] = { bars: bars.length, bytes: Buffer.byteLength(csv), source: 'Dukascopy Historical Data Export' };

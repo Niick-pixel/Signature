@@ -108,7 +108,7 @@ const CATEGORIES = [
   { id: 'notifications', group: 'App', label: 'Notifications', hint: 'Reminders, sounds, quiet hours and timing.', words: 'notifications reminders sounds volume quiet hours bell' },
   { id: 'keys', group: 'App', label: 'Keyboard', hint: 'Single-key shortcuts for everything.', words: 'keyboard shortcuts keys hotkeys' },
   { id: 'data', group: 'App', label: 'Journal & data', hint: 'Where the journal lives, how charts are stored, backups.', words: 'folder journal data path move backup restore second copy chart storage compress webp onedrive' },
-  { id: 'replay', group: 'App', label: 'Replay data', hint: 'The 1-minute bars you fetched for the Replay, and a look at any day.', words: 'replay bars candles fetch dukascopy nasdaq us tech 100 cfd 1-minute data import market' },
+  { id: 'replay', group: 'App', label: 'Replay data', hint: 'Download 1-minute bars for the Replay, bring them in, and check them.', words: 'replay csv download bars candles fetch dukascopy nasdaq us tech 100 cfd 1-minute data import market' },
   { id: 'export', group: 'App', label: 'Export & import', hint: 'Take everything out, bring an export back in, the trash, reset.', words: 'export zip csv json import trash deleted reset defaults' },
   { id: 'updates', group: 'App', label: 'Updates', hint: 'The version you have, and new ones.', words: 'update version upgrade release install check' },
 ] as const;

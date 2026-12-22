@@ -2595,6 +2595,40 @@ await check('Replay data: a CSV from Dukascopy\'s Historical Data Export split i
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Replay data: the three steps, their newer export read, a missing day named, a candle to compare', async () => {
+  const { page, errors } = await open({ width: 1400, height: 950 }, { nav: 'side' });
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.fill('[data-settings-search]', 'csv download');
+  await page.click('[data-settings-cat="replay"]');
+  await page.waitForSelector('[data-replay-step="3"]');
+  expect(await page.locator('[data-replay-step]').count() === 3, 'three steps');
+  const panel = (await page.locator('[data-replay-howto]').innerText());
+  expect(!/powershell|npm run/i.test(panel), 'no script in the steps');
+  expect(/^https:\/\/freeserv\.dukascopy\.com\//.test(await page.getAttribute('[data-replay-page]', 'href')), 'the download page');
+  // 2018, away from the other checks: Tuesday 6, Wednesday 7 and Friday 9 March; Thursday is missing.
+  const file = (day) => {
+    const rows = ['UTC,Open,High,Low,Close,Volume'];
+    for (let i = 0; i < 1335; i++) {
+      const at = new Date(Date.parse(`${day}T00:00:00Z`) + i * 60000).toISOString().slice(0, 19), o = 7000 + (i % 11);
+      rows.push(`${at}+00:00,${o},${o + 2},${o - 2},${o + 1},0.02`);
+    }
+    return { name: `USATECH.IDX-USD_1Minute_BID_${day}_00_00-23_59_UTC.csv`, mimeType: 'text/csv', buffer: Buffer.from(rows.join('\n')) };
+  };
+  await page.setInputFiles('[data-replay-csv-input]', ['2018-03-06', '2018-03-07', '2018-03-09'].map(file));
+  await page.waitForFunction(() => /3 days added/.test(document.querySelector('[data-replay-msg]')?.textContent ?? ''));
+  const c = await page.evaluate(() => fetch('/api/market-bars?check=1').then((r) => r.json()));
+  expect(c.missing.some((m) => m.from === '2018-03-08' && m.to === '2018-03-08'), `Thursday missing: ${JSON.stringify(c.missing.slice(0, 3))}`);
+  await page.waitForSelector('[data-replay-check="gaps"] [data-replay-missing]');
+  expect(/8 Mar 2018|Mar 8, 2018/.test(await page.textContent('[data-replay-missing]')), await page.textContent('[data-replay-missing]'));
+  await page.waitForSelector('[data-replay-look]');
+  // 7 March at 09:30 New York is 14:30 UTC, minute 870: five candles from 7001.
+  const d = await page.evaluate(() => fetch('/api/market-bars?day=2018-03-07&tf=5m').then((r) => r.json()));
+  expect(d.open && d.open.t === Date.parse('2018-03-07T14:30:00Z') && d.open.o === 7000 + (870 % 11) && d.open.c === 7000 + (874 % 11) + 1, `the 09:30 candle: ${JSON.stringify(d.open)}`);
+  expect(!(await page.locator('[data-replay-step] [data-replay-command]').count()), 'the script is outside the steps');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Liquid glass: a window that opened as a drop lands with its lens built for its own corner, not the drop\'s', async () => {
   const { page, errors } = await open({ width: 1460, height: 990 }, { nav: 'side' });
   await page.goto(`${BASE}/dashboard`);

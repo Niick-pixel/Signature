@@ -97,7 +97,7 @@ export function ReplayScreen() {
           : <Button onClick={() => void start()} disabled={!overview || overview.playable === 0} data-replay-start>Start Session #{(overview?.played ?? 0) + 1}</Button>}
       </div>
       {overview && overview.playable === 0 && (
-        <p className="mt-3 text-[11.5px]" style={dim}>No Replay data yet, or under eleven trading days of it. Settings → Replay data says how to fetch it.</p>
+        <p className="mt-3 text-[11.5px]" style={dim}>No Replay data yet, or under eleven trading days of it. Settings → Replay data takes you through getting it.</p>
       )}
       {error && <p className="mt-3 text-[11.5px]" style={{ color: 'rgb(var(--outcome-loss))' }}>{error}</p>}
       <p className="mt-5 text-[10.5px]" style={faint}>{BARS_LABEL} · no spread</p>

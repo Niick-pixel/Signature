@@ -8,8 +8,12 @@
  * The export looks like
  *   Gmt time,Open,High,Low,Close,Volume
  *   01.01.2024 00:00:00.000,16825.5,16826.1,16824.9,16825.3,0.0049
- * or, exported on local time, `Local time,…` with `01.01.2024 01:00:00.000 GMT+0100`. Both are read; a
- * time with no zone at all is never guessed at. Rows with zero volume are the export's padding for hours
+ * or, exported on local time, `Local time,…` with `01.01.2024 01:00:00.000 GMT+0100`. Their newer page
+ * (2026, one day per file for 1-minute candles) names the first column after the time zone and writes ISO
+ * times with an offset:
+ *   UTC,Open,High,Low,Close,Volume
+ *   2024-01-02T14:30:00+00:00,16825.5,16826.1,16824.9,16825.3,0.0049
+ * All are read; a time with no zone at all is never guessed at. Rows with zero volume are the export's padding for hours
  * nothing traded (the weekend, the daily pause): fetch-bars leaves those out too (ignoreFlats).
  */
 import type { Bar } from './bars';
@@ -19,9 +23,20 @@ const DAY = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoDay = (t: number) => { const d = new Date(t); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
 
-/** What an export's file name says, when it is the name Dukascopy gave it ("USATECHIDXUSD_Candlestick_1_M_BID_…"). */
+/**
+ * What an export's file name says, when it is the name Dukascopy gave it: "USATECHIDXUSD_Candlestick_1_M_BID_…",
+ * or "USATECH.IDX-USD_1Minute_BID_2024-01-02_…" from their newer page.
+ */
 export function checkExportName(name: string): string | null {
   const base = name.replace(/^.*[\\/]/, '');
+  const newer = /^(.+?)_(\d+)(tick|second|minute|hour)_(bid|ask)_/i.exec(base);
+  if (newer) {
+    const [, inst, count, unit, side] = newer;
+    if (!/usa?tech/i.test(inst)) return `${base} is ${inst}, not US Tech 100. The Replay reads USA 100 Technical Index (USATECH.IDX/USD) only.`;
+    if (count !== '1' || !/minute/i.test(unit)) return `${base} holds ${count} ${unit.toLowerCase()} candles. The Replay needs 1-minute candles: export with the 1 minute timeframe.`;
+    if (/ask/i.test(side)) return `${base} holds Ask prices. The Replay data is Bid: export with Bid so every day matches.`;
+    return null;
+  }
   if (!/candlestick/i.test(base)) return null; // renamed: the rows are checked instead
   const head = base.split(/_candlestick/i)[0];
   if (!/usa?tech/i.test(head)) return `${base} is ${head}, not US Tech 100. The Replay reads USA 100 Technical Index (USATECH.IDX/USD) only.`;
@@ -33,20 +48,21 @@ export function checkExportName(name: string): string | null {
 
 /**
  * One time from the export as UTC ms, or null. `dd.mm.yyyy hh:mm[:ss[.fff]]` or `yyyy-mm-dd` / `yyyy.mm.dd`
- * with the same clock, optionally followed by `GMT+0100` / `UTC-05:00` / `Z`. Without a zone in the value,
- * `utc` says whether the column is already UTC (a "Gmt time" header); if not, null.
+ * with the same clock, optionally followed by `GMT+0100` / `UTC-05:00` / `+01:00` / `Z`. Without a zone in the value,
+ * `utc` says whether the column is already UTC (a "Gmt time" header); if not, null. Hour 24 is how some
+ * browsers write the hour after midnight for the newer page: 00 on the date it stands beside.
  */
 export function parseExportTime(s: string, utc: boolean): number | null {
-  const m = /^\s*(?:(\d{1,2})[./-](\d{1,2})[./-](\d{4})|(\d{4})[./-](\d{1,2})[./-](\d{1,2}))[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?\s*(?:(Z)|(?:GMT|UTC)\s*(?:([+-])(\d{2}):?(\d{2}))?)?\s*$/i.exec(s);
+  const m = /^\s*(?:(\d{1,2})[./-](\d{1,2})[./-](\d{4})|(\d{4})[./-](\d{1,2})[./-](\d{1,2}))[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?\s*(?:(Z)|(GMT|UTC)?\s*(?:([+-])(\d{2}):?(\d{2}))?)?\s*$/i.exec(s);
   if (!m) return null;
   const [y, mo, d] = m[3] ? [m[3], m[2], m[1]] : [m[4], m[5], m[6]];
-  const Y = +y, M = +mo, D = +d, h = +m[7], mi = +m[8], sec = +(m[9] ?? 0), ms = +((m[10] ?? '0').padEnd(3, '0'));
+  const Y = +y, M = +mo, D = +d, h = +m[7] === 24 ? 0 : +m[7], mi = +m[8], sec = +(m[9] ?? 0), ms = +((m[10] ?? '0').padEnd(3, '0'));
   if (M < 1 || M > 12 || D < 1 || D > 31 || h > 23 || mi > 59 || sec > 59) return null;
   const wall = Date.UTC(Y, M - 1, D, h, mi, sec, ms);
   if (new Date(wall).getUTCDate() !== D) return null; // 31.02 and the like
-  const zoned = m[11] != null || /(GMT|UTC)/i.test(s);
+  const zoned = m[11] != null || m[12] != null || m[13] != null;
   if (!zoned && !utc) return null;
-  const off = m[12] ? (m[12] === '-' ? -1 : 1) * (+m[13] * 60 + +m[14]) : 0;
+  const off = m[13] ? (m[13] === '-' ? -1 : 1) * (+m[14] * 60 + +m[15]) : 0;
   return wall - off * MIN;
 }
 
@@ -69,12 +85,17 @@ export function parseDukascopyExport(text: string, name = ''): ExportParse {
   if (!sep) return { ok: false, error: 'That is not a CSV export: the first line has no columns.' };
   const cols = head.split(sep).map((c) => c.trim().replace(/^"|"$/g, '').toLowerCase());
   const at = (re: RegExp) => cols.findIndex((c) => re.test(c));
-  const ti = at(/time|date/), oi = at(/^open/), hi = at(/^high/), li = at(/^low/), ci = at(/^close/), vi = at(/^vol/);
+  const oi = at(/^open/), hi = at(/^high/), li = at(/^low/), ci = at(/^close/), vi = at(/^vol/);
+  // The newer page names the time column after its zone ("UTC", "America/New_York"): the first one, right before Open.
+  const named1 = at(/time|date/), ti = named1 < 0 && oi === 1 ? 0 : named1;
   if ([ti, oi, hi, li, ci].some((i) => i < 0)) {
     return { ok: false, error: 'This doesn\'t look like a Dukascopy export: it needs Time, Open, High, Low and Close columns.' };
   }
   const utc = /gmt|utc/.test(cols[ti]);
-  const num = (s: string | undefined) => Number((s ?? '').trim().replace(/^"|"$/g, '').replace(sep === ',' ? /$^/ : ',', '.'));
+  const num = (s: string | undefined) => {
+    const v = (s ?? '').trim().replace(/^"|"$/g, '').replace(sep === ',' ? /$^/ : ',', '.');
+    return v === '' ? NaN : Number(v); // an empty cell is no number, not a zero
+  };
 
   const byT = new Map<number, Bar>();
   let bad = 0, padding = 0, noZone = 0;

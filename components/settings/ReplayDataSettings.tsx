@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
@@ -7,12 +7,18 @@ import { Choice } from '@/components/ui/Select';
 import { BarsChart } from '@/components/bars/BarsChart';
 import { formatBytes, TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bars/bars';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
-import { GetBars } from '@/components/settings/GetBars';
+import { fetchCommand } from '@/lib/bars/fetchPlan';
+import type { BarsCheck } from '@/lib/bars/check';
+import { nyWallToUtc } from '@/lib/bars/bars';
+import { utcToWall } from '@/lib/traderZone';
+import { localDay } from '@/lib/day';
 
 /*
-  Settings → Replay data. Signature downloads nothing (rule 10): the trader runs `npm run fetch-bars`,
-  and this shows what is in the journal's Replay data folder, copies in a folder the script wrote
-  somewhere else, and draws any trading day on any timeframe to check the bars look right.
+  Settings → Replay data. Signature downloads nothing (rule 10): the trader downloads 1-minute bars from
+  Dukascopy's own page as CSV, picks the files here, and checks them. Three numbered steps: download, bring
+  them in, check. No folder to find: a file is read from wherever it was saved and split into day files in
+  the journal's Replay data folder. The fetch-bars script stays as a last, folded note, because Dukascopy
+  often turns scripts away.
 */
 
 interface Summary {
@@ -29,8 +35,10 @@ const longDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(und
 
 export function ReplayDataSettings({ Section }: { Section: SectionT }) {
   const [s, setS] = useState<Summary | null>(null);
-  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean; folder?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  /** A day picked in the check, drawn below. */
+  const [look, setLook] = useState<string | null>(null);
   const csvInput = useRef<HTMLInputElement>(null);
 
   /** CSVs from Dukascopy's Historical Data Export, one at a time so a year-long file doesn't wait on the next. */
@@ -79,21 +87,21 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
     try {
       const r = await fetch('/api/market-bars', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'import', folder: picked }) });
       const j = await r.json();
-      if (!r.ok) { setMsg({ text: j.error ?? 'That did not work.', bad: true }); return; }
+      if (!r.ok) { setMsg({ folder: true, text: j.error ?? 'That did not work.', bad: true }); return; }
       const { result, ...rest } = j;
       setS(rest);
       const parts = [`${n(result.copied)} day${result.copied === 1 ? '' : 's'} copied in`];
       if (result.replaced) parts.push(`${n(result.replaced)} replaced by a newer fetch`);
       if (result.same) parts.push(`${n(result.same)} already here`);
       if (result.invalid.length) parts.push(`${result.invalid.length} skipped, not bars (${result.invalid.slice(0, 3).join(', ')}${result.invalid.length > 3 ? '…' : ''})`);
-      setMsg({ text: result.copied + result.replaced === 0 && !result.invalid.length ? `Nothing new: ${n(result.same)} day${result.same === 1 ? ' is' : 's are'} already here.` : parts.join(' · ') + '.' });
-    } catch { setMsg({ text: 'That did not work.', bad: true }); }
+      setMsg({ folder: true, text: result.copied + result.replaced === 0 && !result.invalid.length ? `Nothing new: ${n(result.same)} day${result.same === 1 ? ' is' : 's are'} already here.` : parts.join(' · ') + '.' });
+    } catch { setMsg({ folder: true, text: 'That did not work.', bad: true }); }
     finally { setBusy(false); }
   };
 
   return (
     <>
-      <Section title="Replay data" hint="1-minute bars for the Replay, fetched by you with npm run fetch-bars from the source folder. Signature itself never downloads anything. They are kept beside the journal but aren't part of it: not in the backups or the export, and they can always be fetched again.">
+      <Section title="Replay data" hint="1-minute bars for the Replay, downloaded by you from Dukascopy. Signature itself never downloads anything. They are kept beside the journal but aren't part of it: not in the backups or the export, and they can always be downloaded again.">
         <div className="rounded-[calc(12px*var(--rk))] border px-3 py-2.5" style={card} data-replay-data={s ? (s.files ? 'some' : 'none') : 'loading'}>
           <p className="text-[11.5px] font-medium" style={{ color: 'var(--text)' }}>{s?.label ?? 'Loading…'}</p>
           <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-faint)' }}>No volume · no spread · close to NQ, not the same contract</p>
@@ -104,7 +112,7 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
               <span>{n(s.bars)} bars</span>
               <span data-replay-padding>{n(s.padding)} bars of padding left out</span>
               <span>{n(s.files)} day file{s.files === 1 ? '' : 's'} · {formatBytes(s.bytes)}</span>
-              <span>{s.holidays ? `${n(s.holidays)} holiday${s.holidays === 1 ? '' : 's'} (no data)` : 'No holidays recorded'}</span>
+              {s.holidays > 0 && <span>{n(s.holidays)} holiday{s.holidays === 1 ? '' : 's'} (no data)</span>}
               {s.bad > 0 && <span style={{ color: 'rgb(var(--outcome-loss))' }}>{n(s.bad)} lines that weren&apos;t bars, skipped</span>}
             </div>
           )}
@@ -117,51 +125,144 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
           )}
           {s && s.files === 0 && (
             <p className="mt-2 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-dim)' }}>
-              No bars yet. Pick a range under Get bars below and fetch it straight into this journal, or import a folder an earlier fetch wrote somewhere else.
+              No bars yet. Follow the three steps below. One month is enough to open the Replay.
             </p>
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Button onClick={() => void importFolder()} disabled={busy} data-replay-import title="Copies in the bars fetch-bars wrote to another folder. Days already here are left as they are.">{busy ? 'Importing…' : 'Import a folder…'}</Button>
-            <Button onClick={() => csvInput.current?.click()} disabled={busy} data-replay-csv title="CSVs you downloaded from Dukascopy's Historical Data Export: split into day files. Days already here are kept.">Import Dukascopy CSV…</Button>
-            <input ref={csvInput} type="file" accept=".csv,text/csv" multiple hidden data-replay-csv-input onChange={(e) => void importCsv([...(e.target.files ?? [])])} />
-            <Button onClick={() => void load()} title="Read the folder again, after a fetch straight into it">Refresh</Button>
+            <Button onClick={() => void importFolder()} disabled={busy} data-replay-import title="Copies in day files from another copy of this folder (another computer, or the fetch-bars script). For Dukascopy CSVs use step 2 below.">{busy ? 'Importing…' : 'Import a folder…'}</Button>
+            <Button onClick={() => void load()} title="Read the folder again">Refresh</Button>
             {s && s.tradingDays > 10 && <Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))} data-replay-open><Button tabIndex={-1} title="Blind sessions on these bars">Open the Replay</Button></Link>}
           </div>
-          {msg && <p className="mt-1.5 text-[11px]" style={{ color: msg.bad ? 'rgb(var(--outcome-loss))' : 'var(--text-faint)' }} data-replay-msg>{msg.text}</p>}
-          <ExportHowTo />
+          {msg?.folder && <p className="mt-1.5 text-[11px]" role="status" style={{ color: msg.bad ? 'rgb(var(--outcome-loss))' : 'var(--text)' }} data-replay-msg>{msg.text}</p>}
           {s && <p className="mt-1.5 break-all text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Kept in {s.folder}{s.fetchedWith ? ` · fetched with ${s.fetchedWith}` : ''}</p>}
         </div>
       </Section>
-      {s && <GetBars dataDir={s.dataDir} onRefresh={load} Section={Section} />}
-      {s && s.days.length > 0 && <LookAtADay days={s.days} label={s.label} Section={Section} />}
+      <Section title="Get the bars" hint="Download from Dukascopy in your browser, choose the files here, then check them. There is no folder to copy anything into: choose the files wherever they were saved.">
+        <div className="space-y-2" data-replay-howto>
+          <Step n={1} title="Download the CSV from Dukascopy">
+            <p>Start with one month to try it. After that, one year per file is comfortable; their limit is three.{s?.last ? <> Yours end on <b style={strong}>{longDay(s.last)}</b>: start the next file there.</> : null}</p>
+            <p className="mt-2"><a href={EXPORT_PAGE} target="_blank" rel="noreferrer" data-replay-page><Button variant="primary" tabIndex={-1}>Open the download page</Button></a></p>
+            <dl className="mt-2.5 grid grid-cols-[minmax(6.5rem,auto)_1fr] gap-x-3 gap-y-1" data-replay-picks>
+              {PICKS.map(([k, v, why]) => (
+                <Fragment key={k}>
+                  <dt style={{ color: 'var(--text-faint)' }}>{k}</dt>
+                  <dd><b style={strong}>{v}</b>{why ? <span style={{ color: 'var(--text-faint)' }}> · {why}</span> : null}</dd>
+                </Fragment>
+              ))}
+            </dl>
+            <p className="mt-2">Press <b style={strong}>Download</b>, wait for the bar to fill, then <b style={strong}>Save as .csv</b>.</p>
+            <details className="mt-1.5">
+              <summary className="cursor-pointer" style={{ color: 'var(--text)' }}>If that page won&apos;t load or gives an error</summary>
+              <p className="mt-1">Wait a few minutes and ask for a shorter range: Dukascopy slows down anyone who asks for a lot at once. Or use <a href={EXPORT_PAGE_NEW} target="_blank" rel="noreferrer" className="underline" style={{ color: 'var(--text)' }}>their newer page</a>: search USATECH, press Export, then 1 Minute, BID, timezone UTC. It gives one day per file, so download the days you need and choose them all together in step 2.</p>
+            </details>
+          </Step>
+          <Step n={2} title="Bring the files in">
+            <p>They are usually in your Downloads folder. Choose one or several (hold Ctrl or Shift). Nothing here is overwritten, so choosing a file twice does no harm.</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Button variant="primary" onClick={() => csvInput.current?.click()} disabled={busy} data-replay-csv title="Reads the CSVs and splits them into day files. Days already here are kept.">{busy ? 'Importing…' : 'Choose the CSV files…'}</Button>
+              <input ref={csvInput} type="file" accept=".csv,text/csv" multiple hidden data-replay-csv-input onChange={(e) => void importCsv([...(e.target.files ?? [])])} />
+            </div>
+            {msg && !msg.folder && <p className="mt-1.5" role="status" style={{ color: msg.bad ? 'rgb(var(--outcome-loss))' : 'var(--text)' }} data-replay-msg>{msg.text}</p>}
+          </Step>
+          <Step n={3} title="Check them">
+            {s && s.files > 0
+              ? <CheckBars key={`${s.files}-${s.bytes}`} days={s.days} onLook={setLook} />
+              : <p>Once files are in, this says which market days are missing or stop short, and gives you one candle to compare with TradingView.</p>}
+          </Step>
+        </div>
+      </Section>
+      {s && s.days.length > 0 && <LookAtADay key={look ?? 'latest'} days={s.days} start={look} label={s.label} Section={Section} />}
+      {s && <ByScript dataDir={s.dataDir} />}
     </>
   );
 }
 
-/** How to get the CSV from Dukascopy's own page, when their download address refuses fetch-bars. */
-function ExportHowTo() {
+const strong = { color: 'var(--text)', fontWeight: 600 } as const;
+/** Dukascopy's export page that gives years per file, and the newer one that gives a day (both read in Dec 2026). */
+const EXPORT_PAGE = 'https://freeserv.dukascopy.com/2.0/?path=historical_data_feed/index&width=100%25&height=600';
+const EXPORT_PAGE_NEW = 'https://www.dukascopy.com/swiss/english/fx-market-tools/historical-data/';
+/** What to pick there, in the order the page shows it. */
+const PICKS: [string, string, string?][] = [
+  ['Instrument', 'USATECH.IDX/USD', 'under Indices (CFD) → America, or type USATECH'],
+  ['Candlestick', '1 Minute', 'it opens on Tick: change it'],
+  ['Offer side', 'BID'],
+  ['Date · To date', 'your range', 'up to yesterday, from late 2013'],
+  ['Filter flats', 'leave it', 'closed hours are left out here anyway'],
+  ['Day start time', 'UTC', 'so the first and last day are whole'],
+  ['Local / GMT', 'GMT'],
+];
+
+function Step({ n: num, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <details className="mt-2 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-dim)' }} data-replay-howto>
-      <summary className="cursor-pointer" style={{ color: 'var(--text)' }}>Getting the CSV from Dukascopy</summary>
-      <ol className="mt-1 list-decimal space-y-0.5 pl-5">
-        <li>In your browser, open Dukascopy&apos;s Historical Data Export page (dukascopy.com, under Trading tools). Downloading asks for a free Dukascopy account.</li>
-        <li>Instrument: <b>USA 100 Technical Index</b> (USATECH.IDX/USD), under CFD → Indices.</li>
-        <li>Timeframe <b>1 minute</b>, price <b>Bid</b>, time zone <b>GMT</b> (local time works too if it carries its offset).</li>
-        <li>Pick a date range (a month to a year per file), then download as <b>CSV</b>.</li>
-        <li>Here, Import Dukascopy CSV… and choose one or more files. Weekends and closed hours are left out; days already here are kept.</li>
-      </ol>
+    <div className="rounded-[calc(12px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)' }} data-replay-step={num}>
+      <p className="mb-1 text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>{num} · {title}</p>
+      {children}
+    </div>
+  );
+}
+
+const runs = (list: BarsCheck['missing']) => list.map((m) => (m.from === m.to ? longDay(m.from) : `${longDay(m.from)} to ${longDay(m.to)} (${n(m.days)} days)`));
+
+/** Step 3: is every market day here and whole. It reports; it never holds the Replay back. */
+function CheckBars({ days, onLook }: { days: string[]; onLook: (day: string) => void }) {
+  const [c, setC] = useState<BarsCheck | null>(null);
+  useEffect(() => {
+    let gone = false;
+    void fetch('/api/market-bars?check=1').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && !gone) setC(j); }).catch(() => {});
+    return () => { gone = true; };
+  }, []);
+  if (!c) return <p>Checking…</p>;
+  const playable = new Set(days);
+  const gaps = c.missing.reduce((a, m) => a + m.days, 0);
+  const clean = gaps === 0 && c.short.length === 0;
+  const lines = runs(c.missing);
+  return (
+    <div data-replay-check={clean ? 'whole' : 'gaps'}>
+      <p>
+        <b style={strong}>{clean ? 'Nothing missing.' : `${n(gaps + c.short.length)} day${gaps + c.short.length === 1 ? '' : 's'} to look at.`}</b>{' '}
+        {n(c.whole)} of {n(c.expected)} market days are here and whole{c.holidays.length ? `; ${n(c.holidays.length)} holiday${c.holidays.length === 1 ? '' : 's'} not counted` : ''}.
+      </p>
+      {lines.length > 0 && <p className="mt-1" data-replay-missing>Missing: {lines.slice(0, 6).join(', ')}{lines.length > 6 ? `, and ${n(lines.length - 6)} more` : ''}. Download those dates and choose the file in step 2.</p>}
+      {c.short.length > 0 && (
+        <div className="mt-1 flex flex-wrap items-center gap-1.5" data-replay-short>
+          <span>Short:</span>
+          {c.short.slice(0, 8).map((d) => (
+            <button key={d.day} type="button" data-liquid="" disabled={!playable.has(d.day)} onClick={() => onLook(d.day)} title={`${n(d.bars)} bars, usually about ${n(d.usual)}`}
+              className="rounded-full border px-2 py-0.5 text-[10.5px] tabular-nums disabled:opacity-60" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text)' }}>{longDay(d.day)}</button>
+          ))}
+          {c.short.length > 8 && <span>and {n(c.short.length - 8)} more</span>}
+          <span className="w-full">Usually the first or last day of a file. A file that covers the whole day fills it in.</span>
+        </div>
+      )}
+      <p className="mt-1.5">Then compare one candle with TradingView: it is written under the chart in Look at a day.</p>
+    </div>
+  );
+}
+
+/** The fetch-bars script, folded away: Dukascopy often answers scripts with "too many requests" (HTTP 429). */
+function ByScript({ dataDir }: { dataDir: string }) {
+  const y = Number(localDay().slice(0, 4)) - 1;
+  const win = typeof navigator === 'undefined' || /win/i.test(navigator.userAgent);
+  return (
+    <details className="mt-4 text-[11px] leading-relaxed" style={{ color: 'var(--text-faint)' }}>
+      <summary className="cursor-pointer">For developers: the fetch-bars script</summary>
+      <p className="mt-1">Run from a clone of the source, not needed if you use the steps above. Dukascopy often refuses it (HTTP 429).</p>
+      <p className="mt-1 break-all font-mono text-[10.5px]" data-replay-command>{fetchCommand({ from: `${y}-01-01`, to: `${y}-12-31`, dataDir, shell: win ? 'powershell' : 'sh' })}</p>
     </details>
   );
 }
 
 /** One trading day on any timeframe: to check the bars, the padding and the 4H candles look right. */
-function LookAtADay({ days, label, Section }: { days: string[]; label: string; Section: SectionT }) {
+function LookAtADay({ days, start, label, Section }: { days: string[]; start: string | null; label: string; Section: SectionT }) {
+  const first = start && days.includes(start) ? start : days.at(-1)!;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (start) box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [start]);
   const years = useMemo(() => [...new Set(days.map((d) => d.slice(0, 4)))], [days]);
-  const [year, setYear] = useState(years.at(-1)!);
+  const [year, setYear] = useState(first.slice(0, 4));
   const inYear = useMemo(() => days.filter((d) => d.startsWith(year)), [days, year]);
-  const [day, setDay] = useState(days.at(-1)!);
+  const [day, setDay] = useState(first);
   const [tf, setTf] = useState<Timeframe>('5m');
-  const [data, setData] = useState<{ tf: Timeframe; day: string; bars: Bar[]; padding: number; missing: string[] } | null>(null);
+  const [data, setData] = useState<{ tf: Timeframe; day: string; bars: Bar[]; padding: number; missing: string[]; open: Bar | null } | null>(null);
 
   useEffect(() => {
     let gone = false;
@@ -171,7 +272,7 @@ function LookAtADay({ days, label, Section }: { days: string[]; label: string; S
 
   return (
     <Section title="Look at a day" hint="A trading day as the futures count it — 18:00 New York the evening before to 17:00 — on any timeframe. 4H candles start at 18:00 New York. Times are on your clock.">
-      <div className="flex flex-wrap items-center gap-2" data-replay-look>
+      <div ref={box} className="flex flex-wrap items-center gap-2" data-replay-look>
         {years.length > 1 && (
           <Choice value={year} onChange={(e) => { const y = e.target.value; setYear(y); setDay(days.filter((d) => d.startsWith(y)).at(-1)!); }} aria-label="Year" data-replay-year>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
@@ -193,6 +294,23 @@ function LookAtADay({ days, label, Section }: { days: string[]; label: string; S
           {data.missing.length > 0 && ` · missing ${data.missing.join(', ')}`}
         </p>
       )}
+      {data?.open && <CompareCandle day={data.day} bar={data.open} />}
+      {data && data.bars.length > 0 && !data.open && <p className="mt-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }} data-replay-nobell>No candle at 09:30 New York on this day: pick another one to compare with TradingView.</p>}
     </Section>
+  );
+}
+
+/** The 09:30 New York 5-minute candle, to hold against the same one on TradingView: the clock and the prices in one look. */
+function CompareCandle({ day, bar }: { day: string; bar: Bar }) {
+  const here = utcToWall(nyWallToUtc(day, 9.5)).toISOString().slice(11, 16);
+  const cells: [string, number][] = [['Open', bar.o], ['High', bar.h], ['Low', bar.l], ['Close', bar.c]];
+  return (
+    <div className="mt-2 rounded-[calc(12px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)' }} data-replay-compare>
+      <p><b style={strong}>Compare with TradingView</b> · {longDay(day)}, 5-minute candle at 09:30 New York{here !== '09:30' ? ` (${here} on your clock)` : ''}</p>
+      <div className="mt-1.5 grid grid-cols-4 gap-2 tabular-nums">
+        {cells.map(([k, v]) => <span key={k}><span className="block text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{k}</span><b style={strong}>{v.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 2 })}</b></span>)}
+      </div>
+      <p className="mt-1.5">Open a NAS100 CFD there (OANDA:NAS100USD, say), 5 minutes, and go to that date and time. The candle should have the same shape, within a few points: another broker, so not to the tick. NQ futures can sit much further away and still be right. A different shape means the clock is off: download again with GMT.</p>
+    </div>
   );
 }

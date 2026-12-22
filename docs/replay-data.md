@@ -5,35 +5,37 @@ no volume, no spread. Close to NQ, **not** NQ futures — every screen that draw
 
 ## Getting them (rule 10: Signature downloads nothing)
 
-The trader runs the script from the source folder:
+Settings → Replay data → **Get the bars** walks through it:
 
-```
-npm run fetch-bars -- --year 2025 --data "<journal folder>"
-```
+1. **Download the CSV from Dukascopy**, in the trader's own browser. **Open the download page** opens
+   `freeserv.dukascopy.com/2.0/?path=historical_data_feed/index`. Pick USATECH.IDX/USD, Candlestick 1 Minute,
+   BID, the dates, Day start time UTC, GMT; Download, then Save as .csv. That page takes up to three years
+   of 1-minute candles per file. Their newer page (`/swiss/english/fx-market-tools/historical-data/`) works
+   too, one day per file.
+2. **Choose the CSV files.** From any folder, several at once. They are split into the day files below. A
+   day already here keeps every bar it has and gains the minutes only the new file holds, so two exports
+   that meet part-way through a day make one whole day.
+3. **Check them** (`GET /api/market-bars?check=1`, `lib/bars/check.ts`): market days missing between the
+   first and the last, and days with under three quarters of the usual bars. US holidays
+   (`lib/marketHolidays.ts`) are not counted; early closes are not called short. Under **Look at a day**, the
+   09:30 New York 5-minute candle is written out to compare with a NAS100 CFD on TradingView: that catches a
+   wrong clock, which no count can.
 
-`--data` pointing at the journal folder puts the bars straight where the app reads them. Any other folder
-works too: Settings → Replay data → **Import a folder…** copies it in. Dukascopy answers too many requests
-with HTTP 429; the script waits (60 s, 2 min, 5 min) and stops cleanly, and a re-run continues where it
-stopped. The spike measured about 16 KB downloaded and 75 KB stored per day.
+### The two file formats (`lib/bars/dukascopyCsv.ts`, read from both pages' own code in December 2026)
 
-### Get bars (Settings → Replay data)
+| | First column | Time | File name |
+|---|---|---|---|
+| Download page | `Gmt time` or `Local time` | `02.01.2024 14:30:00.000` (`GMT+0100` added when local) | `USATECH.IDXUSD_Candlestick_1_M_BID_…csv` |
+| Newer page | the zone, e.g. `UTC` | `2024-01-02T14:30:00+00:00` | `…_1Minute_BID_…_UTC.csv` |
 
-The same script, without typing. Three numbered parts:
+A time with no zone is refused, not guessed at. Rows with zero volume are closed hours and are left out.
 
-1. **What to fetch**: one-click ranges (last week, 30 days, 3 and 6 months, this year, each of the last
-   four years) or Custom from/to. The plan under them (`GET /api/market-bars/fetch?from&to`) counts the
-   market days, the ones already here (day files plus the manifest's fetched and empty days), what is left,
-   and the download, disk and time it should take (`lib/bars/fetchPlan.ts`, pure and tested).
-2. **Where fetch-bars lives**: the source folder, found automatically when the app runs from a clone,
-   or chosen once and remembered in `bars/fetch-source.json` beside the bars. It must hold
-   `scripts/fetch-bars.mjs` and an installed `dukascopy-node` (`db/barsFetch.ts`).
-3. **Run it**: **Open PowerShell and fetch** (Terminal on a Mac) writes `bars/fetch-bars.ps1` and opens it
-   in a new, visible window the trader can watch and close; the panel re-reads the folder every 20 s until
-   the range is complete. **Copy command** and **Save as .cmd** do the same by hand.
+### The script
 
-Still rule 10: Signature never makes the request. It opens the trader's own terminal on the trader's own
-copy of the script. The command calls `node scripts/fetch-bars.mjs` directly rather than
-`npm run fetch-bars --`, because Windows PowerShell drops the `--` when it runs npm's `.ps1` shim.
+`npm run fetch-bars -- --year 2025 --data "<journal folder>"`, from a clone, still works when Dukascopy lets
+it: they answer scripts with HTTP 429 often enough that it is only a folded note at the foot of the page.
+**Import a folder…** copies in what it, or another computer, wrote. The panel that opened PowerShell for it
+was removed (`db/barsFetch.ts` and `lib/bars/fetchPlan.ts` remain, with their tests).
 
 ## On disk
 
@@ -42,8 +44,8 @@ minute's start in UTC ms. `manifest.json` beside it records the source, the labe
 the fetch found empty). `index.json` caches each file's counts for the Settings summary (keyed by size and
 modification time; safe to delete).
 
-The files are **never rewritten** by the app. They are market data, not the journal: not in `journal.db`,
-the daily backups, the second-folder zip or the export, and they can always be fetched again. The files
+The app never changes a bar in them; an import can only add minutes a day was missing. They are market data, not the journal: not in `journal.db`,
+the daily backups, the second-folder zip or the export, and they can always be downloaded again. The files
 need no migration; the Replay sessions played on them do (below).
 
 ## Reading them (`lib/bars/bars.ts`, pure and tested)

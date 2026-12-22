@@ -124,3 +124,52 @@ test('import: day files written, a day already here kept, a fuller export replac
   assert.equal(bad.ok, false);
   assert.equal(B.barsSummary().files, 2);
 });
+
+/* ---------- Their newer page (Dec 2026): the first column named after the zone, ISO times, one day per file ---------- */
+
+/** One UTC day as that page writes it in a zone `offMin` from UTC. */
+function newerCsv(from: string, minutes: number, { zone = 'UTC', offMin = 0, start = 0, h24 = false } = {}) {
+  const rows = [`${zone},Open,High,Low,Close,Volume`];
+  const a = Math.abs(offMin), off = `${offMin < 0 ? '-' : '+'}${pad(Math.floor(a / 60))}:${pad(a % 60)}`;
+  for (let i = start; i < start + minutes; i++) {
+    const wall = new Date(Date.parse(`${from}T00:00:00Z`) + (i + offMin) * M).toISOString();
+    const at = h24 ? wall.slice(0, 19).replace('T00:', 'T24:') : wall.slice(0, 19);
+    rows.push(`${at}${off},17000,17001.5,16999,17000.5,0.01`);
+  }
+  return rows.join('\n');
+}
+
+test('the newer page: zone-named column and ISO offsets land on the same minutes in any zone', () => {
+  const utc = P.parseDukascopyExport(newerCsv('2024-01-04', 1440), 'USATECH.IDX-USD_1Minute_BID_2024-01-04_00_00-23_59_UTC.csv');
+  assert.ok(utc.ok);
+  assert.deepEqual(utc.days.map((d) => [d.day, d.bars.length]), [['2024-01-04', 1440]]);
+  assert.equal(utc.bad, 0);
+  const ny = P.parseDukascopyExport(newerCsv('2024-01-04', 1440, { zone: 'America/New_York', offMin: -300 }));
+  assert.ok(ny.ok);
+  assert.deepEqual(ny.days, utc.days);
+  const h24 = P.parseDukascopyExport(newerCsv('2024-01-04', 1440, { h24: true }));
+  assert.ok(h24.ok);
+  assert.deepEqual(h24.days, utc.days, 'an hour written 24 is midnight on its own date');
+});
+
+test('the newer page: its file names are checked, an empty price is a bad line and never a zero', () => {
+  assert.match(P.checkExportName('EUR-USD_1Minute_BID_2024-01-04_00_00-23_59_UTC.csv')!, /not US Tech 100/);
+  assert.match(P.checkExportName('USATECH.IDX-USD_5Minute_BID_2024-01-04_00_00-23_59_UTC.csv')!, /1-minute/);
+  assert.match(P.checkExportName('USATECH.IDX-USD_1Hour_BID_2024-01-01_to_2024-02-01_UTC.csv')!, /1-minute/);
+  assert.match(P.checkExportName('USATECH.IDX-USD_1Minute_ASK_2024-01-04_00_00-23_59_UTC.csv')!, /Bid/);
+  const r = P.parseDukascopyExport(newerCsv('2024-01-04', 30) + '\n2024-01-04T00:30:00+00:00,,,,,');
+  assert.ok(r.ok);
+  assert.deepEqual([r.bars, r.bad, r.padding], [30, 1, 0]);
+});
+
+test('two exports that meet part-way through a day make one whole day, whichever comes first', () => {
+  const file = path.join(tmp, 'journal', 'bars', 'usatechidxusd', 'm1', '2024', '2024-02-06.csv');
+  const early = newerCsv('2024-02-06', 1320), late = newerCsv('2024-02-06', 120, { start: 1320 });
+  assert.ok(B.importExportCsv(early).ok);
+  const r = B.importExportCsv(late);
+  assert.ok(r.ok);
+  assert.deepEqual([r.copied, r.replaced, r.same], [0, 1, 0]);
+  assert.equal(fs.readFileSync(file, 'utf8').trim().split('\n').length, 1 + 1440);
+  const again = B.importExportCsv(early);
+  assert.ok(again.ok && again.same === 1, 'nothing new the second time');
+});
