@@ -25,6 +25,7 @@ import type { Bar, ExecutionRow, TradeMetrics } from '@/lib/executions';
 import type { Trade } from '@/lib/types';
 import { TradeChart } from './TradeChart';
 import { ExecutionsCard } from './ExecutionsCard';
+import { ShareTradeButton } from '@/components/share/ShareButton';
 import { TradeTags } from './TradeTags';
 
 const usd = (v: number | null, sign = true) => (v == null ? '—'
@@ -111,6 +112,7 @@ export function TradeView(p: TradeViewProps) {
 
             <HeadButton onClick={() => navigate(`/new?edit=${t.id}`)} title="Edit (E)">Edit</HeadButton>
             <HeadButton onClick={openOnBoard}>On the board</HeadButton>
+            <ShareTradeButton id={t.id} />
             <HeadButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'trades' } }))}>Customize</HeadButton>
           </div>
         </MergedHeader>}
@@ -140,6 +142,7 @@ export function TradeView(p: TradeViewProps) {
           <div className="mt-3 flex justify-end gap-2">
             <HeadButton onClick={() => navigate(`/new?edit=${t.id}`)} title="Edit (E)">Edit</HeadButton>
             <HeadButton onClick={openOnBoard}>On the board</HeadButton>
+            <ShareTradeButton id={t.id} />
             <HeadButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'trades' } }))}>Customize</HeadButton>
           </div>
         </div>

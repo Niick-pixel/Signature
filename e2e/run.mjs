@@ -2309,6 +2309,42 @@ await check('Share: the month card draws from the calendar, steps to a week and 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Share a trade: the price replays to its result, saves as a picture and a video, on a picture of your own', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
+  // A demo trade with prices, and the minutes around it as its price file.
+  const id = await page.evaluate(() => fetch('/api/trades').then((r) => r.json()).then((j) => (j.trades ?? j).find((t) => t.account === 'Demo' && t.outcome === 'Win' && !t.undated).id));
+  const t = await page.evaluate((i) => fetch(`/api/share/trade?id=${i}`).then((r) => r.json()), id);
+  expect(t.r > 0 && t.instrument && t.label.includes(t.day.slice(0, 4)), `the trade's figures: ${JSON.stringify(t).slice(0, 200)}`);
+  await page.goto(`${BASE}/trade/${id}`);
+  await page.click('[data-share-open="trade"]');
+  await page.waitForSelector('[data-share-replay="playing"]', { timeout: 8000 });
+  await page.waitForSelector('[data-share-replay="still"]', { timeout: 12000 });
+  const pixels = () => page.evaluate(() => { const c = document.querySelector('[data-share-canvas]'); return { w: c.width, h: c.height, url: c.toDataURL('image/jpeg', 0.5).length, sum: [...c.getContext('2d').getImageData(8, 8, 40, 40).data].reduce((a, b) => a + b, 0) }; });
+  const before = await pixels();
+  expect(before.w === 1600 && before.h === 900 && before.url > 20000, `drawn: ${JSON.stringify(before)}`);
+  const [png] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('[data-share-save]')]);
+  expect(png.suggestedFilename() === `Signature-${t.day}-${t.instrument}.png`, `file name: ${png.suggestedFilename()}`);
+  const [vid] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-share-video]')]);
+  expect(/^Signature-.+\.(mp4|webm)$/.test(vid.suggestedFilename()), `video name: ${vid.suggestedFilename()}`);
+  // A picture of your own behind it: added, chosen, kept, and taken away again.
+  await page.click('[data-share-bg="picture"]');
+  await page.waitForSelector('[data-share-pictures="0"]');
+  const red = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x = c.getContext('2d'); x.fillStyle = '#ff2020'; x.fillRect(0, 0, 320, 180); return c.toDataURL('image/png').split(',')[1]; });
+  await page.setInputFiles('[data-share-sheet] input[type=file]', { name: 'mine.png', mimeType: 'image/png', buffer: Buffer.from(red, 'base64') });
+  await page.waitForSelector('[data-share-picture][aria-pressed="true"]', { timeout: 8000 });
+  await page.waitForFunction(() => { const d = document.querySelector('[data-share-canvas]').getContext('2d').getImageData(10, 10, 1, 1).data; return d[0] > 120 && d[1] < 60; }, null, { timeout: 8000 });
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('signature:preferences')));
+  expect(kept.shareBackground === 'picture' && kept.sharePicture, `the picture is remembered: ${kept.shareBackground} ${kept.sharePicture}`);
+  await page.hover('[data-share-picture]');
+  await page.click('[aria-label="Delete picture 1"]');
+  await page.getByText('Delete picture', { exact: true }).click();
+  await page.waitForSelector('[data-share-pictures="0"]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-share-sheet]', { state: 'detached', timeout: 5000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Replay data: empty at first, a fetched folder imported, a day drawn on 5m and 4H with the padding left out', async () => {
   // A fetch folder as fetch-bars writes it: Sunday opening at 23:00 UTC, Monday to Friday, padding when shut.
   const src = fs.mkdtempSync(path.join(os.tmpdir(), 'signature-fetch-'));

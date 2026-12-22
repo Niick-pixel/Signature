@@ -11,10 +11,10 @@ import { BG_TYPES } from '../lib/backgrounds';
 */
 
 /** A file name only — no folders, no way out of the backgrounds folder. */
-export function backgroundFile(name: string): { full: string; type: string; size: number } | null {
+export function backgroundFile(name: string, dir: string = BACKGROUNDS_DIR): { full: string; type: string; size: number } | null {
   if (!/^[0-9a-f-]{36}\.[a-z0-9]{3,4}$/i.test(name)) return null;
   const type = BG_TYPES[path.extname(name).toLowerCase()];
-  const full = path.join(BACKGROUNDS_DIR, name);
+  const full = path.join(dir, name);
   if (!type || !fs.existsSync(full)) return null;
   return { full, type, size: fs.statSync(full).size };
 }

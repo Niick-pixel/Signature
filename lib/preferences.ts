@@ -36,7 +36,9 @@ export interface Preferences {
    */
   glassStyle: 'liquid' | 'classic' | 'solid';
   /** Share cards (components/share/ShareSheet): the last background and shape chosen. */
-  shareBackground: 'aurora' | 'ember' | 'graphite' | 'paper' | 'theme' | 'wallpaper';
+  shareBackground: 'aurora' | 'ember' | 'graphite' | 'paper' | 'theme' | 'wallpaper' | 'picture';
+  /** The picture chosen from your share pictures (data/share-pictures), by file name. */
+  sharePicture: string | null;
   shareFormat: 'wide' | 'square';
   /** The mark, large and faint, behind every screen. */
   watermark: boolean;
@@ -329,6 +331,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   reduceMotion: false,
   glassStyle: 'liquid',
   shareBackground: 'aurora',
+  sharePicture: null,
   shareFormat: 'wide',
   watermark: true,
   checkInPopup: false,

@@ -35,6 +35,8 @@ export const THUMBS_DIR = process.env.SIGNATURE_CACHE_DIR
 export const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
 /** Your own backgrounds (Settings → Personalization): furniture, like the preferences — not in the backup. */
 export const BACKGROUNDS_DIR = path.join(DATA_DIR, 'backgrounds');
+/** Pictures for share cards only, apart from the app's own backgrounds. Kept in the data folder, never sent anywhere. */
+export const SHARE_PICTURES_DIR = path.join(DATA_DIR, 'share-pictures');
 
 /**
  * Migration files ship as .sql on disk, so their location has the same problem.

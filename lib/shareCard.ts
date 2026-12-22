@@ -10,7 +10,7 @@ import type { ShareFigures } from './share';
   for the card, not inherited from whatever screen it was opened on.
 */
 
-export type ShareBackground = 'aurora' | 'ember' | 'graphite' | 'paper' | 'theme' | 'wallpaper';
+export type ShareBackground = 'aurora' | 'ember' | 'graphite' | 'paper' | 'theme' | 'wallpaper' | 'picture';
 export type ShareFormat = 'wide' | 'square';
 
 export const SHARE_BACKGROUNDS: Array<{ id: ShareBackground; label: string }> = [
@@ -20,6 +20,7 @@ export const SHARE_BACKGROUNDS: Array<{ id: ShareBackground; label: string }> = 
   { id: 'paper', label: 'Paper' },
   { id: 'theme', label: 'Your theme' },
   { id: 'wallpaper', label: 'Your wallpaper' },
+  { id: 'picture', label: 'Your pictures' },
 ];
 
 export const SHARE_SIZE: Record<ShareFormat, { w: number; h: number }> = {
@@ -33,18 +34,18 @@ export interface ShareOptions {
   /** Dollars where the journal has them; off, every figure is R. */
   money: boolean;
   account: string;
-  /** The wallpaper, already loaded (an image, or a video paused on a frame). */
+  /** The wallpaper or the picture chosen, already loaded (an image, or a video paused on a frame). */
   wallpaper?: CanvasImageSource | null;
   /** The theme's ground and accent, read from the page ("#rrggbb", "r g b"). */
   theme?: { bg: string; accent: string; dark: boolean };
   font?: string;
 }
 
-interface Palette { light: boolean; text: string; dim: string; faint: string; win: string; loss: string; flat: string; panel: string; stroke: string; spec: string }
+export interface Palette { light: boolean; text: string; dim: string; faint: string; win: string; loss: string; flat: string; panel: string; stroke: string; spec: string }
 const DARK: Omit<Palette, 'light'> = { text: '#f6f3ee', dim: 'rgba(246,243,238,0.72)', faint: 'rgba(246,243,238,0.48)', win: '#7fe0a6', loss: '#ff8f80', flat: '#c9c3b8', panel: 'rgba(255,255,255,0.07)', stroke: 'rgba(255,255,255,0.18)', spec: 'rgba(255,255,255,0.55)' };
 const LIGHT: Omit<Palette, 'light'> = { text: '#241c12', dim: 'rgba(36,28,18,0.72)', faint: 'rgba(36,28,18,0.5)', win: '#1d7a3e', loss: '#b42a1f', flat: '#7a6c58', panel: 'rgba(255,255,255,0.42)', stroke: 'rgba(80,60,30,0.16)', spec: 'rgba(255,255,255,0.95)' };
 
-function paletteFor(o: ShareOptions): Palette {
+export function paletteFor(o: ShareOptions): Palette {
   const light = o.background === 'paper' || (o.background === 'theme' && !o.theme?.dark);
   return { light, ...(light ? LIGHT : DARK) };
 }
@@ -121,6 +122,7 @@ export function drawBackground(ctx: CanvasRenderingContext2D, o: ShareOptions, w
       break;
     }
     case 'wallpaper':
+    case 'picture':
       ctx.fillStyle = '#111'; ctx.fillRect(0, 0, w, h);
       if (!o.wallpaper || !cover(ctx, o.wallpaper, w, h)) { o = { ...o, background: 'graphite' }; drawBackground(ctx, o, w, h); return; }
       // A veil, so light text reads on any picture.
@@ -131,24 +133,27 @@ export function drawBackground(ctx: CanvasRenderingContext2D, o: ShareOptions, w
 
 /* ── the card ─────────────────────────────────────────────────── */
 
-function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
 }
 
-function fit(ctx: CanvasRenderingContext2D, text: string, max: number, size: number, weight: number, font: string) {
+export function fit(ctx: CanvasRenderingContext2D, text: string, max: number, size: number, weight: number, font: string) {
   let s = size;
   do { ctx.font = `${weight} ${s}px ${font}`; s -= 4; } while (ctx.measureText(text).width > max && s > 24);
 }
 
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-export function drawShareCard(canvas: HTMLCanvasElement, f: ShareFigures, o: ShareOptions) {
+/** Where a card's contents go: its panel's inside edges. */
+export interface CardFrame { w: number; h: number; L: number; T: number; Rgt: number; B: number; font: string; p: Palette }
+
+/** What every card stands on: the background, the frosted panel, the mark and its label, the account. */
+export function drawCardGround(canvas: HTMLCanvasElement, label: string, o: ShareOptions): CardFrame {
   const { w, h } = SHARE_SIZE[o.format];
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   const font = o.font ?? "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
   const p = paletteFor(o);
-  const tone = (v: number | null) => (v == null || v === 0 ? p.flat : v > 0 ? p.win : p.loss);
 
   drawBackground(ctx, o, w, h);
 
@@ -181,12 +186,19 @@ export function drawShareCard(canvas: HTMLCanvasElement, f: ShareFigures, o: Sha
   ctx.fillText('Signature', L, T + 26);
   const markW = ctx.measureText('Signature').width;
   ctx.fillStyle = p.dim; ctx.font = `500 24px ${font}`;
-  ctx.fillText(`· ${f.label}`, L + markW + 14, T + 26);
+  ctx.fillText(`· ${label}`, L + markW + 14, T + 26);
   ctx.font = `600 20px ${font}`;
   const acc = o.account; const aw = ctx.measureText(acc).width + 32;
   rr(ctx, Rgt - aw, T - 2, aw, 38, 19); ctx.fillStyle = p.light ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.10)'; ctx.fill();
   ctx.strokeStyle = p.stroke; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = p.dim; ctx.textAlign = 'center'; ctx.fillText(acc, Rgt - aw / 2, T + 24); ctx.textAlign = 'left';
+  return { w, h, L, T, Rgt, B, font, p };
+}
+
+export function drawShareCard(canvas: HTMLCanvasElement, f: ShareFigures, o: ShareOptions) {
+  const { L, T, Rgt, B, font, p } = drawCardGround(canvas, f.label, o);
+  const ctx = canvas.getContext('2d')!;
+  const tone = (v: number | null) => (v == null || v === 0 ? p.flat : v > 0 ? p.win : p.loss);
 
   // The headline.
   const wide = o.format === 'wide';
