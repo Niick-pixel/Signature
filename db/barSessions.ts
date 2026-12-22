@@ -2,8 +2,8 @@ import 'server-only';
 import crypto from 'node:crypto';
 import { getDb } from './index';
 import { barsTradingDays, readTradingDay } from './marketBars';
-import { historyFor, pickDay, sessionWindow } from '../lib/bars/sim';
-import { TIMEFRAMES, type Bar, type Timeframe } from '../lib/bars/bars';
+import { historyFor, pickDay, sessionWindow, type Order } from '../lib/bars/sim';
+import { nyWallToUtc, TIMEFRAMES, type Bar, type Timeframe } from '../lib/bars/bars';
 import { getReplayDay, lockReplayDay } from './replay';
 type ReplayDayRow = NonNullable<ReturnType<typeof getReplayDay>>;
 import { lockMissing, parseContext, parseScenarios, type ReplayContext, type ReplayScenarios } from '../lib/replay';
@@ -20,6 +20,9 @@ interface Row { id: string; number: number; day: string; plan: string | null; cu
 /** The session's replay day (048) as the Replay may see it while it runs: the plan, never the date. */
 export interface BlindDay { id: string; sequence: number; context: ReplayContext; scenarios: ReplayScenarios; closed: boolean }
 
+/** The trade that is on: its id and order. Where it stands follows from the bars (lib/bars/sim positionAt). */
+export interface HeldOrder { tradeId: string; order: Order }
+
 export interface SessionView {
   id: string;
   number: number;
@@ -32,6 +35,8 @@ export interface SessionView {
   day: string | null;
   /** The plan, locked with the existing builder as a replay day; null until it is. */
   replayDay: BlindDay | null;
+  /** The order placed and not yet closed, so leaving mid-trade loses nothing. */
+  held: HeldOrder | null;
   /** When the session opens (07:00 New York) and ends (17:00 New York), UTC ms. */
   open: number;
   end: number;
@@ -41,13 +46,23 @@ const parse = <T,>(s: string | null, fallback: T): T => { try { return s ? JSON.
 
 function view(r: Row): SessionView {
   const w = sessionWindow(r.day);
+  const { held, ...plan } = parse<Record<string, unknown>>(r.plan, {});
   return {
-    id: r.id, number: r.number, plan: parse(r.plan, null), cursor: r.cursor ?? w.open,
+    id: r.id, number: r.number, plan: Object.keys(plan).length ? plan : null, held: r.ended_at ? null : heldOf(held), cursor: r.cursor ?? w.open,
     tf: (TIMEFRAMES as readonly string[]).includes(r.tf) ? r.tf as Timeframe : '5m',
     drawings: parse(r.drawings, [] as unknown[]), ended: r.ended_at != null,
     day: r.ended_at ? r.day : null, open: w.open, end: w.end,
     replayDay: blindDay(r.replay_day_id),
   };
+}
+
+/** The held order as kept beside the plan, or null when it isn't one. */
+function heldOf(v: unknown): HeldOrder | null {
+  const h = v as HeldOrder | null | undefined;
+  const o = h?.order;
+  const ok = typeof h?.tradeId === 'string' && o && (o.side === 'Long' || o.side === 'Short') && (o.type === 'market_close' || o.type === 'limit_click')
+    && [o.entry, o.stop, o.target, o.placedAt].every(Number.isFinite);
+  return ok ? { tradeId: h!.tradeId, order: { side: o.side, type: o.type, entry: o.entry, stop: o.stop, target: o.target, placedAt: o.placedAt } } : null;
 }
 
 function blindDay(id: string | null): BlindDay | null {
@@ -80,21 +95,52 @@ const row = (id: string) => {
   return r ? { ...r } : null;
 };
 
+/** An ended session as the Replay's own page lists it. */
+export interface PastSession { id: string; number: number; day: string; decisions: number; taken: number; r: number; owed: number; dayOpen: boolean }
+
+/** The last sessions played, newest first: what they came to, and what is still to write or close. */
+export function pastSessions(limit = 5): PastSession[] {
+  const rows = getDb().prepare('SELECT * FROM bar_sessions WHERE ended_at IS NOT NULL ORDER BY number DESC LIMIT ?').all(limit) as unknown as Row[];
+  return rows.map((r) => {
+    const trades = sessionTrades(r.id);
+    const taken = trades.filter((t) => t.decision === 'take');
+    const d = r.replay_day_id ? getReplayDay(r.replay_day_id) : null;
+    return { id: r.id, number: r.number, day: r.day, decisions: trades.length, taken: taken.length, r: Math.round(taken.reduce((x, t) => x + (t.r ?? 0), 0) * 100) / 100,
+      owed: trades.filter((t) => !t.outcomeWritten).length, dayOpen: d != null && d.closed_at == null };
+  });
+}
+
 /** The session left open, if any, and how many there have been. */
-export function sessionsOverview(): { open: SessionView | null; played: number; playable: number } {
+export function sessionsOverview(): { open: SessionView | null; played: number; playable: number; past: PastSession[] } {
   const db = getDb();
   const open = db.prepare('SELECT * FROM bar_sessions WHERE ended_at IS NULL ORDER BY created_at DESC LIMIT 1').get() as Row | undefined;
   const played = (db.prepare('SELECT count(*) AS n FROM bar_sessions').get() as { n: number }).n;
   const days = barsTradingDays();
-  return { open: open ? view({ ...open }) : null, played, playable: Math.max(0, days.length - 10) };
+  return { open: open ? view({ ...open }) : null, played, playable: Math.max(0, days.length - 10), past: pastSessions() };
 }
 
-/** A new blind session on a day not yet played (random among them). Null when there isn't enough data. */
+/** Is a day whole enough to play: most of the New York session's minutes there (a feed gap or an early close isn't). */
+function wholeDay(day: string): boolean {
+  const from = nyWallToUtc(day, 9.5), to = nyWallToUtc(day, 16);
+  return readTradingDay(day, '1m').bars.filter((b) => b.t >= from && b.t < to).length >= 350;
+}
+
+/** A new blind session on a day not yet played (random among the whole ones). Null when there isn't enough data. */
 export function startSession(rand: () => number = Math.random): SessionView | null {
   const db = getDb();
   const played = (db.prepare('SELECT day FROM bar_sessions').all() as Array<{ day: string }>).map((r) => r.day);
-  const day = pickDay(barsTradingDays(), played, rand);
-  if (!day) return null;
+  const days = barsTradingDays();
+  const dealt = pickDay(days, played, rand);
+  if (!dealt) return null;
+  // A day with a hole in it is passed over; if a good while finds none whole, the first one dealt is played.
+  let day = dealt;
+  const skipped = [...played];
+  for (let i = 0; i < 12 && !wholeDay(day); i++) {
+    skipped.push(day);
+    const next = pickDay(days, skipped, rand);
+    if (!next || skipped.includes(next)) { day = dealt; break; }
+    day = i === 11 ? dealt : next;
+  }
   const number = ((db.prepare('SELECT max(number) AS n FROM bar_sessions').get() as { n: number | null }).n ?? 0) + 1;
   const id = crypto.randomUUID();
   db.prepare('INSERT INTO bar_sessions (id, number, day, cursor) VALUES (?, ?, ?, ?)').run(id, number, day, sessionWindow(day).open);
@@ -120,7 +166,7 @@ export function sessionBars(id: string): Bar[] | null {
 }
 
 /** Saves what the screen changes: the plan, the cursor (never backwards), the timeframe, the drawings. */
-export function saveSession(id: string, p: { plan?: unknown; cursor?: unknown; tf?: unknown; drawings?: unknown }): SessionView | null {
+export function saveSession(id: string, p: { plan?: unknown; cursor?: unknown; tf?: unknown; drawings?: unknown; held?: unknown }): SessionView | null {
   const r = row(id);
   if (!r || r.ended_at) return r ? view(r) : null;
   const db = getDb();
@@ -129,6 +175,12 @@ export function saveSession(id: string, p: { plan?: unknown; cursor?: unknown; t
     const w = sessionWindow(r.day);
     const next = Math.min(w.end, Math.max(r.cursor ?? w.open, Math.round(p.cursor)));
     db.prepare('UPDATE bar_sessions SET cursor = ? WHERE id = ?').run(next, id);
+  }
+  if (p.held !== undefined) {
+    const { plan: now } = db.prepare('SELECT plan FROM bar_sessions WHERE id = ?').get(id) as { plan: string | null };
+    const { held: _was, ...plan } = parse<Record<string, unknown>>(now, {});
+    const held = heldOf(p.held);
+    db.prepare('UPDATE bar_sessions SET plan = ? WHERE id = ?').run(JSON.stringify(held ? { ...plan, held } : plan), id);
   }
   if (typeof p.tf === 'string' && (TIMEFRAMES as readonly string[]).includes(p.tf)) db.prepare('UPDATE bar_sessions SET tf = ? WHERE id = ?').run(p.tf, id);
   if (Array.isArray(p.drawings)) db.prepare('UPDATE bar_sessions SET drawings = ? WHERE id = ?').run(JSON.stringify(p.drawings.slice(0, 200)), id);

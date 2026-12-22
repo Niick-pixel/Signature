@@ -5,6 +5,22 @@ no volume, no spread. Close to NQ, **not** NQ futures — every screen that draw
 
 ## Getting them (rule 10: Signature downloads nothing)
 
+### The quick way: a year from HistData (on the Replay tab)
+
+With no prices yet, the Replay tab is the setup: **1** opens HistData.com's page for one year of NSX/USD in the
+trader's browser, where one click downloads a zip; **2** the zip is dropped anywhere on the page. It is unpacked,
+read and split into the same day files. "add more" under the start button brings the same two steps back.
+
+- **Format** (`lib/bars/histdata.ts`): `YYYYMMDD HHMMSS;open;high;low;close;0`, bid. The volume is always 0 and
+  is ignored (in a Dukascopy export a 0 means padding). Hours: all day but 16:15 to 18:00 New York.
+- **Clock.** Their page says "EST without daylight saving". The files are **London time minus five hours**: held
+  against Dukascopy's bars minute by minute (December 2026, days from 2020 to 2026, the weeks between the US and
+  European clock changes included) the closes then match to the cent. So the two sources can be mixed.
+- **2019 on only.** Earlier files are on New York time and from another price feed, so they are refused.
+- Wrong market, ticks, another platform's version or a half-finished download: refused, saying which.
+
+### From Dukascopy (Settings → Replay data), for earlier years or a missing day
+
 Settings → Replay data → **Get the bars** walks through it:
 
 1. **Download the CSV from Dukascopy**, in the trader's own browser. **Open the download page** opens
@@ -114,6 +130,17 @@ are more than ten trading days) or at `/replay`, and it is the last tab (key 8).
 - Export **version 37**: `bar_sessions` and `bar_fills` (each replayed trade's columns by id). Restore
   is idempotent and never writes over replay columns a trade already has. The bar files themselves stay
   out of the export.
+
+### Made easy (December 2026)
+
+- **A day still open is asked about at Start**, not after the plan is tapped.
+- **C hides the plan to read the chart** and brings it back; the taps stay.
+- **Skip to 09:30** plays the minutes in between at once. Under the buttons, one line always says what to do now.
+- **Leaving keeps everything**, the trade that is on included: its order sits beside the plan in
+  `bar_sessions.plan` (`held`), and where it stands is worked out again from the bars (`positionAt`).
+- **A drag is not a pick** while placing an order, and each price can be moved on its own.
+- **Days with a hole** in 09:30 to 16:00 New York are not dealt (unless nothing whole is left).
+- **Last sessions** on the Replay tab reopen the results, with what is still to close or write.
 
 ## On the trade page (new sections, below everything that was there)
 

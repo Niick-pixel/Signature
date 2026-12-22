@@ -50,8 +50,10 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
   drawings: Drawing[]; onDrawingsChange: (d: Drawing[]) => void;
   /** A click on the chart, as a price — for placing the entry, stop and target. Null: clicks do nothing. */
   onPick: ((price: number) => void) | null;
+  /** Once the chart is built: lines can be drawn on it. */
+  onReady?: () => void;
   height?: number | string;
-}>(function ReplayChart({ bars, cursorRef, tf, sessionOpen, drawings, onDrawingsChange, onPick, height = '100%' }, ref) {
+}>(function ReplayChart({ bars, cursorRef, tf, sessionOpen, drawings, onDrawingsChange, onPick, onReady, height = '100%' }, ref) {
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
   const lib = useRef<typeof import('klinecharts') | null>(null);
@@ -60,8 +62,9 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
   const shown = useRef<number>(0);
   const pick = useRef(onPick);
   const changed = useRef(onDrawingsChange);
+  const ready = useRef(onReady);
   const ink = useRef('#111');
-  useEffect(() => { pick.current = onPick; changed.current = onDrawingsChange; });
+  useEffect(() => { pick.current = onPick; changed.current = onDrawingsChange; ready.current = onReady; });
 
   // Day labels relative to the session: the bars' wall-clock days, oldest first.
   const dayKeys = useRef<string[]>([]);
@@ -119,6 +122,24 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
             return [{ type: 'polygon', attrs: { coordinates: [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }] } }];
           },
         });
+        // The order's lines: across the whole chart, named at the right, the price on the axis.
+        type Level = { label: string; solid: boolean; ink: string; ground: string };
+        k.registerOverlay({
+          name: 'sigLevel', totalStep: 2,
+          createPointFigures: ({ coordinates, bounding, overlay }) => {
+            const e = overlay.extendData as Level, y = coordinates[0]?.y;
+            if (y == null) return [];
+            return [
+              { type: 'line', ignoreEvent: true, attrs: { coordinates: [{ x: 0, y }, { x: bounding.width, y }] }, styles: { style: e.solid ? 'solid' : 'dashed', dashedValue: [5, 4], size: 1, color: e.ink } },
+              { type: 'text', ignoreEvent: true, attrs: { x: bounding.width - 6, y: y - 3, text: e.label, align: 'right', baseline: 'bottom' }, styles: { color: e.ink, size: 11, backgroundColor: 'transparent', paddingLeft: 0, paddingRight: 0, paddingTop: 0, paddingBottom: 0 } },
+            ];
+          },
+          createYAxisFigures: ({ coordinates, bounding, overlay }) => {
+            const e = overlay.extendData as Level, y = coordinates[0]?.y, v = overlay.points[0]?.value;
+            if (y == null || v == null) return [];
+            return { type: 'text', ignoreEvent: true, attrs: { x: 0, y, width: bounding.width, text: v.toFixed(2), align: 'left', baseline: 'middle' }, styles: { color: e.ground, backgroundColor: e.ink, size: 11, paddingLeft: 4, paddingRight: 4, paddingTop: 2, paddingBottom: 2, borderRadius: 2 } };
+          },
+        });
       }
       const c = k.init(node);
       if (!c) return;
@@ -167,18 +188,23 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
       c.setOffsetRightDistance(80);
       c.setBarSpace(tfRef.current === '1m' ? 4 : 8);
       for (const d of drawings) addDrawing(d);
-      c.subscribeAction('onCandleBarClick', () => {});
+      ready.current?.();
     });
+    // Dragging the chart to see further is not a pick: only a press and release in one place is.
+    let down: { x: number; y: number } | null = null;
+    const onDown = (ev: PointerEvent) => { down = { x: ev.clientX, y: ev.clientY }; };
     const onClick = (ev: MouseEvent) => {
       const c = chart.current;
       if (!c || !pick.current) return;
+      if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 5) return;
       const r = node.getBoundingClientRect();
       const p = c.convertFromPixel([{ x: ev.clientX - r.left, y: ev.clientY - r.top }], { paneId: 'candle_pane' }) as Array<{ value?: number }>;
       const v = p[0]?.value;
       if (typeof v === 'number' && Number.isFinite(v)) pick.current(Math.round(v * 4) / 4);
     };
+    node.addEventListener('pointerdown', onDown, true);
     node.addEventListener('click', onClick);
-    return () => { gone = true; node.removeEventListener('click', onClick); if (lib.current) lib.current.dispose(node); chart.current = null; };
+    return () => { gone = true; node.removeEventListener('pointerdown', onDown, true); node.removeEventListener('click', onClick); if (lib.current) lib.current.dispose(node); chart.current = null; };
     // The chart is built once per session; the bars, drawings and opening are that session's.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bars]);
@@ -210,9 +236,8 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
       const last = c.getDataList().at(-1)?.timestamp;
       for (const m of marks) {
         c.createOverlay({
-          name: 'priceLine', groupId: 'marks', lock: true, points: [{ timestamp: last, value: m.value }],
-          styles: { line: { color: ink.current, style: m.key === 'entry' ? 'solid' : 'dashed', dashedValue: [4, 3], size: 1 }, text: { color: ink.current, backgroundColor: 'transparent', borderColor: 'transparent' } },
-          extendData: m.key,
+          name: 'sigLevel', groupId: 'marks', lock: true, points: [{ timestamp: last, value: m.value }],
+          extendData: { label: { entry: 'Entry', stop: 'Stop', target: 'Target' }[m.key], solid: m.key === 'entry', ink: ink.current, ground: token('--bg-raised', '#fff') },
         } as never);
       }
     },

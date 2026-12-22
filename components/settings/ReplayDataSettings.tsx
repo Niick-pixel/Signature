@@ -6,6 +6,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Choice } from '@/components/ui/Select';
 import { BarsChart } from '@/components/bars/BarsChart';
 import { formatBytes, TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bars/bars';
+import { HISTDATA_FIRST_YEAR } from '@/lib/bars/histdata';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
 import type { BarsCheck } from '@/lib/bars/check';
 import { nyWallToUtc } from '@/lib/bars/bars';
@@ -135,6 +136,12 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
         </div>
       </Section>
       <Section title="Get the bars" hint="Download from Dukascopy in your browser, choose the files here, then check them. There is no folder to copy anything into: choose the files wherever they were saved.">
+        <div className="mb-3 rounded-[calc(12px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)', borderColor: 'rgb(var(--accent) / 0.45)' }} data-replay-quick>
+          <p className="text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>The quick way: a whole year in one file</p>
+          <p className="mt-0.5">The Replay tab walks you through it: one click on HistData.com, then drop the zip on the page. Same prices as below, from {HISTDATA_FIRST_YEAR} on.</p>
+          <p className="mt-2"><Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))}><Button variant="primary" tabIndex={-1}>Go to the Replay tab</Button></Link></p>
+          <p className="mt-2">The three steps below are for years before {HISTDATA_FIRST_YEAR}, or a day HistData is missing.</p>
+        </div>
         <div className="space-y-2" data-replay-howto>
           <Step n={1} title="Download the CSV from Dukascopy">
             <p>Start with one month to try it. After that, one year per file is comfortable; their limit is three.{s?.last ? <> Yours end on <b style={strong}>{longDay(s.last)}</b>: start the next file there.</> : null}</p>
@@ -157,7 +164,7 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
             <p>They are usually in your Downloads folder. Choose one or several (hold Ctrl or Shift). Nothing here is overwritten, so choosing a file twice does no harm.</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button variant="primary" onClick={() => csvInput.current?.click()} disabled={busy} data-replay-csv title="Reads the CSVs and splits them into day files. Days already here are kept.">{busy ? 'Importing…' : 'Choose the CSV files…'}</Button>
-              <input ref={csvInput} type="file" accept=".csv,text/csv" multiple hidden data-replay-csv-input onChange={(e) => void importCsv([...(e.target.files ?? [])])} />
+              <input ref={csvInput} type="file" accept=".zip,.csv,text/csv" multiple hidden data-replay-csv-input onChange={(e) => void importCsv([...(e.target.files ?? [])])} />
             </div>
             {msg && !msg.folder && <p className="mt-1.5" role="status" style={{ color: msg.bad ? 'rgb(var(--outcome-loss))' : 'var(--text)' }} data-replay-msg>{msg.text}</p>}
           </Step>

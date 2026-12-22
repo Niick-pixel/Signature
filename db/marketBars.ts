@@ -7,7 +7,9 @@ import {
   tradingDayRange, tradingDaysFrom, within, type Bar, type Timeframe,
 } from '../lib/bars/bars';
 import { checkBars, type BarsCheck } from '../lib/bars/check';
-import { dayFileCsv, parseDukascopyExport } from '../lib/bars/dukascopyCsv';
+import { dayFileCsv, parseDukascopyExport, type ExportParse } from '../lib/bars/dukascopyCsv';
+import { checkHistDataName, isHistData, parseHistData } from '../lib/bars/histdata';
+import { readZip } from '../lib/unzip';
 
 /*
   Replay data on disk: data/bars/usatechidxusd/m1/YYYY/YYYY-MM-DD.csv, one UTC day per file, as an import
@@ -229,7 +231,39 @@ export type CsvImportResult =
  * only the export holds: two exports that meet part-way through a day make one whole day. Nothing is deleted.
  */
 export function importExportCsv(text: string, name = ''): CsvImportResult {
-  const parsed = parseDukascopyExport(text, name);
+  return storeDays(parseDukascopyExport(text, name), 'Dukascopy Historical Data Export', 'Dukascopy Historical Data Export (CSV)');
+}
+
+/**
+ * Any file the trader downloaded: a zip as it came (HistData's; nothing to unpack), or a CSV from either
+ * source. Which source it is comes from the rows, not the name.
+ */
+export function importBarsFile(buf: Buffer, name = ''): CsvImportResult {
+  if (buf.length > 3 && buf[0] === 0x50 && buf[1] === 0x4b) {
+    const wrong = checkHistDataName(name);
+    if (wrong) return { ok: false, error: wrong };
+    let files: Map<string, Buffer>;
+    try { files = readZip(buf); } catch { return { ok: false, error: `${name || 'That zip'} is damaged or didn't finish downloading. Download it again.` }; }
+    const csvs = [...files].filter(([n]) => /\.csv$/i.test(n));
+    if (!csvs.length) return { ok: false, error: `${name || 'That zip'} has no CSV inside.` };
+    let sum: Extract<CsvImportResult, { ok: true }> | null = null;
+    for (const [n, body] of csvs) {
+      const r = importBarsFile(body, n);
+      if (!r.ok) return r;
+      sum = !sum ? r : {
+        ok: true, copied: sum.copied + r.copied, replaced: sum.replaced + r.replaced, same: sum.same + r.same, days: sum.days + r.days, bars: sum.bars + r.bars,
+        bad: sum.bad + r.bad, padding: sum.padding + r.padding, first: [sum.first, r.first].sort()[0], last: [sum.last, r.last].sort()[1],
+      };
+    }
+    return sum!;
+  }
+  const text = buf.toString('utf8');
+  const wrong = checkHistDataName(name);
+  if (wrong) return { ok: false, error: wrong };
+  return isHistData(text) ? storeDays(parseHistData(text, name), 'HistData NSX/USD', 'HistData (NSX/USD, 1-minute)') : importExportCsv(text, name);
+}
+
+function storeDays(parsed: ExportParse, source: string, fetchedWith: string): CsvImportResult {
   if (!parsed.ok) return parsed;
   let copied = 0, replaced = 0, same = 0;
   const days: Record<string, unknown> = {};
@@ -241,7 +275,7 @@ export function importExportCsv(text: string, name = ''): CsvImportResult {
     if (exists && bars.length === here.length) { same++; continue; }
     const csv = dayFileCsv(bars);
     writeAtomic(dest, csv);
-    days[day] = { bars: bars.length, bytes: Buffer.byteLength(csv), source: 'Dukascopy Historical Data Export' };
+    days[day] = { bars: bars.length, bytes: Buffer.byteLength(csv), source };
     if (exists) replaced++; else copied++;
   }
   if (copied + replaced > 0) {
@@ -250,7 +284,7 @@ export function importExportCsv(text: string, name = ''): CsvImportResult {
     };
     writeAtomic(MANIFEST(), JSON.stringify({
       ...ours,
-      fetchedWith: ours.fetchedWith ?? 'Dukascopy Historical Data Export (CSV)',
+      fetchedWith: ours.fetchedWith ?? fetchedWith,
       days: { ...(ours.days ?? {}), ...days },
     }, null, 2));
   }

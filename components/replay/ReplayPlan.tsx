@@ -139,8 +139,9 @@ export function SessionPlanBuilder({ session, onClose }: { session: SessionMode;
   return <BuilderBody open onClose={onClose} last={null} session={session} />;
 }
 /** The builder inside a blind Replay session: no date anywhere, locked through the session. */
-export function BlindPlanBuilder({ blind, onClose }: { blind: BlindMode; onClose: () => void }) {
-  return <BuilderBody open onClose={onClose} last={null} blind={blind} />;
+/** `open` false: kept as it is but out of sight (the trader is reading the chart), and its keys let go. */
+export function BlindPlanBuilder({ blind, onClose, open = true }: { blind: BlindMode; onClose: () => void; open?: boolean }) {
+  return <BuilderBody open={open} onClose={onClose} last={null} blind={blind} />;
 }
 export function ReplayBuilder(props: BuilderProps) {
   return (
@@ -500,7 +501,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
             {error ?? (missing.length ? `Still to tap: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? `, +${missing.length - 6}` : ''}.` : 'Ready to lock.')}
           </p>
           <div className="flex gap-2">
-            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={onClose} data-builder-back>{blind ? 'Look at the chart · C' : 'Cancel'}</Button>
             <Button variant="primary" onClick={() => void lock()} disabled={saving} data-lock-play>
               {session ? (session.start ? 'Save the plan' : 'Save today’s plan') : amend ? 'Save amendment' : 'Lock & play'} <span className="opacity-70">↵</span>
             </Button>

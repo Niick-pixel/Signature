@@ -2626,6 +2626,129 @@ await check('Replay: a blind session, planned, decided on the clock, ordered wit
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Replay: prices from HistData dropped on the page, the chart read mid-plan with every tap kept, a trade still on after a reload, and the last day closed on the way in', async () => {
+  // Three weeks of November 2021 as HistData writes them, zipped as it comes.
+  const pad = (n) => String(n).padStart(2, '0');
+  const rows = [];
+  let p = 16000;
+  for (let d = Date.parse('2021-11-08T00:00:00Z'); d <= Date.parse('2021-11-26T00:00:00Z'); d += 86400000) {
+    const wd = new Date(d).getUTCDay();
+    if (wd === 6) continue;
+    for (let i = wd === 0 ? 1080 : 0; i < (wd === 5 ? 975 : 1440); i++) {
+      if (i >= 975 && i < 1080) continue;
+      const c = p + ((i * 7919 + d / 60000) % 23) - 11;
+      rows.push(`${new Date(d).toISOString().slice(0, 10).replaceAll('-', '')} ${pad(Math.floor(i / 60))}${pad(i % 60)}00;${p};${Math.max(p, c) + 3};${Math.min(p, c) - 3};${c};0`);
+      p = c;
+    }
+  }
+  const { deflateRawSync } = await import('node:zlib');
+  const raw = Buffer.from(rows.join('\n')), body = deflateRawSync(raw), nm = Buffer.from('DAT_ASCII_NSXUSD_M1_2021.csv');
+  const l = Buffer.alloc(30), c = Buffer.alloc(46), e = Buffer.alloc(22);
+  l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(8, 8); l.writeUInt32LE(body.length, 18); l.writeUInt32LE(raw.length, 22); l.writeUInt16LE(nm.length, 26);
+  c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(8, 10); c.writeUInt32LE(body.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(nm.length, 28);
+  e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(1, 8); e.writeUInt16LE(1, 10); e.writeUInt32LE(46 + nm.length, 12); e.writeUInt32LE(30 + nm.length + body.length, 16);
+  const zip = Buffer.concat([l, nm, body, c, nm, e]);
+
+  const { page, errors } = await open({ width: 1500, height: 950 }, { nav: 'side' });
+  // Setup: the replay-day checks may have left a day open; this one leaves its own on purpose, below.
+  await page.evaluate(async () => {
+    const st = await (await fetch('/api/replay')).json();
+    if (st.active) await fetch('/api/replay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'close', id: st.active.id, outcome: 'C' }) });
+  });
+  // The page as it is with no prices, until the first file is in.
+  let empty = true;
+  await page.route('**/api/replay-session', (r) => (empty && r.request().method() === 'GET' ? r.fulfill({ json: { open: null, played: 0, playable: 0, past: [] } }) : r.continue()));
+  await page.goto(`${BASE}/replay`);
+  await page.waitForSelector('[data-replay-home="empty"]');
+  expect(await page.locator('[data-setup-step]').count() === 2, 'two steps');
+  expect(/^https:\/\/www\.histdata\.com\/.*\/nsxusd\/20\d\d$/.test(await page.getAttribute('[data-setup-page]', 'href')), 'straight to that year\'s page');
+  await page.setInputFiles('[data-setup-input]', { name: 'HISTDATA_COM_ASCII_EURUSD_M1_2021.zip', mimeType: 'application/zip', buffer: zip });
+  await page.waitForFunction(() => /EURUSD.*NSX\/USD/.test(document.querySelector('[data-setup-result]')?.textContent ?? ''));
+  empty = false;
+  // Dropped anywhere on the page, not on the box.
+  await page.evaluate((b64) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), (x) => x.charCodeAt(0))], 'HISTDATA_COM_ASCII_NSXUSD_M1_2021.zip'));
+    for (const type of ['dragenter', 'dragover', 'drop']) document.body.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }));
+  }, zip.toString('base64'));
+  await page.waitForSelector('[data-replay-home="ready"] [data-replay-start]:not([disabled])');
+  const bell = await page.evaluate(() => fetch('/api/market-bars?day=2021-11-16&tf=5m').then((r) => r.json()));
+  expect(bell.open?.t === Date.parse('2021-11-16T14:30:00Z'), `the 09:30 candle on New York's bell: ${JSON.stringify(bell.open)}`);
+
+  const tapPlan = async () => {
+    const grp = (id) => page.locator(`[data-replay-builder="blind"] [data-replay-group="${id}"]`);
+    await grp('h4').locator('[data-option="Bull"]').click(); await grp('h1').locator('[data-option="Yes"]').click();
+    // Reading the chart half-way through: back again, the taps are there.
+    await page.keyboard.press('c');
+    await page.waitForSelector('[data-replay-reading]');
+    expect(!(await page.locator('[data-replay-builder="blind"]').isVisible()), 'the chart in full');
+    await page.click('[data-replay-plan-open]');
+    expect(await grp('h4').locator('[data-option="Bull"]').getAttribute('aria-pressed') === 'true', 'the taps were kept');
+    await grp('taken').locator('[data-option]').last().click(); await grp('news').locator('[data-option="None"]').click(); await grp('open').locator('[data-option="Discount"]').click();
+    await grp('draw-side').locator('[data-option="Above"]').click(); await grp('draw-level').locator('[data-option]').first().click();
+    for (const k of ['a', 'b']) {
+      await grp(`${k}-zones`).locator('[data-option]').first().click(); await grp(`${k}-target`).locator('[data-option]').first().click();
+      await grp(`${k}-kill`).locator('[data-option="1H closes against the bias"]').click();
+    }
+    await page.click('[data-lock-play]');
+    await page.waitForSelector('[data-replay-builder]', { state: 'detached' });
+  };
+  await page.click('[data-replay-start]');
+  await page.waitForSelector('[data-replay-builder="blind"]');
+  await tapPlan();
+  await page.click('[data-replay-skip]');
+  await page.click('[data-replay-play]');
+  expect(/09:3\d New York/.test(await page.textContent('[data-replay-time]')), await page.textContent('[data-replay-time]'));
+  await page.keyboard.press('d');
+  const P = '[data-replay-decision]';
+  await page.waitForSelector(P);
+  await page.click(`${P} [data-option="Long"]`);
+  for (const el of await page.locator(`${P} [data-option="2"]`).all()) await el.click();
+  await page.click(`${P} [data-option="one"]`); await page.click('[data-replay-target="PDH/PDL"]'); await page.click(`${P} [data-option="A"]`);
+  await page.click('[data-replay-take]');
+  await page.click('[data-replay-placing] [data-option="market_close"]');
+  const box = await page.locator('[data-replay-chart]').boundingBox();
+  const at = (x, y) => [box.x + box.width * x, box.y + box.height * y];
+  await page.mouse.move(...at(0.6, 0.5)); await page.mouse.down(); await page.mouse.move(...at(0.66, 0.5), { steps: 4 }); await page.mouse.up();
+  expect(/stop/.test(await page.textContent('[data-replay-ask]')), 'dragging the chart is not a pick');
+  for (const [ys, yt] of [[0.93, 0.06], [0.95, 0.04], [0.97, 0.02]]) {
+    await page.mouse.click(...at(0.6, ys)); await page.mouse.click(...at(0.6, yt));
+    if (await page.$eval('[data-replay-confirm]', (x) => !x.disabled)) break;
+    await page.locator('[data-replay-placing] button', { hasText: 'Clear' }).click();
+  }
+  await page.click('[data-replay-confirm]');
+  await page.waitForSelector('[data-replay-close]');
+  await page.click('[data-replay-step]');
+  await page.waitForTimeout(400);
+  const when = await page.textContent('[data-replay-time]');
+  await page.reload();
+  await page.click('[data-replay-resume]');
+  await page.waitForSelector('[data-replay-close]');
+  expect(await page.textContent('[data-replay-time]') === when, `the same minute: ${when}`);
+  await page.click('[data-replay-close]');
+  await page.waitForFunction(() => /by hand/.test(document.querySelector('[data-replay-msg]')?.textContent ?? ''));
+  await page.click('[data-replay-end]'); await page.click('[data-replay-end-yes]');
+  const id = (await page.getAttribute('[data-replay-step2]', 'href')).split('=')[1];
+  const t = await page.evaluate((x) => fetch('/api/trades/' + x).then((r) => r.json()), id);
+  expect(t.r_multiple != null && t.exit_price != null, 'the trade kept through the reload has its result');
+
+  // Left without closing the day: the list says so, and starting asks it first, before any plan is tapped.
+  await page.click('[data-replay-home-back]');
+  expect(/plan to close/.test(await page.locator('[data-replay-past-session]').first().innerText()), 'what it still owes');
+  await page.click('[data-replay-start]');
+  await page.click('[data-close-day] [data-day-outcomes] [data-option="C"]');
+  await page.click('[data-next-day]');
+  await page.waitForSelector('[data-replay-builder="blind"]');
+  // A day you don't want can be left without planning it.
+  await page.keyboard.press('c');
+  await page.click('[data-replay-end]'); await page.click('[data-replay-end-yes]');
+  await page.waitForSelector('[data-replay-ended]');
+  expect(await page.locator('[data-replay-new]').isEnabled(), 'nothing to close: straight on');
+  expect(await page.evaluate((x) => fetch(`/api/trades/${x}?purge=1`, { method: 'DELETE' }).then((r) => r.ok), id), 'cleaned up');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Trade page: below everything already there, MFE and MAE on the bars, exact when replayed and approximate on request', async () => {
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(path.join(dir, 'journal.db'));

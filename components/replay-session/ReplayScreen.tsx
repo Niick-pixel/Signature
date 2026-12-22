@@ -6,9 +6,10 @@ import { Segmented } from '@/components/ui/Segmented';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { ReplayChart, type Drawing, type ReplayChartHandle, type PriceMark } from './ReplayChart';
 import { DecisionPanel, type Step1 } from './DecisionPanel';
+import { ReplayHome, type Overview } from './ReplayHome';
 import { BARS_LABEL, TIMEFRAMES, TIMEFRAME_LABEL, bucketStart, type Bar, type Timeframe } from '@/lib/bars/bars';
 import {
-  checkOrder, closePosition, ENTRY_TYPE_LABEL, freshPosition, nextIndex, resultOf, stepPosition,
+  checkOrder, closePosition, ENTRY_TYPE_LABEL, freshPosition, nextIndex, positionAt, resultOf, stepPosition,
   type EntryType, type Order, type PositionState,
 } from '@/lib/bars/sim';
 import { BACKTEST, BACKTEST_REASON } from '@/lib/domain';
@@ -17,6 +18,7 @@ import { BlindPlanBuilder, CloseDayDialog, replayCards } from '@/components/repl
 import { DECISION_LABEL, gradeV2, lockDecision, sessionAtNy, type Decision } from '@/lib/decision';
 import { utcToWall } from '@/lib/traderZone';
 import { shortcutAllowed } from '@/lib/keys';
+import { JOURNAL_CHANGED } from '@/lib/freshness';
 import { nyOffsetMinutes } from '@/lib/bars/bars';
 
 /*
@@ -33,9 +35,8 @@ type Speed = (typeof SPEEDS)[number];
 
 /** The session's plan as a replay day (048), without its date until the session ends. */
 interface BlindDay { id: string; sequence: number; context: ReplayContext; scenarios: ReplayScenarios; closed: boolean }
-interface SessionView { id: string; number: number; replayDay: BlindDay | null; cursor: number; tf: Timeframe; drawings: Drawing[]; ended: boolean; day: string | null; open: number; end: number }
+interface SessionView { id: string; number: number; replayDay: BlindDay | null; cursor: number; tf: Timeframe; drawings: Drawing[]; ended: boolean; day: string | null; held: { tradeId: string; order: Order } | null; open: number; end: number }
 interface SessionTrade { id: string; decision: string | null; direction: string; r: number | null; exitReason: string | null; outcomeWritten: boolean; date: string; plan_scenario: string | null }
-interface Overview { open: SessionView | null; played: number; playable: number }
 interface Placing { step1: Step1; at: number; override: boolean; type: EntryType | null; entry: number | null; stop: number | null; target: number | null }
 interface Held { tradeId: string; order: Order; state: PositionState }
 
@@ -54,58 +55,41 @@ const signedR = (r: number) => `${r > 0 ? '+' : ''}${r.toFixed(2)}R`;
 
 export function ReplayScreen() {
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [days, setDays] = useState(0);
   const [session, setSession] = useState<SessionView | null>(null);
   const [bars, setBars] = useState<Bar[] | null>(null);
   const [trades, setTrades] = useState<SessionTrade[]>([]);
   const [fullDay, setFullDay] = useState<ReplayDay | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { void fetch('/api/replay-session').then((r) => r.json()).then(setOverview).catch(() => setError('Could not read the Replay.')); }, []);
+  const refresh = useCallback(() => {
+    void fetch('/api/replay-session').then((r) => r.json()).then(setOverview).catch(() => setError('Could not read the Replay.'));
+    void fetch('/api/market-bars').then((r) => r.json()).then((j) => setDays(j.tradingDays ?? 0)).catch(() => {});
+  }, []);
+  useEffect(() => { refresh(); }, [refresh]);
 
   const load = useCallback(async (id: string) => {
-    const r = await fetch(`/api/replay-session/${id}`);
-    const j = await r.json();
-    if (!r.ok) { setError(j.error ?? 'Could not open the session.'); return; }
+    setError(null);
+    const r = await fetch(`/api/replay-session/${id}`).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    if (!r?.ok || !j) { setError(j?.error ?? 'Could not open the session.'); return; }
     setBars(j.bars); setTrades(j.trades); setFullDay(j.replayDay ?? null); setSession(j.session);
   }, []);
 
-  const start = async () => {
+  const start = useCallback(async () => {
     setError(null);
-    const r = await fetch('/api/replay-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start' }) });
-    const j = await r.json();
-    if (!r.ok) { setError(j.error); return; }
+    const r = await fetch('/api/replay-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start' }) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    if (!r?.ok || !j) { setError(j?.error ?? 'Could not start a session.'); return; }
     await load(j.id);
-  };
+  }, [load]);
 
-  if (session && bars) return <Session key={session.id} initial={session} bars={bars} initialTrades={trades} initialDay={fullDay} onNew={() => { setSession(null); setBars(null); void start(); }} />;
-
-  return (
-    <div className="mx-auto mt-10 max-w-[560px] rounded-[calc(16px*var(--rk))] border p-6 text-center" style={card} data-replay-home>
-      <p className="text-[17px] font-semibold">Replay</p>
-      <p className="mt-1 text-[12.5px] leading-relaxed" style={dim}>
-        A trading day you haven&apos;t seen, played forward from 07:00 New York with ten days behind it. No date until it ends.
-        Plan first, press D to decide, place the order with clicks. It&apos;s logged as a backtest.
-      </p>
-      {overview && (
-        <p className="mt-3 text-[11.5px] tabular-nums" style={faint}>
-          {overview.played} session{overview.played === 1 ? '' : 's'} played · {overview.playable} day{overview.playable === 1 ? '' : 's'} in your Replay data can be played
-        </p>
-      )}
-      <div className="mt-4 flex justify-center gap-2">
-        {overview?.open
-          ? <Button onClick={() => void load(overview.open!.id)} data-replay-resume>Resume Session #{overview.open.number}</Button>
-          : <Button onClick={() => void start()} disabled={!overview || overview.playable === 0} data-replay-start>Start Session #{(overview?.played ?? 0) + 1}</Button>}
-      </div>
-      {overview && overview.playable === 0 && (
-        <p className="mt-3 text-[11.5px]" style={dim}>No Replay data yet, or under eleven trading days of it. Settings → Replay data takes you through getting it.</p>
-      )}
-      {error && <p className="mt-3 text-[11.5px]" style={{ color: 'rgb(var(--outcome-loss))' }}>{error}</p>}
-      <p className="mt-5 text-[10.5px]" style={faint}>{BARS_LABEL} · no spread</p>
-    </div>
-  );
+  const home = () => { setSession(null); setBars(null); setOverview(null); refresh(); };
+  if (session && bars) return <Session key={session.id} initial={session} bars={bars} initialTrades={trades} initialDay={fullDay} onHome={home} onNew={() => { setSession(null); setBars(null); void start(); }} />;
+  return <div className="h-full overflow-y-auto"><ReplayHome overview={overview} days={days} error={error} onStart={start} onOpen={load} onChanged={refresh} /></div>;
 }
 
-function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial: SessionView; bars: Bar[]; initialTrades: SessionTrade[]; initialDay: ReplayDay | null; onNew: () => void }) {
+function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { initial: SessionView; bars: Bar[]; initialTrades: SessionTrade[]; initialDay: ReplayDay | null; onHome: () => void; onNew: () => void }) {
   const { prefs } = usePreferences();
   const limit = prefs.decisionSeconds ?? 40;
   const [s, setS] = useState(initial);
@@ -129,7 +113,7 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
   const sinceSave = useRef(0);
 
   const patch = useCallback((body: Record<string, unknown>) => {
-    void fetch(`/api/replay-session/${s.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    void fetch(`/api/replay-session/${s.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true });
   }, [s.id]);
   const post = useCallback(async (body: Record<string, unknown>) => {
     const r = await fetch(`/api/replay-session/${s.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -162,6 +146,31 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
   }, [post]);
 
   const setHeldBoth = (h: Held | null) => { heldRef.current = h; setHeld(h); };
+  const marksOf = (o: Order): PriceMark[] => [{ key: 'entry', value: o.entry }, { key: 'stop', value: o.stop }, { key: 'target', value: o.target }];
+
+  // Picking a session up with a trade on: where it stands follows from the bars seen, so nothing is lost by leaving.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current) return;
+    resumed.current = true;
+    const kept = initial.held;
+    const t = kept ? initialTrades.find((x) => x.id === kept.tradeId) : null;
+    if (!kept || !t || initial.ended) return;
+    if (t.r != null) { patch({ held: null }); return; }
+    const h = { ...kept, state: positionAt(kept.order, bars, cursorRef.current) };
+    if (h.state.status === 'closed') { patch({ held: null }); void recordFill(h); }
+    else if (h.state.status === 'cancelled') { patch({ held: null }); setMsg(h.state.cancelled); }
+    else setHeldBoth(h);
+  }, [initial, initialTrades, bars, patch, recordFill]);
+  // Its lines, once the chart is up.
+  const onReady = () => { const h = heldRef.current; if (h) chart.current?.setMarks(marksOf(h.order)); };
+
+  // Leaving the page or closing the app keeps the minute.
+  useEffect(() => {
+    const keep = () => { if (planned) patch({ cursor: cursorRef.current }); };
+    window.addEventListener('pagehide', keep);
+    return () => { window.removeEventListener('pagehide', keep); keep(); };
+  }, [patch, planned]);
 
   /* ---------- stepping ---------- */
 
@@ -175,7 +184,7 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
       setHeldBoth(null);
       if (next.state.status === 'closed') await recordFill(next);
     }
-    patch({ cursor: cursorRef.current });
+    patch({ cursor: cursorRef.current, held: null });
     const { ok, j } = await post({ action: 'end' });
     if (ok) { setEnded({ day: j.session.day, trades: j.trades, replayDay: j.replayDay ?? null }); setS(j.session); }
   }, [bars, patch, post, recordFill]);
@@ -190,12 +199,12 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
     if (h && (h.state.status === 'open' || h.state.status === 'pending') && b.t >= h.order.placedAt) {
       const state = stepPosition(h.order, h.state, b);
       const next = { ...h, state };
-      if (state.status === 'closed') { setHeldBoth(null); void recordFill(next); chart.current?.setMarks([]); }
-      else if (state.status === 'cancelled') { setHeldBoth(null); chart.current?.setMarks([]); setMsg(state.cancelled); }
+      if (state.status === 'closed') { setHeldBoth(null); patch({ cursor: cursorRef.current, held: null }); void recordFill(next); chart.current?.setMarks([]); }
+      else if (state.status === 'cancelled') { setHeldBoth(null); patch({ cursor: cursorRef.current, held: null }); chart.current?.setMarks([]); setMsg(state.cancelled); }
       else setHeldBoth(next);
     }
     return true;
-  }, [bars, s.end, recordFill]);
+  }, [bars, s.end, recordFill, patch]);
 
   const advance = useCallback((n: number) => {
     let moved = false;
@@ -204,8 +213,9 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
     setCursor(cursorRef.current);
     chart.current?.advance();
     sinceSave.current += n;
-    if (sinceSave.current >= 15) { sinceSave.current = 0; patch({ cursor: cursorRef.current }); }
-  }, [step, endSession, patch]);
+    // Playing, every fifteen minutes is enough; a step by hand is kept at once.
+    if (sinceSave.current >= 15 || !playing) { sinceSave.current = 0; patch({ cursor: cursorRef.current }); }
+  }, [step, endSession, patch, playing]);
 
   /** To the close of the candle forming on the timeframe shown. */
   const nextCandle = () => {
@@ -214,6 +224,10 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
     for (let i = nextIndex(bars, cursorRef.current); i < bars.length && bucketStart(bars[i].t, tf) === startOf; i++) n++;
     advance(Math.max(1, n));
   };
+
+  /** Straight to the bell: the minutes in between are played, just not watched. */
+  const bell = s.open + 150 * MIN;
+  const skipToBell = () => advance(Math.max(1, nextIndex(bars, bell) - nextIndex(bars, cursorRef.current)));
 
   useEffect(() => {
     if (!playing || deciding != null || placing) return;
@@ -228,6 +242,7 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (!shortcutAllowed(e)) return;
+      if (!planned && !ended && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); setShowPlan((v) => !v); return; }
       if (e.key === 'd' || e.key === 'D') { e.preventDefault(); decide(); }
       else if (e.key === ' ' && planned && !ended && deciding == null && !placing) { e.preventDefault(); if (playing) pause(); else setPlaying(true); }
       else if (e.key === 'ArrowRight' && planned && !ended && deciding == null && !placing) { e.preventDefault(); advance(1); }
@@ -320,6 +335,7 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
         entry_time: order.type === 'market_close' ? wallClock(cursorRef.current) : null,
       }, placing.override);
       setHeldBoth({ tradeId: id, order, state: freshPosition(order) });
+      patch({ cursor: cursorRef.current, held: { tradeId: id, order } });
       setMsg(order.type === 'market_close' ? `${order.side} at ${order.entry.toFixed(2)} — on.` : `Limit ${order.side.toLowerCase()} at ${order.entry.toFixed(2)} — waiting for a fill.`);
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not log the trade.'); chart.current?.setMarks([]); }
     setPlacing(null);
@@ -333,6 +349,7 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
     const last = bars[Math.max(0, i)];
     const state = closePosition(h.order, h.state, last.t, last.c, 'Manual');
     setHeldBoth(null);
+    patch({ cursor: cursorRef.current, held: null });
     chart.current?.setMarks([]);
     if (state.status === 'closed') void recordFill({ ...h, state });
     else setMsg(state.cancelled);
@@ -340,42 +357,60 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
 
   /* ---------- screen ---------- */
 
-  const nyNow = nyMinutes(cursor - MIN);
-  const clockText = (() => { const d = utcToWall(cursor - MIN); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; })();
+  // The time now: the last minute has just closed.
+  const nyNow = nyMinutes(cursor);
+  const clockText = (() => { const d = utcToWall(cursor); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; })();
   const sessionPct = Math.min(100, Math.max(0, ((cursor - s.open) / (s.end - s.open)) * 100));
 
-  if (ended) return <Ended number={s.number} day={ended.day} trades={ended.trades} replayDay={ended.replayDay} onNew={onNew} />;
+  const still = deciding != null || Boolean(placing);
+  /** The one thing to do now, always said under the buttons. */
+  const hint = !planned ? (showPlan ? 'Tap your plan. Press C to look at the chart; your taps are kept.' : 'Change the timeframe above to read the days before.')
+    : placing ? 'Click the chart for each price, then Place it.'
+    : deciding != null ? 'The chart is stopped. Answer, then Take or Pass.'
+    : held ? (held.state.status === 'pending' ? 'Your limit is waiting. It fills by itself if price comes to it.' : 'Your trade is on. It closes by itself at the stop or the target.') + (playing ? '' : ' Press Play.')
+    : cursor >= s.end - 60 * MIN ? 'The last hour. End the session whenever you’re done.'
+    : playing ? 'Press D the moment you see a setup. Space pauses.' : 'Press Space to play.';
+
+  if (ended) return <Ended number={s.number} day={ended.day} trades={ended.trades} replayDay={ended.replayDay} sessionId={s.id} onHome={onHome} onNew={onNew} />;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2" data-replay-session={s.number}>
       <div className="flex flex-wrap items-center gap-2 text-[12px]">
         <span className="text-[15px] font-semibold" data-replay-title>Session #{s.number}</span>
-        <span className="tabular-nums" style={dim} data-replay-time>{clockText} your time · {Math.floor(nyNow / 60)}:{pad(nyNow % 60)} New York</span>
+        <span className="tabular-nums" style={dim} data-replay-time>{clockText} your time · {pad(Math.floor(nyNow / 60))}:{pad(nyNow % 60)} New York</span>
         <div className="h-1 w-24 overflow-hidden rounded-full" style={{ background: 'var(--glass-stroke)' }} title="Through the session, 07:00 to 17:00 New York">
           <div className="h-full" style={{ width: `${sessionPct}%`, background: 'rgb(var(--accent))' }} />
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <Segmented value={tf} onChange={(v) => { setTf(v); patch({ tf: v }); }} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} compact />
+          <span className="mx-1 h-4 w-px" style={{ background: 'var(--glass-stroke)' }} />
+          {ending
+            ? <><span style={dim}>{planned ? 'End the session now?' : 'Leave this day? It won’t be dealt again soon.'}</span><Button onClick={() => void endSession()} data-replay-end-yes>End it</Button><Button onClick={() => setEnding(false)}>Keep going</Button></>
+            : <><Button onClick={() => { pause(); onHome(); }} disabled={still} title="Everything is kept: pick it up on this minute" data-replay-leave>Leave for now</Button><Button onClick={() => { setPlaying(false); setEnding(true); }} disabled={still} data-replay-end>End session</Button></>}
         </div>
       </div>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[calc(14px*var(--rk))] border" style={card}>
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[calc(14px*var(--rk))] border" style={{ ...card, background: solid }}>
         <ReplayChart ref={chart} bars={bars} cursorRef={cursorRef} tf={tf} sessionOpen={s.open} drawings={initial.drawings}
-          onDrawingsChange={(d) => patch({ drawings: d })} onPick={onPick} />
+          onDrawingsChange={(d) => patch({ drawings: d })} onPick={onPick} onReady={onReady} />
         {!planned && (
-          <div className="absolute inset-0 z-20 flex items-start justify-center overflow-y-auto p-3" style={{ background: 'color-mix(in srgb, var(--bg, #000) 25%, transparent)' }}>
-            {/* The existing replay plan builder (Scenario A/B), blind: no date field, locked as this session's replay day. */}
-            {showPlan ? (
+          <>
+            {/* The existing replay plan builder (Scenario A/B), blind: no date field, locked as this session's replay day.
+                Looking at the chart only hides it: every tap is still there on the way back. */}
+            <div className={showPlan ? 'absolute inset-0 z-20 flex items-start justify-center overflow-y-auto p-3' : 'hidden'} style={{ background: 'color-mix(in srgb, var(--bg, #000) 25%, transparent)' }}>
               <div className="w-[min(86rem,100%)] rounded-[calc(20px*var(--rk))] border p-5 shadow-xl" style={{ ...card, background: solid }} data-replay-plan>
-                <BlindPlanBuilder blind={{ label: `Session #${s.number}`, timesDay: nyDay(s.open), onSave: lockPlan }} onClose={() => setShowPlan(false)} />
+                <BlindPlanBuilder open={showPlan} blind={{ label: `Session #${s.number}`, timesDay: nyDay(s.open), onSave: lockPlan }} onClose={() => setShowPlan(false)} />
               </div>
-            ) : (
-              <div className="mt-10 rounded-[calc(16px*var(--rk))] border p-4 text-[12px] shadow-xl" style={{ ...card, background: solid }}>
-                <p style={dim}>Read the ten days behind it first if you like — the plan comes before Play.</p>
-                <div className="mt-2"><Button onClick={() => setShowPlan(true)} data-replay-plan-open>Plan the session</Button></div>
+            </div>
+            {!showPlan && (
+              <div className="absolute inset-x-0 bottom-9 z-20 flex justify-center px-3" data-replay-reading>
+                <div className="flex items-center gap-3 rounded-[calc(16px*var(--rk))] border py-2 pl-4 pr-2 text-[12px] shadow-xl" style={{ ...card, background: solid }}>
+                  <span style={dim}>Look as long as you like. Your taps are kept.</span>
+                  <Button variant="primary" onClick={() => setShowPlan(true)} data-replay-plan-open>Back to the plan · C</Button>
+                </div>
               </div>
             )}
-          </div>
+          </>
         )}
         {deciding != null && !placing && (
           <div className="absolute inset-y-0 left-0 z-20 flex items-start p-3">
@@ -389,10 +424,18 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
             <p className="mt-1" style={faint}>How you enter</p>
             <Segmented value={placing.type} onChange={(v) => setPlacing((p) => (p ? { ...p, type: v, entry: null } : p))}
               options={['market_close', 'limit_click'] as const} labelFor={(v) => ENTRY_TYPE_LABEL[v]} compact />
-            <ul className="mt-2 space-y-0.5 tabular-nums" style={dim}>
-              <li>Entry: {place?.entry != null ? place.entry.toFixed(2) : placing.type === 'limit_click' ? 'click the chart' : '—'}</li>
-              <li>Stop: {placing.stop != null ? placing.stop.toFixed(2) : place?.next === 'stop' ? 'click the chart' : '—'}</li>
-              <li>Target: {placing.target != null ? placing.target.toFixed(2) : place?.next === 'target' ? 'click the chart' : '—'}</li>
+            {place?.next && <p className="mt-2 rounded-[calc(10px*var(--rk))] px-2 py-1.5 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent) / 0.12)', color: 'rgb(var(--accent))' }} data-replay-ask>Click the chart where your {place.next} goes</p>}
+            <ul className="mt-2 space-y-1 tabular-nums" style={dim}>
+              {(['entry', 'stop', 'target'] as const).map((k) => {
+                const v = k === 'entry' ? place?.entry : placing[k];
+                const movable = v != null && !(k === 'entry' && placing.type === 'market_close');
+                return (
+                  <li key={k} className="flex items-center justify-between gap-2">
+                    <span className="capitalize">{k}: {v != null ? v.toFixed(2) : '—'}</span>
+                    {movable && <button type="button" className="underline" style={faint} onClick={() => setPlacing((p) => (p ? { ...p, [k]: null } : p))} data-replay-move={k}>move</button>}
+                  </li>
+                );
+              })}
               {place?.entry != null && placing.stop != null && placing.target != null && !orderProblem && (
                 <li style={{ color: 'var(--text)' }}>{(Math.abs(placing.target - place.entry) / Math.abs(place.entry - placing.stop)).toFixed(2)}R to the target</li>
               )}
@@ -407,27 +450,26 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]" data-replay-controls>
-        <Button onClick={() => (playing ? pause() : setPlaying(true))} disabled={!planned || deciding != null || Boolean(placing)} data-replay-play>{playing ? 'Pause' : 'Play'}</Button>
+        <Button variant={planned && !playing && !still ? 'primary' : 'ghost'} onClick={() => (playing ? pause() : setPlaying(true))} disabled={!planned || still} title="Space" data-replay-play>{playing ? 'Pause' : 'Play'}</Button>
         <Segmented value={speed} onChange={setSpeed} options={SPEEDS} labelFor={(v) => `${v}×`} titleFor={(v) => `${v} minute${v === '1' ? '' : 's'} a second`} compact />
-        <Button onClick={() => advance(1)} disabled={!planned || deciding != null || Boolean(placing)} title="One minute (→)" data-replay-step>+1m</Button>
-        <Button onClick={nextCandle} disabled={!planned || deciding != null || Boolean(placing)} title={`To the close of this ${TIMEFRAME_LABEL[tf]} candle`}>Next candle</Button>
+        <Button onClick={() => advance(1)} disabled={!planned || still} title="One minute (→)" data-replay-step>+1m</Button>
+        <Button onClick={nextCandle} disabled={!planned || still} title={`To the close of this ${TIMEFRAME_LABEL[tf]} candle`}>Next candle</Button>
+        {planned && cursor < bell && !held && <Button onClick={skipToBell} disabled={still} title="Straight to the New York open" data-replay-skip>Skip to 09:30</Button>}
         <span className="mx-1 h-4 w-px" style={{ background: 'var(--glass-stroke)' }} />
         <Button onClick={() => chart.current?.draw('line')} title="A horizontal line: click a price. Right-click a drawing to remove it." data-replay-draw="line">Line</Button>
         <Button onClick={() => chart.current?.draw('box')} title="A box: click two corners" data-replay-draw="box">Box</Button>
         <Button onClick={() => chart.current?.draw('fvg')} title="A box you mark as an FVG — the only colour on the chart">FVG box</Button>
-        <Button onClick={() => chart.current?.clearDrawings()}>Clear</Button>
-        <span className="mx-1 h-4 w-px" style={{ background: 'var(--glass-stroke)' }} />
-        <Button onClick={decide} disabled={!planned || deciding != null || Boolean(placing) || Boolean(held)} title="Stop the clock and decide (D)" data-replay-decide>Decide · D</Button>
-        {held && <Button onClick={closeByHand} data-replay-close>{held.state.status === 'pending' ? 'Cancel the limit' : 'Close at market'}</Button>}
+        <Button onClick={() => chart.current?.clearDrawings()} title="Remove every drawing">Clear</Button>
         <span className="ml-auto" />
-        {ending
-          ? <><span style={dim}>End the session now?</span><Button onClick={() => void endSession()} data-replay-end-yes>End it</Button><Button onClick={() => setEnding(false)}>Keep going</Button></>
-          : <Button onClick={() => setEnding(true)} disabled={!planned} data-replay-end>End session</Button>}
+        {held
+          ? <Button onClick={closeByHand} data-replay-close>{held.state.status === 'pending' ? 'Cancel the limit' : 'Close at market'}</Button>
+          : <Button variant={playing ? 'primary' : 'ghost'} onClick={decide} disabled={!planned || still} title="Stop the clock and decide (D)" data-replay-decide>Decide · D</Button>}
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-2 text-[11px]">
+      <div className="flex flex-wrap items-start justify-between gap-2 text-[11.5px]">
         <div className="min-w-0" data-replay-log>
           {msg && <p style={{ color: 'var(--text)' }} data-replay-msg>{msg}</p>}
+          <p style={dim} data-replay-hint>{hint}</p>
           {held && (
             <p className="tabular-nums" style={dim}>
               {held.order.side} {held.state.status === 'pending' ? `limit at ${held.order.entry.toFixed(2)}` : `from ${held.state.fill!.toFixed(2)}`} · stop {held.order.stop.toFixed(2)} · target {held.order.target.toFixed(2)}
@@ -439,46 +481,76 @@ function Session({ initial, bars, initialTrades, initialDay, onNew }: { initial:
             </p>
           )}
         </div>
-        <p style={faint} data-replay-footer>{BARS_LABEL} · no spread · stop first; a gap past the stop fills at the open</p>
+        <p className="text-[11px]" style={faint} data-replay-footer>{BARS_LABEL} · no spread · stop first; a gap past the stop fills at the open</p>
       </div>
     </div>
   );
 }
 
-function Ended({ number, day, trades, replayDay, onNew }: { number: number; day: string; trades: SessionTrade[]; replayDay: ReplayDay | null; onNew: () => void }) {
+/** One thing left to do after a session. */
+function Todo({ done, title, children }: { done: boolean; title: string; children?: React.ReactNode }) {
+  return (
+    <li className="rounded-[calc(12px*var(--rk))] border px-3.5 py-2.5" style={{ borderColor: 'var(--glass-stroke)' }} data-replay-todo={done ? 'done' : 'open'}>
+      <p className="text-[12.5px] font-semibold" style={done ? faint : { color: 'var(--text)' }}><span aria-hidden>{done ? '✓' : '○'}</span> {title}</p>
+      {children}
+    </li>
+  );
+}
+
+function Ended({ number, day, trades: first, replayDay, sessionId, onHome, onNew }: { number: number; day: string; trades: SessionTrade[]; replayDay: ReplayDay | null; sessionId: string; onHome: () => void; onNew: () => void }) {
   // The session's replay day is closed with the existing step (which plan played out, which you took), as any replay day is.
   const [closing, setClosing] = useState(false);
   const [closed, setClosed] = useState(replayDay?.closed_at != null);
+  const [trades, setTrades] = useState(first);
+  // Step 2 is written in a window over this page: what it wrote shows here when it closes.
+  useEffect(() => {
+    const again = () => void fetch(`/api/replay-session/${sessionId}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { setTrades(j.trades); setClosed(!j.replayDay || j.replayDay.closed_at != null); } }).catch(() => {});
+    window.addEventListener(JOURNAL_CHANGED, again);
+    return () => window.removeEventListener(JOURNAL_CHANGED, again);
+  }, [sessionId]);
   const taken = trades.filter((t) => t.decision === 'take');
   const total = taken.reduce((x, t) => x + (t.r ?? 0), 0);
+  const owed = trades.filter((t) => !t.outcomeWritten).length;
   const long = new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const blocked = Boolean(replayDay && !closed);
   return (
-    <div className="mx-auto mt-8 max-w-[620px] rounded-[calc(16px*var(--rk))] border p-6" style={card} data-replay-ended>
+    <div className="h-full overflow-y-auto">
+    <div className="mx-auto mt-6 max-w-[620px] rounded-[calc(20px*var(--rk))] border p-6" style={card} data-replay-ended>
       <p className="text-[12px]" style={faint}>Session #{number} was</p>
-      <p className="text-[20px] font-semibold" data-replay-day>{long}</p>
-      <p className="mt-2 text-[12px] tabular-nums" style={dim}>
+      <p className="text-[24px] font-semibold tracking-tight" data-replay-day>{long}</p>
+      <p className="mt-1 text-[12.5px] tabular-nums" style={dim}>
         {trades.length} decision{trades.length === 1 ? '' : 's'} · {taken.length} taken{taken.length ? ` · ${signedR(total)} on the bars` : ''}
       </p>
-      {trades.length > 0 && (
-        <ul className="mt-3 space-y-1.5">
-          {trades.map((t) => (
-            <li key={t.id} className="flex items-center justify-between gap-2 rounded-[calc(10px*var(--rk))] border px-3 py-1.5 text-[12px]" style={{ borderColor: 'var(--glass-stroke)' }}>
-              <span className="tabular-nums">{t.date.slice(11, 16)} · {t.direction} · {t.decision ? DECISION_LABEL[t.decision as Decision] : '—'}{t.r != null ? ` · ${signedR(t.r)}` : ''}</span>
-              {t.outcomeWritten
-                ? <Link href={`/trade/${t.id}`} className="text-[11.5px] underline" style={dim}>Open</Link>
-                : <Link href={`/new?edit=${t.id}`} className="text-[11.5px] font-medium" style={{ color: 'rgb(var(--accent))' }} data-replay-step2>Write Step 2</Link>}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-3 text-[11px]" style={faint}>Logged as backtests on that date, like any other. Step 2 has the R and the exit the bars gave; the outcome and the lesson are yours to write.</p>
+      <ul className="mt-4 space-y-2">
+        {replayDay && (
+          <Todo done={closed} title={closed ? 'You said which plan played out' : 'Which plan played out?'}>
+            {!closed && <div className="mt-2 flex flex-wrap items-center gap-2.5"><Button variant="primary" onClick={() => setClosing(true)} data-replay-close-day>Close the plan&apos;s day</Button><span className="text-[11.5px]" style={faint}>One tap. The next session needs it.</span></div>}
+          </Todo>
+        )}
+        {trades.length > 0 && (
+          <Todo done={owed === 0} title={owed ? 'Write what happened · it can wait' : 'Every trade is written'}>
+            <ul className="mt-2 space-y-1.5">
+              {trades.map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-2 text-[12px]">
+                  <span className="tabular-nums">{t.date.slice(11, 16)} · {t.direction} · {t.decision ? DECISION_LABEL[t.decision as Decision] : '—'}{t.r != null ? ` · ${signedR(t.r)}` : ''}</span>
+                  {t.outcomeWritten
+                    ? <Link href={`/trade/${t.id}`} className="text-[11.5px] underline" style={dim}>Open</Link>
+                    : <Link href={`/new?edit=${t.id}`} className="text-[11.5px] font-medium" style={{ color: 'rgb(var(--accent))' }} data-replay-step2>Write Step 2</Link>}
+                </li>
+              ))}
+            </ul>
+          </Todo>
+        )}
+      </ul>
+      <p className="mt-3 text-[11px]" style={faint}>{trades.length ? 'Logged as backtests on that date. The R and the exit are filled in from the bars; the outcome and the lesson are yours to write.' : 'Nothing was logged: no decision was made in it.'}</p>
       <div className="mt-4 flex gap-2">
-        {replayDay && !closed && <Button onClick={() => setClosing(true)} data-replay-close-day>Close the plan&apos;s day</Button>}
-        <Button onClick={onNew} disabled={Boolean(replayDay && !closed)} title={replayDay && !closed ? 'Close the day first: the next plan needs it closed' : undefined} data-replay-new>Next session</Button>
+        <Button variant={blocked ? 'ghost' : 'primary'} onClick={onNew} disabled={blocked} title={blocked ? 'Close the day first: the next plan needs it closed' : undefined} data-replay-new>Next session</Button>
+        <Button onClick={onHome} data-replay-home-back>Back to Replay</Button>
       </div>
       <CloseDayDialog open={closing} onClose={() => setClosing(false)} day={replayDay}
         trades={trades.map((t) => ({ id: t.id, plan_scenario: t.plan_scenario, decision: t.decision, r: t.r }))}
         onClosed={() => { setClosing(false); setClosed(true); }} />
+    </div>
     </div>
   );
 }

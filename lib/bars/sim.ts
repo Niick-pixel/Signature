@@ -200,6 +200,16 @@ export function resultOf(o: Order, p: PositionState) {
   };
 }
 
+/**
+ * Where an order stands with the cursor at `cursor`: the same bars, stepped the same way, as the session did
+ * live. For picking a session up again with a trade on: nothing about the fill has to be remembered.
+ */
+export function positionAt(o: Order, bars: readonly Bar[], cursor: number): PositionState {
+  let p = freshPosition(o);
+  for (let i = nextIndex(bars, o.placedAt); i < bars.length && bars[i].t < cursor; i++) p = stepPosition(o, p, bars[i]);
+  return p;
+}
+
 /** Runs an order over bars from its placement to `until` (or the last bar): for MFE/MAE after the fact. */
 export function simulate(o: Order, bars: readonly Bar[], until = Infinity): PositionState {
   let p = freshPosition(o);
