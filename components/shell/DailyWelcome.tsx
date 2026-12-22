@@ -9,6 +9,7 @@ import { localDay } from '@/lib/day';
 import { navigate } from '@/lib/nav';
 import { EMPTY_FIGURES, type WelcomeFigures } from '@/lib/welcome';
 import { readPreferences } from '@/lib/preferences';
+import { RichRisk } from './RichRisk';
 
 /*
   The daily welcome: once a day, the first time the app is the window in use, a slow, unhurried
@@ -183,9 +184,10 @@ export function DailyWelcome() {
   }, [open, close]);
 
   const money = !prefs.hidePnl && data?.total != null;
-  // Liquid glass: the hero in one glass pane, the stats and Start trading as lenses, over Home, faintly.
+  // Liquid glass: the hero in one glass pane, the stats and Start trading as lenses.
   const liquid = prefs.glassStyle === 'liquid';
   const wall = prefs.welcomeWallpaper;
+  const word = !wall && prefs.welcomeWord;
   const speed = reduce ? 0.01 : 1;
   const big = useCountUp(data ? (money ? data.total : data.totalR) : null, 3200 * speed, 1100 * speed, open);
   const month = useCountUp(data ? (money ? data.month ?? 0 : data.monthR) : null, 2400 * speed, 2300 * speed, open);
@@ -212,9 +214,9 @@ export function DailyWelcome() {
       {open && data && (
         <motion.div key="welcome" className="fixed inset-0 z-[95] grid place-items-center p-6" data-daily-welcome role="dialog" aria-modal="true" aria-label="Welcome back"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.9 * speed, ease: SLOW } }} transition={{ duration: 1.1 * speed, ease: SLOW }}
-          // No wallpaper of its own: the theme's colour, a little see-through, so Home shows faintly behind.
-          // No backdrop blur either: it would cut the liquid glass inside off from what it bends.
-          style={{ background: wall ? 'var(--bg)' : 'color-mix(in srgb, var(--bg) 92%, transparent)', ...(liquid ? { '--text-faint': 'var(--text-dim)' } : {}) } as React.CSSProperties}>
+          // Solid: Home never shows behind it, only the letters or your own wallpaper.
+          // No backdrop blur: it would cut the liquid glass inside off from what it bends.
+          style={{ background: 'var(--bg)', ...(liquid ? { '--text-faint': 'var(--text-dim)' } : {}) } as React.CSSProperties}>
           {/* Full screen: your wallpaper (Settings → Personalization), drifting slowly in, under the theme's veil. */}
           {wall && (
             <motion.div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" data-welcome-wallpaper-layer>
@@ -227,8 +229,15 @@ export function DailyWelcome() {
               <div className="absolute inset-0" style={{ background: 'radial-gradient(60rem 40rem at 50% 50%, color-mix(in srgb, var(--bg) 55%, transparent), transparent 75%)' }} />
             </motion.div>
           )}
-          {/* Two slow lights drifting behind the card. */}
-          {!reduce && (
+          {/* RICH / RISK, large behind it all: it comes up with the screen, then steps back as the figures arrive. */}
+          {word && (
+            <motion.div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden" data-welcome-word
+              initial={{ opacity: 0 }} animate={{ opacity: [0, 0.5, 0.16] }} transition={{ duration: 3.4 * speed, times: [0, 0.3, 1], ease: 'easeInOut' }}>
+              <RichRisk style={{ width: 'min(88vw, 170vh)' }} />
+            </motion.div>
+          )}
+          {/* Two slow lights drifting behind the card; the letters stand on a clean ground, without them. */}
+          {!reduce && !word && (
             <>
               <motion.div aria-hidden className="pointer-events-none absolute size-[42rem] rounded-full" style={{ background: 'radial-gradient(circle, rgb(var(--accent) / 0.22), transparent 62%)' }}
                 initial={{ x: -260, y: -160, opacity: 0 }} animate={{ x: [-260, -120, -260], y: [-160, -60, -160], opacity: 1 }} transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut', opacity: { duration: 2 } }} />

@@ -2004,6 +2004,24 @@ await check('Launch: /?launch=1 goes straight to the start screen on the server,
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Daily welcome: RICH / RISK behind it on a solid ground, Home never showing; the theme alone when picked in Settings', async () => {
+  for (const welcomeWord of [true, false]) {
+    const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'side', __welcome: true, welcomeWord });
+    await page.evaluate(() => localStorage.removeItem('signature:welcome-day'));
+    await page.goto(`${BASE}/dashboard`);
+    await page.waitForSelector('[data-daily-welcome]', { timeout: 8000 });
+    await page.waitForTimeout(4200);
+    const s = await page.evaluate(() => {
+      const w = document.querySelector('[data-daily-welcome]'); const k = w.querySelector('[data-welcome-word]');
+      return { bg: getComputedStyle(w).backgroundColor, opacity: getComputedStyle(w).opacity, word: k ? Number(getComputedStyle(k).opacity) : null, letters: k?.querySelectorAll('[data-rich-risk] path').length ?? 0 };
+    });
+    expect(/^rgb\(/.test(s.bg) && s.opacity === '1', `solid: ${JSON.stringify(s)}`);
+    expect(welcomeWord ? s.letters === 6 && s.word > 0.1 && s.word < 0.25 : s.word === null, `the letters ${welcomeWord ? 'there, stepped back' : 'gone'}: ${JSON.stringify(s)}`);
+    await page.context().close();
+    expect(!errors.length, errors.join(' | '));
+  }
+});
+
 await check('Daily welcome: figures that will not load never cost the day — it opens without them, on top', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side', __welcome: true });
   await page.route('**/api/welcome?**', (route) => route.fulfill({ status: 500, body: 'boom' }));

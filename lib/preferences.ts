@@ -45,6 +45,8 @@ export interface Preferences {
   /** The daily welcome's own wallpaper (a photo or a loop from Personalization's files), and how much the theme veils it. */
   welcomeWallpaper: { name: string; kind: 'image' | 'video' } | null;
   welcomeDim: number;
+  /** RICH / RISK behind the daily welcome (components/shell/RichRisk); a wallpaper of your own takes its place. */
+  welcomeWord: boolean;
   /**
    * Open the morning check-in by itself on the first screen of a trading day. Off by default: it waits in the
    * title bar (or M). A new key — the old `askCheckIn` was on in every saved set of preferences, so a new
@@ -333,6 +335,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dailyWelcome: true,
   welcomeWallpaper: null,
   welcomeDim: 45,
+  welcomeWord: true,
   cockpitAuto: true,
   cockpitButton: true,
   heatmapUrl: 'https://openmarket.xyz/chart/JUSJIzyA',

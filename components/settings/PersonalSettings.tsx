@@ -1,5 +1,6 @@
 'use client';
 
+import { RichRisk } from '@/components/shell/RichRisk';
 import { Labeled } from '@/components/ui/Help';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
@@ -92,8 +93,10 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
         {/* The daily welcome's wallpaper: full screen behind your P&L, once a day. */}
         <L label="Welcome wallpaper — behind the daily welcome, full screen. The same photos and loops as above, or a new one.">
           <div className="flex flex-wrap gap-2" data-welcome-wallpapers>
-            <button type="button" onClick={() => update({ welcomeWallpaper: null })} className="grid h-16 w-24 place-items-center rounded-[10px] border text-[11px]"
-              style={{ borderColor: !prefs.welcomeWallpaper ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: 'var(--text-faint)' }}>The theme</button>
+            <button type="button" onClick={() => update({ welcomeWallpaper: null, welcomeWord: true })} className="grid h-16 w-24 place-items-center rounded-[10px] border" aria-label="RICH / RISK" title="RICH / RISK" data-welcome-word-pick
+              style={{ borderColor: !prefs.welcomeWallpaper && prefs.welcomeWord ? 'rgb(var(--accent))' : 'var(--glass-stroke)' }}><RichRisk className="w-16" /></button>
+            <button type="button" onClick={() => update({ welcomeWallpaper: null, welcomeWord: false })} className="grid h-16 w-24 place-items-center rounded-[10px] border text-[11px]"
+              style={{ borderColor: !prefs.welcomeWallpaper && !prefs.welcomeWord ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: 'var(--text-faint)' }}>The theme</button>
             {files.map((f) => (
               <button key={f.name} type="button" onClick={() => update({ welcomeWallpaper: { name: f.name, kind: f.kind } })} className="block h-16 w-24 overflow-hidden rounded-[10px] border-2"
                 style={{ borderColor: prefs.welcomeWallpaper?.name === f.name ? 'rgb(var(--accent))' : 'transparent' }} aria-label="Use as the welcome wallpaper" data-welcome-wallpaper={f.name}>
