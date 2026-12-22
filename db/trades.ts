@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import type { SQLInputValue } from 'node:sqlite';
 import { MISTAKE_TAG_VALUES, WORKED_TAG_VALUES, MARKET_TAG_VALUES, type MistakeTag } from '../lib/domain';
 import { CURRENT_RUBRIC, gradeUnder } from '../lib/rubric';
-import { RUBRIC_V2, gradeV2, step1Answers, storedGrade, type RowKey, type Step1Answers, type Step1Original } from '../lib/decision';
+import { RUBRIC_CUSTOM, RUBRIC_V2, gradeV2, step1Answers, storedGrade, type RowKey, type Step1Answers, type Step1Original } from '../lib/decision';
+import { cleanAnswers, gradeCustom, readRecord, storedCustom, type Answers } from '../lib/customRubric';
 import { getReplayDay } from './replay';
 import { noBiasCap } from '../lib/replay';
 import { GRADE_LETTERS } from '../lib/grade';
@@ -87,7 +88,7 @@ function hydrate(row: Row, dismissed: Record<string, string | null> = {}): Trade
   trade.live_letter = r.grade_letter as Trade['grade_letter'];
   trade.live_trigger = Boolean(r.trigger_fired);
   // Signature Grade (5): the old boxes are empty, so the live checklist grade means nothing — the stored one, or none.
-  const v2 = r.rubric_version === RUBRIC_V2;
+  const v2 = r.rubric_version === RUBRIC_V2 || r.rubric_version === RUBRIC_CUSTOM;
   trade.checklist_score = (v2 ? (r.score_at_entry ?? 0) : (r.score_at_entry ?? r.checklist_score)) as number;
   trade.grade_letter = (v2 ? (r.letter_at_entry ?? null) : (r.letter_at_entry ?? r.grade_letter)) as Trade['grade_letter'];
   delete (trade as unknown as Record<string, unknown>).score_at_entry;
@@ -126,6 +127,8 @@ function hydrate(row: Row, dismissed: Record<string, string | null> = {}): Trade
     } catch { return null; }
   })();
   trade.step1_edited_at = (r.step1_edited_at as string | null) ?? null;
+  // 060: the custom rubric it was graded on, as it was.
+  trade.rubric_record = readRecord(r.rubric_record);
   // 048: the Step 1 timings and the reasons a pass or a miss gives.
   trade.row_times = (() => {
     if (typeof r.row_times !== 'string') return null;
@@ -230,6 +233,8 @@ const WRITABLE = [
   'htf_origin',
   // Step 1 timings, the pass/miss reasons and the replay day (048).
   'row_times', 'pass_reasons', 'pass_main_reason', 'replay_day_id',
+  // A custom rubric (060), locked with Step 1.
+  'rubric_id', 'rubric_rev', 'rubric_record',
 ] as const;
 
 /**
@@ -238,6 +243,11 @@ const WRITABLE = [
  * while the trade is Planned and locked with it after.
  */
 function frozen(input: TradeInput, version: number): Record<string, SQLInputValue> {
+  // A custom rubric: graded from the copy the trade carries, never from the rubric as it is now.
+  if (version === RUBRIC_CUSTOM) {
+    const s = input.rubric_record ? storedCustom(gradeCustom(input.rubric_record.definition, input.rubric_record.answers, input.planned_rr)) : null;
+    return { rubric_version: RUBRIC_CUSTOM, score_at_entry: s?.score ?? null, letter_at_entry: s?.letter ?? null, trigger_fired_at_entry: null, grade_at_entry: s?.score ?? null };
+  }
   // Signature Grade (4 rows): the rows and the facts, not the old boxes. An unfinished
   // grade (a miss with rows left empty) stores no letter rather than a wrong one.
   if (version === RUBRIC_V2) {
@@ -259,6 +269,8 @@ function frozen(input: TradeInput, version: number): Record<string, SQLInputValu
 const FROZEN = ['rubric_version', 'score_at_entry', 'letter_at_entry', 'trigger_fired_at_entry', 'grade_at_entry'] as const;
 /** Every column but the grade, for writes that must not touch it. */
 const UNGRADED = WRITABLE.filter((c) => c !== 'grade_at_entry');
+/** Which custom rubric, and its copy (060). */
+const CUSTOM_COLUMNS: readonly string[] = ['rubric_id', 'rubric_rev', 'rubric_record'];
 
 /**
  * SQLite has no boolean type, so every flag goes in and comes out as 0/1.
@@ -292,6 +304,7 @@ function flatten(input: TradeInput): Record<string, SQLInputValue> {
   out.rule_breaks_manual = input.rule_breaks_manual?.length ? JSON.stringify(input.rule_breaks_manual) : null;
   out.late_rows = input.late_rows?.length ? JSON.stringify(input.late_rows) : null;
   out.row_times = input.row_times && Object.keys(input.row_times).length ? JSON.stringify(input.row_times) : null;
+  out.rubric_record = input.rubric_record ? JSON.stringify(input.rubric_record) : null;
   out.pass_reasons = input.pass_reasons?.length ? JSON.stringify(input.pass_reasons) : null;
   return out;
 }
@@ -306,11 +319,14 @@ export function createTrade(input: TradeInput): Trade {
   const db = getDb();
   const id = crypto.randomUUID();
   // Graded once, now, under the rubric in force — and never again by a rubric change.
-  const cols = [...UNGRADED, ...FROZEN];
+  const own = input.rubric_record != null;
+  // The custom rubric's columns (060) are written only by a trade graded on one.
+  const cols = [...UNGRADED, ...FROZEN].filter((c) => own || !CUSTOM_COLUMNS.includes(c));
+  const row: Record<string, unknown> = { id, ...flatten(input), ...frozen(input, own ? RUBRIC_CUSTOM : input.decision ? RUBRIC_V2 : CURRENT_RUBRIC) };
   db.prepare(
     `INSERT INTO trades (id, ${cols.join(', ')})
      VALUES (@id, ${cols.map((c) => `@${c}`).join(', ')})`,
-  ).run({ id, ...flatten(input), ...frozen(input, input.decision ? RUBRIC_V2 : CURRENT_RUBRIC) });
+  ).run(Object.fromEntries(['id', ...cols].map((c) => [c, row[c]])) as never);
   return getTrade(id)!;
 }
 
@@ -515,6 +531,38 @@ export function editStep1(id: string, patch: Step1Answers): Trade {
     id, ...Object.fromEntries(cols.map((c) => [c, flat[c] ?? null])),
     score_at_entry: graded.score_at_entry ?? null, letter_at_entry: graded.letter_at_entry ?? null, grade_at_entry: graded.grade_at_entry ?? null,
     step1_edited_at: new Date().toISOString(), step1_original: JSON.stringify(original),
+  });
+  recordEdits(id, before, next);
+  return getTrade(id)!;
+}
+
+/** The same one edit, on a custom rubric (060): its answers, the direction, the planned R and the confidence. */
+export function editCustomStep1(id: string, raw: { answers?: unknown; direction?: unknown; planned_rr?: unknown; confidence_at_entry?: unknown }): Trade {
+  const before = getTrade(id);
+  if (!before) throw new Error('No such trade.');
+  const record = before.rubric_record;
+  if (before.rubric_version !== RUBRIC_CUSTOM || !record || !before.decided_at) throw new Error('Only a trade decided on a custom rubric has these steps to edit.');
+  if (before.step1_edited_at) throw new Error('Step 1 was already edited once.');
+  const answers: Answers = cleanAnswers(record.definition, raw.answers ?? record.answers);
+  const next = {
+    ...(before as unknown as TradeInput),
+    rubric_record: { ...record, answers },
+    direction: raw.direction === 'Long' || raw.direction === 'Short' ? raw.direction : before.direction,
+    planned_rr: typeof raw.planned_rr === 'string' && raw.planned_rr ? raw.planned_rr : before.planned_rr,
+    confidence_at_entry: [1, 2, 3, 4, 5].includes(raw.confidence_at_entry as number) ? raw.confidence_at_entry as number : before.confidence_at_entry,
+  } as TradeInput;
+  const g = gradeCustom(record.definition, answers, next.planned_rr);
+  if (g.missing.length && before.decision !== 'missed') throw new Error('Every scored step and gate keeps an answer.');
+  // What it said before: the answers by step id, beside the three facts.
+  const original: { answers: Record<string, string | number | boolean | null>; letter: string | null; score: number | null } = {
+    answers: { ...record.answers, direction: before.direction, planned_rr: before.planned_rr ?? null, confidence_at_entry: before.confidence_at_entry ?? null },
+    letter: before.grade_letter ?? null, score: before.grade_letter ? before.checklist_score : null,
+  };
+  const graded = frozen(next, RUBRIC_CUSTOM);
+  getDb().prepare(`UPDATE trades SET rubric_record = @record, direction = @direction, planned_rr = @planned_rr, confidence_at_entry = @confidence,
+    score_at_entry = @score, letter_at_entry = @letter, grade_at_entry = @score, step1_edited_at = @at, step1_original = @original WHERE id = @id`).run({
+    id, record: JSON.stringify(next.rubric_record), direction: next.direction, planned_rr: next.planned_rr ?? null, confidence: next.confidence_at_entry ?? null,
+    score: graded.score_at_entry ?? null, letter: graded.letter_at_entry ?? null, at: new Date().toISOString(), original: JSON.stringify(original),
   });
   recordEdits(id, before, next);
   return getTrade(id)!;
@@ -779,9 +827,10 @@ export function purgeTrade(id: string): boolean {
   return true;
 }
 
-/** Whether any surviving trade — live or trashed — still shows this file, as its main chart or in its gallery. */
+/** Whether any surviving trade — live or trashed — still shows this file, as its main chart or in its gallery, or a strategy's page does (061). */
 export function screenshotStillUsed(path: string): boolean {
   const db = getDb();
   return db.prepare('SELECT 1 FROM trades WHERE screenshot_path = ? LIMIT 1').get(path) !== undefined
-    || db.prepare('SELECT 1 FROM trade_screenshots WHERE path = ? LIMIT 1').get(path) !== undefined;
+    || db.prepare('SELECT 1 FROM trade_screenshots WHERE path = ? LIMIT 1').get(path) !== undefined
+    || db.prepare('SELECT 1 FROM strategy_shots WHERE path = ? LIMIT 1').get(path) !== undefined;
 }

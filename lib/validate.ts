@@ -15,6 +15,7 @@ import {
 } from './anatomy';
 import { TRADE_RULES } from './ruleBook';
 import { HTF_ORIGINS, PASS_REASONS } from './decision';
+import { gradeCustom, readRecord } from './customRubric';
 
 /**
  * Whose standard a piece of writing is held to.
@@ -136,7 +137,16 @@ export function parseTradeInput(
     ?? (floor.previous?.stored?.decision as 'take' | 'pass' | 'missed' | undefined) ?? null;
   const outcomeAt = typeof t.outcome_at === 'string' && t.outcome_at ? t.outcome_at : null;
   const pendingOutcome = decision != null && !outcomeAt;
-  if (decision && !floor.previous && !floor.restoring) {
+  // A custom rubric (060) asks its own steps: they are what must be answered, not Signature Grade's rows.
+  const record = decision ? readRecord(floor.previous?.stored?.rubric_record ?? t.rubric_record) : null;
+  if (record && decision !== 'missed' && !floor.previous && !floor.restoring) {
+    const g = gradeCustom(record.definition, record.answers, typeof t.planned_rr === 'string' ? t.planned_rr : null);
+    if (g.missing.length) {
+      return { ok: false, error: `Still to answer before deciding: ${g.missing.map((id) => record.definition.steps.find((s) => s.id === id)?.label).join(', ')}.` };
+    }
+    if (record.definition.minR != null && !t.planned_rr) return { ok: false, error: 'Set the planned R before deciding. This rubric has a lowest one.' };
+  }
+  if (decision && !record && !floor.previous && !floor.restoring) {
     const rows = ['row_sweep', 'row_inversion', 'row_path', 'row_target'] as const;
     if (decision !== 'missed' && rows.some((k) => ![0, 1, 2].includes(t[k] as number))) {
       return { ok: false, error: 'Score all four rows before deciding.' };
@@ -457,15 +467,19 @@ export function parseTradeInput(
 }
 
 const ROW_KEYS = ['row_sweep', 'row_inversion', 'row_path', 'row_target'] as const;
-const LOCKED_V2 = [...ROW_KEYS, 'singular_gap', 'htf_origin', 'row_times', 'leg_location', 'decision', 'decided_at', 'decision_seconds', 'decision_limit', 'grade_override', 'late_rows', 'plan_scenario', 'direction', 'planned_rr'] as const;
+const LOCKED_V2 = [...ROW_KEYS, 'singular_gap', 'htf_origin', 'row_times', 'leg_location', 'decision', 'decided_at', 'decision_seconds', 'decision_limit', 'grade_override', 'late_rows', 'plan_scenario', 'direction', 'planned_rr', 'rubric_id', 'rubric_rev', 'rubric_record'] as const;
 
 /** The rubric v2 fields. On a decided trade, Step 1's come from the record, whatever the payload says. */
 type V2Fields = Pick<TradeInput, 'row_sweep' | 'row_inversion' | 'row_path' | 'row_target' | 'leg_location' | 'decision' | 'decided_at'
-  | 'decision_seconds' | 'decision_limit' | 'grade_override' | 'late_rows' | 'outcome_at' | 'would_be_mfe_r' | 'htf_origin' | 'row_times' | 'pass_reasons' | 'pass_main_reason' | 'replay_day_id'>;
+  | 'decision_seconds' | 'decision_limit' | 'grade_override' | 'late_rows' | 'outcome_at' | 'would_be_mfe_r' | 'htf_origin' | 'row_times' | 'pass_reasons' | 'pass_main_reason' | 'replay_day_id' | 'rubric_id' | 'rubric_rev' | 'rubric_record'>;
 function v2Fields(t: Record<string, unknown>, decision: 'take' | 'pass' | 'missed' | null, outcomeAt: string | null, floor: WritingFloor): V2Fields {
   const row = (k: string) => (t[k] === 0 || t[k] === 1 || t[k] === 2 ? t[k] as number : null);
   const num = (k: string, lo = 0) => (typeof t[k] === 'number' && Number.isFinite(t[k]) && (t[k] as number) >= lo ? t[k] as number : null);
+  const record = decision ? readRecord(t.rubric_record) : null;
   const out: Record<string, unknown> = {
+    rubric_record: record,
+    rubric_id: record && typeof t.rubric_id === 'string' && t.rubric_id ? t.rubric_id : null,
+    rubric_rev: record && num('rubric_rev', 1) != null ? Math.round(num('rubric_rev', 1)!) : null,
     row_sweep: row('row_sweep'), row_inversion: row('row_inversion'), row_path: row('row_path'), row_target: row('row_target'),
     leg_location: ['Discount', 'EQ', 'Premium'].includes(t.leg_location as string) ? t.leg_location : null,
     htf_origin: (HTF_ORIGINS as readonly string[]).includes(t.htf_origin as string) ? t.htf_origin : null,

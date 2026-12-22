@@ -8,7 +8,7 @@
  * no R, no outcome — because it is shown before the decision.
  */
 import { isBacktest, isHypothetical, isTaken } from './domain';
-import { rubricFamily } from './decision';
+import { sameRubric } from './decision';
 import { gower } from './edge/similar';
 import { effectiveGrade } from './path';
 import type { DrawItem } from './drawing';
@@ -46,8 +46,7 @@ export function galleryGroups(trades: readonly Trade[], clean: (t: Trade) => boo
 
 /** The `k` past A+ charts nearest to a draft being graded, in its own rubric family. Charts only. */
 export function compareAPlus(draft: Trade, trades: readonly Trade[], clean: (t: Trade) => boolean, k = 3): Array<{ id: string; date: string; setup: string; direction: string; shot: string; shared: number }> {
-  const family = rubricFamily(draft);
-  return galleryTrades(trades, clean).filter((t) => effectiveGrade(t) === 'A+' && rubricFamily(t) === family && t.id !== draft.id)
+  return galleryTrades(trades, clean).filter((t) => effectiveGrade(t) === 'A+' && sameRubric(draft, t) && t.id !== draft.id)
     .map((t) => ({ t, ...gower(draft, t) }))
     .filter((x) => x.shared > 0)
     .sort((a, b) => a.d - b.d || b.t.date.localeCompare(a.t.date))

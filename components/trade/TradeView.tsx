@@ -1,9 +1,10 @@
 'use client';
+import { gradeCustom } from '@/lib/customRubric';
 import { signed } from '@/lib/signed';
 import { BarButton, type BarKind } from '@/components/ui/BarButton';
 
 import { V2Summary } from '@/components/whiteboard/V2Summary';
-import { V2_LETTER_OF, gradeV2, isRubricV2 } from '@/lib/decision';
+import { setupName, onDecisionForm, V2_LETTER_OF, gradeV2, isRubricV2 } from '@/lib/decision';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { useEffect } from 'react';
 import Link from 'next/link';
@@ -52,6 +53,14 @@ export interface TradeViewProps {
   tilt?: string[];
 }
 
+/** "A · 6/8 · Signature Grade", or the same on a rubric of your own. */
+function decisionGradeText(t: Trade): string {
+  const letter = V2_LETTER_OF(t.grade_letter);
+  if (!t.rubric_record) return `${letter ?? 'No trade'} · ${gradeV2(t).total}/8 · Signature Grade`;
+  const g = gradeCustom(t.rubric_record.definition, t.rubric_record.answers, t.planned_rr);
+  return `${letter ?? 'Unfinished'} · ${g.total}/${g.max} · ${t.rubric_record.name}`;
+}
+
 /** The trade page (app/trade/[id]). Which sections show is in Settings → Trade page. */
 export function TradeView(p: TradeViewProps) {
   const { trade: t, metrics: m } = p;
@@ -59,7 +68,7 @@ export function TradeView(p: TradeViewProps) {
   const { prefs } = usePreferences();
   const merged = useMergedHeader();
   const on = prefs.tradeSections;
-  const v2 = isRubricV2(t);
+  const v2 = onDecisionForm(t);
 
   // ← and → walk through trades in the order they were taken; E edits.
   useEffect(() => {
@@ -94,7 +103,7 @@ export function TradeView(p: TradeViewProps) {
     <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-24 pt-4" data-trade-page={t.id}>
       {/* Header: its own row with top tabs; in the title bar with the side rail (the chips and the result stay here). */}
       <InTitleBar
-        merged={<MergedHeader data="trade" title={<>{t.setup_type} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: 'var(--text-faint)' }}>· {t.instrument}</span></>}
+        merged={<MergedHeader data="trade" title={<>{setupName(t)} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: 'var(--text-faint)' }}>· {t.instrument}</span></>}
           sub={tradeWhen(t, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}>
           <NavArrow href={p.prev} label="Previous trade (←)">←</NavArrow>
           <NavArrow href={p.next} label="Next trade (→)">→</NavArrow>
@@ -115,12 +124,12 @@ export function TradeView(p: TradeViewProps) {
             <span>{tradeWhen(t, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
           </div>
           <h1 className="truncate text-[24px] font-semibold tracking-tight">
-            {t.setup_type} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: 'var(--text-faint)' }}>· {t.instrument}</span>
+            {setupName(t)} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: 'var(--text-faint)' }}>· {t.instrument}</span>
           </h1>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Chip>{accountLabel(t.account)}{t.account_label ? ` · ${t.account_label}` : ''}</Chip>
             <Chip color={outcomeColor}>{outcomeLabel(t)}</Chip>
-            <Chip>{v2 ? `${V2_LETTER_OF(t.grade_letter) ?? 'No trade'} · ${gradeV2(t).total}/8 · Signature Grade` : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
+            <Chip>{v2 ? decisionGradeText(t) : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
             <Chip>{t.session}</Chip>
             {t.status !== 'Settled' && <Chip>{t.status}</Chip>}
           </div>
@@ -143,7 +152,7 @@ export function TradeView(p: TradeViewProps) {
           <div className="flex flex-wrap gap-1.5">
             <Chip>{accountLabel(t.account)}{t.account_label ? ` · ${t.account_label}` : ''}</Chip>
             <Chip color={outcomeColor}>{outcomeLabel(t)}</Chip>
-            <Chip>{v2 ? `${V2_LETTER_OF(t.grade_letter) ?? 'No trade'} · ${gradeV2(t).total}/8 · Signature Grade` : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
+            <Chip>{v2 ? decisionGradeText(t) : <>Grade {t.grade_letter ?? '—'}{t.graded_post_hoc ? ' · after the fact' : ''} · legacy checklist</>}</Chip>
             <Chip>{t.session}</Chip>
             {t.status !== 'Settled' && <Chip>{t.status}</Chip>}
           </div>
@@ -177,7 +186,7 @@ export function TradeView(p: TradeViewProps) {
           )}
 
           {/* Signature Grade: the grade row by row and how it is measured, the decision, the outcome step, the tags. */}
-          {v2 && <Card title="Signature Grade"><V2Summary trade={t} plan={p.plan} /></Card>}
+          {v2 && <Card title={t.rubric_record?.name ?? 'Signature Grade'}><V2Summary trade={t} plan={p.plan} /></Card>}
 
           {on.chart && (
             <Card title="Chart" note={p.bars?.source_name ?? 'From a local price file'}>
@@ -192,7 +201,7 @@ export function TradeView(p: TradeViewProps) {
           )}
 
           {on.shots && (
-            <Card title="Screenshots"><ShotGallery tradeId={t.id} title={`${t.date.slice(0, 10)} · ${t.setup_type} ${t.direction === 'Long' ? '↗' : '↘'}`} /></Card>
+            <Card title="Screenshots"><ShotGallery tradeId={t.id} title={`${t.date.slice(0, 10)} · ${setupName(t)} ${t.direction === 'Long' ? '↗' : '↘'}`} /></Card>
           )}
 
           {t.screenshot_path && (

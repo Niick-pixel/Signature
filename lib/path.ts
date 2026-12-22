@@ -11,7 +11,7 @@ import { signed } from './signed';
  */
 import { derivedAdherence } from './adherence';
 import { isTaken, marketDay } from './domain';
-import { RUBRIC_V2, rubricFamily } from './decision';
+import { RUBRIC_V2, onDecisionForm } from './decision';
 import { CURRENT_RUBRIC } from './rubric';
 import type { Trade } from './types';
 
@@ -217,7 +217,7 @@ export interface StepView extends PathStep {
 const signedR = (v: number) => `${signed(v, 2)}R`;
 
 /** The grade a trade is held to: the honest re-grade wins when there is one (it can only be harsher). */
-export const effectiveGrade = (t: Pick<Trade, 'grade_letter' | 'regrade' | 'rubric_version'>): string => (rubricFamily(t) === 'v2' ? t.grade_letter : t.regrade ?? t.grade_letter);
+export const effectiveGrade = (t: Pick<Trade, 'grade_letter' | 'regrade' | 'rubric_version'>): string => (onDecisionForm(t) ? t.grade_letter : t.regrade ?? t.grade_letter);
 
 /**
  * The rubrics "current" counts on the Path: the checklist rubric the Path was started on (3) and Signature Grade (5),

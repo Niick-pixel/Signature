@@ -29,6 +29,7 @@ const ICON: Record<string, React.ReactNode> = {
   '/path': <><path d="M5 16.5V4" /><path d="M5 4.5h8.5l-1.8 2.8 1.8 2.8H5" /></>,
   '/prop': <><path d="M10 3.5 16 6v4.2c0 3.2-2.5 5.6-6 6.3-3.5-.7-6-3.1-6-6.3V6l6-2.5Z" /><path d="m7.4 10 1.8 1.8 3.4-3.6" /></>,
   '/replay': <><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9" /><path d="M14.2 3.4v2.9h-2.9" /><path d="m8.6 7.6 3.6 2.4-3.6 2.4V7.6Z" /></>,
+  '/strategy': <><rect x="3.5" y="3.5" width="13" height="13" rx="2.6" /><path d="m6.4 8 1.1 1.1L9.4 7M6.4 12.6l1.1 1.1 1.9-2.1M11.6 8.2h2.2M11.6 12.8h2.2" /></>,
   '/study': <><path d="M2.8 7.5 10 4l7.2 3.5L10 11 2.8 7.5Z" /><path d="M5.5 9v3.8c1.2 1.3 2.7 1.9 4.5 1.9s3.3-.6 4.5-1.9V9M17.2 7.5v4" /></>,
 };
 
@@ -56,7 +57,7 @@ export function SideRail() {
   }, [side, railLabels, update]);
   if (!side) return null;
   const labels = prefs.railLabels;
-  const tabs = TABS.filter((t) => (t.href !== '/prop' || prefs.propTab) && (t.href !== '/study' || prefs.studyTab));
+  const tabs = TABS.filter((t) => (t.href !== '/prop' || prefs.propTab) && (t.href !== '/study' || prefs.studyTab) && (t.href !== '/strategy' || prefs.strategyTab));
 
   return (
     <aside className="group/rail fixed inset-y-0 left-0 z-30 flex flex-col border-r" data-side-rail={labels ? 'labels' : 'icons'}
@@ -79,7 +80,7 @@ export function SideRail() {
       </motion.div>
       <nav className="mt-3 flex flex-col gap-1 overflow-hidden px-2" aria-label="Tabs" data-rail-tabs>
         {tabs.map((t) => {
-          const active = pathname === t.href || (t.href === '/prop' && pathname.startsWith('/prop/')) || (t.href === '/analytics' && pathname.startsWith('/stats/'));
+          const active = pathname === t.href || (t.href === '/prop' && pathname.startsWith('/prop/')) || (t.href === '/strategy' && pathname.startsWith('/strategy/')) || (t.href === '/analytics' && pathname.startsWith('/stats/'));
           return (
             <motion.div key={t.href} whileTap={press} transition={spring}>
               <Link href={t.href} prefetch={false} onMouseEnter={() => router.prefetch(t.href)} onFocus={() => router.prefetch(t.href)}

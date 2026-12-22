@@ -1,7 +1,7 @@
 import { signed } from './signed';
 import { isBacktest, isHypothetical, isTaken } from './domain';
 import { replayDayLines, type ReplayDay } from './replay';
-import { RUBRIC_V2_EXPLAINER, isRubricV2, rubricName, v2Result } from './decision';
+import { RUBRIC_V2_EXPLAINER, isCustomRubric, onDecisionForm, setupName, rubricName, v2Result } from './decision';
 import { prepMarkdown, type SessionPrep } from './prep';
 import { toMarkdown } from './sanitise';
 import type { DailyReview, JournalPage, Trade } from './types';
@@ -134,11 +134,11 @@ export function journalExport(input: JournalExportInput): { filename: string; ma
       p('**Trades:**');
       for (const t of dayTrades) {
         const time = new Date(t.date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-        const v2 = isRubricV2(t);
+        const v2 = onDecisionForm(t);
         const result = (v2 ? v2Result(t) : null) ?? (t.outcome === 'Not taken' ? 'passed' : `${t.outcome}${t.r_multiple != null ? ` ${r1(t.r_multiple)}` : ''}`);
         const parts = [
-          `${time} ${t.instrument} ${t.direction}`, t.setup_type, `grade ${t.grade_letter ?? '—'} (${rubricName(t)})`, result,
-          v2 ? `rows ${['row_sweep', 'row_inversion', 'row_path', 'row_target'].map((k) => t[k as 'row_sweep'] ?? '—').join('/')}, scenario ${t.plan_scenario ?? '—'}, decided in ${t.decision_seconds ?? '—'}s${t.grade_override ? ', against a no-trade grade' : ''}` : null,
+          `${time} ${t.instrument} ${t.direction}`, setupName(t), `grade ${t.grade_letter ?? '—'} (${rubricName(t)})`, result,
+          isCustomRubric(t) ? `decided in ${t.decision_seconds ?? '—'}s${t.grade_override ? ', against a no-trade grade' : ''}` : v2 ? `rows ${['row_sweep', 'row_inversion', 'row_path', 'row_target'].map((k) => t[k as 'row_sweep'] ?? '—').join('/')}, scenario ${t.plan_scenario ?? '—'}, decided in ${t.decision_seconds ?? '—'}s${t.grade_override ? ', against a no-trade grade' : ''}` : null,
           `why: ${t.reason}`, isHypothetical(t.account) ? 'MISSED (hypothetical)' : t.account,
           t.mistake_tags.length ? `went wrong: ${t.mistake_tags.join(', ')}` : null,
           (t.worked_tags ?? []).length ? `worked: ${t.worked_tags.join(', ')}` : null,

@@ -24,6 +24,7 @@ import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
 import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { DashboardSettings } from '@/components/settings/DashboardSettings';
 import { TradeSettings } from '@/components/settings/TradeSettings';
+import { RubricSettings } from '@/components/settings/RubricSettings';
 import { PropSettings } from '@/components/settings/PropSettings';
 import { AnalyticsSettings } from '@/components/settings/AnalyticsSettings';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
@@ -97,12 +98,13 @@ const CATEGORIES = [
   { id: 'morning', group: 'Trading', label: 'Morning & prep', hint: 'The check-in before the session and the chart prep.', words: 'check-in checkin morning prep chart heatmap sleep bias news session plan open location reference' },
   { id: 'cockpit', group: 'Trading', label: 'Cockpit', hint: 'The small window above your charts during the session.', words: 'cockpit window session countdown clock nudges open automatically button title bar hide off' },
   { id: 'trades', group: 'Trading', label: 'Trades & import', hint: 'What the trade page shows, and executions from your broker.', words: 'trade page sections executions import csv fees broker' },
+  { id: 'rubric', group: 'Trading', label: 'Rubric', hint: 'What New trade asks, and how it turns into a grade. Build your own.', words: 'rubric grade grading steps checklist strategy custom score gate signature build own share' },
   { id: 'prop', group: 'Trading', label: 'Prop firms', hint: 'The trading day, warnings, and where the prop hub shows.', words: 'prop eval funded drawdown tab hub warnings day' },
   { id: 'appearance', group: 'Screens', label: 'Appearance', hint: 'Theme, glass, size, motion and the logo.', words: 'glass liquid frosted solid blur theme dark light size text zoom fit screen motion animation logo watermark navigation tabs sidebar side rail left welcome splash greeting daily start' },
   { id: 'personal', group: 'Screens', label: 'Personalization', hint: 'Background, accent, type, saved looks, the quote of the day.', words: 'background photo video accent colour color font type looks quote' },
   { id: 'dashboard', group: 'Screens', label: 'Home & Today', hint: 'Which blocks show on Home, which accounts, and the Today panel.', words: 'home dashboard blocks cards today panel accounts phrases' },
   { id: 'analytics', group: 'Screens', label: 'Analytics', hint: 'How analytics read your trades, words and news.', words: 'analytics words emotions news reading theme dictionary breakeven win rate band' },
-  { id: 'study', group: 'Screens', label: 'Study room', hint: 'Your timer, the daily range, the streak.', words: 'study timer cube streak flashcards focus hours' },
+  { id: 'study', group: 'Screens', label: 'Study room', hint: 'Your timer, the daily range, the streak.', words: 'strategies strategy tab study timer cube streak flashcards focus hours' },
   { id: 'notifications', group: 'App', label: 'Notifications', hint: 'Reminders, sounds, quiet hours and timing.', words: 'notifications reminders sounds volume quiet hours bell' },
   { id: 'keys', group: 'App', label: 'Keyboard', hint: 'Single-key shortcuts for everything.', words: 'keyboard shortcuts keys hotkeys' },
   { id: 'data', group: 'App', label: 'Journal & data', hint: 'Where the journal lives, how charts are stored, backups.', words: 'folder journal data path move backup restore second copy chart storage compress webp onedrive' },
@@ -295,7 +297,8 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
   }, [open]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    // Escape belongs to a dialog opened over Settings (the rubric editor, a question) first.
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[data-over-settings]')) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -493,6 +496,9 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             </>)}
             {cat === 'trades' && (<>
             <TradeSettings Section={Section} />
+            </>)}
+            {cat === 'rubric' && (<>
+            <RubricSettings Section={Section} />
             </>)}
             {cat === 'prop' && (<>
             <PropSettings Section={Section} />

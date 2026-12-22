@@ -1,5 +1,6 @@
 'use client';
 
+import { setupName } from '@/lib/decision';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Background, BackgroundVariant, ReactFlowProvider, useReactFlow,
@@ -77,7 +78,7 @@ export interface BoardStart {
   offsets: Record<string, { dx: number; dy: number }>;
 }
 
-const tradeLabel = (t: Trade) => `${t.date.slice(5, 10)} · ${t.setup_type}`;
+const tradeLabel = (t: Trade) => `${t.date.slice(5, 10)} · ${setupName(t)}`;
 
 function WhiteboardInner({ trades: initial, readOnly = false, start }: { trades: Trade[]; readOnly?: boolean; start?: BoardStart }) {
   const flow = useReactFlow();

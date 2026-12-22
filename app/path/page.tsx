@@ -1,3 +1,4 @@
+import { setupName } from '@/lib/decision';
 import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { PathView, type EventTrade } from '@/components/path/PathView';
 import { getPath, listEvents, listPurchases, primaryPath, syncAllPaths } from '@/db/path';
@@ -41,7 +42,7 @@ export default async function PathRoute({ searchParams }: { searchParams: Promis
   const ids = new Set(events.map((e) => e.trade_id).filter(Boolean));
   const eventTrades: Record<string, EventTrade> = {};
   for (const t of listTrades()) {
-    if (ids.has(t.id)) eventTrades[t.id] = { date: t.date, account: t.account, outcome: t.outcome, setup_type: t.setup_type };
+    if (ids.has(t.id)) eventTrades[t.id] = { date: t.date, account: t.account, outcome: t.outcome, setup_type: setupName(t) };
   }
   return (
     <div className="flex h-dvh flex-col">

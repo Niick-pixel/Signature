@@ -19,7 +19,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: ['P'], label: 'Chart prep (in the check-in)' },
       { keys: ['D'], label: "Today's daily review" },
       { keys: ['W'], label: 'Weekly review' },
-      { keys: ['1', '2', '3', '4', '5', '6', '7', '8'], label: 'Trades, Analytics, Calendar, Journal, Path, Prop, Study, Replay' },
+      { keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], label: 'Trades, Analytics, Calendar, Journal, Path, Prop, Study, Replay, Strategies' },
       { keys: ['0'], label: 'Home' },
       { keys: ['F'], label: 'Analytics → Overview: your flaws and drills' },
       { keys: ['A'], label: 'Analytics: your board, and six tabs to read' },

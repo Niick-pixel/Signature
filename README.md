@@ -226,6 +226,25 @@ After the close there is the review: an honest re-grade, whether the rules were
 followed, and the mistake tags. Reviews can only be harsher. If a C setup won,
 it was still a C setup.
 
+## Your own rubric
+
+Signature Grade is built in and stays as it is. If you trade something else, build your own in
+**Settings → Rubric**: add steps you score 2, 1 or 0, gates that are pass or fail, and questions that
+are only recorded (an answer can cap the grade). You choose what each letter needs, and a live
+preview grades as you build. New trade then asks your steps, with the same clock, keys and Take or Pass.
+
+- A trade keeps a copy of the rubric it was graded on, so changing the rubric never changes an old grade.
+- Grades from different rubrics are never mixed.
+- A rubric can be saved to a file and opened on another computer.
+
+## Strategies
+
+A page for each strategy (key **9**): the idea, where it works, indicators, the steps with your charts,
+the trade, examples, what makes it wrong, the test, and notes. It saves as you type, and a pasted chart goes to
+the part you are in. **Make a rubric from the steps** joins it to New trade: every trade graded on
+that rubric appears on the page. You can also add trades by hand. Results show backtests and real accounts
+apart, and say when it is too early to tell.
+
 ## Path: your goals, as steps
 
 **Path** turns a goal into steps with criteria, and shows where you stand. A

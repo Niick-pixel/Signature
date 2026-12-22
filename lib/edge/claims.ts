@@ -27,16 +27,16 @@ import { resultClass } from './metrics';
 import type { ExplorerRow } from './explorer';
 import { field } from './fields';
 import type { Trade } from '../types';
-import type { RubricFamily } from '../decision';
+import type { StatsFamily } from '../decision';
 
 export const RECHECK_AFTER = 30;
-export interface Claim { scope: string; kind: string; field: string; level: string; direction: 'positive' | 'negative'; size: number; verdict: string; n_at: number; last_trade_at: string; family: RubricFamily }
+export interface Claim { scope: string; kind: string; field: string; level: string; direction: 'positive' | 'negative'; size: number; verdict: string; n_at: number; last_trade_at: string; family: StatsFamily }
 export interface StoredClaim extends Claim { id: string; created_at: string; status: 'open' | 'held' | 'faded' | 'reversed' | 'retired'; eval_n: number | null; eval_size: number | null; eval_p: number | null }
 
 const key = (c: Pick<Claim, 'scope' | 'field' | 'level' | 'direction'>) => `${c.scope}|${c.field}|${c.level}|${c.direction}`;
 
 /** New claims from the explorer rows above Too early that the ledger doesn't hold yet. */
-export function newClaims(rows: readonly ExplorerRow[], scope: string, n: number, lastTradeAt: string, stored: readonly StoredClaim[], family: RubricFamily): Claim[] {
+export function newClaims(rows: readonly ExplorerRow[], scope: string, n: number, lastTradeAt: string, stored: readonly StoredClaim[], family: StatsFamily): Claim[] {
   const have = new Set(stored.map(key));
   return rows.filter((r) => !r.hidden && r.verdict.level !== 'too-early' && r.verdict.direction)
     .map((r) => ({ scope, kind: 'anatomy', field: r.field, level: r.level, direction: r.verdict.direction!, size: r.diff, verdict: r.verdict.level, n_at: n, last_trade_at: lastTradeAt, family }))

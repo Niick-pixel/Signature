@@ -1,5 +1,6 @@
 'use client';
 
+import { setupName } from '@/lib/decision';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { memo, useState } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
@@ -181,7 +182,7 @@ function TradeNodeInner({ data }: NodeProps) {
         <div className="absolute inset-x-0 top-[28%] flex flex-col items-center gap-1 px-3 text-center">
           <span className="max-w-full truncate text-[11px] font-medium"
             style={{ color: 'rgba(255,255,255,0.86)' }}>
-            {trade.setup_type}
+            {setupName(trade)}
           </span>
           <span className="max-w-full truncate text-[9px]"
             style={{ color: 'rgba(255,255,255,0.5)' }}>

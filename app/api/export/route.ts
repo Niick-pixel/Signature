@@ -100,7 +100,9 @@ function screenshotEntries(trades: Trade[]): Array<{ name: string; data: Buffer 
   const seen = new Set<string>();
   // The main chart of each trade, and every chart in its gallery (Result, HTF, Other).
   const gallery = (getDb().prepare('SELECT path FROM trade_screenshots').all() as Array<{ path: string }>).map((r) => r.path);
-  for (const rel of [...trades.map((t) => t.screenshot_path), ...gallery]) {
+  // And the charts on your strategies' pages (061).
+  const strategies = (getDb().prepare('SELECT path FROM strategy_shots').all() as Array<{ path: string }>).map((r) => r.path);
+  for (const rel of [...trades.map((t) => t.screenshot_path), ...gallery, ...strategies]) {
     // A quick log may have no chart at all; '' would name the folder itself.
     if (!rel || seen.has(rel)) continue;
     seen.add(rel);
@@ -203,7 +205,8 @@ export async function GET(request?: Request) {
     // 37: the Replay (057): `bar_sessions`, and `bar_fills` — each replayed trade's entry type and MFE/MAE on the bars.
     // 38: Cold Read (058): `cold_reads` — each read, its rows, call and time.
     // 39: Path horizons (059): `path_horizon`, `someday_items`, `someday_conditions`, `funds`, `fund_moves`, `payout_plans`.
-    version: 39,
+    // 40: rubrics of your own (060, raw table custom_rubrics; rubric_id, rubric_rev and rubric_record on a trade) and strategies (061, raw tables).
+    version: 40,
     exported_at: now.toISOString(),
     count: trades.length,
     trades,

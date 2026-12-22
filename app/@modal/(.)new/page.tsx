@@ -1,3 +1,4 @@
+import { rubricsForForm } from '@/db/rubrics';
 import { notFound } from 'next/navigation';
 import { getTrade, listTrades } from '@/db/trades';
 import { NewTradeForm } from '@/components/capture/NewTradeForm';
@@ -21,9 +22,10 @@ export default async function NewTradeSheet({
   const trade = edit ? getTrade(edit) : null;
   if (edit && !trade) notFound();
   const trades = listTrades();
+  const own = rubricsForForm();
   return (
     <CaptureSheet>
-      <NewTradeForm trade={trade ?? undefined}
+      <NewTradeForm trade={trade ?? undefined} rubrics={own.rubrics} activeRubric={own.active}
         pastLessons={lessonsBySetup(trades.filter((t) => !isBacktest(t.account)), trade ?? undefined)}
         backtestLessons={lessonsBySetup(trades.filter((t) => isBacktest(t.account)), trade ?? undefined)} />
     </CaptureSheet>

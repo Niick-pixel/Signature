@@ -1,6 +1,7 @@
+import { customLines } from './customRubric';
 import { signed } from './signed';
 import { adherenceOf } from './adherence';
-import { isRubricV2, rubricName, v2Lines, v2Result } from './decision';
+import { isCustomRubric, onDecisionForm, setupName, rubricName, v2Lines, v2Result } from './decision';
 import type { PathEvent } from './path';
 import { conditions } from './conditions';
 import {
@@ -121,13 +122,13 @@ export function tradeSection(t: Trade, shots: Map<string, Array<{ slot: string; 
   const p = (s: string) => out.push(s);
   const pnl = pnlOf(t);
   const verdict = adherenceOf(t);
-  const v2 = isRubricV2(t);
+  const v2 = onDecisionForm(t);
   const outcome = (v2 ? v2Result(t) : null) ?? (t.outcome === 'Not taken' ? 'Passed' : `${t.outcome} ${r1(t.r_multiple)}${pnl != null && !isHypothetical(t.account) ? ` (${usd(pnl)})` : ''}`);
   h(`### ${when(t)} · ${t.account}${isHypothetical(t.account) ? (countsInStats(t) ? ' (would have, written before)' : ' (would have — Hindsight, not counted)') : ''} · ${t.instrument} ${t.direction} · ${outcome} · \`${ref(t)}\``);
   if (v2) {
     // Signature Grade: the rows, the facts and the decision, in place of the checklist's lines.
-    p(`- **Setup:** ${t.setup_type} · ${t.session}`);
-    for (const line of v2Lines(t)) p(line);
+    p(`- **Setup:** ${setupName(t)} · ${t.session}`);
+    for (const line of isCustomRubric(t) ? customLines(t) : v2Lines(t)) p(line);
     p(`- **Rules:** ${verdict === 'followed' ? 'followed' : verdict === 'broken' ? '**broken**' : 'not scored'} (computed: the override and my "me" tags)`);
   } else {
   p(`- **Setup:** ${t.setup_type} · ${t.session} · HTF ${t.htf_bias.toLowerCase()} · ${t.premium_discount} · target ${t.target_type}`);

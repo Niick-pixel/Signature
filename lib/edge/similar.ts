@@ -14,7 +14,7 @@
 import { PREDICTORS, type FieldDef, type FieldValue } from './fields';
 import { resultClass } from './metrics';
 import type { Trade } from '../types';
-import { rubricFamily } from '../decision';
+import { rubricFamily, sameRubric } from '../decision';
 
 export const SIMILAR_MODEL = 'knn-gower-v1';
 const PRIOR = 20;
@@ -41,7 +41,7 @@ export const V2_MIN_MATCHES = 10;
  */
 export function similarInFamily(draft: Trade, pool: readonly Trade[]): Similar {
   const family = rubricFamily(draft);
-  const result = similarSetups(draft, pool.filter((t) => rubricFamily(t) === family));
+  const result = similarSetups(draft, pool.filter((t) => sameRubric(draft, t)));
   if (family !== 'v2') return result;
   const v2 = { have: result.n, need: V2_MIN_MATCHES };
   return result.n < V2_MIN_MATCHES ? { ...result, meanR: null, shrunkR: null, pWin: null, neighbours: [], v2 } : { ...result, v2 };

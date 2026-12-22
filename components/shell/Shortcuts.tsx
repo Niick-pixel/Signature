@@ -2,13 +2,13 @@
 
 import { openGoals } from '@/components/goals/GoalsSheet';
 import { useEffect, useState } from 'react';
-import { SHORTCUTS, shortcutAllowed } from '@/lib/keys';
+import { SHORTCUTS, captureOpen, shortcutAllowed } from '@/lib/keys';
 import { Overlay } from '@/components/ui/Overlay';
 import { openCheckIn } from './MorningCheckIn';
 import { STUDIO_OPEN } from './ThemeStudio';
 import { navigate } from '@/lib/nav';
 
-const TABS = ['/', '/analytics', '/calendar', '/journal', '/path', '/prop', '/study', '/replay'];
+const TABS = ['/', '/analytics', '/calendar', '/journal', '/path', '/prop', '/study', '/replay', '/strategy'];
 
 /** Events the bottom-left controls listen for, so a key can open them. */
 export const SETTINGS_TOGGLE = 'signature:settings-toggle';
@@ -34,6 +34,8 @@ export function Shortcuts() {
       if (e.key === '?' && sheet) { e.preventDefault(); setSheet(false); return; }
       if (!shortcutAllowed(e)) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      // In New trade the numbers are answers: one pressed before the form is listening must not leave it.
+      if (/^[0-9]$/.test(k) && captureOpen()) return;
       const go = (href: string) => { e.preventDefault(); navigate(href); };
       switch (k) {
         case '?': e.preventDefault(); setSheet(true); return;
@@ -45,7 +47,7 @@ export function Shortcuts() {
         case 's': e.preventDefault(); window.dispatchEvent(new Event(SETTINGS_TOGGLE)); return;
         case 't': e.preventDefault(); window.dispatchEvent(new Event(THEME_TOGGLE)); return;
         case 'l': e.preventDefault(); window.dispatchEvent(new Event(STUDIO_OPEN)); return;
-        case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8': return go(TABS[Number(k) - 1]);
+        case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8': case '9': return go(TABS[Number(k) - 1]);
         case '0': return go('/dashboard');
         case 'a': return go('/analytics');
         case 'g': e.preventDefault(); openGoals(); return;

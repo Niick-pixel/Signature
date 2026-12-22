@@ -25,11 +25,19 @@ export const isRubricV2 = (t: { rubric_version?: number | null }): boolean => ru
  * new trade is graded under it (db/trades createTrade refuses one), and the
  * rubric-dependent stats read one family at a time, never both together.
  */
-export type RubricFamily = 'legacy' | 'v2';
+export type RubricFamily = 'legacy' | 'v2' | 'custom';
+/** What the rubric-dependent stats read: never a custom rubric. */
+export type StatsFamily = Exclude<RubricFamily, 'custom'>;
+/** The families the rubric-dependent widgets switch between. A custom rubric (060) is read on its own (lib/customRubric), never here. */
 export const RUBRIC_FAMILIES: readonly RubricFamily[] = ['v2', 'legacy'];
+/** A rubric someone built (Settings → Rubric): every one is stored as version 100, out of the way of Signature Grade's own numbers; rubric_id says which. */
+export const RUBRIC_CUSTOM = 100;
 export function rubricFamily(t: { rubric_version?: number | null }): RubricFamily {
-  return t.rubric_version === RUBRIC_V2 ? 'v2' : 'legacy';
+  return t.rubric_version === RUBRIC_V2 ? 'v2' : t.rubric_version === RUBRIC_CUSTOM ? 'custom' : 'legacy';
 }
+export const isCustomRubric = (t: { rubric_version?: number | null }): boolean => t.rubric_version === RUBRIC_CUSTOM;
+/** Decided on the two-step form: Signature Grade or a custom rubric. For what the form asks (tags, the decision, Step 2), never for the grade. */
+export const onDecisionForm = (t: { rubric_version?: number | null }): boolean => rubricFamily(t) !== 'legacy';
 
 /**
  * Which form opens a trade: a new trade is always the Signature Grade decision
@@ -37,7 +45,7 @@ export function rubricFamily(t: { rubric_version?: number | null }): RubricFamil
  * an existing legacy trade, opened to edit, keeps the old form.
  */
 export function formFor(trade?: { rubric_version?: number | null } | null): 'decision' | 'legacy-edit' {
-  return !trade || rubricFamily(trade) === 'v2' ? 'decision' : 'legacy-edit';
+  return !trade || onDecisionForm(trade) ? 'decision' : 'legacy-edit';
 }
 
 /* ───────────────────────── the four rows ───────────────────────── */
@@ -271,11 +279,14 @@ export function lockDecision(o: {
  * how long it took after the one before, and the slowest. Null when the
  * trade has no timings (decided before 048).
  */
-export function decisionReplay(t: { row_times?: Partial<Record<TimedKey, number>> | null; decision_seconds?: number | null }):
-  { marks: Array<{ key: TimedKey; label: string; at: number; took: number }>; total: number; slowest: { label: string; took: number } | null } | null {
-  if (!t.row_times || !Object.keys(t.row_times).length) return null;
-  const label = (k: TimedKey) => (k === 'singular_gap' ? 'Gate' : ROWS.find((r) => r.key === k)?.label ?? k);
-  const sorted = (Object.entries(t.row_times) as Array<[TimedKey, number]>).sort((a, b) => a[1] - b[1]);
+export function decisionReplay(t: { row_times?: Partial<Record<TimedKey, number>> | null; decision_seconds?: number | null;
+  rubric_record?: { times: Record<string, number>; definition: { steps: ReadonlyArray<{ id: string; label: string }> } } | null }):
+  { marks: Array<{ key: string; label: string; at: number; took: number }>; total: number; slowest: { label: string; took: number } | null } | null {
+  // A custom rubric (060) keeps its times with its answers, by step.
+  const times: Record<string, number> = t.rubric_record?.times ?? (t.row_times as Record<string, number> | null) ?? {};
+  if (!Object.keys(times).length) return null;
+  const label = (k: string) => t.rubric_record?.definition.steps.find((s) => s.id === k)?.label ?? (k === 'singular_gap' ? 'Gate' : ROWS.find((r) => r.key === k)?.label ?? k);
+  const sorted = Object.entries(times).sort((a, b) => a[1] - b[1]);
   const marks = sorted.map(([key, at], i) => ({ key, label: label(key), at, took: Math.round((at - (i ? sorted[i - 1][1] : 0)) * 10) / 10 }));
   const total = t.decision_seconds ?? marks[marks.length - 1].at;
   const slowest = marks.reduce<(typeof marks)[number] | null>((m, x) => (!m || x.took > m.took ? x : m), null);
@@ -472,8 +483,16 @@ export const onOldScale = (t: { rubric_version?: number | null }): boolean => ru
 const sR = (v: number | null | undefined) => (v == null ? '—' : `${signed(v, 1)}R`);
 
 /** Which rubric graded the trade, as the exports name it. */
-export const rubricName = (t: { rubric_version?: number | null }): string =>
-  isRubricV2(t) ? RUBRIC_V2_LABEL : `checklist rubric ${t.rubric_version ?? 1}`;
+export const rubricName = (t: { rubric_version?: number | null; rubric_record?: { name: string } | null }): string =>
+  isCustomRubric(t) ? `custom rubric: ${t.rubric_record?.name ?? 'unnamed'}` : isRubricV2(t) ? RUBRIC_V2_LABEL : `checklist rubric ${t.rubric_version ?? 1}`;
+
+/** What a trade is called in lists: its setup, or the custom rubric it was decided on. */
+export const setupName = (t: { setup_type: string; rubric_version?: number | null; rubric_record?: { name: string } | null }): string =>
+  (isCustomRubric(t) && t.rubric_record?.name) || t.setup_type;
+
+/** Trades graded alike: the same family, and for a custom rubric the very same one. */
+export const sameRubric = (a: { rubric_version?: number | null; rubric_id?: string | null }, b: { rubric_version?: number | null; rubric_id?: string | null }): boolean =>
+  rubricFamily(a) === rubricFamily(b) && (!isCustomRubric(a) || a.rubric_id === b.rubric_id);
 
 /** One sentence for an export's "how to read" section. */
 export const RUBRIC_V2_EXPLAINER = `**${RUBRIC_V2_LABEL}** trades (from November 2026) are graded differently: four rows scored 0/1/2 — sweep, inversion, path, target — out of 8 (8 = A+, 6–7 A, 5 B, 4 or less no trade; any row at 0 is no trade; scenario B, unplanned or the wrong side of the leg cap at B; planned R under 1.5 is no trade), decided against a clock before the outcome and locked. "No trade" is written F. Their grades are a different scale from the checklist's: never compare an old A with a v2 A.`;
@@ -582,6 +601,8 @@ export function v2ToFill(t: {
   decision?: string | null; outcome_at?: string | null; r_multiple?: number | null; exit_reason?: string | null; mfe_r?: number | null;
   explanation?: string | null; lesson?: string | null; would_be_r?: number | null; pass_reasons?: readonly string[] | null;
   leg_location?: string | null; htf_origin?: string | null; entry_method?: string | null; confidence_at_entry?: number | null;
+  /** A rubric of your own never asks the leg, the origin or the entry. */
+  rubric_record?: unknown;
 }, min: { explanation: number; lesson: number; pass: number }): { owed: string[]; optional: string[] } {
   const taken = (t.decision ?? 'take') === 'take';
   const len = (s: string | null | undefined) => (s ?? '').trim().length;
@@ -599,8 +620,8 @@ export function v2ToFill(t: {
     if (len(t.explanation) < min.pass) owed.push(`Explanation (${len(t.explanation)}/${min.pass})`);
   }
   const optional = [
-    t.leg_location ? null : 'Leg location', t.htf_origin ? null : 'HTF origin',
-    t.entry_method ? null : 'Entry type', t.confidence_at_entry ? null : 'Confidence',
+    ...(t.rubric_record ? [] : [t.leg_location ? null : 'Leg location', t.htf_origin ? null : 'HTF origin', t.entry_method ? null : 'Entry type']),
+    t.confidence_at_entry ? null : 'Confidence',
   ].filter((x): x is string => x != null);
   return { owed, optional };
 }

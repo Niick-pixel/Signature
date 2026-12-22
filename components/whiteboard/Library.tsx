@@ -24,7 +24,7 @@ import { OUTCOME_COLOR } from './TradeNode';
 import { RiskBanner } from './RiskBanner';
 import { DeleteTradeDialog } from './DeleteTradeDialog';
 import { navigate } from '@/lib/nav';
-import { DECISION_LABEL, type Decision } from '@/lib/decision';
+import { setupName, DECISION_LABEL, type Decision } from '@/lib/decision';
 import { isReal } from '@/lib/domain';
 
 /**
@@ -59,7 +59,7 @@ function readSaved(): Saved {
 
 /** Words a trade can be found by: its reason, setup, target, tags, writing, account and day. */
 const haystack = (t: Trade) => [
-  t.reason, t.setup_type, t.target_type, t.session, t.direction, t.instrument, accountLabel(t.account),
+  t.reason, setupName(t), t.target_type, t.session, t.direction, t.instrument, accountLabel(t.account),
   ...(t.mistake_tags ?? []), ...(t.worked_tags ?? []), t.explanation, t.lesson, t.date.slice(0, 10),
 ].join(' ').toLowerCase();
 
@@ -141,7 +141,7 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
   const at = open ? order.findIndex((t) => t.id === open.id) : -1;
   const prev = at > 0 ? order[at - 1] : null;
   const next = at >= 0 && at < order.length - 1 ? order[at + 1] : null;
-  const label = (t: Trade) => `${t.date.slice(5, 10)} · ${t.setup_type}`;
+  const label = (t: Trade) => `${t.date.slice(5, 10)} · ${setupName(t)}`;
 
   // "Open on the board" from Stats or the Calendar lands here too.
   useEffect(() => {
@@ -458,7 +458,7 @@ const Row = memo(function Row({ t, first, onOpen, onPeek }: { t: Trade; first: b
       <span className="size-2 rounded-full" style={{ background: `rgb(${out})` }} />
       <span className="truncate tabular-nums" style={{ color: 'var(--text-dim)' }}>{tradeDay(t, { day: 'numeric', month: 'short' })}{!t.undated && t.date.length > 11 ? ` · ${t.date.slice(11, 16)}` : ''}</span>
       <span className="truncate">{t.direction}</span>
-      <span className="truncate font-medium">{t.setup_type}</span>
+      <span className="truncate font-medium">{setupName(t)}</span>
       <span className="truncate" style={{ color: 'var(--text-dim)' }}>{accountLabel(t.account)}</span>
       <span className="truncate" style={{ color: 'var(--text-faint)' }}>{t.target_type}</span>
       <span className="text-right font-semibold tabular-nums" style={{ color: `rgb(${out})` }}>

@@ -1,3 +1,4 @@
+import { setupName } from '@/lib/decision';
 import { listJournalPages } from '@/db/journal';
 import { listTrades } from '@/db/trades';
 import { TitleBarSpace } from '@/components/shell/TitleBar';
@@ -39,7 +40,7 @@ export default async function JournalRoute({ searchParams }: { searchParams: Pro
       reason: t.reason,
       instrument: t.instrument,
       direction: t.direction,
-      setup_type: t.setup_type,
+      setup_type: setupName(t),
       outcome: t.outcome,
       r_multiple: t.r_multiple,
       pnl_dollars: t.pnl_dollars,

@@ -53,7 +53,7 @@ import { TRIAL_RUBRIC } from '../lib/rubric';
 import { backtestGap } from '../lib/edge/views';
 import { listPreps } from './prep';
 import { biasSplit, scenarioSplit } from '../lib/planMatch';
-import { rubricFamily, type RubricFamily } from '../lib/decision';
+import { RUBRIC_CUSTOM, isCustomRubric, rubricFamily, type StatsFamily } from '../lib/decision';
 
 export type StatsParams = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -77,7 +77,7 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   // ?family=v2|legacy: one rubric family only (lib/decision rubricFamily). The rubric-dependent widgets
   // read one family at a time and never pool legacy and v2 trades; without it, every trade (rubric-agnostic).
   const famParam = one(params.family);
-  const family: RubricFamily | null = famParam === 'v2' || famParam === 'legacy' ? famParam : null;
+  const family: StatsFamily | null = famParam === 'v2' || famParam === 'legacy' ? famParam : null;
   const all = family ? counted.filter((t) => rubricFamily(t) === family) : counted;
   const accounts = accountsInUse(everything);
 
@@ -156,7 +156,9 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   const winParam = one(params.win);
   // Tier 2 and up: recency weighting on by default.
   const window = winParam === 'recent' || winParam === 'rubric' || winParam === 'all' ? winParam : unlocked(mat, 'recencyDefault') ? 'recent' : 'all';
-  const latestRubric = settled.length ? Math.max(...settled.map((t) => t.rubric_version ?? 0)) : undefined;
+  // "This rubric": the app's newest one used here. A custom rubric (version 6 is all of them) never takes its place.
+  const versions = settled.filter((t) => !isCustomRubric(t)).map((t) => t.rubric_version ?? 0);
+  const latestRubric = versions.length ? Math.max(...versions) : settled.length ? RUBRIC_CUSTOM : undefined;
   // Backtests as a discounted prior (§5.13): on real accounts, when backtests exist and you turn it on.
   const backtests = all.filter((t) => isBacktest(t.account) && t.r_multiple != null && t.outcome !== 'Not taken');
   const btEligible = backtests.length > 0 && !scope.accounts.some((a) => isBacktest(a));

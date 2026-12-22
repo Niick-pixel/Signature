@@ -1,5 +1,6 @@
 'use client';
 
+import { type CustomRubric } from '@/lib/customRubric';
 import { DrillChip, type DrillKept } from './DrillChip';
 import { DecisionFlow } from './DecisionFlow';
 import { formFor } from '@/lib/decision';
@@ -97,6 +98,8 @@ type FormProps = {
   trade?: Trade;
   pastLessons?: Record<string, PastLesson[]>;
   backtestLessons?: Record<string, PastLesson[]>;
+  /** Rubrics of your own, and the one New trade opens on (db/rubrics). */
+  rubrics?: CustomRubric[]; activeRubric?: string | null;
 };
 
 /**
@@ -111,7 +114,7 @@ export function NewTradeForm(props: FormProps) {
   const [n, setN] = useState(0);
   // Signature Grade (046): every new trade, and every trade decided under it, is the two-step flow.
   // Older trades keep this form, with their own fields, untouched.
-  if (formFor(props.trade) === 'decision') return <DecisionFlow key={n} trade={props.trade} onNext={() => setN((x) => x + 1)} />;
+  if (formFor(props.trade) === 'decision') return <DecisionFlow key={n} trade={props.trade} rubrics={props.rubrics} activeRubric={props.activeRubric} onNext={() => setN((x) => x + 1)} />;
   return <TradeForm key={n} {...props} onNext={() => setN((x) => x + 1)} />;
 }
 

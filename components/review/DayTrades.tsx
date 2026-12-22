@@ -1,3 +1,4 @@
+import { setupName } from '@/lib/decision';
 import Link from 'next/link';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { GRADE_COLOR } from '@/lib/grade';
@@ -74,7 +75,7 @@ export function DayTrades({ trades }: { trades: Trade[] }) {
               <span className="block truncate text-[13px] font-medium">{t.reason}</span>
               <span className="block truncate text-[11px]" style={{ color: 'var(--text-faint)' }}>
                 {tradeTime(t)}
-                {' · '}{t.instrument} {t.direction}{' · '}{t.setup_type}
+                {' · '}{t.instrument} {t.direction}{' · '}{setupName(t)}
                 {t.mistake_tags.length > 0 && ` · ${t.mistake_tags.join(', ')}`}
               </span>
             </span>

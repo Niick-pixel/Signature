@@ -1,5 +1,6 @@
 'use client';
 
+import { setupName } from '@/lib/decision';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Overlay } from '@/components/ui/Overlay';
@@ -116,7 +117,7 @@ export function DeleteTradeDialog({ trade, open, onClose, onDone, mode = 'trash'
           <span className="size-1.5 shrink-0 rounded-full" style={{ background: `rgb(${OUTCOME_COLOR[trade.outcome]})` }} />
           <span className="min-w-0 flex-1 truncate" style={{ color: 'var(--text-dim)' }}>
             {tradeDay(trade, { month: 'short', day: 'numeric', year: 'numeric' })}
-            {' · '}{trade.instrument} {trade.direction} · {trade.setup_type} · grade {trade.grade_letter}
+            {' · '}{trade.instrument} {trade.direction} · {setupName(trade)} · grade {trade.grade_letter}
           </span>
           <span className="shrink-0 font-semibold tabular-nums" style={{ color: `rgb(${OUTCOME_COLOR[trade.outcome]})` }}>
             {trade.outcome}{r != null ? ` ${tradeR(r)}` : ''}

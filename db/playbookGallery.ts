@@ -1,6 +1,6 @@
 import { drawingsFor } from './drawings';
 import { reviewInputs } from './review';
-import { isRubricV2 } from '../lib/decision';
+import { onDecisionForm } from '../lib/decision';
 import { compareAPlus, galleryGroups } from '../lib/playbookGallery';
 import { brokenFor, dayBreaksByTrade, fieldEras, oldExecutionBreaks } from '../lib/review';
 import type { Trade } from '../lib/types';
@@ -9,7 +9,7 @@ import type { Trade } from '../lib/types';
 function inputs() {
   const { trades, ctxFor, cfg } = reviewInputs();
   const breaks = dayBreaksByTrade(trades, ctxFor, cfg); const eras = fieldEras(trades);
-  const clean = (t: Trade) => brokenFor(t, breaks, cfg, eras).length === 0 && (isRubricV2(t) || oldExecutionBreaks(t).length === 0);
+  const clean = (t: Trade) => brokenFor(t, breaks, cfg, eras).length === 0 && (onDecisionForm(t) || oldExecutionBreaks(t).length === 0);
   return { trades, clean };
 }
 

@@ -1,3 +1,4 @@
+import type { RubricRecord } from './customRubric';
 import type {
   Account, ChecklistAnswer, Direction, HtfBias, Instrument, MistakeTag, Outcome, PremiumDiscount, Reason,
   Regrade, Session, SetupType, ShotSlot, SkipReason, SweepTier, TargetType, TradeStatus, Tri, WorkedTag, MarketTag,
@@ -291,6 +292,10 @@ export interface Trade {
   pass_main_reason: string | null;
   /** The replay day a backtest was traded on (048). */
   replay_day_id: string | null;
+  /** Graded on a custom rubric (060): which one, its revision then, and the copy of it with the answers. Null on every other trade. */
+  rubric_id: string | null;
+  rubric_rev: number | null;
+  rubric_record: RubricRecord | null;
   /** Step 1's one edit (049): when it was made, and what Step 1 said before it. */
   step1_edited_at: string | null;
   step1_original: { answers: Record<string, string | number | boolean | null>; letter: string | null; score: number | null } | null;

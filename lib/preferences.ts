@@ -158,6 +158,8 @@ export interface Preferences {
   tiltWatch: boolean;
   /** Phase 5. The Study tab in the title bar. */
   studyTab: boolean;
+  /** The Strategies tab (061). */
+  strategyTab: boolean;
   /** Where the tabs live: across the title bar, or a slim rail down the left. */
   nav: 'top' | 'side';
   /** The side rail with its labels showing (wider), or icons only. */
@@ -381,6 +383,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   whatIfRules: ['stop1'],
   tiltWatch: true,
   studyTab: true,
+  strategyTab: true,
   nav: 'side',
   railLabels: false,
   pageWidth: 'centred',

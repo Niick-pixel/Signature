@@ -27,6 +27,10 @@ export const RAW_TABLES = [
   'nudge_log',
   // 055: the daily trade review — the trade the day put up, and what was answered about it.
   'trade_reviews',
+  // 060: rubrics of your own.
+  'custom_rubrics',
+  // 061: strategies, their charts, and the trades put on them by hand.
+  'strategies', 'strategy_shots', 'strategy_trades',
 ] as const;
 
 export function exportRawTables(): { raw_tables: Record<string, Record<string, unknown>[]> } {

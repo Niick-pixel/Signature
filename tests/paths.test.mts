@@ -228,7 +228,7 @@ test('export and import carry every path, its steps and their progress', async (
   const importRoute = await import('../app/api/import/route');
   const res = await exportRoute.GET();
   const json = JSON.parse(unzip(Buffer.from(await res.arrayBuffer()), 'trades.json').toString('utf8')) as Record<string, unknown>;
-  assert.equal(json.version, 39);
+  assert.equal(json.version, 40);
   const paths = json.paths as { id: string }[];
   assert.equal(paths.length, db.listPaths().length);
   const before = db.listSteps().map((s) => [s.id, s.path_id, JSON.stringify(s.manual_state), s.due_on]).sort();

@@ -2,7 +2,7 @@
 
 import { V2Mark } from '@/components/ui/V2Mark';
 import { V2GradeBlock, V2Summary } from './V2Summary';
-import { isRubricV2 } from '@/lib/decision';
+import { setupName, onDecisionForm, isRubricV2 } from '@/lib/decision';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -198,7 +198,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
     onClose();
   }
 
-  const v2 = trade ? isRubricV2(trade) : false;
+  const v2 = trade ? onDecisionForm(trade) : false;
   return (
     <AnimatePresence>
       {trade && (
@@ -442,7 +442,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                       label="Stage"
                       value={trade.status + (trade.graded_post_hoc ? ' · graded after the fact' : ' · graded at entry')}
                     />
-                    <Row label="Setup" value={trade.setup_type} />
+                    <Row label="Setup" value={setupName(trade)} />
                     <Row label="HTF bias" value={trade.htf_bias} />
                     <Row label="Premium / discount" value={trade.premium_discount} />
                     <Row label="Target" value={trade.target_type} />
@@ -633,7 +633,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
             </motion.div>
           </div>
 
-          <TradeGallery trade={galleryAt != null ? { id: trade.id, title: `${trade.date.slice(0, 10)} · ${trade.setup_type} ${trade.direction === 'Long' ? '↗' : '↘'}${trade.r_multiple != null ? ` · ${tradeR(trade.r_multiple)}` : ''}`, shots } : null}
+          <TradeGallery trade={galleryAt != null ? { id: trade.id, title: `${trade.date.slice(0, 10)} · ${setupName(trade)} ${trade.direction === 'Long' ? '↗' : '↘'}${trade.r_multiple != null ? ` · ${tradeR(trade.r_multiple)}` : ''}`, shots } : null}
             index={galleryAt ?? 0} onIndex={setGalleryAt} onClose={() => setGalleryAt(null)} onTrade={onStep} prevLabel={prevLabel} nextLabel={nextLabel} />
           <DeleteTradeDialog trade={trade} open={deleting} onClose={() => setDeleting(false)} onDone={deleted} />
         </>

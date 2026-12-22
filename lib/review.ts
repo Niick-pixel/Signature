@@ -13,7 +13,7 @@ import { isBacktest } from './domain';
 import { EARLY_N, LEAK_MIN_TRADES, THEMES, analyse, themesOf, type ThemeResult } from './insights';
 import { isHypothetical, isTaken } from './domain';
 import type { Trade } from './types';
-import { ALL_ME_TAGS, OLD_EXECUTION_TAGS, isRubricV2, onOldScale } from './decision';
+import { ALL_ME_TAGS, OLD_EXECUTION_TAGS, onDecisionForm, onOldScale } from './decision';
 
 export interface BrokenRule { id: string; scope: 'trade' | 'day'; text: string; short: string; kind?: 'trading' | 'logging'; source?: 'auto' | 'self' }
 
@@ -72,14 +72,14 @@ export const oldExecutionBreaks = (t: Trade): BrokenRule[] => (t.mistake_tags ??
 /** Every trade rule's verdict on one trade: true kept, false broken, null cannot tell. */
 export function evaluateTrade(t: Trade, cfg: RuleConfig = DEFAULT_RULE_CONFIG): Record<string, Verdict> {
   // A v2 trade answers only the risk rule of the checklist's book.
-  if (isRubricV2(t)) return Object.fromEntries(TRADE_RULES.map((r) => [r.id, checkable(t) && r.id === 'risk' ? r.test(t, cfg) : null]));
+  if (onDecisionForm(t)) return Object.fromEntries(TRADE_RULES.map((r) => [r.id, checkable(t) && r.id === 'risk' ? r.test(t, cfg) : null]));
   return Object.fromEntries(TRADE_RULES.map((r) => [r.id, checkable(t) ? r.test(t, cfg) : null]));
 }
 
 /** The trade rules this trade broke, with their text. */
 export function checkTrade(t: Trade, cfg: RuleConfig = DEFAULT_RULE_CONFIG, eras?: Map<string, string>): BrokenRule[] {
   if (!checkable(t)) return [];
-  if (isRubricV2(t)) return v2Breaks(t, cfg);
+  if (onDecisionForm(t)) return v2Breaks(t, cfg);
   return TRADE_RULES.filter((r) => verdictOf(r, t, cfg, eras) === false).map(asBroken);
 }
 

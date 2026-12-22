@@ -69,7 +69,7 @@ export const FIELDS: FieldDef[] = [
   { key: 'source', label: 'Source', kind: 'cat', options: ['live', 'demo', 'eval', 'backtest', 'missed'], timing: 'meta', objective: true, source: 'derived', predictor: false, get: (t) => sourceOf(t.account) },
   { key: 'account', label: 'Account', kind: 'cat', timing: 'meta', objective: true, source: 'trade', predictor: false, get: col('account') },
   { key: 'rubric_version', label: 'Rubric', kind: 'num', timing: 'meta', objective: true, source: 'trade', predictor: false, get: col('rubric_version') },
-  { key: 'rubric_family', label: 'Rubric family', kind: 'cat', options: ['v2', 'legacy'], timing: 'meta', objective: true, source: 'derived', predictor: false, get: (t) => rubricFamily(t) },
+  { key: 'rubric_family', label: 'Rubric family', kind: 'cat', options: ['v2', 'legacy', 'custom'], timing: 'meta', objective: true, source: 'derived', predictor: false, get: (t) => rubricFamily(t) },
   { key: 'session_index', label: 'Replay session', kind: 'num', timing: 'meta', objective: true, source: 'trade', predictor: false, get: col('session_index') },
 
   // ── pre: the setup

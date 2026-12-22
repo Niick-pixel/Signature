@@ -2662,6 +2662,112 @@ await check('New trade pressed again while it is still closing opens again: neve
   expect(!errors.length, errors.join(' | '));
 });
 
+/* ───────── Rubrics of your own (060) and Strategies (061). Last, and they put back what they change: a second
+   rubric adds a switch to New trade, and every check above reads New trade as it is without one. ───────── */
+const VWAP = { steps: [
+  { id: 'side', kind: 'gate', label: 'Side of VWAP', help: '', pass: 'Right side', fail: 'Wrong side' },
+  { id: 'trend', kind: 'score', label: 'Trend', help: '', defs: ['None', 'Weak', 'Clear'], weight: 1, zeroKills: true },
+  { id: 'react', kind: 'score', label: 'Reaction', help: '', defs: ['None', 'Slow', 'Sharp'], weight: 1, zeroKills: false },
+], bands: { 'A+': 100, A: 75, B: 60 }, minR: 2 };
+
+await check('Settings → Rubric: a starter opens the editor, Escape keeps Settings, a saved rubric is offered', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('signature:settings-toggle', { detail: { cat: 'rubric' } })));
+  await page.waitForSelector('[data-settings=rubric]');
+  await page.click('[data-starter=vwap]');
+  await page.waitForSelector('[data-rubric-editor]');
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-rubric-editor]', { state: 'detached' });
+  expect(await page.locator('[data-settings=rubric]').count() === 1, 'Settings is still open');
+  await page.click('[data-starter=vwap]');
+  await page.waitForSelector('[data-rubric-editor]');
+  await page.waitForTimeout(700);
+  await page.fill('[data-rubric-name]', 'E2E starter');
+  await page.click('[data-rubric-save]');
+  await page.waitForFunction(() => /E2E starter/.test(document.querySelector('[data-settings=rubric]')?.textContent ?? ''));
+  await page.evaluate(async () => { const r = (await (await fetch('/api/rubrics')).json()).rubrics.find((x) => x.name === 'E2E starter'); await fetch(`/api/rubrics/${r.id}`, { method: 'DELETE' }); });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Strategies: a page from a starter saves as you type, takes charts, and its rubric brings trades to it; a backup brings all of it back', async () => {
+  const { page, errors } = await open({ width: 1920, height: 1080 }, { nav: 'side' });
+  await page.waitForTimeout(500);
+  await page.keyboard.press('9');
+  await page.waitForURL('**/strategy');
+  await page.click('[data-strategy-starter=vwap]');
+  await page.waitForURL('**/strategy/*');
+  const id = page.url().match(/strategy\/([^?]+)/)[1];
+  await page.fill('[data-strategy-name]', 'E2E VWAP');
+  await page.click('[data-add=step]');
+  await page.locator('[data-step="4"] input:not([type=file])').first().fill('The last step');
+  await page.waitForSelector('[data-save-state=saved]');
+  // A chart, by paste: it goes to the part being typed in.
+  await page.locator('[data-section=idea] textarea').first().click();
+  await page.evaluate(async () => {
+    const c = Object.assign(document.createElement('canvas'), { width: 320, height: 180 }); c.getContext('2d').fillRect(0, 0, 320, 180);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const dt = new DataTransfer(); dt.items.add(new File([blob], 'x.png', { type: 'image/png' }));
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await page.waitForSelector('[data-shots=idea] [data-shot]');
+  const read = () => page.evaluate(async (i) => (await fetch(`/api/strategies/${i}`)).json(), id);
+  let s = await read();
+  expect(s.strategy.name === 'E2E VWAP' && s.strategy.doc.steps.at(-1).title === 'The last step' && s.shots.length === 1, 'the words and the chart are saved');
+  expect(s.strategy.status === 'idea' && s.rubric === null && s.strategy.doc.test.sample === null, 'nothing is chosen for you');
+  // Graded on a rubric; New trade opens on it.
+  const rubric = await page.evaluate(async ({ definition, i }) => {
+    const send = (u, method, body) => fetch(u, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+    const r = await send('/api/rubrics', 'POST', { name: 'E2E rubric', description: '', definition });
+    await send('/api/rubrics', 'PUT', { active: r.id }); await send(`/api/strategies/${i}`, 'PATCH', { rubric_id: r.id });
+    localStorage.setItem('signature.lastAccount', 'Backtest (FX Replay)');
+    return r.id;
+  }, { definition: VWAP, i: id });
+  await page.goto(`${BASE}/new`);
+  await page.waitForSelector('[data-custom-rubric]');
+  await windowSettled(page);
+  // Loaded on its own, the form may be drawn before it listens.
+  await page.waitForFunction(() => { const el = document.querySelector('[data-custom-rubric]'); return el && Object.keys(el).some((k) => k.startsWith('__reactProps')); });
+  await page.waitForTimeout(300);
+  for (const k of ['1', '2', '2', 'l']) await page.keyboard.press(k);
+  await page.locator('button', { hasText: /^2R$/ }).first().click();
+  expect(await page.locator('[data-grade]').first().getAttribute('data-grade') === 'A+', 'four of four on your own steps is an A+');
+  await page.keyboard.press('t');
+  await page.waitForSelector('[data-outcome-step]');
+  const t = await page.evaluate(async (r) => (await (await fetch('/api/trades?pending=1')).json()).find((x) => x.rubric_id === r), rubric);
+  expect(t && t.rubric_version === 100 && t.grade_letter === 'A+', `the trade keeps your rubric: ${JSON.stringify(t && { v: t.rubric_version, g: t.grade_letter })}`);
+  const done = await page.evaluate(async (x) => { const f = new FormData(); f.append('trade', JSON.stringify({ ...x, explanation: 'It came back to VWAP and turned. '.repeat(6), lesson: 'I waited for the close before entering. '.repeat(6), outcome: 'Win', status: 'Settled', r_multiple: 2, outcome_at: new Date().toISOString() })); const r = await fetch(`/api/trades/${x.id}`, { method: 'PUT', body: f }); return { ok: r.ok, body: await r.text() }; }, t);
+  expect(done.ok, `the outcome is saved: ${done.body.slice(0, 200)}`);
+  s = await read();
+  expect(s.trades.some((x) => x.id === t.id && !x.byHand) && s.results.backtest.m.n === 1 && s.results.real.m.n === 0, 'it joined by itself, with the backtests');
+  // The trade's own page and the strategy's, as they are read.
+  await page.goto(`${BASE}/trade/${t.id}`);
+  await page.waitForFunction(() => /E2E rubric/.test(document.body.textContent) && /Reaction/.test(document.body.textContent));
+  await page.goto(`${BASE}/strategy/${id}`);
+  await page.waitForSelector('[data-world=backtest][data-n="1"]');
+  expect(/Too early|1 of/.test(await page.locator('[data-world=backtest] [data-sample-state]').innerText()), 'one trade is called early');
+  // Out and back in.
+  const back = await page.evaluate(async ({ i, tid }) => {
+    const zip = await (await fetch('/api/export')).blob();
+    await fetch(`/api/strategies/${i}`, { method: 'DELETE' });
+    const gone = (await fetch(`/api/strategies/${i}`)).status;
+    const r = await fetch('/api/import', { method: 'POST', body: zip });
+    const p = await (await fetch(`/api/strategies/${i}`)).json();
+    const img = p.shots?.[0] ? (await fetch(`/api/screenshots/${p.shots[0].path}`)).status : 0;
+    return { gone, ok: r.ok, name: p.strategy?.name, img, trade: p.trades?.some((x) => x.id === tid) };
+  }, { i: id, tid: t.id });
+  expect(back.gone === 404 && back.ok && back.name === 'E2E VWAP' && back.img === 200 && back.trade, `the backup brings it back: ${JSON.stringify(back)}`);
+  // Put back as it was.
+  await page.evaluate(async ({ i, tid, r }) => {
+    await fetch('/api/rubrics', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: null }) });
+    await fetch(`/api/strategies/${i}`, { method: 'DELETE' }); await fetch(`/api/trades/${tid}`, { method: 'DELETE' });
+    await fetch(`/api/rubrics/${r}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archived: true }) });
+  }, { i: id, tid: t.id, r: rubric });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

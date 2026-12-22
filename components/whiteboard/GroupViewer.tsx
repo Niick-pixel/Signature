@@ -1,5 +1,6 @@
 'use client';
 
+import { setupName } from '@/lib/decision';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -137,7 +138,7 @@ export function GroupViewer({
                           <span className="block truncate text-[13px] font-medium">{t.reason}</span>
                           <span className="block truncate text-[11px]" style={{ color: 'var(--text-faint)' }}>
                             {tradeDay(t, { day: 'numeric', month: 'short' })}
-                            {' · '}{t.instrument} {t.direction}{' · '}{t.setup_type}
+                            {' · '}{t.instrument} {t.direction}{' · '}{setupName(t)}
                           </span>
                         </span>
                         <span className="flex h-7 min-w-7 shrink-0 items-center justify-center px-1 rounded-[calc(9px*var(--rk))] text-[11px] font-semibold"

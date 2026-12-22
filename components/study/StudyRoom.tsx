@@ -1,4 +1,5 @@
 'use client';
+import { setupName } from '@/lib/decision';
 import { signed } from '@/lib/signed';
 import { BarButton } from '@/components/ui/BarButton';
 
@@ -344,7 +345,7 @@ function TradePicker({ noteId, linked, onAdded }: { noteId: string; linked: Set<
     const s = q.trim().toLowerCase();
     if (!s || !all) return [];
     return all.filter((t) => !t.deleted_at && !linked.has(t.id)
-      && `${t.date} ${t.setup_type} ${t.account} ${t.account_label ?? ''} ${t.outcome} ${t.lesson ?? ''}`.toLowerCase().includes(s))
+      && `${t.date} ${setupName(t)} ${t.account} ${t.account_label ?? ''} ${t.outcome} ${t.lesson ?? ''}`.toLowerCase().includes(s))
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   }, [q, all, linked]);
   const add = async (tradeId: string, role: 'example' | 'counter') => {
@@ -358,7 +359,7 @@ function TradePicker({ noteId, linked, onAdded }: { noteId: string; linked: Set<
         <ul className="mt-1.5 space-y-1">
           {hits.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-2 text-[11.5px]">
-              <span className="truncate">{t.undated ? 'Backtest' : t.date.slice(0, 16).replace('T', ' ')} · {t.setup_type} {t.direction} · {t.account} · <span style={{ color: tone(t.r_multiple) }}>{signedR(t.r_multiple)}</span></span>
+              <span className="truncate">{t.undated ? 'Backtest' : t.date.slice(0, 16).replace('T', ' ')} · {setupName(t)} {t.direction} · {t.account} · <span style={{ color: tone(t.r_multiple) }}>{signedR(t.r_multiple)}</span></span>
               <span className="flex shrink-0 gap-1">
                 <button type="button" onClick={() => add(t.id, 'example')} className="rounded-full border px-2 py-0.5" style={ST}>Example</button>
                 <button type="button" onClick={() => add(t.id, 'counter')} className="rounded-full border px-2 py-0.5" style={ST}>Failed</button>

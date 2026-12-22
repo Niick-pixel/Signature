@@ -1,3 +1,4 @@
+import { rubricsForForm } from '@/db/rubrics';
 import { notFound } from 'next/navigation';
 import { getTrade, listTrades } from '@/db/trades';
 import { NewTradeForm } from '@/components/capture/NewTradeForm';
@@ -18,6 +19,7 @@ export default async function NewTradePage({
   if (edit && !trade) notFound();
 
   const trades = listTrades();
+  const own = rubricsForForm();
 
   return (
     <div className="relative h-dvh overflow-hidden">
@@ -49,7 +51,7 @@ export default async function NewTradePage({
             lg:pb-4">
             {/* Two sets, one per world: a backtest is shown what earlier
                 backtests taught, a real trade what real trades did. */}
-            <NewTradeForm trade={trade ?? undefined}
+            <NewTradeForm trade={trade ?? undefined} rubrics={own.rubrics} activeRubric={own.active}
               pastLessons={lessonsBySetup(trades.filter((t) => !isBacktest(t.account)), trade ?? undefined)}
               backtestLessons={lessonsBySetup(trades.filter((t) => isBacktest(t.account)), trade ?? undefined)} />
           </div>

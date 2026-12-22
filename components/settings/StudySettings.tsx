@@ -42,6 +42,7 @@ export function StudySettings({ Section }: { Section: SectionComp }) {
         <div className="flex flex-wrap gap-2">
           <TogglePill checked={prefs.studyChime} onChange={(studyChime) => update({ studyChime })} label="Chime" />
           <TogglePill checked={prefs.studyTab} onChange={(studyTab) => update({ studyTab })} label="Study tab in the title bar" hint="Off: still at key 7 and from here." />
+          <TogglePill checked={prefs.strategyTab} onChange={(strategyTab) => update({ strategyTab })} label="Strategies tab in the title bar" hint="Off: still at key 9." />
         </div>
         <Link href="/study" className="inline-block rounded-full border px-3 py-1.5 text-[12px] font-medium" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>Open the study room →</Link>
       </div>

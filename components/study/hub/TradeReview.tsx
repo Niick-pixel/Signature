@@ -1,5 +1,6 @@
 'use client';
 
+import { setupName } from '@/lib/decision';
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { localDay } from '@/lib/day';
@@ -72,7 +73,7 @@ export function TradeReview() {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]" data-trade-review={done ? 'done' : 'open'}>
       {/* The trade, as written: the chart, the facts, the grade, the words. The result waits. */}
       <Card data-review-trade={t.id}>
-        <Head title={`${t.setup_type} ${t.direction} · ${new Date(`${t.date.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`}
+        <Head title={`${setupName(t)} ${t.direction} · ${new Date(`${t.date.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`}
           right={<button type="button" onClick={() => openTrade(t.id, 'page')} className="text-[11.5px] underline underline-offset-2" style={{ color: 'rgb(var(--accent))' }}>Open the trade</button>} />
         {/* The entry chart; once the result is out, the Result screenshot beside it — side by side, the page stays put. */}
         <div className={`grid gap-2 ${showResult && data.resultShot ? 'grid-cols-2' : 'grid-cols-1'}`} data-review-charts>

@@ -11,7 +11,7 @@ import { isBacktest, isHypothetical, isTaken } from './domain';
 import { planMatch, type PlanStatus } from './planMatch';
 import type { PrepData } from './prep';
 import { brokenFor, dayBreaksByTrade, fieldEras, loggedDay, oldExecutionBreaks } from './review';
-import { isRubricV2 } from './decision';
+import { onDecisionForm } from './decision';
 import { DEFAULT_RULE_CONFIG, type DayContext, type RuleConfig } from './ruleBook';
 import type { Trade } from './types';
 import { weekReview, type WeekReview } from './weekly';
@@ -45,7 +45,7 @@ export function rulesBrokenByTrade(all: readonly Trade[], these: readonly Trade[
   cfg: RuleConfig = DEFAULT_RULE_CONFIG): Map<string, string[]> {
   const breaks = dayBreaksByTrade(all, ctxFor, cfg); const eras = fieldEras(all);
   return new Map(these.map((t) => [t.id,
-    [...new Set([...brokenFor(t, breaks, cfg, eras), ...(isRubricV2(t) ? [] : oldExecutionBreaks(t))].map((b) => b.short))]]));
+    [...new Set([...brokenFor(t, breaks, cfg, eras), ...(onDecisionForm(t) ? [] : oldExecutionBreaks(t))].map((b) => b.short))]]));
 }
 
 export function weeklyReport(trades: readonly Trade[], monday: string, o: {
@@ -77,7 +77,7 @@ export function weeklyReport(trades: readonly Trade[], monday: string, o: {
   for (const t of week) for (const s of brokeOf.get(t.id) ?? []) byRule.set(s, [...(byRule.get(s) ?? []), t]);
   const broken = [...byRule].sort((a, b) => b[1].length - a[1].length).map(([short, ts]) => ({ short, trades: ts.map(asLine) }));
 
-  const regraded = week.filter((t) => t.regrade && !isRubricV2(t));
+  const regraded = week.filter((t) => t.regrade && !onDecisionForm(t));
   const regrades = { same: regraded.filter((t) => t.regrade === t.grade_letter).length, harsher: regraded.filter((t) => t.regrade !== t.grade_letter).length,
     list: regraded.map((t) => ({ ...asLine(t), entry: t.grade_letter, honest: t.regrade as string })) };
 

@@ -24,6 +24,7 @@ export const TABS = [
   { href: '/prop', label: 'Prop' },
   { href: '/study', label: 'Study' },
   { href: '/replay', label: 'Replay' },
+  { href: '/strategy', label: 'Strategies' },
 ] as const;
 
 /**
@@ -37,6 +38,8 @@ export const TABS = [
   slide in from where the old one sat.
 */
 let lastPill: Rect | null = null;
+/** The tab it sat on: the strip re-centres when it gets crowded, so the slide starts where that tab is now, not where it was measured. */
+let lastTab: string | null = null;
 
 export function TitleBar() {
   const pathname = usePathname();
@@ -115,7 +118,9 @@ export function TitleBar() {
       strip.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
     }
     const r = el.getBoundingClientRect();
-    const from = lastPill;
+    const tabRect = (n: Element | null | undefined) => { const q = n?.getBoundingClientRect(); return q && q.width ? { left: q.left, top: q.top, width: q.width, height: q.height } : null; };
+    const from = lastPill && (tabRect(lastTab ? strip?.querySelector(`a[href="${lastTab}"]`) : null) ?? lastPill);
+    lastTab = el.parentElement?.getAttribute('href') ?? null;
     lastPill = { left: r.left, top: r.top, width: r.width, height: r.height };
     const still = document.documentElement.dataset.reduceMotion === 'true';
     if (!from || still || (from.left === r.left && from.width === r.width) || r.width === 0) return;
@@ -198,9 +203,9 @@ export function TitleBar() {
         className={`order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto pb-1.5 sm:order-none sm:mx-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:pb-0 ${scrolls ? '[mask-image:linear-gradient(to_right,transparent,#000_var(--fade),#000_calc(100%-var(--fade)),transparent)]' : ''} ${crowded ? '' : 'xl:pointer-events-none xl:absolute xl:inset-x-0 xl:mx-0 xl:flex xl:justify-center xl:overflow-visible xl:[mask-image:none]'}`}
         style={{ scrollbarWidth: 'none', ['--fade' as string]: '18px' }}>
         <div className="mx-auto flex w-max items-center gap-1 px-3 sm:px-0 xl:pointer-events-auto">
-          {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab)).map((tab) => {
+          {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab) && (tab.href !== '/strategy' || prefs.strategyTab)).map((tab) => {
             // A tab stays lit on its own sub-pages (/prop/<id>).
-            const active = pathname === tab.href || (tab.href === '/prop' && pathname.startsWith('/prop/')) || (tab.href === '/analytics' && pathname.startsWith('/stats/'));
+            const active = pathname === tab.href || (tab.href === '/prop' && pathname.startsWith('/prop/')) || (tab.href === '/strategy' && pathname.startsWith('/strategy/')) || (tab.href === '/analytics' && pathname.startsWith('/stats/'));
             return (
               <motion.div key={tab.href} whileTap={press} transition={spring}>
                 <Link

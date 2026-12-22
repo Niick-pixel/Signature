@@ -1,5 +1,6 @@
 'use client';
 
+import { answerText, gradeCustom } from '@/lib/customRubric';
 import { signed } from '@/lib/signed';
 import { useEffect, useState } from 'react';
 import {
@@ -70,22 +71,60 @@ const signedR = (r: number | null | undefined) => (r == null ? null : `${signed(
 
 /** The grade block for the panel's header: letter, total, rubric. */
 export function V2GradeBlock({ trade }: { trade: Trade }) {
-  const g = gradeV2(trade);
-  const letter = V2_LETTER_OF(trade.grade_letter) ?? 'No trade';
-  const tone = V2_TONE[letter];
+  const custom = trade.rubric_record ? gradeCustom(trade.rubric_record.definition, trade.rubric_record.answers, trade.planned_rr) : null;
+  const g = custom ?? { total: gradeV2(trade).total, max: 8 };
+  // A miss on a custom rubric may be left half answered: it has no letter, and is not called a no trade.
+  const stored = V2_LETTER_OF(trade.grade_letter);
+  const letter = stored ?? (custom ? '—' : 'No trade');
+  const tone = V2_TONE[letter] ?? 'var(--text-faint)';
   return (
     <div className="rounded-[calc(16px*var(--rk))] border px-3.5 py-2 text-right" data-v2-grade={letter}
       style={{ borderColor: `color-mix(in srgb, ${tone} 45%, transparent)`, background: `color-mix(in srgb, ${tone} 9%, transparent)` }}>
       <span className="text-[26px] font-semibold leading-none" style={{ color: tone }}>{letter}</span>
-      <span className="ml-2 text-[12px] tabular-nums" style={faint}>{g.total}/8</span>
-      <p className="mt-0.5 text-[10px] uppercase tracking-[0.08em]" style={faint}>Signature Grade · 4 rows</p>
+      <span className="ml-2 text-[12px] tabular-nums" style={faint}>{g.total}/{g.max}</span>
+      <p className="mt-0.5 text-[10px] uppercase tracking-[0.08em]" style={faint}>{custom ? trade.rubric_record!.name : 'Signature Grade · 4 rows'}</p>
     </div>
+  );
+}
+
+/** The grade on a rubric of your own: every step as it was asked, and how this rubric measures. */
+function CustomGradeSection({ trade }: { trade: Trade }) {
+  const record = trade.rubric_record!;
+  const { definition: d, answers, name } = record;
+  const g = gradeCustom(d, answers, trade.planned_rr);
+  return (
+    <Section title={`${name} · how it was graded`} data="grade" right={<span className="text-[11px] tabular-nums" style={dim}>{g.missing.length ? `${g.missing.length} not answered` : g.reason}</span>}>
+      <div className="grid gap-2 sm:grid-cols-2" data-custom-grade>
+        {d.steps.map((s) => {
+          const a = answers[s.id];
+          const tone = a == null ? 'var(--text-faint)' : s.kind === 'score' ? SCORE_TONE[a as RowScore] : s.kind === 'gate' ? (a ? 'rgb(var(--grade-aplus))' : 'rgb(var(--grade-f))') : 'var(--text)';
+          return (
+            <div key={s.id} className="rounded-[12px] border px-3 py-2" data-v2-row={s.id} data-score={a == null ? '' : String(a)}
+              style={{ borderColor: a != null && s.kind !== 'fact' ? `color-mix(in srgb, ${tone} 40%, transparent)` : 'var(--glass-stroke)' }}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 text-[11.5px] font-semibold">{s.label}</span>
+                {s.kind === 'score' && <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: tone }}>{(a as number | null) ?? '—'}<span className="text-[10.5px] font-normal" style={faint}>/2{s.weight > 1 ? ` ×${s.weight}` : ''}</span></span>}
+                {s.kind === 'gate' && <span className="shrink-0 text-[11px] font-semibold" style={{ color: tone }}>{a == null ? '—' : a ? 'Pass' : 'Fail'}</span>}
+              </div>
+              <p className="mt-0.5 text-[11px] leading-snug" style={dim}>{a == null ? 'Not answered.' : s.kind === 'score' ? s.defs[a as RowScore] || 'No words for this score.' : answerText(s, a)}</p>
+            </div>
+          );
+        })}
+      </div>
+      {(g.caps.length > 0 || g.stops.length > 0) && <p className="mt-2 text-[11.5px]" style={{ color: 'rgb(var(--amber))' }} data-v2-caps>{g.reason}</p>}
+      <p className="mt-2.5 border-t pt-2 text-[10.5px] leading-snug" style={{ borderColor: 'var(--glass-stroke)', ...faint }} data-v2-measure>
+        {`A+ from ${d.bands.aplus}% of the points, A from ${d.bands.a}%, B from ${d.bands.b}%.`}{d.minR != null ? ` Planned R under ${d.minR} is no trade.` : ''}
+        {' '}The rubric as it was at the decision{trade.rubric_rev ? `, revision ${trade.rubric_rev}` : ''}; changing it later changes nothing here.
+      </p>
+    </Section>
   );
 }
 
 export function V2Summary({ trade, plan, onChanged }: { trade: Trade; plan: PlanMatch | null; onChanged?: () => void }) {
   const decision = (trade.decision ?? 'take') as Decision;
   const taken = decision === 'take';
+  /** Graded on a rubric of your own: the scenario, leg, origin, target and entry were never asked. */
+  const own = trade.rubric_record != null;
   const g = gradeV2(trade);
   const gap = gapOf(trade.singular_gap);
   const over = overTime(trade);
@@ -138,7 +177,7 @@ export function V2Summary({ trade, plan, onChanged }: { trade: Trade; plan: Plan
       )}
 
       {/* 1. The grade, row by row, and how it is measured. */}
-      <Section title="Signature Grade · how it was graded" data="grade"
+      {trade.rubric_record ? <CustomGradeSection trade={trade} /> : <Section title="Signature Grade · how it was graded" data="grade"
         right={<span className="text-[11px] tabular-nums" style={dim}>{g.total}/8 · {g.reason}</span>}>
         <div className="mb-2 flex items-center justify-between gap-3 rounded-[10px] px-2.5 py-1.5 text-[11.5px]" data-v2-gate={gap ?? ''}
           style={{ background: gap === 'many' ? `rgb(${LOSS} / 0.10)` : 'var(--glass-fill-strong)' }}>
@@ -168,7 +207,7 @@ export function V2Summary({ trade, plan, onChanged }: { trade: Trade; plan: Plan
           <p>{V2_MEASURE.gates}</p>
           <p>{V2_MEASURE.caps}</p>
         </div>
-      </Section>
+      </Section>}
 
       {/* 2. The decision, and the facts it was made on. */}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -178,13 +217,15 @@ export function V2Summary({ trade, plan, onChanged }: { trade: Trade; plan: Plan
           <Row label="Time" value={<>{trade.decision_seconds ?? '—'}s{trade.decision_limit ? ` of ${trade.decision_limit}s` : ' · untimed'}{over ? ' · over the limit' : ''}</>}
             tone={over ? 'rgb(var(--amber))' : undefined} />
           <Row label="Direction" value={trade.direction} tone={`rgb(${trade.direction === 'Long' ? WIN : LOSS})`} />
-          <Row label="Scenario" value={scen ? SCENARIO_LABEL[scen] : null} />
+          {!own && <Row label="Scenario" value={scen ? SCENARIO_LABEL[scen] : null} />}
           {day && <Row label="Replay day" value={`Day ${day.sequence} · ${day.replay_date}${day.amended_at ? ' · amended' : ''}`} />}
           {planned && <p className="pb-1 text-right text-[11px]" style={faint} data-v2-planned>Planned: {scenarioLine(planned)}</p>}
+          {!own && <>
           <Row label="Leg location" value={trade.leg_location} />
           <Row label="HTF origin" value={trade.htf_origin} />
           <Row label="Target type" value={label(V2_TARGETS, trade.target_type)} />
           <Row label="Entry type" value={label(V2_ENTRIES, trade.entry_method)} />
+          </>}
           <Row label="Planned R" value={trade.planned_rr ? `${trade.planned_rr}R` : null} />
           <Row label="Confidence" value={trade.confidence_at_entry ? `${trade.confidence_at_entry}/5` : null} />
         </Section>
