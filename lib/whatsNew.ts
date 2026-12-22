@@ -29,7 +29,7 @@ export const RELEASES: ReleaseNote[] = [
     points: [
       { head: 'Real refraction', body: 'Buttons, tabs and pills bend the screen behind their edges, the way a lens does. Your machine picks the level it can draw smoothly — Settings → Appearance → Glass shows it, and the Glass Lab measures it.' },
       { head: 'Windows that open as drops', body: 'New trade, dialogs and menus grow out of what you pressed and sink back into it when they close. Menus are quicker and more opaque than windows, so they stay readable.' },
-      { head: 'A living wallpaper', body: 'Behind the glass: slow shapes, the light of the trading session (London, New York, Asia), or your plan for the day. The plan one never turns green for breaking a rule.' },
+      { head: 'A living wallpaper', body: 'Behind the glass: a turning glass ribbon, waves or silk in your theme’s colours, the light of the trading session (London, New York, Asia), or your plan for the day. The plan one never turns green for breaking a rule.' },
       { head: 'Content under the bar', body: 'Screens scroll beneath a frosted title bar instead of stopping at it.' },
       { head: 'It steps aside when it should', body: 'High contrast, forced colours and reduced motion turn the effects off or still them, and printing leaves the glass out.' },
     ],

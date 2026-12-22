@@ -184,12 +184,21 @@ test('wallpaper: the discipline glow follows the plan, is never green, and has n
   assert.deepEqual(Object.keys({ prepDone: 0, prepTotal: 0, trades: 0, kept: 0 } satisfies import('../lib/glass/wallpaper.ts').PlanState).sort(), ['kept', 'prepDone', 'prepTotal', 'trades']);
 });
 
-test('wallpaper: shapes drift deterministically and stay on the screen', () => {
-  assert.deepEqual(W.blobsAt(12.5, 6, 1.6), W.blobsAt(12.5, 6, 1.6));
-  const a = W.blobsAt(0, 6, 1.6); const b = W.blobsAt(2, 6, 1.6);
-  assert.ok(a.some((x: { x: number }, i: number) => Math.abs(x.x - b[i].x) > 0.001), 'they move');
-  assert.ok(a.every((x: { x: number }, i: number) => Math.hypot(x.x - b[i].x, (x as { y: number }).y - (b[i] as { y: number }).y) < 0.15), 'slowly: under a seventh of the screen in two seconds');
-  for (let t = 0; t < 600; t += 7) for (const x of W.blobsAt(t, 6, 1.6)) assert.ok(x.x >= 0 && x.x <= 1.6 && x.y >= 0 && x.y <= 1);
+test('wallpaper: the theme gives three colours, a grey accent takes the cool set', () => {
+  const [a, b, c] = W.themePalette([233, 166, 63], true);
+  assert.ok(Math.abs(a[0] - 36) < 2, `the accent's own hue: ${a[0]}`);
+  for (const k of [b, c]) { let d = Math.abs(k[0] - a[0]); d = Math.min(d, 360 - d); assert.ok(d >= 40, 'far enough to shimmer'); }
+  assert.deepEqual(W.themePalette([200, 200, 204], false).map((k: number[]) => k[0]), [178, 346, 232]);
+  assert.deepEqual(W.hslToUnit([0, 100, 50]).map((v: number) => Math.round(v * 255)), [255, 0, 0]);
+  assert.deepEqual(W.rgbToHsl([0, 0, 255]).map(Math.round), [240, 100, 50]);
+});
+
+test('wallpaper: a slow machine draws fewer pixels, a fast one keeps them all; the colour balls are gone', () => {
+  assert.equal(W.nextScale(1, 3), 1);
+  let s = 1; for (let i = 0; i < 20; i++) s = W.nextScale(s, 60);
+  assert.equal(s, 0.12, 'never to nothing');
+  assert.ok(!W.isWallpaper('shapes'));
+  for (const w of W.WALLPAPERS) if (w !== 'plain') assert.ok(W.WALLPAPER_FORM[w], `${w} has a form`);
 });
 
 test('wallpaper: frame rate follows the glass level, still under Reduce motion', () => {
@@ -365,4 +374,14 @@ test('the pointer light belongs to the element under the pointer: never inherite
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   for (const v of ['--mx', '--my']) assert.match(css, new RegExp(`@property ${v} \\{ syntax: '\\*'; inherits: false; \\}`), `${v} is registered non-inheriting`);
   assert.match(css, /:where\(\*\)::before, :where\(\*\)::after \{ --mx: inherit; --my: inherit; \}/, 'the glow layers read it from their own host');
+});
+
+test('a short move in the top capsule still stretches like a drop, and both ends stay where they belong', () => {
+  const at = (left: number) => ({ left, top: 0, width: 112, height: 30 });
+  const widest = (d: number) => Math.max(...Array.from({ length: 80 }, (_, i) => SL.slideAt(at(0), at(d), i / 60, SL.pullFor(at(0), at(d))).width / 112));
+  assert.ok(widest(108) > 1.3 && widest(108) < 1.6, String(widest(108)));
+  assert.ok(widest(36) > 1.1, String(widest(36)));
+  assert.equal(SL.pullFor(at(0), at(324)), 1, 'a long move is as before');
+  const back = SL.slideAt(at(108), at(0), 0, SL.pullFor(at(108), at(0)));
+  assert.ok(Math.abs(back.left - 108) < 0.01 && Math.abs(back.width - 112) < 0.01, 'starts where it was');
 });

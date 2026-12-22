@@ -43,4 +43,12 @@ function zoomFor(size, display) {
   return { fit: f, zoom: Math.round(clamp(f * scale, 0.5, 3) * 1000) / 1000 };
 }
 
-module.exports = { DESIGN, FIT_MIN, FIT_MAX, fitFor, zoomFor, normalise };
+/**
+ * Whether a window of this size is one to fit to. Minimised, Windows reports it a few pixels big (or nothing at
+ * all): fitting to that zoomed the page out unseen, and it jumped back 60 ms after the window was opened again.
+ */
+function worthFitting(size, minimized = false) {
+  return !minimized && size.width >= 320 && size.height >= 240;
+}
+
+module.exports = { worthFitting, DESIGN, FIT_MIN, FIT_MAX, fitFor, zoomFor, normalise };

@@ -17,7 +17,7 @@ export function GlassLevel({ onOpenLab }: { onOpenLab?: () => void }) {
   const [choice, setC] = useState<TierChoice>('auto');
   const [measured, setM] = useState<Measurement | null>(null);
   const [tier, setT] = useState<GlassTier>('full');
-  const [wall, setW] = useState<Wallpaper>('shapes');
+  const [wall, setW] = useState<Wallpaper>('ribbon');
   useEffect(() => {
     const sync = () => { setC(readChoice()); setM(readMeasure()); setT(currentTier()); };
     sync();
@@ -58,7 +58,9 @@ export function GlassLevel({ onOpenLab }: { onOpenLab?: () => void }) {
         </div>
       </div>
       <p className="text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }}>
-        {wall === 'shapes' ? 'Plain colours drifting slowly behind the screens, so the glass has something to bend.'
+        {wall === 'ribbon' ? 'A sheet of glass turning slowly on itself, in your theme’s colours.'
+          : wall === 'waves' ? 'Broad sheets sliding over each other, in your theme’s colours.'
+          : wall === 'silk' ? 'Slow folds of cloth, in your theme’s colours.'
           : wall === 'session' ? 'Light that follows the trading day: Asia, London, the New York morning, lunch and the afternoon.'
           : wall === 'discipline' ? 'A glow that follows your plan: calmer as the prep fills in and the rules hold. It never looks at the P&L.'
           : 'Nothing behind the glass.'}

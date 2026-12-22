@@ -5,18 +5,27 @@
  * carry it. Everything here is pure and deterministic, so the drawing is a
  * function of the clock and nothing else.
  *
- *   shapes      solid colours drifting: the test card, hard edges the glass visibly bends
- *   session     soft light that follows the trading day, Asia → London → NY AM → Lunch → PM
- *   discipline  a glow that follows the plan (prep done, rules kept); never the P&L
+ *   ribbon      a sheet of glass turning on itself, in the theme's colours
+ *   waves       broad sheets sliding over each other, in the theme's colours
+ *   silk        folds of cloth, in the theme's colours
+ *   session     waves whose light follows the trading day, Asia → London → NY AM → Lunch → PM
+ *   discipline  silk whose glow follows the plan (prep done, rules kept); never the P&L
  *   plain       nothing
  */
 
-export const WALLPAPERS = ['shapes', 'session', 'discipline', 'plain'] as const;
+import type { Form } from './wallpaperShaders';
+
+export const WALLPAPERS = ['ribbon', 'waves', 'silk', 'session', 'discipline', 'plain'] as const;
 export type Wallpaper = (typeof WALLPAPERS)[number];
 export const WALLPAPER_KEY = 'signature:wallpaper';
 export const WALLPAPER_EVENT = 'signature:wallpaper';
 export const WALLPAPER_LABEL: Record<Wallpaper, string> = {
-  shapes: 'Shapes', session: 'Session light', discipline: 'Discipline glow', plain: 'Plain',
+  ribbon: 'Ribbon', waves: 'Waves', silk: 'Silk', session: 'Session light', discipline: 'Discipline glow', plain: 'Plain',
+};
+
+/** The form each one takes (lib/glass/wallpaperShaders). */
+export const WALLPAPER_FORM: Record<Exclude<Wallpaper, 'plain'>, Form> = {
+  ribbon: 'ribbon', waves: 'waves', silk: 'silk', session: 'waves', discipline: 'silk',
 };
 
 export function isWallpaper(v: unknown): v is Wallpaper {
@@ -37,7 +46,6 @@ export function mixHsl(a: Hsl, b: Hsl, t: number): Hsl {
   return [wrap(a[0] + dh * k), a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
 
-export const hslCss = (c: Hsl, alpha = 1) => `hsl(${c[0].toFixed(1)} ${c[1].toFixed(1)}% ${c[2].toFixed(1)}% / ${alpha})`;
 
 /*
   The day's light, New York time, in three colours each. The sessions are
@@ -99,47 +107,43 @@ export function disciplineTone(p: PlanState | null): { colours: [Hsl, Hsl, Hsl];
   return { colours: [0, 1, 2].map((k) => mixHsl(base[k], warm[k], w)) as [Hsl, Hsl, Hsl], energy: 0.25 + 0.3 * kept, label: `${broken} broken today` };
 }
 
-/** One shape on the wallpaper, in a unit square (the screen's shorter side is 1). */
-export interface Blob { x: number; y: number; r: number; colour: number; round: number }
+/**
+ * The theme's three colours for the forms: the accent, and two neighbours far enough round the wheel to shimmer
+ * against it. A grey accent has no hue to turn, so it takes the cool set: teal, rose, indigo.
+ */
+export function themePalette(accent: readonly [number, number, number], dark: boolean): [Hsl, Hsl, Hsl] {
+  const [h, s] = rgbToHsl(accent);
+  const l = dark ? 52 : 66;
+  if (s < 12) return [[178, 32, l], [346, 62, l + 10], [232, 62, l - 14]];
+  const k = Math.max(42, Math.min(72, s));
+  // From a warm accent, 64 degrees on is a muddy green: it turns to rose and dusk instead.
+  const third = h < 100 || h > 330 ? 262 : wrap(h + 64);
+  return [[h, k, l], [wrap(h - 48), k * 0.95, l + 8], [third, k * 0.75, l - 14]];
+}
 
-/* The test card's colours: plain, saturated, like the calculator's orange. */
-export const SHAPE_COLOURS: Hsl[] = [[28, 98, 56], [212, 92, 58], [338, 82, 62], [48, 98, 58], [176, 70, 46], [262, 70, 64]];
+/** 0–255 red, green, blue as a hue, saturation and lightness. */
+export function rgbToHsl([r, g, b]: readonly [number, number, number]): Hsl {
+  const R = r / 255, G = g / 255, B = b / 255;
+  const hi = Math.max(R, G, B), lo = Math.min(R, G, B), d = hi - lo, l = (hi + lo) / 2;
+  if (!d) return [0, 0, l * 100];
+  const h = hi === R ? ((G - B) / d) % 6 : hi === G ? (B - R) / d + 2 : (R - G) / d + 4;
+  return [wrap(h * 60), (d / (1 - Math.abs(2 * l - 1))) * 100, l * 100];
+}
 
-/* Deterministic per-blob numbers from a seed (mulberry32). */
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+/** A colour as the 0–1 red, green, blue a shader takes. */
+export function hslToUnit([h, s, l]: Hsl): [number, number, number] {
+  const S = s / 100, L = Math.max(0, Math.min(1, l / 100)), a = S * Math.min(L, 1 - L);
+  const f = (n: number) => { const k = (n + h / 30) % 12; return L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
 }
 
 /**
- * Where each shape is at `seconds`: a slow Lissajous drift, every blob on
- * its own two periods (40–90 s) so the pattern never visibly repeats. The
- * positions stay within the screen, from 0 to `aspect` across and 0 to 1 down.
+ * How finely to draw, from what the last frames cost: a graphics card draws at full detail, a machine drawing on
+ * its processor gets fewer pixels, never a stutter. `ms` is one frame's cost, `scale` the share of the screen's pixels.
  */
-export function blobsAt(seconds: number, count: number, aspect: number, seed = 7, speed = 1): Blob[] {
-  const r = rng(seed);
-  const out: Blob[] = [];
-  for (let i = 0; i < count; i++) {
-    const px = 40 + r() * 50; const py = 40 + r() * 50;
-    const ox = r() * Math.PI * 2; const oy = r() * Math.PI * 2;
-    const rad = 0.12 + r() * 0.14;
-    const round = r() < 0.6 ? 1 : 0.28;
-    const cx = (0.15 + r() * 0.7) * aspect; const cy = 0.2 + r() * 0.6;
-    const ax = 0.25 * aspect; const ay = 0.28;
-    const t = seconds * speed;
-    out.push({
-      x: Math.max(0, Math.min(aspect, cx + Math.sin((t / px) * Math.PI * 2 + ox) * ax)),
-      y: Math.max(0, Math.min(1, cy + Math.sin((t / py) * Math.PI * 2 + oy) * ay)),
-      r: rad, colour: i % SHAPE_COLOURS.length, round,
-    });
-  }
-  return out;
+export function nextScale(scale: number, ms: number): number {
+  if (ms > 12) return Math.max(0.12, scale * 0.7);
+  return scale;
 }
 
 /** Frames a second the wallpaper may take at each glass level; 0 draws one still frame. */

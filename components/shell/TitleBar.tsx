@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
-import { slideKeyframes, type Rect } from '@/lib/glass/slide';
+import { pullFor, slideKeyframes, type Rect } from '@/lib/glass/slide';
 import { Wordmark } from './Wordmark';
 import { CheckInChip } from './MorningCheckIn';
 import { CockpitButton } from '@/components/cockpit/CockpitLauncher';
@@ -13,6 +13,7 @@ import { UpdateChip } from './UpdateChip';
 import { NotificationBell, openReminderRoute } from './Reminders';
 import { usePreferences } from './PreferencesProvider';
 import { setTitleSlot } from './TitleSlot';
+import { TAB_ICON } from './tabIcons';
 
 export const TABS = [
   { href: '/dashboard', label: 'Home' },
@@ -39,7 +40,8 @@ export const TABS = [
 */
 let lastPill: Rect | null = null;
 /** The tab it sat on: the strip re-centres when it gets crowded, so the slide starts where that tab is now, not where it was measured. */
-let lastTab: string | null = null;
+/** Where each tab's icon was: the current tab is the wide one, so the ones between the old and the new shift over. */
+let lastIcons: Map<string, number> = new Map();
 
 export function TitleBar() {
   const pathname = usePathname();
@@ -110,6 +112,13 @@ export function TitleBar() {
   */
   useLayoutEffect(() => {
     const el = pill.current;
+    // Places are kept from the capsule's own left edge, so a resized window or a scrolled strip does not matter.
+    const home = () => navRef.current?.firstElementChild?.getBoundingClientRect().left ?? 0;
+    const at0 = home();
+    const icons = new Map<string, number>();
+    navRef.current?.querySelectorAll<HTMLElement>('[data-tab-in]').forEach((n) => { n.getAnimations().forEach((a) => a.cancel()); const x = n.getBoundingClientRect().left; if (n.offsetWidth) icons.set(n.dataset.tabIn!, x - at0); });
+    const before = lastIcons;
+    lastIcons = icons;
     if (!el) { lastPill = null; return; }
     // On a narrow window the tabs scroll sideways: bring the current one into view first.
     const strip = navRef.current;
@@ -118,16 +127,25 @@ export function TitleBar() {
       strip.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
     }
     const r = el.getBoundingClientRect();
-    const tabRect = (n: Element | null | undefined) => { const q = n?.getBoundingClientRect(); return q && q.width ? { left: q.left, top: q.top, width: q.width, height: q.height } : null; };
-    const from = lastPill && (tabRect(lastTab ? strip?.querySelector(`a[href="${lastTab}"]`) : null) ?? lastPill);
-    lastTab = el.parentElement?.getAttribute('href') ?? null;
-    lastPill = { left: r.left, top: r.top, width: r.width, height: r.height };
+    const base = home();
+    // From where the drop was: the tab it leaves has already shrunk to its icon.
+    const from = lastPill && { ...lastPill, left: lastPill.left + base };
+    lastPill = { left: r.left - base, top: r.top, width: r.width, height: r.height };
     const still = document.documentElement.dataset.reduceMotion === 'true';
     if (!from || still || (from.left === r.left && from.width === r.width) || r.width === 0) return;
     // As a drop of liquid (lib/glass/slide): the front leaves first, it stretches and thins across the gap,
     // and lands as the back catches up — keyframes sampled from two springs, played on the compositor.
-    const { keyframes, duration } = slideKeyframes({ ...from, top: r.top, height: r.height }, lastPill);
+    const start = { ...from, top: r.top, height: r.height }, end = { left: r.left, top: r.top, width: r.width, height: r.height };
+    const { keyframes, duration } = slideKeyframes(start, end, pullFor(start, end));
     el.animate(keyframes, { duration, easing: 'linear' });
+    // The icons between glide to their new places, and the new tab's name comes out from behind its icon.
+    navRef.current?.querySelectorAll<HTMLElement>('[data-tab-in]').forEach((n) => {
+      const x = icons.get(n.dataset.tabIn!), was = before.get(n.dataset.tabIn!);
+      if (x == null || was == null || Math.abs(was - x) < 0.5) return;
+      n.animate([{ transform: `translateX(${was - x}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    });
+    el.parentElement?.querySelector('[data-tab-name]')?.animate(
+      [{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 90, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' });
   }, [pathname]);
   const [platform, setPlatform] = useState<string | null>(null);
 
@@ -202,7 +220,10 @@ export function TitleBar() {
         data-tabs-scroll={scrolls || undefined}
         className={`order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto pb-1.5 sm:order-none sm:mx-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:pb-0 ${scrolls ? '[mask-image:linear-gradient(to_right,transparent,#000_var(--fade),#000_calc(100%-var(--fade)),transparent)]' : ''} ${crowded ? '' : 'xl:pointer-events-none xl:absolute xl:inset-x-0 xl:mx-0 xl:flex xl:justify-center xl:overflow-visible xl:[mask-image:none]'}`}
         style={{ scrollbarWidth: 'none', ['--fade' as string]: '18px' }}>
-        <div className="mx-auto flex w-max items-center gap-1 px-3 sm:px-0 xl:pointer-events-auto">
+        {/* A capsule: the tab you are on says its name, the rest are icons (the name on hover). The named one is
+            always as wide, so the capsule never changes size and only the icons between slide over. */}
+        <div data-track data-tab-capsule className="mx-auto flex w-max items-center gap-0.5 rounded-full border p-[3px] xl:pointer-events-auto"
+          style={{ background: 'var(--glass-fill)', borderColor: 'var(--glass-stroke)' }}>
           {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab) && (tab.href !== '/strategy' || prefs.strategyTab)).map((tab) => {
             // A tab stays lit on its own sub-pages (/prop/<id>).
             const active = pathname === tab.href || (tab.href === '/prop' && pathname.startsWith('/prop/')) || (tab.href === '/strategy' && pathname.startsWith('/strategy/')) || (tab.href === '/analytics' && pathname.startsWith('/stats/'));
@@ -217,8 +238,12 @@ export function TitleBar() {
                   prefetch={false}
                   onMouseEnter={() => router.prefetch(tab.href)}
                   onFocus={() => router.prefetch(tab.href)}
-                  className="relative block rounded-full px-3.5 py-1.5 text-[12px] font-medium outline-none"
-                  style={{ color: active ? 'var(--text)' : 'var(--text-faint)' }}
+                  aria-label={tab.label}
+                  aria-current={active ? 'page' : undefined}
+                  title={active ? undefined : tab.label}
+                  data-tab={tab.href}
+                  className="tab-item relative flex h-[30px] items-center justify-center rounded-full text-[12px] font-medium outline-none"
+                  style={{ width: active ? 112 : 34, color: active ? 'var(--text)' : 'var(--text-dim)' }}
                 >
                   {active && (
                     // Slides in from the previous tab — see the layout effect above.
@@ -230,7 +255,10 @@ export function TitleBar() {
                       style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)', transformOrigin: '0 0' }}
                     />
                   )}
-                  <span className="relative">{tab.label}</span>
+                  <span className="relative flex items-center gap-1.5 whitespace-nowrap" data-tab-in={tab.href}>
+                    <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">{TAB_ICON[tab.href]}</svg>
+                    {active && <span data-tab-name>{tab.label}</span>}
+                  </span>
                 </Link>
               </motion.div>
             );

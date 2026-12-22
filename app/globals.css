@@ -1911,3 +1911,8 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 .motion-lab-blobs span { position: absolute; border-radius: 9999px; opacity: 0.92; animation: motion-lab-drift 13s ease-in-out infinite alternate; }
 @keyframes motion-lab-drift { from { translate: 0 0; } 50% { translate: 60px -30px; } to { translate: -40px 40px; } }
 html[data-reduce-motion='true'] .motion-lab-blobs span { animation: none; }
+
+/* The top capsule's tabs: an icon warms up under the pointer, and shows where the keyboard is. */
+.tab-item { transition: color 160ms ease, background-color 160ms ease; }
+.tab-item:not([aria-current]):hover { color: var(--text) !important; background-color: var(--glass-fill); }
+.tab-item:focus-visible { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.7); }

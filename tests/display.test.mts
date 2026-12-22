@@ -53,3 +53,11 @@ test('Ctrl = / - / 0 step through the named sizes', () => {
   assert.equal(stepTextScale(1.3, 0), 1);
   assert.equal(textSizeOf(1.12), 'Large');
 });
+
+test('a minimised window is never fitted to: it comes back at the zoom it was left with', () => {
+  const { worthFitting } = require('../electron/display.js');
+  assert.equal(worthFitting({ width: 160, height: 28 }), false, 'what Windows reports while minimised');
+  assert.equal(worthFitting({ width: 0, height: 0 }), false);
+  assert.equal(worthFitting({ width: 1920, height: 1040 }, true), false, 'or minimised with its old size');
+  assert.equal(worthFitting({ width: 960, height: 640 }), true);
+});

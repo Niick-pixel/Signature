@@ -98,7 +98,7 @@ Glass that moves like liquid, and a background that moves under it.
 4. **Press response**: a pressed control swells into a lens for a moment (the calculator), magnifying its
    label and catching the colour around it.
 5. **Living wallpaper** (Settings → Appearance → Background):
-   - **Shapes**: slow solid shapes and colours drifting — the test scene, and a calm option.
+   - **Ribbon, Waves, Silk**: glass, sheets and cloth in the theme's own colours, moving slowly and never repeating (they replaced the drifting colour balls).
    - **Session light**: colour moving through Asia → London → NY AM → Lunch → PM, a clock of the day.
    - **Discipline glow**: warms as today's plan is followed; never reacts to P&L, so it never rewards a
      broken rule.
@@ -113,7 +113,8 @@ controls morph; the wallpaper moves under the title bar; e2e checks the open/clo
 ### Phase 2 — what was built (Dec 14)
 
 - **Living wallpaper** (`lib/glass/wallpaper`, `components/glass/Wallpaper`; Settings → Appearance → Glass →
-  Behind the glass): Shapes (the default), Session light, Discipline glow, Plain. One canvas at half (shapes) or
+  Behind the glass): Ribbon (the default), Waves, Silk, Session light, Discipline glow, Plain. Drawn by a shader
+  (`lib/glass/wallpaperShaders`) at a size the machine keeps up with; before that, one canvas at half (shapes) or
   a fifth (soft light) of the screen's pixels, scaled up; 30 fps at Full, 24 at Lens, 12 at Frost, one still
   frame at Solid or under Reduce motion; stopped while hidden and while the New trade window is open. Not
   behind the whiteboard, the Glass Lab, or your own background (which wins). The discipline glow reads only

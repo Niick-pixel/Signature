@@ -5,7 +5,7 @@
 import { WALLPAPER_EVENT, WALLPAPER_KEY, isWallpaper, type Wallpaper } from './wallpaper';
 
 export function readWallpaper(): Wallpaper {
-  try { const v = localStorage.getItem(WALLPAPER_KEY); return isWallpaper(v) ? v : 'shapes'; } catch { return 'shapes'; }
+  try { const v = localStorage.getItem(WALLPAPER_KEY); return isWallpaper(v) ? v : 'ribbon'; } catch { return 'ribbon'; }
 }
 
 export function setWallpaper(w: Wallpaper) {

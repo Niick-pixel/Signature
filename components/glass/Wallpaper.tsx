@@ -10,17 +10,17 @@ import { currentTier, onTierChange } from '@/lib/glass/tierStore';
 import type { GlassTier } from '@/lib/glass/tier';
 import { readWallpaper, onWallpaperChange } from '@/lib/glass/wallpaperStore';
 import {
-  SHAPE_COLOURS, blobsAt, disciplineTone, hslCss, sessionLight, wallpaperFps,
+  WALLPAPER_FORM, disciplineTone, hslToUnit, nextScale, sessionLight, themePalette, wallpaperFps,
   type Hsl, type PlanState, type Wallpaper as Kind,
 } from '@/lib/glass/wallpaper';
+import { FRAGMENT, VERTEX } from '@/lib/glass/wallpaperShaders';
 
 /**
- * The living wallpaper behind the screens (lib/glass/wallpaper), for the
- * liquid glass to bend. One canvas, drawn small and scaled up (soft light
- * needs no pixels; the shapes get half the screen's), at most 30 frames a
- * second, fewer on the slower glass levels, still under Reduce motion,
- * stopped while the window is hidden or the New trade window is open. Not behind the whiteboard (it pans,
- * and is its own ground) or your own background, which wins.
+ * The living wallpaper behind the screens (lib/glass/wallpaper), for the liquid glass to bend. One WebGL
+ * canvas, at most 30 frames a second, fewer on the slower glass levels and with fewer pixels on a machine that
+ * draws slowly, still under Reduce motion, stopped while the window is hidden or the New trade window is open.
+ * Not behind the whiteboard (it pans, and is its own ground) or your own background, which wins. Without WebGL
+ * it is a still wash of the same colours.
  */
 export function Wallpaper() {
   const path = usePathname();
@@ -29,6 +29,7 @@ export function Wallpaper() {
   const [kind, setKind] = useState<Kind>('plain');
   const [tier, setTier] = useState<GlassTier>('full');
   const [plan, setPlan] = useState<PlanState | null>(null);
+  const [epoch, setEpoch] = useState(0);
 
   useEffect(() => {
     const sync = () => setKind(readWallpaper());
@@ -83,77 +84,141 @@ export function Wallpaper() {
 
   useEffect(() => {
     const el = canvas.current;
-    const ctx = el?.getContext('2d');
-    if (!on || !el || !ctx) return;
+    if (!on || !el) return;
     const root = document.documentElement;
     const fps = wallpaperFps(tier, still);
-    const shapes = kind === 'shapes';
-    const scale = shapes ? 0.5 : 0.2;
-    let frame = 0; let raf = 0; let last = 0;
-    const t0 = performance.now() - (Date.now() % 600_000);
+    const rgb = (name: string): [number, number, number] => {
+      const n = (getComputedStyle(root).getPropertyValue(name).match(/[\d.]+/g) ?? []).map(Number);
+      return n.length >= 3 ? [n[0], n[1], n[2]] : [120, 120, 120];
+    };
+    /* The page's own ground, whatever way the theme writes it: asked of the browser. */
+    const ground = (): [number, number, number] => {
+      const n = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+      const dark = root.dataset.mode === 'dark';
+      const [r, g, b, a = 1] = n;
+      return n.length >= 3 && a > 0.5 ? [r / 255, g / 255, b / 255] : dark ? [0.07, 0.07, 0.08] : [0.95, 0.94, 0.92];
+    };
+    const palette = (): { c: [Hsl, Hsl, Hsl]; speed: number } => {
+      const dark = root.dataset.mode === 'dark';
+      const deep = (c: [Hsl, Hsl, Hsl]) => (dark ? c.map((k) => [k[0], k[1] * 0.85, k[2] - 10] as Hsl) as [Hsl, Hsl, Hsl] : c);
+      if (kind === 'session') return { c: deep(sessionLight(nyMinuteAt()).colours), speed: 1 };
+      if (kind === 'discipline') { const d = disciplineTone(plan); return { c: deep(d.colours), speed: 0.6 + d.energy }; }
+      return { c: themePalette(rgb('--accent'), dark), speed: 1 };
+    };
 
+    const gl = el.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+    const program = gl && link(gl, FRAGMENT[WALLPAPER_FORM[kind]]);
+    let colours = palette(); let colourAt = 0; let bg = ground();
+    const wash = () => {
+      const css = (k: Hsl) => `rgb(${hslToUnit(k).map((v) => Math.round(v * 255)).join(' ')} / 0.45)`;
+      el.style.background = `linear-gradient(120deg, ${css(colours.c[2])}, ${css(colours.c[0])} 50%, ${css(colours.c[1])})`;
+    };
+    if (!gl || !program) { wash(); el.dataset.wallpaperFrame = '1'; return; }
+    el.style.background = '';
+    const at = (n: string) => gl.getUniformLocation(program, n);
+    const u = { res: at('u_res'), t: at('u_t'), dark: at('u_dark'), g: at('u_g'), a: at('u_a'), b: at('u_b'), c: at('u_c') };
+
+    // Drawing on the processor (no graphics card, a remote desktop): start small. Otherwise full detail, measured below.
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const soft = !!info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+    const rate = soft ? Math.min(fps, 8) : fps;
+    let scale = soft ? 0.25 : 1;
+    let frame = 0; let raf = 0; let last = 0; let lost = false;
+    // Where in its wandering it starts: by the clock, so a tab switch or a restart never shows the same opening frame.
+    const t0 = performance.now() - (Date.now() % 3_600_000);
     const size = () => {
-      el.width = Math.max(1, Math.round(window.innerWidth * scale));
-      el.height = Math.max(1, Math.round(window.innerHeight * scale));
+      el.width = Math.max(2, Math.round(window.innerWidth * scale));
+      el.height = Math.max(2, Math.round(window.innerHeight * scale));
+      gl.viewport(0, 0, el.width, el.height);
     };
     const draw = (now: number) => {
-      const W = el.width; const H = el.height; const s = Math.min(W, H);
-      const dark = root.dataset.mode === 'dark';
-      const tone = (c: Hsl): Hsl => (dark ? [c[0], c[1] * 0.85, c[2] - 12] : c);
-      const sec = (now - t0) / 1000;
-      ctx.clearRect(0, 0, W, H);
-      if (shapes) {
-        for (const b of blobsAt(sec, 6, W / s, 7)) {
-          const r = b.r * s; const x = b.x * s; const y = b.y * s;
-          ctx.fillStyle = hslCss(tone(SHAPE_COLOURS[b.colour]), dark ? 0.5 : 0.45);
-          ctx.beginPath();
-          ctx.roundRect(x - r, y - r, r * 2, r * 2, r * b.round);
-          ctx.fill();
-        }
-      } else {
-        const d = kind === 'session' ? { colours: sessionLight(nyMinuteAt()).colours, energy: 0.7 } : disciplineTone(plan);
-        for (const [i, b] of blobsAt(sec, 3, W / s, 11, 0.6 + d.energy).entries()) {
-          const r = (b.r + 0.3) * s; const x = b.x * s; const y = b.y * s;
-          const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-          const c = tone(d.colours[i % 3]);
-          g.addColorStop(0, hslCss(c, (dark ? 0.5 : 0.55) * (0.5 + d.energy * 0.6)));
-          g.addColorStop(1, hslCss(c, 0));
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, W, H);
-        }
-      }
+      if (lost) return;
+      // The colours are read again now and then: the session moves on.
+      if (now - colourAt > 20_000) { colours = palette(); bg = ground(); colourAt = now; }
+      gl.uniform2f(u.res, el.width, el.height);
+      gl.uniform1f(u.t, ((now - t0) / 1000) * colours.speed);
+      gl.uniform1f(u.dark, root.dataset.mode === 'dark' ? 1 : 0);
+      gl.uniform3fv(u.g, bg);
+      gl.uniform3fv(u.a, hslToUnit(colours.c[0])); gl.uniform3fv(u.b, hslToUnit(colours.c[1])); gl.uniform3fv(u.c, hslToUnit(colours.c[2]));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
       frame += 1;
       el.dataset.wallpaperFrame = String(frame);
+    };
+    /* What a frame really costs: drawn, then waited for. Asked of a few early frames, never all the time. */
+    const measured = (now: number) => {
+      const a = performance.now();
+      draw(now);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      const next = nextScale(scale, performance.now() - a);
+      if (next !== scale) { scale = next; size(); draw(now); }
     };
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       // Still while the New trade window is open: nothing should move behind a form you are filling in.
-      if (now - last < 1000 / fps - 2 || root.dataset.capture !== undefined) return;
+      if (now - last < 1000 / rate - 2 || root.dataset.capture !== undefined) return;
       last = now;
-      draw(now);
+      if (frame > 2 && frame < 40 && frame % 4 === 0) measured(now); else draw(now);
     };
     const start = () => {
       cancelAnimationFrame(raf);
       if (document.hidden) return;
-      if (fps > 0) raf = requestAnimationFrame(tick);
+      if (rate > 0) raf = requestAnimationFrame(tick);
       else draw(performance.now());
     };
     const resize = () => { size(); draw(performance.now()); };
+    // A theme change (its colours, light to dark) shows at once.
+    const theme = new MutationObserver(() => { colourAt = 0; colours = palette(); bg = ground(); if (rate <= 0) draw(performance.now()); });
+    theme.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-mode', 'style', 'class'] });
+    // The graphics card can be taken away (sleep, a driver update): draw again once it is back.
+    const onLost = (e: Event) => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); };
+    const onBack = () => setEpoch((n) => n + 1);
     size();
     draw(performance.now());
     start();
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', start);
+    el.addEventListener('webglcontextlost', onLost);
+    el.addEventListener('webglcontextrestored', onBack);
     return () => {
       cancelAnimationFrame(raf);
+      theme.disconnect();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', start);
+      el.removeEventListener('webglcontextlost', onLost);
+      el.removeEventListener('webglcontextrestored', onBack);
+      gl.deleteProgram(program);
     };
-  }, [on, kind, tier, plan, still]);
+  }, [on, kind, tier, plan, still, epoch]);
 
   if (!on) return null;
   return (
     <canvas ref={canvas} aria-hidden data-wallpaper={kind} data-wallpaper-fps={wallpaperFps(tier, still)}
       className="pointer-events-none fixed inset-0 z-[-1] size-full print:hidden" />
   );
+}
+
+/** The form's program, linked and with the one big triangle that covers the screen; null when this machine cannot. */
+function link(gl: WebGLRenderingContext, fragment: string): WebGLProgram | null {
+  const program = gl.createProgram();
+  if (!program) return null;
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    if (!gl.isContextLost()) console.warn('Wallpaper:', gl.getProgramInfoLog(program));
+    return null;
+  }
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const p = gl.getAttribLocation(program, 'p');
+  gl.enableVertexAttribArray(p);
+  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  return program;
 }

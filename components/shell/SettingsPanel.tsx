@@ -414,11 +414,11 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             {cat === 'appearance' && (<>
             <Section
               title="Navigation"
-              hint="Where the tabs live. The side rail frees the height of the title bar, which every board that fits the window uses; labels make it wider."
+              hint="Where the tabs live. The top bar is a glass capsule: the tab you are on says its name, the rest are icons. The side rail frees the height of the title bar for boards that fit the window; labels make it wider."
             >
               <div className="flex flex-wrap items-center gap-3" data-nav-setting>
                 <Segmented value={prefs.nav} onChange={(nav) => update({ nav })} options={['side', 'top'] as const}
-                  labelFor={(v) => (v === 'top' ? 'Tabs across the top' : 'Side rail')} />
+                  labelFor={(v) => (v === 'top' ? 'Top bar' : 'Side rail')} />
                 {prefs.nav === 'side' && (
                   <TogglePill checked={prefs.railLabels} onChange={(railLabels) => update({ railLabels })} label="Show labels" hint="Off: icons only, the name on hover." />
                 )}

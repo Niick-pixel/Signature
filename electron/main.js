@@ -11,7 +11,7 @@ const path = require('node:path');
 const net = require('node:net');
 const http = require('node:http');
 const { restoreWindowState, trackWindowState, rememberGround, rememberDisplay, rememberOpenMaximized } = require('./window-state');
-const { zoomFor, normalise } = require('./display');
+const { worthFitting, zoomFor, normalise } = require('./display');
 const { resolveInstalled, writeLocation, copyJournal, journalFolderIn, isJournal } = require('./data-location');
 const { setupUpdates } = require('./updater');
 const { isSafeExternal } = require('./safe-external');
@@ -275,7 +275,10 @@ function paintTitleBar() {
 /** Re-fits the interface to the window; see display.js. */
 function applyZoom(force = false) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const next = zoomFor(mainWindow.getContentBounds(), display);
+  const size = mainWindow.getContentBounds();
+  // Minimised: keep the zoom it had, so it comes back exactly as it was left.
+  if (!force && !worthFitting(size, mainWindow.isMinimized())) return;
+  const next = worthFitting(size, mainWindow.isMinimized()) ? zoomFor(size, display) : scaled;
   const changed = next.zoom !== scaled.zoom || next.fit !== scaled.fit;
   scaled = next;
   if (force || mainWindow.webContents.getZoomFactor() !== next.zoom) mainWindow.webContents.setZoomFactor(next.zoom);

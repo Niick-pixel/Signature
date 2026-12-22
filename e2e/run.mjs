@@ -38,7 +38,7 @@ const only = process.env.E2E_ONLY;
 async function check(name, fn) {
   if (only && !only.split('|').some((o) => name.includes(o))) return;
   try { await fn(); passed += 1; console.log(`ok   ${name}`); }
-  catch (e) { failures.push(name); console.log(`FAIL ${name}\n     ${String(e.message ?? e).split('\n').slice(0, process.env.E2E_FULL ? 40 : 1).join('\n     ')}`); }
+  catch (e) { failures.push(name); console.log(`FAIL ${name}\n     ${String(e.message ?? e).split('\n').slice(0, process.env.E2E_FULL ? 40 : 8).join('\n     ')}`); }
 }
 const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
 
@@ -1705,7 +1705,7 @@ await check('Living wallpaper: drawn behind the screens and moving, set in Setti
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => localStorage.removeItem('signature:wallpaper'));
   await page.goto(`${BASE}/dashboard`);
-  await page.waitForSelector('canvas[data-wallpaper="shapes"]', { timeout: 8000 });
+  await page.waitForSelector('canvas[data-wallpaper="ribbon"]', { timeout: 8000 });
   const f0 = Number(await page.locator('canvas[data-wallpaper]').getAttribute('data-wallpaper-frame'));
   await page.waitForTimeout(700);
   const f1 = Number(await page.locator('canvas[data-wallpaper]').getAttribute('data-wallpaper-frame'));
@@ -1716,9 +1716,10 @@ await check('Living wallpaper: drawn behind the screens and moving, set in Setti
   await page.click('[data-settings-cat="appearance"]');
   await page.click('[data-wallpaper-choice="session"]');
   await page.waitForSelector('canvas[data-wallpaper="session"]', { timeout: 4000 });
+  for (const w of ['waves', 'silk', 'discipline']) { await page.click(`[data-wallpaper-choice="${w}"]`); await page.waitForSelector(`canvas[data-wallpaper="${w}"][data-wallpaper-frame]`, { timeout: 4000 }); }
   await page.click('[data-wallpaper-choice="plain"]');
   await page.waitForFunction(() => !document.querySelector('canvas[data-wallpaper]'), null, { timeout: 4000 });
-  await page.click('[data-wallpaper-choice="shapes"]');
+  await page.click('[data-wallpaper-choice="ribbon"]');
   await page.keyboard.press('Escape');
   // Never behind the whiteboard.
   await page.goto(`${BASE}/`);
@@ -1930,6 +1931,45 @@ await check("What's new: Settings → Updates opens the notes for this release a
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('The top bar is a capsule: the current tab says its name, the rest are icons, and it keeps its size from tab to tab', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-tab-capsule]');
+  const at = () => page.evaluate(() => {
+    const c = document.querySelector('[data-tab-capsule]'), r = c.getBoundingClientRect();
+    return { width: Math.round(r.width), names: [...c.querySelectorAll('[data-tab-name]')].map((n) => n.textContent), icons: c.querySelectorAll('a svg').length, labelled: [...c.querySelectorAll('a')].every((a) => a.getAttribute('aria-label')), off: Math.abs((r.left + r.right) / 2 - innerWidth / 2) };
+  });
+  const home = await at();
+  expect(home.names.join() === 'Home' && home.icons >= 9 && home.labelled, JSON.stringify(home));
+  expect(home.off < 2, 'centred on the window');
+  for (const [href, name] of [['/strategy', 'Strategies'], ['/calendar', 'Calendar']]) {
+    await page.click(`[data-tab="${href}"]`);
+    await page.waitForFunction((n) => document.querySelector('[data-tab-name]')?.textContent === n, name, { timeout: 10000 });
+    const now = await at();
+    expect(now.width === home.width && now.names.length === 1, `${name}: ${JSON.stringify(now)}`);
+    const fits = await page.evaluate(() => { const a = document.querySelector('[data-tab][aria-current]'), i = a.querySelector('[data-tab-in]'); return i.scrollWidth <= a.clientWidth - 8; });
+    expect(fits, `${name} fits its pill`);
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Moving the tabs to the top happens once in the desktop app, with one press to put them back', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'side' });
+  await page.addInitScript(() => { window.signature = { isDesktop: true, platform: 'win32', windowOnScreen: async () => true, onWindowFocus: () => () => {}, setTitleBarTheme: () => {} }; });
+  await page.goto(`${BASE}/calendar`);
+  await page.waitForSelector('[data-nav-move]', { timeout: 8000 });
+  expect(await page.locator('[data-tab-capsule]').isVisible(), 'the capsule is there');
+  await page.click('[data-nav-move-back]');
+  await page.waitForFunction(() => document.documentElement.dataset.rail !== 'off');
+  expect(await page.evaluate(() => localStorage.getItem('signature:nav-capsule')) === '1', 'only once');
+  await page.reload();
+  await page.waitForTimeout(1200);
+  expect(await page.locator('[data-nav-move]').count() === 0 && await page.evaluate(() => document.documentElement.dataset.rail !== 'off'), 'and it stays on the side');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('The top tabs fade at their ends only when they scroll: a fitting strip carries no mask, so the active tab keeps its glass', async () => {
   const { page, errors } = await open({ width: 1180, height: 800 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/journal`);
@@ -1947,7 +1987,7 @@ await check('The top tabs fade at their ends only when they scroll: a fitting st
 
 await check('Glass edge cases: forced colours turn glass and the wallpaper off; the system Reduce motion stills the wallpaper; print shows neither', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
-  await page.evaluate(() => localStorage.setItem('signature:wallpaper', 'shapes'));
+  await page.evaluate(() => localStorage.setItem('signature:wallpaper', 'ribbon'));
   await page.goto(`${BASE}/dashboard`);
   await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 3 && document.querySelector('canvas[data-wallpaper]'), null, { timeout: 10000 });
   // Printed: no wallpaper, no glass layers.
