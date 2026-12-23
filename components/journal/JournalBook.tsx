@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { press, spring, riseIn } from '@/lib/motion';
@@ -14,6 +14,9 @@ import { DayStrip, type DayTradeSummary } from './DayStrip';
 import { useConfirm } from '@/components/ui/Confirm';
 import { WeekReviewButton } from './WeekReviewButton';
 import { localDay } from '@/lib/day';
+import { Reveal } from '@/components/ui/Motion';
+import { mergeRows, monthOf, recount, rowOf, type JournalMonth, type JournalRow } from '@/lib/journalMonths';
+import { journalSaver, type SaveState } from '@/lib/journalSave';
 
 // The local calendar day — the UTC date opened tomorrow's page after 6 pm in Costa Rica.
 const today = () => localDay();
@@ -21,6 +24,11 @@ const longDate = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
+
+const monthName = (month: string) =>
+  new Date(`${month}-15T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+type DayInfo = { trades: DayTradeSummary[]; noTrade: string | null };
 
 /**
  * The journal, as a book.
@@ -30,143 +38,244 @@ const longDate = (day: string) =>
  * is for the kind of thinking that does not fit on a card. Saving is automatic
  * and quiet — a journal with a Save button is a journal with unsaved work in
  * it.
+ *
+ * The spine is grouped by month and loads a month when it is opened; a page's text loads when the page is.
  */
-export function JournalBook({ initial, tradesByDay, noTradeByDay = {}, openPage = null }: {
-  /** Days marked as no-trade days, as a line. */
-  noTradeByDay?: Record<string, string>;
-  initial: JournalPage[];
-  /** Open this page first (?page=<id>) — e.g. a red-day page just written. */
-  openPage?: string | null;
-  /** The day's trades, keyed by date, for the strip on each page. */
-  tradesByDay: Record<string, DayTradeSummary[]>;
+export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firstLoaded, first, firstDay }: {
+  /** Every month with pages, and how many. */
+  months: JournalMonth[];
+  /** The rows of the months in `loaded`, and every pinned page. Rows carry no text. */
+  rows: JournalRow[];
+  loaded: string[];
+  /** The page that starts open, whole, with its day. */
+  first: JournalPage | null;
+  firstDay: DayInfo | null;
 }) {
   const confirm = useConfirm();
-  const [pages, setPages] = useState(initial);
-  const [openId, setOpenId] = useState<string | null>(
-    (openPage && initial.some((p) => p.id === openPage) ? openPage : null) ?? initial[0]?.id ?? null);
+  const [rows, setRows] = useState(firstRows);
+  const [months, setMonths] = useState(firstMonths);
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set(firstLoaded));
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(firstLoaded));
+  /*
+    Whole pages, text included. Only a page in here can be open, and only an open page can change: a row has no
+    text, so nothing can save one over what was written.
+  */
+  const [full, setFull] = useState<ReadonlyMap<string, JournalPage>>(() => {
+    const page = first && journalSaver.newest(first);
+    return new Map(page ? [[page.id, page]] : []);
+  });
+  const fullRef = useRef(full);
+  const [openId, setOpenId] = useState<string | null>(first?.id ?? null);
+  const [days, setDays] = useState<Record<string, DayInfo>>(() => (first && firstDay ? { [first.day]: firstDay } : {}));
+  /** What did not load, said where it was asked for. */
+  const [trouble, setTrouble] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<string | null>(null);
-  /** Something is typed but not yet written. The label must not claim otherwise. */
-  const [dirty, setDirty] = useState(false);
+  const [found, setFound] = useState<JournalRow[] | null>(null);
+  const [save, setSave] = useState<SaveState>(() => journalSaver.state());
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const open = pages.find((p) => p.id === openId) ?? null;
-  const onThisDay = open ? tradesByDay[open.day] ?? [] : [];
+  const open = (openId && full.get(openId)) || null;
+  const day = open?.day ?? null;
+  const onThisDay = (day && days[day]?.trades) || [];
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return pages;
-    return pages.filter((p) =>
-      p.title.toLowerCase().includes(q) || p.plain.toLowerCase().includes(q));
-  }, [pages, query]);
-
-  /*
-    Autosave, debounced.
-
-    The draft machinery on the capture form exists because losing an
-    explanation to a stray refresh is the friction that makes a session go
-    unlogged. The same is true here and more so: this is the screen you type
-    three paragraphs into at midnight.
-  */
-  /*
-    Keyed by page id, not a single slot.
-
-    One slot meant editing page A and then page B inside the same 700ms threw
-    A's edit away: the debounce restarted, and the only pending page left was
-    B. Everything unwritten waits here until it has been written.
-  */
-  const pendingRef = useRef(new Map<string, JournalPage>());
-
-  const flush = useCallback(async () => {
-    const waiting = [...pendingRef.current.values()];
-    if (waiting.length === 0) return;
-    pendingRef.current.clear();
-    setSaving(true);
-    await Promise.all(waiting.map((page) => fetch(`/api/journal/${page.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      // so the write still goes out when this fires on the way off the screen
-      keepalive: true,
-      body: JSON.stringify({ day: page.day, title: page.title, body: page.body, pinned: page.pinned }),
-    })));
-    setSaving(false);
-    setDirty(false);
-    setSavedAt(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }));
+  const keep = useCallback((page: JournalPage) => {
+    const next = new Map(fullRef.current).set(page.id, page);
+    fullRef.current = next;
+    setFull(next);
   }, []);
 
+  /* ───────── saving (lib/journalSave) ───────── */
   useEffect(() => {
-    if (pendingRef.current.size === 0) return;
-    const id = window.setTimeout(() => void flush(), 700);
-    return () => window.clearTimeout(id);
-  }, [pages, flush]);
-
-  /*
-    The debounce is a 700ms window in which everything typed exists only in
-    this tab. Leaving the journal inside that window — switching tabs, closing
-    the app — used to drop it silently, while the spine still read "saved".
-  */
-  useEffect(() => {
-    const onHide = () => { if (document.visibilityState === 'hidden') void flush(); };
+    const off = journalSaver.subscribe((s, saved) => {
+      setSave(s);
+      if (!saved) return;
+      // Only the plain text the server derived: the page itself may have moved on since.
+      const cur = fullRef.current.get(saved.id);
+      if (cur) keep({ ...cur, plain: saved.plain });
+      const row = rowOf({ ...(cur ?? saved), plain: saved.plain });
+      setRows((prev) => prev.map((r) => (r.id === saved.id ? row : r)));
+    });
+    // Leaving inside the debounce — another tab, closing the app — still writes what was typed.
+    const onHide = () => { if (document.visibilityState === 'hidden') void journalSaver.flush(true); };
     document.addEventListener('visibilitychange', onHide);
-    return () => {
-      document.removeEventListener('visibilitychange', onHide);
-      void flush();
-    };
-  }, [flush]);
+    return () => { off(); document.removeEventListener('visibilitychange', onHide); void journalSaver.flush(true); };
+  }, [keep]);
+
+  /* ───────── the day beside the page ───────── */
+  const daysRef = useRef(days);
+  useEffect(() => { daysRef.current = days; }, [days]);
+  useEffect(() => {
+    if (!day || daysRef.current[day]) return;
+    let live = true;
+    void fetch(`/api/journal/day?day=${day}`).then((r) => (r.ok ? r.json() : null))
+      .then((d: DayInfo | null) => { if (live && d) setDays((prev) => ({ ...prev, [day]: d })); }).catch(() => {});
+    return () => { live = false; };
+  }, [day]);
+
+  /* ───────── months ───────── */
+  const loadMonth = useCallback(async (month: string) => {
+    try {
+      const res = await fetch(`/api/journal?month=${month}`);
+      if (!res.ok) throw new Error();
+      const got = await res.json() as JournalRow[];
+      setRows((prev) => mergeRows(prev, got));
+      setLoaded((prev) => new Set(prev).add(month));
+      setTrouble(null);
+    } catch { setTrouble(`${monthName(month)} did not load. Tap it to try again.`); setShown((prev) => { const n = new Set(prev); n.delete(month); return n; }); }
+  }, []);
+  const show = useCallback((month: string) => {
+    setShown((prev) => new Set(prev).add(month));
+    if (!loaded.has(month)) void loadMonth(month);
+  }, [loaded, loadMonth]);
+  const toggle = (month: string) => {
+    if (shown.has(month)) setShown((prev) => { const n = new Set(prev); n.delete(month); return n; });
+    else show(month);
+  };
+
+  /* ───────── opening a page: its text first, then the page ───────── */
+  const wanted = useRef(openId);
+  const openPage = useCallback(async (id: string) => {
+    wanted.current = id;
+    if (!fullRef.current.has(id)) {
+      try {
+        const res = await fetch(`/api/journal/${id}`);
+        if (!res.ok) throw new Error();
+        const page = await res.json() as JournalPage;
+        if (typeof page.body !== 'string') throw new Error();
+        if (!fullRef.current.has(id)) keep(journalSaver.newest(page));
+      } catch {
+        if (wanted.current === id) setTrouble('That page did not load. Nothing on it was changed; tap it to try again.');
+        return;
+      }
+    }
+    // The last one tapped wins.
+    if (wanted.current !== id) return;
+    setTrouble(null);
+    setOpenId(id);
+  }, [keep]);
+
+  /* ───────── searching: every month, on the server ───────── */
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return;
+    let live = true;
+    const id = window.setTimeout(() => {
+      // What was just typed counts too.
+      void journalSaver.flush().then(() => fetch(`/api/journal?q=${encodeURIComponent(q)}`))
+        .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+        .then((r: JournalRow[]) => { if (live) { setFound(r); setTrouble(null); } })
+        .catch(() => { if (live) setTrouble('The search did not finish. Try again.'); });
+    }, 180);
+    return () => { live = false; window.clearTimeout(id); };
+  }, [query]);
+  const searching = query.trim() !== '';
 
   const patch = useCallback((id: string, change: Partial<JournalPage>) => {
-    setPages((prev) => {
-      const next = prev.map((p) => (p.id === id ? { ...p, ...change } : p));
-      const updated = next.find((p) => p.id === id);
-      if (updated) pendingRef.current.set(id, updated);
-      return next;
-    });
-    setDirty(true);
-  }, []);
+    const cur = fullRef.current.get(id);
+    // Not loaded: there is nothing to change yet, and nothing may be saved.
+    if (!cur) return;
+    if ((Object.keys(change) as (keyof JournalPage)[]).every((k) => cur[k] === change[k])) return;
+    const next = { ...cur, ...change };
+    keep(next);
+    journalSaver.queue(next);
+    if ('body' in change && Object.keys(change).length === 1) return;
+    const [was, now] = [rowOf(cur), rowOf(next)];
+    // Added when missing: a page found by searching may be from a month that is not here yet.
+    setRows((prev) => mergeRows([now, ...prev.filter((r) => r.id !== id)], []));
+    setFound((prev) => prev && prev.map((r) => (r.id === id ? { ...now, snippet: r.snippet } : r)));
+    if (was.pinned !== now.pinned || monthOf(was.day) !== monthOf(now.day)) {
+      setMonths((prev) => recount(prev, was, now));
+      if (!now.pinned) show(monthOf(now.day));
+    }
+  }, [keep, show]);
 
   const startPage = useCallback(async (templateKey: string) => {
     const template = TEMPLATES.find((t) => t.key === templateKey) ?? TEMPLATES[0];
-    const day = today();
+    const on = today();
     const res = await fetch('/api/journal', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ day, title: template.title(day), body: template.body, pinned: false }),
-    });
-    const page: JournalPage = await res.json();
-    setPages((prev) => [page, ...prev]);
-    setOpenId(page.id);
+      body: JSON.stringify({ day: on, title: template.title(on), body: template.body, pinned: false }),
+    }).catch(() => null);
     setPicking(false);
-  }, []);
+    if (!res?.ok) { setTrouble('The page could not be created. Try again.'); return; }
+    const page: JournalPage = await res.json();
+    keep(page);
+    setRows((prev) => mergeRows([rowOf(page), ...prev], []));
+    setMonths((prev) => recount(prev, null, rowOf(page)));
+    show(monthOf(page.day));
+    wanted.current = page.id;
+    setOpenId(page.id);
+    setQuery('');
+  }, [keep, show]);
 
-  const remove = useCallback(async (id: string) => {
-    const title = pages.find((p) => p.id === id)?.title?.trim();
+  const pinned = rows.filter((r) => r.pinned);
+  const inMonth = (month: string) => rows.filter((r) => !r.pinned && monthOf(r.day) === month);
+  const total = pinned.length + months.reduce((n, m) => n + m.count, 0);
+
+  const remove = async (id: string) => {
+    const page = fullRef.current.get(id);
+    if (!page) return;
+    const title = page.title.trim();
     if (!(await confirm({
       title: `Delete ${title ? `“${title}”` : 'this page'}?`,
       body: 'The page and everything written on it are deleted for good — there is no Trash for journal pages.',
       action: 'Delete page',
     }))) return;
-    await fetch(`/api/journal/${id}`, { method: 'DELETE' });
-    setPages((prev) => {
-      const next = prev.filter((p) => p.id !== id);
-      setOpenId((cur) => (cur === id ? next[0]?.id ?? null : cur));
-      return next;
-    });
-  }, [pages, confirm]);
+    const res = await fetch(`/api/journal/${id}`, { method: 'DELETE' }).catch(() => null);
+    if (!res || (!res.ok && res.status !== 404)) { setTrouble('The page was not deleted. Try again.'); return; }
+    journalSaver.drop(id);
+    const left = rows.filter((r) => r.id !== id);
+    setRows(left);
+    setFound((prev) => prev && prev.filter((r) => r.id !== id));
+    setMonths((prev) => recount(prev, rowOf(page), null));
+    const next = left.find((r) => r.pinned) ?? left[0];
+    setOpenId(null);
+    if (next) void openPage(next.id);
+  };
 
   /** Screenshots go through the app's own store, never as a data: URL. */
-  const addImage = useCallback(async (file: File) => {
+  const addImage = async (file: File) => {
     if (!open) return;
+    const id = open.id;
     const form = new FormData();
     form.append('image', file);
-    const res = await fetch('/api/journal/image', { method: 'POST', body: form });
-    if (!res.ok) return;
+    const res = await fetch('/api/journal/image', { method: 'POST', body: form }).catch(() => null);
+    if (!res?.ok) { setTrouble('The image was not added. Try again.'); return; }
     const { path } = await res.json() as { path: string };
-    patch(open.id, {
-      body: `${open.body}<p><img src="/api/screenshots/${path}" alt="" /></p>`,
-    });
-  }, [open, patch]);
+    // The page as it is now: writing went on while the image was on its way.
+    const cur = fullRef.current.get(id);
+    if (cur) patch(id, { body: `${cur.body}<p><img src="/api/screenshots/${path}" alt="" /></p>` });
+  };
+
+  const rowButton = (p: JournalRow) => (
+    <button
+      key={p.id}
+      type="button"
+      onClick={() => void openPage(p.id)}
+      data-tint
+      data-journal-row={p.id}
+      className="block w-full rounded-[calc(13px*var(--rk))] border px-3 py-2.5 text-left"
+      style={{
+        borderColor: p.id === openId ? 'rgb(var(--accent) / 0.5)' : 'transparent',
+        // Unset when not chosen, so the hover tint can show.
+        background: p.id === openId ? 'rgb(var(--accent) / 0.10)' : undefined,
+      }}
+    >
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-[12px] font-medium"
+          style={{ color: p.id === openId ? 'rgb(var(--accent))' : 'var(--text)' }}>
+          {p.title || 'Untitled'}
+        </span>
+        {p.pinned && <span className="shrink-0 text-[10px]" title="Pinned">★</span>}
+      </span>
+      <span className="mt-0.5 block truncate text-[11px]" style={{ color: 'var(--text-faint)' }}>
+        {p.day}{p.snippet ? ` · ${p.snippet.slice(0, 44)}` : ''}
+      </span>
+    </button>
+  );
+  const heading = 'text-[10.5px] font-semibold uppercase tracking-[0.08em]';
 
   return (
     <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
@@ -187,51 +296,55 @@ export function JournalBook({ initial, tradesByDay, noTradeByDay = {}, openPage 
           <Input
             placeholder="Search your pages…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); if (!e.target.value.trim()) setFound(null); }}
           />
         </div>
 
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
-          {filtered.length === 0 ? (
+          {trouble && <p role="status" className="mb-2 px-1 text-[11.5px]" style={{ color: 'rgb(var(--outcome-loss))' }} data-journal-trouble>{trouble}</p>}
+          {searching ? (
+            found === null ? null : found.length === 0
+              ? <p className="px-1 py-6 text-center text-[12px]" style={{ color: 'var(--text-faint)' }}>No page says that.</p>
+              : <div className="space-y-1" data-journal-found>{found.map(rowButton)}</div>
+          ) : total === 0 ? (
             <p className="px-1 py-6 text-center text-[12px]" style={{ color: 'var(--text-faint)' }}>
-              {pages.length === 0
-                ? 'Nothing written yet. That is what the button is for.'
-                : 'No page says that.'}
+              Nothing written yet. That is what the button is for.
             </p>
           ) : (
-            <div data-stagger className="space-y-1">
-              {filtered.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setOpenId(p.id)}
-                  data-tint
-                  className="block w-full rounded-[calc(13px*var(--rk))] border px-3 py-2.5 text-left"
-                  style={{
-                    borderColor: p.id === openId ? 'rgb(var(--accent) / 0.5)' : 'transparent',
-                    // Unset when not chosen, so the hover tint can show.
-                    background: p.id === openId ? 'rgb(var(--accent) / 0.10)' : undefined,
-                  }}
-                >
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[12px] font-medium"
-                      style={{ color: p.id === openId ? 'rgb(var(--accent))' : 'var(--text)' }}>
-                      {p.title || 'Untitled'}
+            <div className="space-y-2">
+              {pinned.length > 0 && (
+                <section data-journal-pinned>
+                  <h2 className={`${heading} px-1 pb-1`} style={{ color: 'var(--text-faint)' }}>Pinned</h2>
+                  <div data-stagger className="space-y-1">{pinned.map(rowButton)}</div>
+                </section>
+              )}
+              {months.map((m) => (
+                <section key={m.month} data-journal-month={m.month}>
+                  <button type="button" onClick={() => toggle(m.month)} aria-expanded={shown.has(m.month)} data-tint
+                    className={`${heading} flex w-full items-center justify-between rounded-[calc(9px*var(--rk))] px-1 py-1 text-left`} style={{ color: 'var(--text-faint)' }}>
+                    <span>{monthName(m.month)}</span>
+                    <span className="flex items-center gap-1.5 tabular-nums">
+                      {m.count}
+                      <motion.svg width="9" height="9" viewBox="0 0 10 10" aria-hidden animate={{ rotate: shown.has(m.month) ? 90 : 0 }} transition={spring}>
+                        <path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </motion.svg>
                     </span>
-                    {p.pinned && <span className="shrink-0 text-[10px]" title="Pinned">★</span>}
-                  </span>
-                  <span className="mt-0.5 block truncate text-[11px]" style={{ color: 'var(--text-faint)' }}>
-                    {p.day}{p.plain ? ` · ${p.plain.slice(0, 44)}` : ''}
-                  </span>
-                </button>
+                  </button>
+                  <Reveal open={shown.has(m.month) && loaded.has(m.month)}>
+                    <div className="space-y-1 pt-0.5">{inMonth(m.month).map(rowButton)}</div>
+                  </Reveal>
+                </section>
               ))}
             </div>
           )}
         </div>
 
         <p className="mt-3 border-t pt-3 text-[11px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }}>
-          {pages.length} page{pages.length === 1 ? '' : 's'}
-          {saving ? ' · saving…' : dirty ? ' · unsaved' : savedAt ? ` · saved ${savedAt}` : ''}
+          <span data-journal-total>{total} page{total === 1 ? '' : 's'}</span>
+          <span data-journal-save={save.failed ? 'failed' : save.saving ? 'saving' : save.waiting ? 'waiting' : save.savedAt ? 'saved' : 'idle'}>
+            {save.failed ? ' · not saved yet, trying again…' : save.saving ? ' · saving…' : save.waiting ? ' · unsaved'
+              : save.savedAt ? ` · saved ${new Date(save.savedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : ''}
+          </span>
         </p>
       </aside>
 
@@ -308,7 +421,7 @@ export function JournalBook({ initial, tradesByDay, noTradeByDay = {}, openPage 
             </div>
           </div>
 
-          <DayStrip key="strip" trades={onThisDay} noTrade={open ? noTradeByDay[open.day] : undefined} />
+          <DayStrip key="strip" trades={onThisDay} noTrade={days[open.day]?.noTrade ?? undefined} />
 
           {/* The writing takes the page; beside it, what to write about and the page in numbers. */}
           <div key="body" className="flex min-h-0 flex-col gap-5 lg:flex-1 lg:flex-row">

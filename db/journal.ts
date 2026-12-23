@@ -4,6 +4,7 @@ import { getDb } from './index';
 import { listTrades } from './trades';
 import { sanitiseHtml, toPlainText } from '../lib/sanitise';
 import type { JournalPage } from '../lib/types';
+import { SNIPPET, type JournalMonth, type JournalRow } from '../lib/journalMonths';
 
 function hydrate(row: Record<string, unknown>): JournalPage {
   return {
@@ -52,6 +53,36 @@ export function listJournalPages(): JournalPage[] {
   return (getDb()
     .prepare('SELECT * FROM journal_pages ORDER BY pinned DESC, day DESC, created_at DESC')
     .all() as Record<string, unknown>[]).map(repaired).map(hydrate);
+}
+
+/* The list beside the open page: rows without their text, a month at a time. */
+const ROW = `id, day, title, substr(plain, 1, ${SNIPPET}) AS snippet, pinned, created_at`;
+const row = (r: Record<string, unknown>): JournalRow => ({
+  id: String(r.id), day: String(r.day), title: String(r.title ?? ''), snippet: String(r.snippet ?? ''), pinned: Boolean(r.pinned), created_at: String(r.created_at),
+});
+
+/** Every month with an unpinned page, newest first. */
+export function journalMonths(): JournalMonth[] {
+  return (getDb().prepare('SELECT substr(day, 1, 7) AS month, count(*) AS count FROM journal_pages WHERE pinned = 0 GROUP BY 1 ORDER BY 1 DESC').all() as { month: string; count: number }[])
+    .map((m) => ({ month: m.month, count: m.count }));
+}
+export function pinnedJournalRows(): JournalRow[] {
+  return (getDb().prepare(`SELECT ${ROW} FROM journal_pages WHERE pinned = 1 ORDER BY day DESC, created_at DESC`).all() as Record<string, unknown>[]).map(row);
+}
+/** One month's unpinned pages ("2026-12"). */
+export function journalMonthRows(month: string): JournalRow[] {
+  return (getDb().prepare(`SELECT ${ROW} FROM journal_pages WHERE pinned = 0 AND day >= ? AND day < ? ORDER BY day DESC, created_at DESC`)
+    .all(`${month}-00`, `${month}-99`) as Record<string, unknown>[]).map(row);
+}
+/** Every page that says it, whatever its month. Compared here, not with LIKE, which only folds the case of plain letters. */
+export function searchJournal(text: string): JournalRow[] {
+  const q = text.trim().toLowerCase();
+  if (!q) return [];
+  return (getDb().prepare(`SELECT ${ROW}, plain FROM journal_pages ORDER BY pinned DESC, day DESC, created_at DESC`).all() as Record<string, unknown>[])
+    .filter((r) => String(r.title ?? '').toLowerCase().includes(q) || String(r.plain ?? '').toLowerCase().includes(q)).map(row);
+}
+export function hasJournalPageOn(day: string): boolean {
+  return getDb().prepare('SELECT 1 FROM journal_pages WHERE day = ? LIMIT 1').get(day) !== undefined;
 }
 
 export function getJournalPage(id: string): JournalPage | null {

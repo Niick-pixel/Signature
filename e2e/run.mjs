@@ -3356,6 +3356,84 @@ await check('A page rebuilt because its language differs keeps the theme; Goals 
   }
 });
 
+await check('Journal by month: months load when opened, the list never carries text, and nothing written is lost', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top' });
+  const api = (u, method = 'GET', body) => page.evaluate(async ([u, method, body]) => { const r = await fetch(u, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, json: await r.json() }; }, [u, method, body]);
+  await page.goto(`${BASE}/trash`);
+  const ids = {};
+  for (const [k, day, text] of [['new', '2031-03-09', 'newest words'], ['old', '2019-02-11', 'old words Ébano'], ['old2', '2019-02-03', 'older words'], ['long', '2019-01-05', 'long '.repeat(20000)]])
+    ids[k] = (await api('/api/journal', 'POST', { day, title: `JBM ${k}`, body: `<p>${text}</p>`, pinned: false })).json.id;
+  const body = async (k) => (await api(`/api/journal/${ids[k]}`)).json.body;
+  // The server refuses a save without its text, and keeps the page.
+  expect((await api(`/api/journal/${ids.old}`, 'PUT', { day: '2019-02-11', title: 'x', pinned: false })).status === 400, 'a save without text is refused');
+  expect(/old words/.test(await body('old')), 'and the page is untouched');
+  const rows = (await api('/api/journal?month=2019-02')).json;
+  expect(rows.length === 2 && rows.every((r) => !('body' in r)), `rows without text: ${JSON.stringify(rows).slice(0, 200)}`);
+
+  const asked = [];
+  page.on('request', (r) => { if (/\/api\/journal\?month/.test(r.url())) asked.push(r.url()); });
+  await page.goto(`${BASE}/journal`, { waitUntil: 'networkidle' });
+  expect(!(await page.content()).includes('older words'), 'an unopened month is not in the page');
+  const editor = page.locator('.signature-page');
+  await page.locator('[data-journal-month="2019-02"] > button').click();
+  await page.waitForSelector(`[data-journal-row="${ids.old}"]`);
+  expect(asked.length === 1, `one month asked for: ${asked.length}`);
+
+  // A page whose text does not arrive never opens, and nothing is saved over it.
+  const puts = []; page.on('request', (r) => { if (r.method() === 'PUT') puts.push(r.url()); });
+  await page.route(`**/api/journal/${ids.old}`, (r) => (r.request().method() === 'GET' ? r.abort() : r.continue()));
+  const before = await editor.innerText();
+  await page.locator(`[data-journal-row="${ids.old}"]`).click();
+  await page.waitForSelector('[data-journal-trouble]');
+  await page.waitForTimeout(1200);
+  expect(await editor.innerText() === before && !puts.some((u) => u.includes(ids.old)), 'the open page stays, nothing saved');
+  await page.unroute(`**/api/journal/${ids.old}`);
+
+  // Opened, edited; the save fails, says so, and lands once it can.
+  await page.locator(`[data-journal-row="${ids.old}"]`).click();
+  await page.waitForFunction(() => document.querySelector('.signature-page')?.innerText.includes('old words'));
+  let fail = true;
+  await page.route(`**/api/journal/${ids.old}`, (r) => (fail && r.request().method() === 'PUT' ? r.fulfill({ status: 500, body: '{}' }) : r.continue()));
+  await editor.click(); await page.keyboard.press('Control+End'); await page.keyboard.type(' and more');
+  await page.waitForSelector('[data-journal-save="failed"]', { timeout: 5000 });
+  // Another page opened and edited meanwhile; then away to another tab.
+  await page.locator(`[data-journal-row="${ids.old2}"]`).click();
+  await page.waitForFunction(() => document.querySelector('.signature-page')?.innerText.includes('older words'));
+  await editor.click(); await page.keyboard.press('Control+End'); await page.keyboard.type(' too');
+  await page.locator('nav[data-tabs] a[href="/calendar"]').first().click();
+  await page.waitForURL(/calendar/);
+  fail = false;
+  await page.waitForTimeout(5500);
+  expect(/old words Ébano and more/.test(await body('old')), `the failed save landed after leaving: ${await body('old')}`);
+  expect(/older words too/.test(await body('old2')), 'the other page too');
+
+  // Over 64 KB, still saved on the way out.
+  await page.goto(`${BASE}/journal?page=${ids.long}`, { waitUntil: 'networkidle' });
+  await editor.click(); await page.keyboard.press('Control+End'); await page.keyboard.type('THE END');
+  await page.locator('nav[data-tabs] a[href="/calendar"]').first().click();
+  await page.waitForTimeout(1500);
+  expect(/THE END/.test(await body('long')), 'a long page saved on leaving');
+
+  // Search reaches months that were never opened, accents and case included.
+  await page.goto(`${BASE}/journal`, { waitUntil: 'networkidle' });
+  await page.fill('input[placeholder="Search your pages…"]', 'éBANO');
+  await page.waitForSelector(`[data-journal-found] [data-journal-row="${ids.old}"]`);
+  await page.locator(`[data-journal-row="${ids.old}"]`).click();
+  await page.waitForFunction(() => document.querySelector('article input')?.value === 'JBM old');
+  // A new date moves it to its month; clearing a page on purpose still saves.
+  await page.fill('article input[type="date"]', '2019-01-20');
+  await page.fill('input[placeholder="Search your pages…"]', '');
+  await page.waitForSelector(`[data-journal-month="2019-01"] [data-journal-row="${ids.old}"]`);
+  expect(await page.locator('[data-journal-month="2019-01"] [data-journal-row]').count() === 2, 'the rest of that month came along');
+  await editor.click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Delete');
+  await page.waitForTimeout(1500);
+  const cleared = (await api(`/api/journal/${ids.old}`)).json;
+  expect(cleared.day === '2019-01-20' && !cleared.plain.trim(), `cleared on purpose: ${JSON.stringify(cleared).slice(0, 160)}`);
+  for (const id of Object.values(ids)) await api(`/api/journal/${id}`, 'DELETE');
+  await page.context().close();
+  expect(!errors.filter((e) => !/500|Failed to load|ERR_FAILED/.test(e)).length, errors.join(' | '));
+});
+
 await check('Glass rules in windows: words on a calm ground, and no button is glass on glass', async () => {
   for (const theme of ['cream', 'smoke']) {
     const { page } = await open(undefined, { nav: 'top' });

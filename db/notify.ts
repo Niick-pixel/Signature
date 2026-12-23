@@ -6,7 +6,7 @@ import { getPrep } from './prep';
 import { getRuleSettings } from './rules';
 import { getRiskLimits } from './reviews';
 import { listExecutions } from './executions';
-import { listJournalPages } from './journal';
+import { hasJournalPageOn } from './journal';
 import { listNews, getNewsSettings } from './news';
 import { propOverview } from './prop';
 import { backupFolder } from './safeBackup';
@@ -63,7 +63,7 @@ export function reminderSnapshot(now: Date = new Date()): ReminderSnapshot {
     cooldownMinutes: DEFAULT_RULE_CONFIG.cooldownMinutes,
     unlinkedExecutions: listExecutions({ unlinked: true }).filter((e) => String(e.entry_at ?? '').slice(0, 10) === day).length,
     // Journaled today: a page, or the day review written (the same as the Journal ring).
-    journalPageToday: listJournalPages().some((p) => p.day === day) || (() => { const r = getDailyReview(day); return Boolean(r?.what_happened?.trim() || r?.notes?.trim()); })(),
+    journalPageToday: hasJournalPageOn(day) || (() => { const r = getDailyReview(day); return Boolean(r?.what_happened?.trim() || r?.notes?.trim()); })(),
     weeklyReviewDone: Boolean(getWeeklyReview(mondayOf(clock.nyDay))),
     news: sessionNews(listNews(day, day), day, news.currencies, news.window, nyMinutes)
       .map((e) => ({ id: String(e.id), at: e.at, title: e.title, currency: e.currency, impact: e.impact, forecast: e.forecast ?? null, previous: e.previous ?? null })),
@@ -154,7 +154,7 @@ function doneByRecord(rows: ReadonlyArray<{ id: string; created_at: string }>, s
     switch (kind) {
       case 'weekly': return Boolean(getWeeklyReview(key));
       case 'weekend': return weekendReviewDone(key) || weekendReviewedSince(key);
-      case 'evening': return key < today && (listJournalPages().some((p) => p.day === key) || (() => { const r = getDailyReview(key); return Boolean(r?.what_happened?.trim() || r?.notes?.trim()); })());
+      case 'evening': return key < today && (hasJournalPageOn(key) || (() => { const r = getDailyReview(key); return Boolean(r?.what_happened?.trim() || r?.notes?.trim()); })());
       case 'journal': return key < today && realTradesOn(key).every((t) => !t.quick_log && (t.status === 'Live' || t.outcome === 'Not taken' || Boolean(t.lesson?.trim())));
       case 'watch': { const w = watch.get(key); return !w || Boolean(w.done_at); }
       // Of their moment only: the release is out, the cooldown long over, once the day has turned.

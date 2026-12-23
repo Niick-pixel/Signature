@@ -1,16 +1,11 @@
-import { recordedAll } from '@/lib/tradeCopies';
-import { setupName } from '@/lib/decision';
-import { listJournalPages } from '@/db/journal';
-import { listTrades } from '@/db/trades';
+import { getJournalPage, journalMonthRows, journalMonths, pinnedJournalRows } from '@/db/journal';
+import { journalDay } from '@/db/journalDay';
+import { monthOf } from '@/lib/journalMonths';
 import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
-import { listNoTradeDays } from '@/db/noTrade';
-import { noTradeLine, standing } from '@/lib/noTrade';
 import { JournalBook } from '@/components/journal/JournalBook';
 import { ReviewExport } from '@/components/money/ReviewExport';
 import { JOURNAL_RANGES } from '@/lib/journalExport';
-import type { DayTradeSummary } from '@/components/journal/DayStrip';
-import { isBacktest } from '@/lib/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,36 +18,16 @@ export const dynamic = 'force-dynamic';
  */
 export default async function JournalRoute({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: openPage } = await searchParams;
-  const pages = listJournalPages();
-
   /*
-    The day's trades, per day, slimmed to what the strip draws.
-
-    Passing whole Trade rows would ship every explanation and lesson in the
-    database to the client to render a row of chips — a hundred trades is a
-    hundred pairs of 160-character essays crossing the boundary for nothing.
+    A month at a time, and only the open page's text. The whole journal used to come along with every visit, and
+    again after every autosave (LiveRefresh), which grows with each page written.
   */
-  const byDay: Record<string, DayTradeSummary[]> = {};
-  for (const t of listTrades()) {
-    // The journal's days are days lived; a backtest's date is a replayed chart's.
-    if (isBacktest(t.account)) continue;
-    const day = t.date.slice(0, 10);
-    (byDay[day] ??= []).push({
-      id: t.id,
-      time: new Date(t.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
-      reason: t.reason,
-      instrument: t.instrument,
-      direction: t.direction,
-      setup_type: setupName(t),
-      outcome: t.outcome,
-      r_multiple: t.r_multiple,
-      pnl_dollars: recordedAll(t),
-      grade_letter: t.grade_letter,
-      rubric_version: t.rubric_version,
-      mistake_tags: t.mistake_tags,
-    });
-  }
-  for (const list of Object.values(byDay)) list.sort((a, b) => a.time.localeCompare(b.time));
+  const months = journalMonths();
+  const pinned = pinnedJournalRows();
+  const newest = months[0] ? journalMonthRows(months[0].month) : [];
+  const asked = openPage ? getJournalPage(openPage) : null;
+  const first = asked ?? ((pinned[0] ?? newest[0]) ? getJournalPage((pinned[0] ?? newest[0]).id) : null);
+  const other = first && !first.pinned && monthOf(first.day) !== months[0]?.month ? monthOf(first.day) : null;
 
   return (
     <div className="flex h-dvh flex-col">
@@ -90,7 +65,8 @@ export default async function JournalRoute({ searchParams }: { searchParams: Pro
           </header>
             } />
 
-          <JournalBook key={openPage ?? 'latest'} initial={pages} tradesByDay={byDay} noTradeByDay={Object.fromEntries(standing(listNoTradeDays(), listTrades()).map((e) => [e.day, noTradeLine(e)]))} openPage={openPage ?? null} />
+          <JournalBook key={openPage ?? 'latest'} months={months} rows={[...pinned, ...newest, ...(other ? journalMonthRows(other) : [])]}
+            loaded={[months[0]?.month, other].filter((m): m is string => !!m)} first={first} firstDay={first ? journalDay(first.day) : null} />
         </div>
       </div>
     </div>
