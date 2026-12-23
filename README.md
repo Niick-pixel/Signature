@@ -100,6 +100,10 @@ Download it here: **[latest release](https://github.com/Niick-pixel/Signature-Tr
 (the files are under *Assets*). Every push to `main` builds a new numbered
 release, `v0.2.<build>`, on a Windows runner.
 
+After each release, a clean Windows machine downloads the installer, installs it, and uses the app on an empty
+journal with a real mouse (`scripts/check-installed.mjs`). A red **Check the installed app** run means the newest
+release has a problem. Do not push over a build that changes `.github/workflows`: GitHub then refuses to publish it.
+
 | File | What it is | Updates itself |
 | --- | --- | --- |
 | `Signature-Setup-0.2.N.exe` | **The installer — use this one.** Per-user, no admin rights, Start menu and desktop shortcuts. | **Yes** |
