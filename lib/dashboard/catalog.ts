@@ -384,7 +384,7 @@ add({
 });
 
 add({
-  id: 'weights', title: 'Learned weights', category: 'chart', kind: 'custom', view: 'quality', sizes: ['L'], defaultSize: 'L', claims: true, minTrades: 0,
+  id: 'weights', title: 'Learned weights', category: 'chart', kind: 'custom', view: 'quality', sizes: ['L'], defaultSize: 'L', claims: true, minTrades: 0, lazy: true,
   settings: { family: 'toggle', scope: true },
   help: 'Do your grades mean anything? Grades locked before the outcome against those given after it, grade drift, and a score learned from your own trades — tested out of sample.',
   select: (v) => v.family === 'v2' ? {
@@ -903,7 +903,7 @@ const point = (id: 'fix' | 'keep' | 'rules' | 'risk', title: string, help: strin
     if (id === 'risk' && v.rs.length < MIN_MC) { const more = MIN_MC - v.rs.length;
       return { kind: 'text', headline: '', tone: 'neutral', tooEarly: { ghost: 'text', ...LOG,
         text: `Needs ${more} more settled trade${more === 1 ? '' : 's'}. From ${MIN_MC}, your drawdown is set against 10,000 reshuffles of your own results.` } }; }
-    const item = id === 'fix' ? v.focus.leak : id === 'keep' ? v.focus.strength : null;
+    const item = id === 'fix' ? v.baseFocus.leak : id === 'keep' ? v.baseFocus.strength : null;
     return { kind: 'text', headline: p.headline, body: p.body, tone: p.tone,
       meter: p.meter?.kind === 'share' ? { kind: 'share', value: p.meter.value } : p.meter?.kind === 'gauge' ? { kind: 'range', lo: p.meter.lo, hi: p.meter.hi, mid: p.meter.value, min: p.meter.min, max: p.meter.max } : undefined,
       claim: item ? { n: item.n, lo: item.cmp.lo80, hi: item.cmp.hi80, ci: 80, level: item.cmp.verdict.level, unit: 'R' } : { n: v.settled.length } };
@@ -915,7 +915,7 @@ point('rules', 'Following your rules', 'Share of trades inside every rule, and w
 point('risk', 'Risk', 'Is your drawdown normal for your results? Your worst fall and longest losing run against 10,000 reshuffles of your own trades.');
 
 add({
-  id: 'focus', title: "This week's experiment", category: 'insight', kind: 'text', sizes: ['S', 'M'], defaultSize: 'M', claims: true, minTrades: 8,
+  id: 'focus', title: "This week's experiment", category: 'insight', kind: 'text', sizes: ['S', 'M'], defaultSize: 'M', claims: true, minTrades: 8, lazy: true,
   settings: { family: 'toggle', scope: true },
   help: 'One change to test on your next trades, from the biggest leak or the Rule Lab. An experiment, not a verdict: none that would need more than 200 trades to tell apart is proposed.',
   select: (v) => {

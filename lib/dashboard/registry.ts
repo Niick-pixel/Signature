@@ -67,7 +67,7 @@ export interface WidgetMeta<VM = unknown> {
   help: string;
   /** Below this many settled trades in scope, the designed "too early" state, not empty charts. */
   minTrades?: number;
-  /** Expensive (Monte Carlo, resampling): computed only when it is in front of its stack or next. */
+  /** Expensive (Monte Carlo, resampling): behind the front of a stack it waits until the stack is pointed at or turned to (components/dashboard/stats/useLateWidgets). */
   lazy?: boolean;
   /**
    * How useful it is day to day: 1 essential (on the default board, in front), 2 useful (in a stack behind),

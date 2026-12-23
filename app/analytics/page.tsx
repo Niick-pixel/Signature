@@ -21,9 +21,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <TitleBarSpace />
       <div className="signature-enter flex min-h-0 flex-1 flex-col">
         {tab === 'overview' ? (() => {
-          const page = boardPage(params);
+          const page = boardPage(params, true);
           return <StatsBoard key={page.board.id} page={page} startEditing={params.edit === '1'} />;
-        })() : <AnalyticsHub page={analyticsPage(params)} />}
+        })() : <AnalyticsHub page={analyticsPage(params, true)} />}
       </div>
     </div>
   );

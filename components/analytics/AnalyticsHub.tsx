@@ -11,6 +11,7 @@ import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { InTitleBar, useMergedHeader } from '@/components/shell/TitleSlot';
 import { JournalFilterChip, JournalFilterPanel, useAdoptFromUrl, useJournalFilter } from '@/components/filters/JournalFilters';
 import { Tile, triple } from '@/components/dashboard/stats/Tile';
+import { useLateWidgets } from '@/components/dashboard/stats/useLateWidgets';
 import { HubScope } from './HubScope';
 
 /**
@@ -30,6 +31,7 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
   const router = useRouter();
   const { prefs } = usePreferences();
   const merged = useMergedHeader();
+  const late = useLateWidgets(page, { ...page.filters, tab: page.tab, src: page.source });
   const [pending, start] = useTransition();
   // The tab you clicked, shown at once; the page's own once its data is in.
   const [asked, setAsked] = useState<HubTab | null>(null);
@@ -124,7 +126,7 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
           style={{ gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gridAutoRows: `${rowH}px`, gap: GAP, opacity: pending ? 0.55 : 1 }}>
           <HubScope.Provider value={scope}>
             {page.layout.tiles.map((t, i) => (
-              <Tile key={t.id} tile={t} widgets={page.widgets} states={page.states} reduce={reduce} index={i} />
+              <Tile key={t.id} tile={t} widgets={page.widgets} states={late.states} onNeed={late.need} reduce={reduce} index={i} />
             ))}
           </HubScope.Provider>
         </div>

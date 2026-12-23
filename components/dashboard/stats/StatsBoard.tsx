@@ -15,6 +15,7 @@ import { THEMES } from '@/lib/themes';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { useConfirm } from '@/components/ui/Confirm';
 import { Tile, triple } from './Tile';
+import { useLateWidgets } from './useLateWidgets';
 import { useBoardEditor } from './useBoardEditor';
 import { InTitleBar, useMergedHeader } from '@/components/shell/TitleSlot';
 import { HubTabs, hubHref } from '@/components/analytics/HubTabs';
@@ -54,6 +55,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
   const confirm = useConfirm();
   const { prefs } = usePreferences();
   const { board, filters } = page;
+  const late = useLateWidgets(page, { ...filters, board: board.id, src: page.source });
   const saved = useMemo(() => ({ layout: board.layout, settings: board.settings }), [board.layout, board.settings]);
   const ed = useBoardEditor(board.id, saved, board.readOnly, startEditing);
   const { editing, setEditing } = ed;
@@ -419,7 +421,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         onPointerDown={(e) => { if (editing && e.target === e.currentTarget) setSelected(null); }}>
         <div ref={grid} className="grid" style={{ gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gridAutoRows: `${rowH}px`, gap: s.gap, minHeight: editing ? '100%' : undefined }}>
           {layout.tiles.map((t, i) => (
-            <Tile key={t.id} tile={t} widgets={page.widgets} states={page.states} reduce={reduce} index={i} tint={s.tint}
+            <Tile key={t.id} tile={t} widgets={page.widgets} states={late.states} onNeed={late.need} reduce={reduce} index={i} tint={s.tint}
               onFamily={board.readOnly ? undefined : (uid, family) => ed.apply((l) => updateWidget(l, t.id, uid, (it) => ({ ...it, cfg: { ...it.cfg, family } })), { refresh: true })}
               rotate={page.rotate[t.id] && t.items[page.rotate[t.id].index] ? { uid: t.items[page.rotate[t.id].index].uid, reason: page.rotate[t.id].reason } : undefined}
               edit={editing ? {

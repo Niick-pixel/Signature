@@ -11,7 +11,7 @@ import { DEFAULT_BOARDS, LEGACY_BOARDS } from '../lib/dashboard/defaults';
 import { defaultSettings } from '../lib/dashboard/schema';
 import { familyOf, scopeFor, withDefaults, type FamilyScope, type WidgetMeta } from '../lib/dashboard/registry';
 import type { BoardLayout, Source, Tile } from '../lib/dashboard/types';
-import { HUB_LAYOUTS, hubTabFor, type FixedTab } from '../lib/dashboard/hub';
+import { HUB_LAYOUTS, hubTabFor, shownTabFor, type FixedTab } from '../lib/dashboard/hub';
 import type { Kind, TooEarly, ViewModel } from '../lib/dashboard/vm';
 import { accountsInUse } from '../lib/stats';
 import { BACKTEST, countsInStats, isReal } from '../lib/domain';
@@ -35,7 +35,7 @@ export const catalog = { supports: registry.supports, known: registry.known };
 export interface WidgetInfo { id: string; title: string; help: string; kind: Kind; view?: string; sizes: readonly string[]; category: string; claims: boolean; settings: WidgetMeta['settings']; defaultSize: string; tier: 1 | 2 | 3; lean: 'fix' | 'keep' | null }
 /** A rubric-dependent widget's family: which one it reads, whether it has the v2 | Legacy control, and the legacy label's numbers. */
 export interface WidgetFamily { value: 'v2' | 'legacy'; toggle: boolean; span: { n: number; first: string | null; last: string | null } | null }
-export interface WidgetState { vm: ViewModel; title: string; scope: string | null; mixed: boolean; family?: WidgetFamily }
+export interface WidgetState { /** Not worked out yet: a costly widget behind the front of its stack. */ later?: boolean; failed?: boolean; vm: ViewModel; title: string; scope: string | null; mixed: boolean; family?: WidgetFamily }
 export interface BoardPage {
   boards: Array<{ id: string; name: string }>;
   board: StoredBoard;
@@ -95,8 +95,8 @@ function makeViews(filters: Record<string, string>) {
     const p: StatsParams = { ...filters, account, ...(period ? { period } : {}), ...(lastN ? { last: String(lastN) } : {}), ...(family !== 'all' ? { family } : {}) };
     let deck: Deck | null = null; let deckAll: Deck | null = null;
     const deckSource = s === 'real' ? 'real' : s === 'backtest' ? 'backtest' : 'all';
-    // A copy: the engine's result is shared by every page that asks for the same scope (db/dataVersion).
-    const v: View = Object.assign({}, statsEngine(p, undefined), {
+    // On top of the engine's result, never a copy: it is shared (db/dataVersion), and copying would calculate every part of it.
+    const v: View = Object.assign(Object.create(statsEngine(p, undefined)) as ReturnType<typeof statsEngine>, {
       source: s,
       deck: () => (deck ??= flawDeck(deckSource)),
       deckAll: () => (deckAll ??= flawDeck('all')),
@@ -149,20 +149,23 @@ export function tooFewText(min: number, have: number, family: FamilyScope, other
 /** One widget's state over its scope: the too-early gate, its select, or the error in its own tile. */
 function widgetState(def: WidgetMeta, itCfg: import('../lib/dashboard/types').WidgetCfg, boardScope: { source: Source; period: string },
   viewFor: ReturnType<typeof makeViews>['viewFor'], has: { real: boolean; backtest: boolean }, today?: string,
-  settledCount?: ReturnType<typeof makeViews>['settledCount']): WidgetState & { attention?: Attention | null } {
+  settledCount?: ReturnType<typeof makeViews>['settledCount'], defer = false): WidgetState & { attention?: Attention | null } {
   const cfg = withDefaults(def, itCfg);
   const scope = scopeFor(boardScope, cfg, def.settings.scope === true, () => false);
   // Rubric-dependent widgets read one rubric family (v2 by default, or Legacy, saved with the widget); the rest every trade.
   const family = familyOf(def, cfg);
   const view = viewFor(scope.source, scope.period === 'all' ? undefined : scope.period, scope.lastN, family);
   const mixed = !!view && view.source === 'all' && view.settled.some((x) => sourceOf(x.account) === 'backtest') && view.settled.some((x) => sourceOf(x.account) !== 'backtest' && sourceOf(x.account) !== 'missed');
-  let vm: ViewModel;
+  let vm: ViewModel; let later = false;
   if (!view) {
     vm = early(def, scope.source === 'real' && !has.real ? { text: 'No live, demo or eval trades yet.', href: '/new', hrefLabel: 'Log a trade' }
       : scope.source === 'backtest' && !has.backtest ? { text: 'No backtests yet.', href: '/new', hrefLabel: 'Log a backtest' }
         : { text: `This board reads more than ${MAX_SCOPES} different scopes; move this widget to another board or remove its override.` });
   } else if (def.minTrades && view.settled.length < def.minTrades) {
     vm = early(def, tooFewText(def.minTrades, view.settled.length, family, () => settledCount?.(scope.source, scope.period === 'all' ? undefined : scope.period, scope.lastN, family === 'v2' ? 'legacy' : 'v2') ?? 0, def.settings.family === 'toggle'));
+  } else if (defer && def.lazy) {
+    later = true;
+    vm = { kind: 'text', headline: 'Working it out…', tone: 'neutral' };
   } else {
     try { vm = def.select(view as never, cfg, scope) as ViewModel; } catch (e) {
       vm = early(def, { text: `This widget could not be drawn: ${(e as Error).message}` });
@@ -174,7 +177,7 @@ function widgetState(def: WidgetMeta, itCfg: import('../lib/dashboard/types').Wi
     try { attention = def.attention(view as never, today); } catch { attention = null; }
   }
   const fam = family === 'all' ? undefined : { value: family, toggle: def.settings.family === 'toggle', span: view?.familySpan ?? null };
-  return { vm, title: cfg.title || def.title, scope: scope.override, mixed, ...(fam ? { family: fam } : {}), ...(today ? { attention } : {}) };
+  return { ...(later ? { later } : {}), vm, title: cfg.title || def.title, scope: scope.override, mixed, ...(fam ? { family: fam } : {}), ...(today ? { attention } : {}) };
 }
 
 /** Every widget in the catalog over the board's scope: the gallery's live previews. */
@@ -190,7 +193,8 @@ export function galleryPreviews(params: StatsParams): Record<string, WidgetState
   return Object.fromEntries(registry.all().map((d) => [d.id, widgetState(d, {}, { source, period: filters.period ?? 'all' }, viewFor, has, undefined, settledCount)]));
 }
 
-export function boardPage(params: StatsParams): BoardPage {
+/** `onDemand`: costly widgets behind the front of their stack are left for laterWidget. */
+export function boardPage(params: StatsParams, onDemand = false): BoardPage {
   seedBoards(DEFAULT_BOARDS, defaultSettings);
   consolidateBoards(DEFAULT_BOARDS[0], LEGACY_BOARDS, catalog, defaultSettings);
   const boards = listBoards(catalog);
@@ -212,10 +216,10 @@ export function boardPage(params: StatsParams): BoardPage {
   for (const t of board.layout.tiles as Tile[]) {
     const smart = t.smartRotate && t.items.length > 1;
     const attn: Array<Attention | null> = [];
-    for (const it of t.items) {
+    for (const [i, it] of t.items.entries()) {
       const def = registry.get(it.widget);
       if (!def) { attn.push(null); continue; }
-      const { attention, ...st } = widgetState(def, it.cfg, boardScope, viewFor, has, smart ? today : undefined, settledCount);
+      const { attention, ...st } = widgetState(def, it.cfg, boardScope, viewFor, has, smart ? today : undefined, settledCount, onDemand && !smart && i !== t.active);
       states[it.uid] = st;
       attn.push(attention ?? null);
     }
@@ -228,6 +232,21 @@ export function boardPage(params: StatsParams): BoardPage {
   const openDef = registry.get(one(params.open) ?? '');
   const open = openDef ? { widget: openDef.id, state: widgetState(openDef, {}, boardScope, viewFor, has, undefined, settledCount) } : null;
   return { boards: boards.map((b) => ({ id: b.id, name: b.name })), board, source, filters, widgets, states, rotate, open, has, accounts: filterAccounts(listTrades()) };
+}
+
+/** One widget of the board or tab in `params`, worked out now: what boardPage and analyticsPage left for later. */
+export function laterWidget(params: StatsParams, uid: string): WidgetState | null {
+  const fixed = shownTabFor(one(params.tab));
+  const layout = fixed === 'overview' ? null : HUB_LAYOUTS[fixed];
+  const boards = layout ? [] : listBoards(catalog);
+  const board = boards.find((b) => b.id === one(params.board)) ?? boards[0];
+  const it = (layout ?? board?.layout)?.tiles.flatMap((t) => t.items).find((x) => x.uid === uid);
+  const def = it && registry.get(it.widget);
+  const src = one(params.src) as Source;
+  if (!it || !def || !SOURCES.includes(src)) return null;
+  const filters = sharedFilters(params);
+  const { viewFor, settledCount, has } = makeViews(filters);
+  return widgetState(def, it.cfg, { source: src, period: filters.period ?? 'all' }, viewFor, has, undefined, settledCount);
 }
 
 /** The Analytics page: one fixed tab of the hub (lib/dashboard/hub), computed like a Stats board. */
@@ -245,7 +264,7 @@ export interface AnalyticsPage {
 }
 
 /** One of the six fixed tabs. Overview is the board itself (boardPage); asked for here, it reads Performance. */
-export function analyticsPage(params: StatsParams): AnalyticsPage {
+export function analyticsPage(params: StatsParams, onDemand = false): AnalyticsPage {
   const asked = hubTabFor(one(params.tab));
   const tab: FixedTab = asked === 'overview' ? 'performance' : asked;
   const layout = HUB_LAYOUTS[tab];
@@ -258,11 +277,11 @@ export function analyticsPage(params: StatsParams): AnalyticsPage {
   const states: Record<string, WidgetState> = {};
   const used = new Set<string>();
   for (const t of layout.tiles) {
-    for (const it of t.items) {
+    for (const [i, it] of t.items.entries()) {
       const def = registry.get(it.widget);
       if (!def) continue;
       used.add(def.id);
-      states[it.uid] = widgetState(def, it.cfg, boardScope, viewFor, has, undefined, settledCount);
+      states[it.uid] = widgetState(def, it.cfg, boardScope, viewFor, has, undefined, settledCount, onDemand && i !== t.active);
     }
   }
   // Only the widgets this tab draws cross to the browser.

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { boardFile, createBoard, deleteBoard, duplicateBoard, getBoard, importBoard, listBoards, renameBoard, reorderBoards, saveBoard } from '@/db/dashboards';
-import { catalog, galleryPreviews } from '@/db/statsBoard';
+import { catalog, galleryPreviews, laterWidget } from '@/db/statsBoard';
 import { defaultBoard } from '@/lib/dashboard/defaults';
 import { problems } from '@/lib/dashboard/layout';
 import { LAYOUT_SCHEMA, defaultSettings, migrateLayout, migrateSettings } from '@/lib/dashboard/schema';
@@ -22,6 +22,7 @@ import type { Source } from '@/lib/dashboard/types';
  *   reset     { board }                    a default board back to how it shipped
  *   import    { file }                     a board file, as a new board
  * GET ?export=<id>   the board as a file      ?preview=<id>&src=…   every widget over that board's scope (the gallery)
+ * GET ?widget=<uid>&board=…&src=…   one widget the page left for later (?tab= for a fixed tab)
  */
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
 const SOURCES = ['real', 'backtest', 'all'];
@@ -38,7 +39,12 @@ export async function GET(request: Request) {
     });
   }
   if (q.has('preview')) return NextResponse.json(galleryPreviews({ ...Object.fromEntries(q.entries()), board: q.get('preview') ?? undefined }));
-  return bad('Ask for ?export= or ?preview=.');
+  const uid = q.get('widget');
+  if (uid !== null) {
+    const st = laterWidget(Object.fromEntries(q.entries()), uid);
+    return st ? NextResponse.json(st) : bad('That widget is not on this board.', 404);
+  }
+  return bad('Ask for ?export=, ?preview= or ?widget=.');
 }
 
 export async function POST(request: Request) {

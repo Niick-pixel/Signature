@@ -56,6 +56,12 @@ import { listPreps } from './prep';
 import { biasSplit, scenarioSplit } from '../lib/planMatch';
 import { RUBRIC_CUSTOM, isCustomRubric, rubricFamily, type StatsFamily } from '../lib/decision';
 
+/** Calculated the first time something reads it, and kept: a board pays only for what its widgets show. */
+function once<T>(compute: () => T): () => T {
+  let done = false; let value: T;
+  return () => { if (!done) { value = compute(); done = true; } return value; };
+}
+
 export type StatsParams = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -66,6 +72,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
  */
 export function statsEngine(params: StatsParams, rememberedAccount: string | undefined) {
   const key = `engine|${localDay()}|${rememberedAccount ?? ''}|${JSON.stringify(Object.entries(params).filter(([, v]) => v != null).sort(([a], [b]) => a.localeCompare(b)))}`;
+  // The heavy parts are read through getters (see `once`), so spreading or copying the result would calculate them all.
   return cachedByData(key, () => statsEngineUncached(params, rememberedAccount));
 }
 
@@ -123,17 +130,17 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   // The trial counts the skipped setups logged in Missed as well — on any
   // account's page, not only on Missed's (where they are already the selection).
   const sameFilters = (list: typeof all) => (preOnly ? preGradedOnly(list) : list).filter((t) => !noQuick || !t.quick_log);
-  const trialVerdict = deliveryOnlyVerdict(sameFilters(trades),
+  const trialVerdict = once(() => deliveryOnlyVerdict(sameFilters(trades),
     // Not on Backtest's page: a replay's verdict is its own.
-    single && isSeparate(single) ? [] : sameFilters(all.filter((t) => isHypothetical(t.account))));
-  const agg = aggregate(trades);
+    single && isSeparate(single) ? [] : sameFilters(all.filter((t) => isHypothetical(t.account)))));
+  const agg = once(() => aggregate(trades));
   const pageQuery = new URLSearchParams({ account, ...filterParams }).toString();
 
   // One definition of adherence: nothing broken in the rule book, trade and day rules (lib/review planBreaks).
   // The engine's inputs, shared with the Flaw Deck (db/edgeInputs), so both read every trade the same way.
   const ei = edgeInputs();
   const { ctxFor, cfg, breaks, eras } = ei;
-  const curves = equityCurves(trades, (t) => planBreaks(t, breaks, cfg, eras).length === 0);
+  const curves = once(() => equityCurves(trades, (t) => planBreaks(t, breaks, cfg, eras).length === 0));
   // The canonical metrics (lib/edge/metrics), over settled trades in the order they happened.
   const settled = trades.filter((t) => t.outcome !== 'Not taken' && t.r_multiple != null).sort((a, b) => a.date.localeCompare(b.date));
   const metrics = edgeMetrics(settled.map((t) => ({ r: t.r_multiple as number, money: pnlAll(t) })));
@@ -145,8 +152,8 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   // Behaviour and state: computed from the order of the trades (lib/edge/state, tilt).
   const states = tradeStates(settled, ctxFor);
   const stateful = withState(settled, states);
-  const tilt = tiltIndex(settled, states, breaksOf);
-  const hesitation = hesitations(all.filter((t) => scope.accounts.some((a) => wasOn(t, a)) || isHypothetical(t.account)));
+  const tilt = once(() => tiltIndex(settled, states, breaksOf));
+  const hesitation = once(() => hesitations(all.filter((t) => scope.accounts.some((a) => wasOn(t, a)) || isHypothetical(t.account))));
   // Where the trades in the numbers came from, so a blended total is never read as a live one.
   const mix = (['live', 'demo', 'eval', 'backtest', 'missed'] as const)
     .map((s) => [s, settled.filter((t) => sourceOf(t.account) === s).length] as const).filter(([, n]) => n > 0);
@@ -167,9 +174,9 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   const btPrior = btEligible && one(params.prior) === 'backtest';
   // The insight ledger (lib/edge/claims): its record sets the thresholds every verdict uses.
   const { claimsBefore, thresholds, thresholdChanges } = ei;
-  const engine = runEngine(settled, { window, rubric: latestRubric, thresholds, backtest: btPrior ? { trades: backtests, weight: btWeight } : undefined });
+  const engine = once(() => runEngine(settled, { window, rubric: latestRubric, thresholds, backtest: btPrior ? { trades: backtests, weight: btWeight } : undefined }));
   const scopeKey = `${account}|${new URLSearchParams(filterParams).toString()}|${window}${btPrior ? `|bt${btWeight}` : ''}`;
-  const explorerRows = withConfirmed(engine.explorer.rows, scopeKey, claimsBefore, thresholds);
+  const explorerRows = once(() => withConfirmed(engine().explorer.rows, scopeKey, claimsBefore, thresholds));
   // Re-check this scope's open claims on the trades logged after each, then record new ones.
   for (const c of claimsBefore.filter((x) => x.scope === scopeKey && x.status === 'open')) {
     // The trades in view already carry their state (stateful); the claim is tested on those logged after it.
@@ -179,90 +186,94 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
   const lastLogged = settled.reduce((m, t) => (t.created_at > m ? t.created_at : m), '');
   // New claims on Signature Grade views only: an all-trades view pools the rubrics, and legacy data is frozen (nothing new
   // can ever re-check a legacy claim). Each records its family (052).
-  if (family === 'v2') for (const c of newClaims(explorerRows, scopeKey, settled.length, lastLogged, claimsBefore, family)) addInsight(c);
+  if (family === 'v2') for (const c of newClaims(explorerRows(), scopeKey, settled.length, lastLogged, claimsBefore, family)) addInsight(c);
   const claims = listInsights() as StoredClaim[];
   // Backtest vs live, level by level: a big gap means execution, not the setup.
-  const btEngine = btEligible ? runEngine(backtests, { window: 'all' }) : null;
-  const btGap = btEngine ? backtestGap(engine.explorer.rows, btEngine.explorer.rows) : [];
-  const issues = integrity(settled, metrics, { noR: trades.filter((t) => t.outcome !== 'Not taken' && t.status === 'Settled' && t.r_multiple == null).length });
+  const btEngine = once(() => btEligible ? runEngine(backtests, { window: 'all' }) : null);
+  const btGap = once(() => { const bt = btEngine(); return bt ? backtestGap(engine().explorer.rows, bt.explorer.rows) : []; });
+  const issues = once(() => integrity(settled, metrics, { noR: trades.filter((t) => t.outcome !== 'Not taken' && t.status === 'Settled' && t.r_multiple == null).length }));
   const themeWords = ei.themeWords;
-  const focus = weeklyFocus(stateful, breaksOf, { sd: metrics.sd, words: themeWords, thresholds });
-  const ledger = ledgerV2(settled, breaksOf, { words: themeWords, thresholds });
+  const baseFocus = once(() => weeklyFocus(stateful, breaksOf, { sd: metrics.sd, words: themeWords, thresholds }));
+  const ledger = once(() => ledgerV2(settled, breaksOf, { words: themeWords, thresholds }));
   // Engine health: Brier score of stored predictions, blind re-grade counter and consistency.
-  const brierScore = brier(listPredictions(), everything);
-  const blindGrades = listBlindGrades();
-  const blindK = weightedKappa(retestPairs(blindGrades));
-  const blind = { ...blindCounter(blindGrades, localDay()), kappa: blindK.kappa, kappaN: blindK.n };
-  const preCompleteness = engine.completeness.filter((c) => PREDICTORS.some((f) => f.key === c.key)).sort((a, b) => b.filled - a.filled);
-  const lang = language(settled);
-  const missed = missedStats(everything.filter((t) => (scope.accounts.some((a) => wasOn(t, a)) || isHypothetical(t.account)) && (!family || rubricFamily(t) === family)), family ?? 'legacy');
+  const brierScore = once(() => brier(listPredictions(), everything));
+  const blindGrades = once(() => listBlindGrades());
+  const blindK = once(() => weightedKappa(retestPairs(blindGrades())));
+  const blind = once(() => ({ ...blindCounter(blindGrades(), localDay()), kappa: blindK().kappa, kappaN: blindK().n }));
+  const preCompleteness = once(() => engine().completeness.filter((c) => PREDICTORS.some((f) => f.key === c.key)).sort((a, b) => b.filled - a.filled));
+  const lang = once(() => language(settled));
+  const missed = once(() => missedStats(everything.filter((t) => (scope.accounts.some((a) => wasOn(t, a)) || isHypothetical(t.account)) && (!family || rubricFamily(t) === family)), family ?? 'legacy'));
   const rs = settled.map((t) => t.r_multiple as number);
-  const cone = equityCone(rs);
+  const cone = once(() => equityCone(rs));
   const kept = settled.filter((t) => breaksOf(t).length === 0);
-  const split = compare(kept.map((t) => t.r_multiple as number), settled.filter((t) => breaksOf(t).length > 0).map((t) => t.r_multiple as number));
-  const adh = adherence(settled, breaksOf);
+  const split = once(() => compare(kept.map((t) => t.r_multiple as number), settled.filter((t) => breaksOf(t).length > 0).map((t) => t.r_multiple as number)));
+  const adh = once(() => adherence(settled, breaksOf));
   const thumbs: Record<string, Thumb> = Object.fromEntries(settled.map((t) => [t.id, {
     id: t.id, shot: t.screenshot_path || null, r: t.r_multiple, day: isBacktest(t.account) ? (t.session_index ? `Session ${t.session_index}` : 'Backtest') : t.date.slice(0, 10),
   }]));
   // Rule Lab rows (lib/edge/ruleLab), and the best single filter as this week's experiment when it is at least a hint.
-  const lab = labRows(stateful, breaksOf);
-  const labEach = Object.fromEntries(LAB_FILTERS.map((f) => [f.id, labResult(lab, [f.id], { resamples: 1000 })]));
-  const bestLab = labFiltersFor(family).map((f) => ({ f, r: labEach[f.id] }))
-    .filter((x) => x.r.pImprove != null && x.r.pImprove >= 0.75 && x.r.kept >= lab.length / 2 && x.r.testN != null && x.r.testN <= MAX_TESTABLE).sort((a, b) => (b.r.pImprove ?? 0) - (a.r.pImprove ?? 0))[0];
-  if (bestLab) focus.experiment = { text: `Rule Lab: ${bestLab.f.label.toLowerCase()}.`, from: `the Rule Lab (P(better) ${Math.round((bestLab.r.pImprove ?? 0) * 100)}%)`, n: bestLab.r.testN! };
+  const lab = once(() => labRows(stateful, breaksOf));
+  const labEach = once(() => Object.fromEntries(LAB_FILTERS.map((f) => [f.id, labResult(lab(), [f.id], { resamples: 1000 })])));
+  const bestLab = once(() => labFiltersFor(family).map((f) => ({ f, r: labEach()[f.id] }))
+    .filter((x) => x.r.pImprove != null && x.r.pImprove >= 0.75 && x.r.kept >= lab().length / 2 && x.r.testN != null && x.r.testN <= MAX_TESTABLE).sort((a, b) => (b.r.pImprove ?? 0) - (a.r.pImprove ?? 0))[0]);
+  // The focus the experiment widget reads: the Rule Lab's best filter takes the experiment's place.
+  const focus = once(() => {
+    const base = baseFocus(); const best = bestLab();
+    return best ? { ...base, experiment: { text: `Rule Lab: ${best.f.label.toLowerCase()}.`, from: `the Rule Lab (P(better) ${Math.round((best.r.pImprove ?? 0) * 100)}%)`, n: best.r.testN! } } : base;
+  });
   // Eval presets: your prop accounts first, then the common evaluations.
   const evalRules = (r: PropRules) => ({ start: r.start_balance, target: r.profit_target ?? 0, maxDrawdown: r.max_drawdown, drawdown: r.drawdown_type, trailLock: r.trail_lock, dailyLoss: r.daily_loss, minDays: r.min_days });
-  const evalPresets: EvalPreset[] = [
+  const evalPresets = once<EvalPreset[]>(() => [
     ...listPropAccounts().filter((a) => a.status === 'active' && a.profit_target).map((a) => ({ key: `acct:${a.id}`, label: `${a.firm} — ${a.label || a.plan}`, rules: evalRules(a) })),
     ...PRESETS.filter((p) => p.phase === 'eval' && p.rules.profit_target).map((p) => ({ key: `preset:${p.firm}:${p.plan}`, label: `${p.firm} ${p.plan}`, rules: evalRules(p.rules) })),
-  ];
+  ]);
   // Setup quality, the learned score (lib/edge/scoreModel), similar setups, execution.
   // One rubric family's scale (lib/edge/quality): v2 on a v2 view, the frozen checklist otherwise.
-  const quality = setupQuality(settled, family ?? 'legacy');
-  const model = scoreModel(settled, { halfLife: window === 'recent' ? 60 : null });
-  const mv = model?.wf ? skillVerdict(model.wf.model, model.wf.n) : null;
+  const quality = once(() => setupQuality(settled, family ?? 'legacy'));
+  const model = once(() => scoreModel(settled, { halfLife: window === 'recent' ? 60 : null }));
+  const mv = once(() => { const wf = model()?.wf; return wf ? skillVerdict(wf.model, wf.n) : null; });
   const simId = one(params.similar) ?? settled[settled.length - 1]?.id ?? null;
   const simTarget = settled.find((t) => t.id === simId) ?? null;
-  const similar = simTarget ? similarInFamily(simTarget, settled.filter((t) => t.id !== simTarget.id && t.date <= simTarget.date)) : null;
-  const simOptions = [...settled].reverse().slice(0, 80).map((t) => ({ id: t.id, label: `${thumbs[t.id].day} · ${t.setup_type} ${t.direction === 'Long' ? '↗' : '↘'} · ${t.grade_letter ?? ''}` }));
-  const exec = execution(settled);
+  const similar = once(() => simTarget ? similarInFamily(simTarget, settled.filter((t) => t.id !== simTarget.id && t.date <= simTarget.date)) : null);
+  const simOptions = once(() => [...settled].reverse().slice(0, 80).map((t) => ({ id: t.id, label: `${thumbs[t.id].day} · ${t.setup_type} ${t.direction === 'Long' ? '↗' : '↘'} · ${t.grade_letter ?? ''}` })));
+  const exec = once(() => execution(settled));
   // The top of the page, in plain words (lib/edge/summary).
-  const fill = (k: string) => { const c = engine.completeness.find((x) => x.key === k); return c && c.n ? c.filled / c.n : 0; };
-  const missingCore = [['entry_method', 'entry method'], ['candle_strength', 'inversion candle'], ['planned_rr', 'planned R:R']].filter(([k]) => fill(k) < 0.5).map(([, l]) => l);
-  const summary = summarize({ m: metrics, focus, split, adherence: adh, cone, mat, missingCore, replay: realMetrics ? { line: replay.line!, real: realMetrics } : null });
+  const fill = (k: string) => { const c = engine().completeness.find((x) => x.key === k); return c && c.n ? c.filled / c.n : 0; };
+  const missingCore = once(() => [['entry_method', 'entry method'], ['candle_strength', 'inversion candle'], ['planned_rr', 'planned R:R']].filter(([k]) => fill(k) < 0.5).map(([, l]) => l));
+  const summary = once(() => summarize({ m: metrics, focus: baseFocus(), split: split(), adherence: adh(), cone: cone(), mat, missingCore: missingCore(), replay: realMetrics ? { line: replay.line!, real: realMetrics } : null }));
   // What goes to the browser: each row shows at most 12 charts, so only those ids travel, with
   // only their thumbnails — not every trade's id and thumbnail in every row.
   const SHOWN = 12;
   const cut = <T extends { tradeIds: string[] }>(xs: readonly T[]) => xs.map((x) => ({ ...x, tradeIds: x.tradeIds.slice(0, SHOWN) }));
   const thumbsOf = (ids: Iterable<string>) => { const o: Record<string, Thumb> = {}; for (const id of ids) if (thumbs[id]) o[id] = thumbs[id]; return o; };
-  const visibleRows = cut(explorerRows.filter((r) => !r.hidden));
-  const strongest = visibleRows.filter((r) => r.verdict.level !== 'too-early').sort((a, b) => b.verdict.p - a.verdict.p)[0];
+  const visibleRows = once(() => cut(explorerRows().filter((r) => !r.hidden)));
+  const strongest = once(() => visibleRows().filter((r) => r.verdict.level !== 'too-early').sort((a, b) => b.verdict.p - a.verdict.p)[0]);
   const winHref = (w: string) => `/analytics?${new URLSearchParams({ tab: 'overview', account, ...filterParams, win: w }).toString()}`;
   const lockNote = (f: Parameters<typeof unlocked>[1], what: string) => (unlocked(mat, f) ? null
     : `${what} unlocks at 30 trades (${30 - settled.length} to go). Shown as a preview — every row reads Too early until then.`);
-  const trial = TRIAL_RUBRIC != null ? trialVerdict : null;
+  const trial = once(() => (TRIAL_RUBRIC != null ? trialVerdict() : null));
 
   // What each of the morning's plans made, and trading with or against the written bias (lib/planMatch, 045).
   const prepByDay = new Map(listPreps().map((x) => [x.day, x.data] as const));
-  const plans = { scenarios: scenarioSplit(settled, prepByDay), bias: biasSplit(settled, prepByDay) };
+  const plans = once(() => ({ scenarios: scenarioSplit(settled, prepByDay), bias: biasSplit(settled, prepByDay) }));
 
   // Signature Grade (4 rows): its own numbers, never mixed with the checklist's scale (lib/decisionStats).
-  const decisions = decisionStats(trades);
+  const decisions = once(() => decisionStats(trades));
   // Replay plans (048), backtests only; amended days counted apart (lib/replayStats).
-  const replayPlans = replayStats(listReplayDays(), trades);
+  const replayPlans = once(() => replayStats(listReplayDays(), trades));
 
   // What a family view says about itself: "Legacy rubric · frozen · n trades · first–last".
   // Day and hour (lib/stats whenTrades): backtests with no replay date are left out and counted — log time is never market time.
-  const when = whenTrades(settled, redatedTradeIds());
+  const when = once(() => whenTrades(settled, redatedTradeIds()));
   const familySpan = family ? { family, n: settled.length, first: settled[0]?.date.slice(0, 10) ?? null, last: settled[settled.length - 1]?.date.slice(0, 10) ?? null } : null;
 
   return {
     family,
     familySpan,
-    when,
-    plans,
-    decisions,
-    replayPlans,
+    get when() { return when(); },
+    get plans() { return plans(); },
+    get decisions() { return decisions(); },
+    get replayPlans() { return replayPlans(); },
     scoped,
     leftOutWorlds,
     ctxFor,
@@ -289,11 +300,11 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
     quickCount,
     trades,
     sameFilters,
-    trialVerdict,
-    agg,
+    get trialVerdict() { return trialVerdict(); },
+    get agg() { return agg(); },
     pageQuery,
     ei,
-    curves,
+    get curves() { return curves(); },
     settled,
     metrics,
     replay,
@@ -302,8 +313,8 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
     breaksOf,
     states,
     stateful,
-    tilt,
-    hesitation,
+    get tilt() { return tilt(); },
+    get hesitation() { return hesitation(); },
     mix,
     scopeLabel,
     mat,
@@ -313,51 +324,53 @@ function statsEngineUncached(params: StatsParams, rememberedAccount: string | un
     btEligible,
     btWeight,
     btPrior,
-    engine,
+    get engine() { return engine(); },
     scopeKey,
-    explorerRows,
+    get explorerRows() { return explorerRows(); },
     claims,
-    btEngine,
-    btGap,
-    issues,
+    get btEngine() { return btEngine(); },
+    get btGap() { return btGap(); },
+    get issues() { return issues(); },
     themeWords,
-    focus,
-    ledger,
-    brierScore,
-    blindGrades,
-    blindK,
-    blind,
-    preCompleteness,
-    lang,
-    missed,
+    /** This week's leak and strength; `focus` adds the Rule Lab's experiment, which costs far more. */
+    get baseFocus() { return baseFocus(); },
+    get focus() { return focus(); },
+    get ledger() { return ledger(); },
+    get brierScore() { return brierScore(); },
+    get blindGrades() { return blindGrades(); },
+    get blindK() { return blindK(); },
+    get blind() { return blind(); },
+    get preCompleteness() { return preCompleteness(); },
+    get lang() { return lang(); },
+    get missed() { return missed(); },
     rs,
-    cone,
+    get cone() { return cone(); },
     kept,
-    split,
-    adh,
+    get split() { return split(); },
+    get adh() { return adh(); },
     thumbs,
-    lab,
-    labEach,
-    bestLab,
+    get lab() { return lab(); },
+    get labEach() { return labEach(); },
+    get bestLab() { return bestLab(); },
     evalRules,
-    evalPresets,
-    quality,
-    model,
-    mv,
+    get evalPresets() { return evalPresets(); },
+    get quality() { return quality(); },
+    get model() { return model(); },
+    get mv() { return mv(); },
     simId,
     simTarget,
-    similar,
-    simOptions,
-    exec,
+    get similar() { return similar(); },
+    get simOptions() { return simOptions(); },
+    get exec() { return exec(); },
     fill,
-    missingCore,
-    summary,
+    get missingCore() { return missingCore(); },
+    get summary() { return summary(); },
     SHOWN,
     cut,
     thumbsOf,
-    visibleRows,
-    strongest,
-    trial,
+    get visibleRows() { return visibleRows(); },
+    get strongest() { return strongest(); },
+    get trial() { return trial(); },
   };
 }
 

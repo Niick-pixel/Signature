@@ -48,10 +48,12 @@ export interface TileEdit {
 
 const PENDING: WidgetState = { vm: { kind: 'text', headline: 'Drawing…', tone: 'neutral' }, title: '', scope: null, mixed: false };
 
-export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint = true, onFamily }: {
+export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint = true, onFamily, onNeed }: {
   tile: TileT; widgets: Record<string, WidgetInfo>; states: Record<string, WidgetState>; reduce: boolean; index: number; edit?: TileEdit;
   /** A rubric-dependent widget's v2 | Legacy control: saved with the widget (its layout settings). */
   onFamily?: (uid: string, family: 'v2' | 'legacy') => void;
+  /** Asks for a widget the page left for later (useLateWidgets). */
+  onNeed?: (uid: string) => void;
   /** The board's "tint flaws and strengths". */
   tint?: boolean;
   /** Smart Rotate's pick for when the page opens (lib/dashboard/attention): which widget, and why. */
@@ -85,6 +87,12 @@ export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint 
     el.addEventListener('wheel', on, { passive: false });
     return () => el.removeEventListener('wheel', on);
   }, [items.length]);
+
+  // A widget left for later is worked out when it comes to the front, and already while the pointer is on its stack.
+  const frontUid = (items[s.index] ?? items[0])?.uid;
+  const frontLater = !!frontUid && !!states[frontUid]?.later;
+  useEffect(() => { if (frontUid && frontLater) onNeed?.(frontUid); }, [frontUid, frontLater, onNeed]);
+  const warm = () => { for (const i of items) if (states[i.uid]?.later && !states[i.uid].failed) onNeed?.(i.uid); };
 
   const jump = useCallback((i: number) => dispatch({ type: 'jump', index: i }), []);
   const front = items[s.index] ?? items[0];
@@ -148,6 +156,7 @@ export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint 
       animate={{ opacity: edit?.dragging ? 0.85 : 1, y: 0, scale: edit?.dragging ? 1.015 : 1 }}
       transition={{ delay: reduce ? 0 : index * 0.03, duration: 0.28, layout: { type: 'spring', stiffness: 420, damping: 36 } }}
       whileHover={edit || reduce ? undefined : { y: -2 }}
+      onPointerEnter={warm} onFocus={warm}
       onDoubleClick={edit ? undefined : (e) => { if ((e.target as HTMLElement).closest('button,a,input,[data-chart]')) return; setExpanded(true); }}
       className={`glass group/tile relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-[calc(18px*var(--rk))] ${pad} ${edit || shadow ? '' : 'transition-shadow duration-200 hover:shadow-[0_18px_40px_-22px_rgb(var(--accent)/0.6)]'}`}
       style={{ gridColumn: `${tile.x + 1} / span ${SPAN[tile.size][0]}`, gridRow: `${tile.y + 1} / span ${SPAN[tile.size][1]}`, ...look, boxShadow: shadow, zIndex: edit?.dragging ? 30 : undefined }}

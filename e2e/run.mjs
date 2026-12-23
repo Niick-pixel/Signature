@@ -3356,6 +3356,33 @@ await check('A page rebuilt because its language differs keeps the theme; Goals 
   }
 });
 
+await check('Analytics on demand: a costly widget behind a stack is worked out when you reach for it, says so if it fails, and loads on the next turn', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top' });
+  const asked = [];
+  page.on('request', (r) => { const w = new URL(r.url()).searchParams.get('widget'); if (/stats-board/.test(r.url()) && w) asked.push(w); });
+  await page.mouse.move(2, 400);
+  await page.goto(`${BASE}/analytics?src=all`, { waitUntil: 'networkidle' });
+  const tile = page.locator('[data-tile="st-equity"]');
+  await tile.waitFor();
+  expect(asked.length === 0, `nothing asked for before you reach: ${asked}`);
+  let fail = true;
+  await page.route('**/api/stats-board?**widget=**', (r) => (fail ? r.abort() : r.continue()));
+  await tile.hover();
+  const dot = (n) => tile.locator('[data-stack-rail] button').nth(n);
+  const last = await tile.locator('[data-stack-rail] button').evaluateAll((els) => els.findIndex((e) => e.getAttribute('aria-label') === 'Eval odds'));
+  expect(last > 0, 'Eval odds waits behind the equity curve');
+  await dot(last).click();
+  await tile.locator('text=This did not load.').waitFor();
+  fail = false;
+  await dot(0).click(); await page.waitForTimeout(400); await dot(last).click();
+  await page.waitForFunction(() => { const f = document.querySelector('[data-tile="st-equity"] [data-front][data-widget="eval-odds"]'); return f && !/did not load|Working it out/.test(f.innerText) && f.innerText.trim().length > 10; }, null, { timeout: 15000 });
+  const n = asked.length;
+  await dot(0).click(); await page.waitForTimeout(400); await dot(last).click(); await page.waitForTimeout(400);
+  expect(asked.length === n, 'worked out once');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Journal by month: months load when opened, the list never carries text, and nothing written is lost', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top' });
   const api = (u, method = 'GET', body) => page.evaluate(async ([u, method, body]) => { const r = await fetch(u, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, json: await r.json() }; }, [u, method, body]);
