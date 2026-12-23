@@ -27,7 +27,7 @@ function writePrefs(settingsDir, prefs) {
  * update itself (running from source, or the portable .exe); it still answers
  * the Settings panel so it can explain why.
  */
-function setupUpdates({ ipcMain, getWindow, settingsDir, logDir, enabled, reason, version, testFeed }) {
+function setupUpdates({ ipcMain, getWindow, settingsDir, logDir, enabled, reason, version, testFeed, testUpdater }) {
   let state = { state: enabled ? 'idle' : 'unavailable', version, reason: enabled ? null : reason };
   const send = (next) => {
     state = { ...state, ...next };
@@ -36,8 +36,10 @@ function setupUpdates({ ipcMain, getWindow, settingsDir, logDir, enabled, reason
   };
 
   let updater = null;
+  /** The version downloaded and waiting to install. */
+  let ready = null;
   if (enabled) {
-    ({ autoUpdater: updater } = require('electron-updater'));
+    updater = testUpdater ?? require('electron-updater').autoUpdater;
     updater.autoDownload = true;
     updater.autoInstallOnAppQuit = true;
     updater.allowDowngrade = false;
@@ -57,17 +59,32 @@ function setupUpdates({ ipcMain, getWindow, settingsDir, logDir, enabled, reason
       updater.updateConfigPath = config;
       updater.setFeedURL({ provider: 'generic', url: testFeed });
     }
-    updater.on('checking-for-update', () => send({ state: 'checking', error: null }));
-    updater.on('update-not-available', () => send({ state: 'current', checkedAt: new Date().toISOString() }));
-    updater.on('update-available', (info) => send({ state: 'downloading', next: info.version, percent: 0 }));
-    updater.on('download-progress', (p) => send({ state: 'downloading', percent: Math.round(p.percent) }));
-    updater.on('update-downloaded', (info) => send({ state: 'ready', next: info.version }));
-    updater.on('error', (err) => send({ state: 'error', error: String(err?.message ?? err).split('\n')[0] }));
+    // With a version already downloaded, a check is a second look for a newer one: the ready version stays
+    // ready to install through it, unless a newer one starts downloading (that replaces the file).
+    updater.on('checking-for-update', () => (ready ? send({ state: 'ready', rechecking: true, error: null }) : send({ state: 'checking', error: null })));
+    updater.on('update-not-available', () => {
+      const checkedAt = new Date().toISOString();
+      if (ready) send({ state: 'ready', next: ready, rechecking: false, checkedAt }); else send({ state: 'current', checkedAt });
+    });
+    updater.on('update-available', (info) => {
+      if (info.version === ready) { send({ state: 'ready', rechecking: false, checkedAt: new Date().toISOString() }); return; }
+      ready = null;
+      send({ state: 'downloading', next: info.version, percent: 0, rechecking: false });
+    });
+    updater.on('download-progress', (p) => { if (!ready) send({ state: 'downloading', percent: Math.round(p.percent) }); });
+    updater.on('update-downloaded', (info) => { ready = info.version; send({ state: 'ready', next: info.version, rechecking: false, error: null }); });
+    updater.on('error', failed);
+  }
+
+  /** A failed second look (offline, say) never takes away the version already waiting. */
+  function failed(err) {
+    const error = String(err?.message ?? err).split('\n')[0];
+    send({ state: ready ? 'ready' : 'error', rechecking: false, error });
   }
 
   const check = async () => {
     if (!updater) return state;
-    try { await updater.checkForUpdates(); } catch (err) { send({ state: 'error', error: String(err?.message ?? err).split('\n')[0] }); }
+    try { await updater.checkForUpdates(); } catch (err) { failed(err); }
     return state;
   };
 
@@ -90,7 +107,7 @@ function setupUpdates({ ipcMain, getWindow, settingsDir, logDir, enabled, reason
   if (updater) {
     const auto = () => readPrefs(settingsDir).auto;
     setTimeout(() => { if (auto()) check(); }, FIRST_CHECK_MS);
-    setInterval(() => { if (auto() && state.state !== 'ready' && state.state !== 'downloading') check(); }, EVERY_MS);
+    setInterval(() => { if (auto() && state.state !== 'downloading') check(); }, EVERY_MS);
   }
   return { check };
 }

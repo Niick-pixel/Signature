@@ -8,6 +8,8 @@ declare global {
     /** The version being downloaded or ready to install. */
     next?: string;
     percent?: number;
+    /** Looking for a newer version while `next` waits, ready to install. */
+    rechecking?: boolean;
     error?: string | null;
     reason?: string | null;
     checkedAt?: string;

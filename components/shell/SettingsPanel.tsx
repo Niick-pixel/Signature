@@ -182,7 +182,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
     checking: 'Checking…',
     current: `Up to date${u.checkedAt ? ` · checked ${new Date(u.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}.`,
     downloading: `Downloading ${u.next ?? 'the new version'}… ${u.percent ?? 0}%`,
-    ready: `${u.next ?? 'A new version'} is ready — it installs when you close Signature, or restart now.`,
+    ready: `${u.next ?? 'A new version'} is ready — it installs when you close Signature, or restart now.${u.rechecking ? ' Checking for a newer one…' : u.error ? ` Could not check for a newer one: ${u.error}.` : u.checkedAt ? ` Newest there is, checked ${new Date(u.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : ''}`,
     error: `Could not check: ${u.error ?? 'unknown error'}.`,
   }[u.state]);
 
@@ -776,14 +776,13 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                       label="Check automatically"
                       hint="When the app opens and every few hours. Off, it only checks when you press Check now."
                     />
-                    {upd.state === 'ready' ? (
+                    {upd.state === 'ready' && (
                       <Button title="Closes Signature, installs the new version and reopens it"
                         onClick={() => window.signature?.updates.install()}>Restart to update</Button>
-                    ) : (
-                      <Button title="Asks GitHub now whether there is a newer version"
-                        disabled={upd.state === 'checking' || upd.state === 'downloading'}
-                        onClick={() => window.signature?.updates.check()}>Check now</Button>
                     )}
+                    <Button title={upd.state === 'ready' ? 'Asks GitHub whether a version newer than the one waiting exists' : 'Asks GitHub now whether there is a newer version'}
+                      disabled={upd.state === 'checking' || upd.state === 'downloading' || upd.rechecking} data-update-check
+                      onClick={() => window.signature?.updates.check()}>{upd.state === 'ready' ? 'Check again' : 'Check now'}</Button>
                   </div>
                 )}
               </Section>
