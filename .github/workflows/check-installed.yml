@@ -52,6 +52,15 @@ jobs:
           Get-Process Signature -ErrorAction SilentlyContinue | Stop-Process -Force
           "EXE=$($exe.FullName)" >> $env:GITHUB_ENV
 
+      # The runner's screen is about 1024 wide; the bar only takes its full shape from 1280.
+      - name: A full-size screen
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep -Seconds 3
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+
       - name: Use it
         shell: bash
         run: cd ../check && node check-installed.mjs --exe "$EXE" --version "$VERSION" --out "$GITHUB_WORKSPACE/shots"

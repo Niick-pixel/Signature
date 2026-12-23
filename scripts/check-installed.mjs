@@ -103,8 +103,10 @@ await step('Every tab opens', async () => {
 for (const nav of ['side', 'top']) await step(`The top-left switches answer ${win ? 'a real mouse' : 'a click'} (${nav === 'side' ? 'side rail' : 'top tabs'})`, async () => {
   await page.evaluate((n) => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), nav: n })); }, nav);
   await settle(); await page.bringToFront();
-  await mainWindow(app, (w) => { w.show(); w.focus(); w.moveTop(); });
-  await page.waitForTimeout(500);
+  await mainWindow(app, (w) => { w.maximize(); w.show(); w.focus(); w.moveTop(); });
+  await page.waitForTimeout(1200);
+  const wide = await page.evaluate(() => innerWidth);
+  want(wide >= 1280, `the window is ${wide} px wide: the full bar needs 1280`);
   const tabs = await page.locator('header.titlebar-drag [data-tab]:visible').count();
   want(nav === 'top' ? tabs > 3 : tabs === 0, `the ${nav} layout is on (${tabs} tabs in the bar)`);
   const missed = [];
@@ -117,7 +119,8 @@ for (const nav of ['side', 'top']) await step(`The top-left switches answer ${wi
     if (await b.getAttribute(attr) !== before) missed.push(`${what}, back again`);
   }
   await shot(`2-switches-${nav}`);
-  want(!missed.length, `no answer from: ${missed.join(', ')}`);
+  want(!missed.length, `no answer from: ${missed.join(', ')} (${wide} px wide)`);
+  return `${wide} px wide`;
 });
 
 await step('Minimised and brought back, the window keeps its size', async () => {
