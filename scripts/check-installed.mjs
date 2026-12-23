@@ -99,17 +99,25 @@ await step('Every tab opens', async () => {
   }
 });
 
-await step(`The top-left switches answer ${win ? 'a real mouse' : 'a click'}`, async () => {
+// Both layouts: the centred tab strip once lay over the switches and took their clicks; the side rail never did.
+for (const nav of ['side', 'top']) await step(`The top-left switches answer ${win ? 'a real mouse' : 'a click'} (${nav === 'side' ? 'side rail' : 'top tabs'})`, async () => {
+  await page.evaluate((n) => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), nav: n })); }, nav);
   await settle(); await page.bringToFront();
   await mainWindow(app, (w) => { w.show(); w.focus(); w.moveTop(); });
   await page.waitForTimeout(500);
-  const eye = page.locator('[data-bar-eye]:visible').first(); await eye.waitFor({ timeout: 10_000 });
-  const state = () => page.locator('[data-bar-eye]:visible').first().getAttribute('aria-pressed');
-  const before = await state();
-  await realClick(eye); await page.waitForTimeout(900); await shot('2-money-hidden');
-  want(await state() !== before, 'Hide money did not change');
-  await realClick(eye); await page.waitForTimeout(900);
-  want(await state() === before, 'and it changes back');
+  const tabs = await page.locator('header.titlebar-drag [data-tab]:visible').count();
+  want(nav === 'top' ? tabs > 3 : tabs === 0, `the ${nav} layout is on (${tabs} tabs in the bar)`);
+  const missed = [];
+  for (const [what, sel, attr] of [['Hide money', '[data-bar-eye]', 'aria-pressed'], ['R or dollars', '[data-bar-unit]', 'aria-label']]) {
+    const b = page.locator(`${sel}:visible`).first(); if (!(await b.count())) continue;
+    const before = await b.getAttribute(attr);
+    await realClick(b); await page.waitForTimeout(900);
+    if (await b.getAttribute(attr) === before) { missed.push(what); continue; }
+    await realClick(b); await page.waitForTimeout(900);
+    if (await b.getAttribute(attr) !== before) missed.push(`${what}, back again`);
+  }
+  await shot(`2-switches-${nav}`);
+  want(!missed.length, `no answer from: ${missed.join(', ')}`);
 });
 
 await step('Minimised and brought back, the window keeps its size', async () => {
