@@ -1815,7 +1815,7 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 }
 /* Smoke is a grey theme, not a black one: its cards keep the grey. */
 :root[data-theme='smoke'] {
-  --card-fill: linear-gradient(165deg, rgb(56 60 67 / .64), rgb(48 51 58 / .7));
+  --card-fill: linear-gradient(165deg, rgb(54 58 65 / .68), rgb(46 49 56 / .74));
   --card-light: blur(38px) saturate(1.9) contrast(.75) brightness(.72);
 }
 @layer components {

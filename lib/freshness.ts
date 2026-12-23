@@ -52,7 +52,9 @@ const QUIET_PREFIXES = ['/api/reminders'];
   screen that made them already shows them, and reloading it mid-drag would
   fight the hand on the mouse.
 */
-const LOCAL_PREFIXES = ['/api/board', '/api/trades/positions', '/api/drawings', '/api/themes', '/api/backgrounds', '/api/screenshot-settings'];
+const LOCAL_PREFIXES = ['/api/board', '/api/trades/positions', '/api/drawings', '/api/themes', '/api/backgrounds', '/api/screenshot-settings',
+  // A small copy of a screenshot, made in the background: nothing in the journal changed.
+  '/api/thumbs'];
 
 /*
   Live updates. Every other successful write is announced as JOURNAL_CHANGED
