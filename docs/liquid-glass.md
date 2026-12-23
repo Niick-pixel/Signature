@@ -429,3 +429,15 @@ during a scroll. Measured frame by frame, the tear was the same with the frost a
 tore too: the browser moved the composited layers at once and repainted the text a frame later. The box a lens
 scrolls in is now marked (`data-lg-scroller`, LiquidEngine) and composited whole (`will-change: scroll-position`):
 no torn frames at 100% and 125%, and the lenses bend live throughout.
+
+## Glass rules
+
+1. Glass is for controls that float above content: the tabs, a strip of controls, the main button, windows, menus.
+2. Cards, lists, tables, charts and text are calm surfaces: a near-solid fill and a soft edge, no blur, no bending.
+3. No glass on glass. A group of controls shares one strip (`components/glass/GlassStrip.tsx`) and lies flat on it.
+4. At most six pieces on a screen at rest. New trade is the one tinted button.
+5. Where there are numbers, reading comes first.
+6. Nothing that holds glass may have its own frost, filter, opacity, mask or blend mode (an e2e check walks every screen).
+7. Another program in front (`html[data-away]`): the lit rims step back.
+
+Applied so far: Home and the title bar.

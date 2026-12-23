@@ -3287,6 +3287,28 @@ await check('Strategies: customised, given a rubric, tested on it, duplicated an
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Glass rules on Home: at most six pieces of glass at rest, none on another, calm cards, and quiet rims behind another program', async () => {
+  for (const nav of ['top', 'side']) {
+    const { page, errors } = await open({ width: 1440, height: 900 }, { nav, glassStyle: 'liquid' });
+    await page.goto(`${BASE}/dashboard`);
+    await page.waitForFunction(() => document.querySelectorAll('[data-strip-glass][data-lg-on]').length >= 3, null, { timeout: 10000 });
+    const r = await page.evaluate(() => {
+      const on = [...document.querySelectorAll('[data-lg-on]')].filter((e) => e.offsetWidth);
+      return { n: on.length, nested: on.filter((e) => e.parentElement.closest('[data-lg-on]')).length,
+        flat: [...document.querySelectorAll('[data-strip] .bar-ctl')].every((e) => e.dataset.lgOn == null),
+        frosted: [...document.querySelectorAll('[data-dashboard] .glass')].filter((e) => getComputedStyle(e).backdropFilter !== 'none').length };
+    });
+    expect(r.n <= 6 && r.nested === 0 && r.flat && r.frosted === 0, `${nav}: ${JSON.stringify(r)}`);
+    const rim = (test, why) => page.waitForFunction(`(${test})(Number(getComputedStyle(document.querySelector('[data-strip-glass][data-lg-on]'), '::after').opacity))`, null, { timeout: 5000 }).catch(() => expect(false, why));
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await rim('(o) => o < 0.4', 'the rims step back behind another program');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await rim('(o) => o > 0.85', 'and come back');
+    await page.context().close();
+    expect(!errors.length, errors.join(' | '));
+  }
+});
+
 // Last on purpose: it answers today's check-in, which the checks above need still open.
 await check('Morning check-in: an intention is a tap, readiness is a shape, both saved in the day and shown in Today; recent form is by the rules', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', sidebar: 'everywhere' });

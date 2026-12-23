@@ -1764,6 +1764,23 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 .bar-ctl[data-bar='primary'][data-lg-on] { --lg-tint: rgb(var(--accent) / 0.86); --lg-glow: rgb(255 255 255 / 0.16); }
 .bar-ctl[data-bar='primary'][data-lg-on]:hover { --lg-tint: rgb(var(--accent) / 0.94); }
 
+/*
+  Glass rules (docs/liquid-glass.md). A strip is one piece of glass under a group of controls (GlassStrip); the
+  controls lie flat on it and only answer the pointer with a soft fill. Its glass is a layer of its own.
+*/
+[data-strip-glass] { position: absolute; inset: -3px; border-radius: 17px; pointer-events: none; }
+[data-strip]:has(> [data-strip-glass][data-lg-on]) > :not([data-strip-glass]) { z-index: 1; }
+[data-strip]:has(> [data-strip-glass][data-lg-on]) :is(.bar-ctl:not([data-bar='primary']), .bar-seg) { border-color: transparent; background: transparent; box-shadow: none; }
+[data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:not([data-bar='primary']):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+[data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: rgb(var(--accent) / 0.14); }
+[data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:focus-visible { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.6); }
+/* Home's cards are paper: a soft edge and a shadow, no blur, so the numbers sit on one even ground. */
+:root[data-glass='liquid'] [data-dashboard] .glass:not([data-lg-on], [data-drop-reveal]) { backdrop-filter: none; }
+:root[data-glass='liquid'][data-wallpaper] [data-dashboard] .glass:not([data-lg-on], [data-drop-reveal]) { background: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
+/* Another program in front: the lit rims and the shadows step back. Nothing is rebuilt. */
+[data-lg-on]::after { transition: opacity 220ms ease; }
+:root[data-away] [data-lg-on]:not([data-glass-drop])::after { opacity: 0.35; }
+
 /* The levels below Lens (lib/glass/tier): Solid takes the blur off every glass surface. */
 :root[data-glass='liquid'][data-glass-tier='solid'] { --glass-blur: none; }
 

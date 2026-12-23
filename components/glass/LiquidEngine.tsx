@@ -29,6 +29,8 @@ export const TYPING_IDLE = 800;
 // Not inside a widget's scroll box: its edge fade is a mask, which would cut the lens off from what is
 // behind it (the backdrop-root rule). Those controls get the shadow-drawn rim instead (globals.css).
 const TARGETS = '.bar-ctl, [data-liquid]';
+/** A control on a shared strip (GlassStrip) lies flat on the strip's glass: glass never sits on glass. */
+const onStrip = (el: HTMLElement) => el.matches(".bar-ctl:not([data-bar='primary'])") && !!el.closest('[data-strip]');
 /**
  * The box this lens scrolls in is moved as one piece (globals.css, [data-lg-scroller]). Left to itself the
  * browser moves the glass and the previews at once and repaints the text around them a frame later, so they
@@ -86,7 +88,7 @@ export function LiquidEngine() {
     const resize = new ResizeObserver((entries) => { for (const e of entries) fit(e.target as HTMLElement); });
 
     const scan = () => {
-      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]'))) : new Set<HTMLElement>();
+      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]') && !onStrip(el))) : new Set<HTMLElement>();
       for (const [el, s] of surfaces) {
         if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); resize.unobserve(el); }
       }
@@ -142,8 +144,14 @@ export function LiquidEngine() {
     };
     document.addEventListener('input', onInput, true);
 
+    // Another program in front: the glass goes quiet (globals.css, [data-away]).
+    const away = () => { root.dataset.away = ''; };
+    const back = () => { delete root.dataset.away; };
+    window.addEventListener('blur', away); window.addEventListener('focus', back);
+
     return () => {
       document.removeEventListener('input', onInput, true);
+      window.removeEventListener('blur', away); window.removeEventListener('focus', back); back();
       for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }
       if (frame) cancelAnimationFrame(frame);
       dom.disconnect(); attrs.disconnect(); resize.disconnect(); offTier();

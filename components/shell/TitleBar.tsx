@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
 import { pullFor, slideKeyframes, type Rect } from '@/lib/glass/slide';
 import { Wordmark } from './Wordmark';
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { CheckInChip } from './MorningCheckIn';
 import { CockpitButton } from '@/components/cockpit/CockpitLauncher';
 import { UpdateChip } from './UpdateChip';
@@ -272,11 +273,13 @@ export function TitleBar() {
 
       {/* Right-hand side, clear of the window buttons (see the padding above). */}
       <div ref={chipsRef} className={`relative ml-auto flex min-w-0 items-center justify-end ${crowded ? '' : 'xl:max-w-[var(--chips-max)]'}`}>
-        {prefs.nav === 'side' && <div className="mr-1.5"><BarSwitches compact /></div>}
-        <UpdateChip />
-        <NotificationBell />
-        <CockpitButton />
-        <CheckInChip />
+        {prefs.nav === 'side' && <div className="mr-4"><BarSwitches compact /></div>}
+        <GlassStrip className="flex min-w-0 items-center" data-bar-chips="">
+          <UpdateChip />
+          <NotificationBell />
+          <CockpitButton />
+          <CheckInChip />
+        </GlassStrip>
         {/* New trade, here on every screen with the tabs on top (in the rail otherwise):
             last, so the chips that come and go never move it. */}
         <motion.div whileTap={press} whileHover={{ y: -1 }} transition={spring} className="ml-2 flex items-center" data-titlebar-new>

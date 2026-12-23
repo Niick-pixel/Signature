@@ -8,6 +8,7 @@ import { BarButton } from '@/components/ui/BarButton';
 import { JournalFilterChip, JournalFilterPanel, useJournalFilter } from '@/components/filters/JournalFilters';
 import { useEffect, useState } from 'react';
 import { QuoteOfDay } from '@/components/personal/QuoteOfDay';
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { Card } from './Card';
 import { useLiveTick } from '@/lib/useLive';
 import { DashRow, DashRowEditor } from './DashRow';
@@ -59,14 +60,14 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
     <div className="mx-auto flex w-full max-w-[var(--page-wide)] flex-col px-6 pb-6 pt-4 xl:h-full" data-dashboard>
       <InTitleBar
         merged={<MergedHeader title="Home" data="dashboard" sub={<>{new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · {scope}</>}>
-          <div className="flex items-center gap-1.5" data-dash-accounts>
+          <GlassStrip className="mr-[3px] flex items-center gap-1.5" data-dash-accounts="">
           <JournalFilterChip filter={jf} open={open} onToggle={() => setOpen((o) => !o)} />
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
           <ShareButton period="week" day={today} account={prefs.dashWorld === 'backtest' ? BACKTEST : undefined} />
           {/* A control, not a figure: the filter never hides where backtest days are planned. */}
           <ReplayDayControl />
-</div>
+          </GlassStrip>
         </MergedHeader>}
         inline={
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -78,14 +79,14 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           {/* Today's line, in the header — its own place, whatever the cards below show. */}
           {prefs.quoteOnDashboard && <QuoteOfDay inline className="mt-0.5 max-w-[44rem]" />}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5" data-dash-accounts>
+        <GlassStrip className="flex flex-wrap items-center gap-1.5" data-dash-accounts="">
           <JournalFilterChip filter={jf} open={open} onToggle={() => setOpen((o) => !o)} />
           <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
           <ShareButton period="week" day={today} account={prefs.dashWorld === 'backtest' ? BACKTEST : undefined} />
           {/* A control, not a figure: the filter never hides where backtest days are planned. */}
           <ReplayDayControl />
-        </div>
+        </GlassStrip>
       </header>
         } />
       {/* In the title bar there is no room for the quote of the day: it heads the page instead. */}

@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import type { Preferences } from '@/lib/preferences';
 import { usePreferences } from './PreferencesProvider';
 
@@ -32,7 +33,7 @@ export function BarSwitches({ compact = false }: { compact?: boolean }) {
   const next = WORLDS[picked ? 0 : (at + 1) % WORLDS.length];
   const money = prefs.dashUnit === 'money';
   return (
-    <div className="flex shrink-0 items-center gap-1.5" data-bar-switches>
+    <GlassStrip className="flex shrink-0 items-center gap-1.5" data-bar-switches="">
       {scoped && !compact && (
         <div className="bar-seg !hidden min-[1500px]:!inline-flex" role="group" aria-label="Which trades">
           {WORLDS.map(([k, label, title]) => (
@@ -60,6 +61,6 @@ export function BarSwitches({ compact = false }: { compact?: boolean }) {
           {prefs.hidePnl && <path d="M3.5 16.5 16.5 3.5" />}
         </svg>
       </motion.button>
-    </div>
+    </GlassStrip>
   );
 }
