@@ -147,6 +147,9 @@ export function TitleBar() {
     };
     lift(true);
     const move = el.animate(keyframes, { duration, easing: 'linear' });
+    // Its fill clears as it sets off and is back as it lands, so becoming glass is never a jump.
+    const flat = 'var(--glass-fill-strong)', clear = 'rgb(255 255 255 / 0.03)';
+    el.animate({ '--lg-fill': [flat, clear, clear, flat], offset: [0, 0.14, 0.6, 1] } as PropertyIndexedKeyframes, { duration, easing: 'linear' });
     move.onfinish = () => { if (el.isConnected) lift(false); };
     // The icons between glide to their new places, and the new tab's name comes out from behind its icon.
     navRef.current?.querySelectorAll<HTMLElement>('[data-tab-in]').forEach((n) => {

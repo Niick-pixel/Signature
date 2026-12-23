@@ -25,8 +25,9 @@ export const WALLPAPER_LABEL: Record<Wallpaper, string> = {
   both: 'Ribbon & Waves', ribbon: 'Ribbon', waves: 'Waves', silk: 'Silk', soft: 'Soft colour', session: 'Session light', discipline: 'Discipline glow', plain: 'Plain',
 };
 
-/** The form each one takes (lib/glass/wallpaperShaders). */
-export const WALLPAPER_FORM: Record<Exclude<Wallpaper, 'plain' | 'soft'>, Form> = {
+/** What draws each one: a form (lib/glass/wallpaperShaders), or the glass kit's backdrop. */
+export const WALLPAPER_FORM: Record<Exclude<Wallpaper, 'plain' | 'soft'>, Form> & { soft: 'backdrop' } = {
+  soft: 'backdrop',
   both: 'ribbon', ribbon: 'ribbon', waves: 'waves', silk: 'silk', session: 'waves', discipline: 'silk',
 };
 

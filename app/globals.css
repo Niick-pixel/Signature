@@ -1757,8 +1757,8 @@ html[data-glass='liquid'] .lg.lg-sheet { --lg-fill: color-mix(in srgb, var(--bg-
 [data-tab-capsule] [data-lg-sel].lg { position: absolute; border-radius: 9999px; }
 .lg:focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
 /* The chosen tab: flat and quiet at rest, almost clear while it is a lens, and its fill comes back as it lands. */
-[data-tab-capsule] [data-lg-sel] { transition: background-color .35s, box-shadow .35s; }
-html[data-glass='liquid'] [data-tab-capsule] [data-lg-sel].lg { --lg-fill: rgb(255 255 255 / .03); box-shadow: 0 8px 22px rgb(0 0 0 / .22), inset 0 0 10px rgb(255 255 255 / .16) !important; }
+@property --lg-fill { syntax: '<color>'; inherits: true; initial-value: transparent; }
+html[data-glass='liquid'] [data-tab-capsule] [data-lg-sel].lg { transition: none; --lg-fill: rgb(255 255 255 / .03); box-shadow: 0 8px 22px rgb(0 0 0 / .22), inset 0 0 10px rgb(255 255 255 / .16) !important; }
 /* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
 html[data-glass='liquid'] .lg:is([data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
 /* Another program in front: the lit rims step back. */

@@ -457,3 +457,21 @@ no torn frames at 100% and 125%, and the lenses bend live throughout.
 10. The daily welcome keeps two pieces: the big pane and Start trading.
 
 Applied to every screen, window, menu, Settings page and the daily welcome.
+
+## The glass kit
+
+`lib/glass/kit/glass.js` and `glass.css` are the kit's own files, version 2. They are never edited: a new version replaces both.
+`lib/glass/kitSurface.ts` puts it on the title bar's capsules, every toolbar strip, New trade, the moving tab pill and the
+Settings window; `LiquidEngine` still decides when (the setting, the level, the theme). Everything else keeps the app's own lens for now.
+
+- Numbers: bars and New trade take the kit's defaults; Settings is depth 46, bezel 38, blur 18; the pill is the kit's thumb.
+- Change a fill only through `--lg-fill`: bars 20 to 25%, Settings 62%, New trade its tint.
+- The app's own lens rules are written `[data-lg-on]:where(:not(.lg))`, so they never draw on the kit's pieces.
+- The kit's `position` and `border-radius` have no priority, but the app's utility classes sit in a layer and lose to them.
+  Whatever becomes a kit piece states both in `globals.css`.
+- The tab pill is glass only while it moves. The tabs stay links, so the kit's switch (radio buttons) is not used, only its lens.
+- Settings: the names sit on the glass past the 38px bezel, the options on a solid panel, and nothing inside is glass.
+- A window in flight or being typed in is frost alone; its lens forms when it lands.
+- Done means: `stripes()` visibly curl at every rim, `glassDoctor()` says `ok: true`, and you have looked at the picture. The doctor
+  does not notice a window that is off its place.
+- A screenshot cropped to a small piece loses the lens: take the whole page and crop it.
