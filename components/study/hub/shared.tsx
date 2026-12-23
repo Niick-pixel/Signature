@@ -6,7 +6,7 @@ export const rTone = (v: number | null) => (v == null || Math.abs(v) < 0.05 ? 'v
 export const shotSrc = (shot: string, w = 900) => `/api/screenshots/${shot}?w=${w}`;
 
 export function Card({ children, className = '', ...rest }: { children: React.ReactNode; className?: string } & Record<`data-${string}`, string | number | undefined>) {
-  return <section {...rest} className={`glass rounded-[calc(20px*var(--rk))] p-5 ${className}`}>{children}</section>;
+  return <section {...rest} className={`glass lg-card rounded-[calc(20px*var(--rk))] p-5 ${className}`}>{children}</section>;
 }
 export function Head({ title, right }: { title: string; right?: React.ReactNode }) {
   return (

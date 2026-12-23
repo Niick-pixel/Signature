@@ -73,7 +73,7 @@ export function GoalsView({ inWindow = false }: { inWindow?: boolean } = {}) {
         inline={header} />}
 
       {rows && !live.length && (
-        <div className="glass rounded-[calc(20px*var(--rk))] px-6 py-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }}>
+        <div className="glass lg-card rounded-[calc(20px*var(--rk))] px-6 py-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }}>
           No goals yet. Pick one habit you keep breaking — one is plenty to start.
         </div>
       )}
@@ -94,7 +94,7 @@ export function GoalsView({ inWindow = false }: { inWindow?: boolean } = {}) {
           <Reveal open={showArchived}>
             <ul className="mt-3 space-y-2">
               {archived.map((r) => (
-                <li key={r.goal.id} className="glass flex items-center justify-between gap-3 rounded-[calc(14px*var(--rk))] px-4 py-2.5 text-[12.5px]">
+                <li key={r.goal.id} className="glass lg-card flex items-center justify-between gap-3 rounded-[calc(14px*var(--rk))] px-4 py-2.5 text-[12.5px]">
                   <span>{r.goal.title}</span>
                   <span className="flex items-center gap-3 tabular-nums" style={{ color: 'var(--text-dim)' }}>
                     kept {pct(r.progress.share)} · best run {r.progress.best}
@@ -130,7 +130,7 @@ function GoalCard({ row, week, checkin, past, onArchive, onDelete, onCheckin }: 
   const ended = g.end_day && g.end_day < localDay();
 
   return (
-    <div className="glass rounded-[calc(20px*var(--rk))] px-5 py-4" data-goal-card={g.kind}>
+    <div className="glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4" data-goal-card={g.kind}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold tracking-tight">{g.title}</h2>

@@ -109,11 +109,11 @@ export function Tooltips() {
             translateX: tip.side === 'right' ? '0%' : tip.side === 'left' ? '-100%' : '-50%',
             translateY: tip.side ? '-50%' : tip.below ? '0%' : '-100%',
             transformOrigin: tip.side === 'right' ? 'left center' : tip.side === 'left' ? 'right center' : tip.below ? 'top center' : 'bottom center',
-            background: 'color-mix(in srgb, var(--bg-raised) 96%, transparent)',
+            background: 'color-mix(in srgb, var(--bg-raised) 88%, transparent)',
             borderColor: 'var(--glass-stroke)',
             color: 'var(--text)',
             boxShadow: 'var(--shadow-card)',
-            backdropFilter: 'blur(10px)',
+            backdropFilter: 'blur(14px) saturate(1.6)',
           }}
         >
           {tip.text}

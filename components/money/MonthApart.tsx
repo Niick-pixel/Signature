@@ -13,7 +13,7 @@ const sR = (v: number) => `${signed(v, 1)}R`;
 function Bars({ title, rows, empty }: { title: string; rows: Bucket[]; empty: string }) {
   const max = Math.max(0.0001, ...rows.map((b) => Math.abs(b.r)));
   return (
-    <div className="glass flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-apart={title}>
+    <div className="glass lg-card flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-apart={title}>
       <h3 className="mb-1 text-[12.5px] font-semibold">{title}</h3>
       {rows.some((b) => b.n) ? (
         <div className="space-y-0.5">
@@ -50,7 +50,7 @@ export function MonthApart({ data, month }: { data: Apart; month: string }) {
       <Bars title={`${month} by weekday`} rows={data.weekday} empty="Nothing traded this month." />
       <Bars title="By session" rows={data.session} empty="Nothing traded this month." />
       <Bars title="By grade" rows={data.grade} empty="No graded trades this month." />
-      <div className="glass flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-apart="streaks">
+      <div className="glass lg-card flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-apart="streaks">
         <h3 className="mb-1.5 text-[12.5px] font-semibold">How the days ran</h3>
         <div className="grid grid-cols-2 gap-1">
           {fig('Now', streak.current.kind ? `${streak.current.days} ${streak.current.kind}` : '—', streak.current.kind === 'green' ? WIN : streak.current.kind === 'red' ? LOSS : undefined, 'days in a row')}

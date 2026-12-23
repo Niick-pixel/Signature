@@ -28,7 +28,7 @@ export function VerdictChip({ v, title }: { v: Verdict | null | undefined; title
 /** A glass card with a heading — sections A–D, always open. */
 export function Card({ title, help, right, children, data }: { title: string; help?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; data?: string }) {
   return (
-    <section className="glass rounded-[calc(20px*var(--rk))] px-5 py-4" data-card={data ?? ''}>
+    <section className="glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4" data-card={data ?? ''}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}{help && <Help>{help}</Help>}</h2>
         {right}
@@ -48,7 +48,7 @@ export function Collapsible({ id, title, summary, help, children, open, locked }
   locked?: string | null;
 }) {
   return (
-    <details className="glass group/sec rounded-[calc(20px*var(--rk))]" open={open} data-section={id}>
+    <details className="glass lg-card group/sec rounded-[calc(20px*var(--rk))]" open={open} data-section={id}>
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 [&::-webkit-details-marker]:hidden">
         <span className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</span>
         {help && <Help>{help}</Help>}

@@ -43,7 +43,7 @@ export default async function BlindPage() {
           </header>
             </>} />
           <BlindSession items={items} />
-          <section className="glass grid gap-5 rounded-[calc(20px*var(--rk))] px-5 py-4 text-[12px] md:grid-cols-2" data-blind-stats>
+          <section className="glass lg-card grid gap-5 rounded-[calc(20px*var(--rk))] px-5 py-4 text-[12px] md:grid-cols-2" data-blind-stats>
             <div>
               <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>Do you grade the same setup the same way?</div>
               <p style={{ color: 'var(--text-dim)' }}>{kappa.kappa == null ? `Needs setups graded blind twice, ${14} or more days apart (${kappa.n} so far).` : <>Weighted kappa <b style={{ color: 'var(--text)' }}>{kappa.kappa.toFixed(2)}</b> over {kappa.n} repeats — 1 is the same grade every time, 0 is chance.</>}</p>

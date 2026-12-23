@@ -46,7 +46,7 @@ export function BacktestCard({ trades }: { trades: Trade[] }) {
   const priced = { length: m.priced };
 
   return (
-    <div data-backtest-card className="glass rounded-[calc(24px*var(--rk))] p-6">
+    <div data-backtest-card className="glass lg-card rounded-[calc(24px*var(--rk))] p-6">
       <div className="flex items-start justify-between gap-3">
         <span className="text-[11px] font-medium uppercase tracking-[0.07em]" style={{ color: 'var(--text-faint)' }}>
           Backtest — replayed trades

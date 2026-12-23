@@ -29,7 +29,7 @@ export function PathTabs({ tabs, current, onNew }: { tabs: PathTab[]; current: s
         return (
           <button key={t.meta.id} type="button" data-path-tab={t.meta.id} aria-current={on ? 'page' : undefined}
             onClick={() => { if (!on) goTo(router, t.meta.id); }}
-            className="glass group relative flex min-w-[9.5rem] flex-col gap-1.5 overflow-hidden rounded-[calc(16px*var(--rk))] px-3.5 py-2 text-left transition-transform active:scale-[0.98]"
+            className="glass lg-card group relative flex min-w-[9.5rem] flex-col gap-1.5 overflow-hidden rounded-[calc(16px*var(--rk))] px-3.5 py-2 text-left transition-transform active:scale-[0.98]"
             style={on ? { borderColor: 'rgb(var(--accent) / 0.55)', boxShadow: '0 0 0 1px rgb(var(--accent) / 0.25)' } : undefined}>
             <span className="flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: on ? 'var(--text)' : 'var(--text-dim)' }}>
               <span className="truncate">{t.meta.name}</span>
@@ -66,7 +66,7 @@ export function PathInfo({ meta, progress, onEdit }: { meta: PathMeta; progress:
     return out;
   };
   return (
-    <section className="glass flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[calc(22px*var(--rk))] px-5 py-4" data-path-info>
+    <section className="glass lg-card flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[calc(22px*var(--rk))] px-5 py-4" data-path-info>
       <div className="min-w-[14rem] flex-1">
         {meta.why ? <p className="max-w-[48rem] text-[12.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>{meta.why}</p>
           : <button type="button" className="text-[12px]" style={{ color: 'var(--text-faint)' }} onClick={onEdit}>Why this path? Add a line in Edit.</button>}

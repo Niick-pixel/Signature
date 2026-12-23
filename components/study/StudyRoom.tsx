@@ -27,10 +27,10 @@ import { ColdRead } from './hub/ColdRead';
 import { DailyQuestion } from './hub/DailyQuestion';
 import { Lessons } from './hub/Lessons';
 import { WatchLater } from './hub/WatchLater';
-import { APlusGallery } from './hub/APlusGallery';
+import { DailySetup } from './hub/DailySetup';
 
-const TABS: HubTab[] = ['today', 'review', 'question', 'lessons', 'notes', 'gallery', 'later', 'cold'];
-const TAB_LABEL: Record<HubTab, string> = { today: 'Today', review: 'Trade review', question: 'Question', lessons: 'Lessons', notes: 'Notes', gallery: 'A+ gallery', later: 'Watch later', cold: 'Cold Read' };
+const TABS: HubTab[] = ['today', 'setup', 'review', 'question', 'lessons', 'notes', 'later', 'cold'];
+const TAB_LABEL: Record<HubTab, string> = { today: 'Today', setup: 'A+ setup', review: 'Trade review', question: 'Question', lessons: 'Lessons', notes: 'Notes', later: 'Watch later', cold: 'Cold Read' };
 const TAB_KEY = 'signature:study-tab';
 
 interface LinkedTrade { id: string; role: 'example' | 'counter'; date: string; undated: boolean; setup: string; direction: string; account: string; outcome: string; r: number | null; grade: string; shot: string | null }
@@ -71,6 +71,8 @@ export function StudyRoom() {
   useEffect(() => {
     // ?tab= (a notification's link) wins over the remembered tab.
     const asked = new URLSearchParams(window.location.search).get('tab') as HubTab | null;
+    // The gallery became the daily setup.
+    if ((asked as string) === 'gallery') { setTab('setup'); return; }
     if (asked && TABS.includes(asked)) { setTab(asked); return; }
     try { const v = window.localStorage.getItem(TAB_KEY) as HubTab | null; if (v && TABS.includes(v)) setTab(v); } catch { /* fresh */ }
   }, []);
@@ -119,7 +121,7 @@ export function StudyRoom() {
       <div className={`flex flex-wrap items-end justify-between gap-4 ${reading ? 'hidden' : ''}`}>
         <div>
           <h1 className="text-[24px] font-semibold tracking-tight">Study room</h1>
-          <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>Study what costs you: a hard question a day, your lessons, notes and videos.</p>
+          <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>Study what costs you: your best setups, a hard question a day, your lessons, notes and videos.</p>
         </div>
         <div className="flex items-center gap-4">
           {totals && (
@@ -180,11 +182,11 @@ export function StudyRoom() {
         {tab === 'question' && <DailyQuestion />}
         {tab === 'lessons' && <Lessons />}
         {tab === 'later' && <WatchLater onOpenNote={openNote} />}
-        {tab === 'gallery' && <APlusGallery />}
-        {tab === 'cold' && <ColdRead onReading={setReading} />}
+        {tab === 'setup' && <DailySetup />}
+        {tab === 'cold' && <ColdRead onReading={setReading} onExit={() => go('today')} />}
         {tab === 'notes' && (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-          <aside className="glass flex max-h-[calc(100dvh-14rem)] min-h-[24rem] flex-col rounded-[calc(20px*var(--rk))] p-3" data-card>
+          <aside className="glass lg-card flex max-h-[calc(100dvh-14rem)] min-h-[24rem] flex-col rounded-[calc(20px*var(--rk))] p-3" data-card>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search notes" aria-label="Search notes" className={INPUT} style={ST} />
             <div className="mt-2 flex flex-wrap gap-1">
               {(['all', ...STUDY_KINDS] as const).map((k) => (
@@ -215,7 +217,7 @@ export function StudyRoom() {
             const rest = (notes ?? []).filter((x) => x.id !== selected);
             setNotes(rest); setSelected(rest[0]?.id ?? null); void loadNotes();
           }} /> : (
-            <div className="glass grid min-h-[24rem] place-items-center rounded-[calc(20px*var(--rk))] text-[12.5px]" style={{ color: 'var(--text-faint)' }} data-card>Pick a note, or start one.</div>
+            <div className="glass lg-card grid min-h-[24rem] place-items-center rounded-[calc(20px*var(--rk))] text-[12.5px]" style={{ color: 'var(--text-faint)' }} data-card>Pick a note, or start one.</div>
           )}
         </div>
         )}
@@ -264,7 +266,7 @@ function Editor({ id, onChanged, onDeleted }: { id: string; onChanged: () => voi
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void patch({ title: v.title, body: v.body, url: v.url, tags: v.tags.split(',').map((t) => t.trim()).filter(Boolean) }), 600);
   };
-  if (!d) return <div className="glass min-h-[24rem] rounded-[calc(20px*var(--rk))]" data-card />;
+  if (!d) return <div className="glass lg-card min-h-[24rem] rounded-[calc(20px*var(--rk))]" data-card />;
   const n = d.note;
   const remove = async () => {
     if (!(await confirm({ title: 'Delete this note?', body: 'Its text and video marks go. The trades it links to stay as they are.', action: 'Delete note' }))) return;
@@ -279,7 +281,7 @@ function Editor({ id, onChanged, onDeleted }: { id: string; onChanged: () => voi
   };
 
   return (
-    <section className="glass min-w-0 rounded-[calc(20px*var(--rk))] px-6 py-5" data-card data-study-editor={n.kind}>
+    <section className="glass lg-card min-w-0 rounded-[calc(20px*var(--rk))] px-6 py-5" data-card data-study-editor={n.kind}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1">
           {STUDY_KINDS.map((k) => (

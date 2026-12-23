@@ -159,7 +159,7 @@ export function Stat({
     : tone === 'loss' ? 'rgb(var(--outcome-loss))'
     : 'var(--text)';
   return (
-    <div className="glass rounded-[calc(18px*var(--rk))] px-4 py-3.5" data-card>
+    <div className="glass lg-card rounded-[calc(18px*var(--rk))] px-4 py-3.5" data-card>
       <div className="flex items-start justify-between gap-2">
         <div className="text-[10px] uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>
           {label}
@@ -224,7 +224,7 @@ export function Panel({ title, note, n, children, tight = false }: {
       card, so the whole page looked fogged. The sample badge in the corner
       says "small sample" instead; the numbers stay readable.
     */
-    <section className={`glass rounded-[calc(24px*var(--rk))] ${tight ? 'px-5 py-4' : 'p-6'}`} data-card>
+    <section className={`glass lg-card rounded-[calc(24px*var(--rk))] ${tight ? 'px-5 py-4' : 'p-6'}`} data-card>
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-[14px] font-semibold tracking-tight">{title}</h2>
         {n != null && <Sample n={n} />}

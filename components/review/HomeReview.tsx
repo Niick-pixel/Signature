@@ -126,8 +126,8 @@ export function HomeReview({ sheet = false }: { sheet?: boolean }) {
       <div data-home-column="sheet" className="flex flex-col items-stretch gap-2">
         {!hidden.includes('strip') && <SessionStripView strip={strip} onHide={() => hide('strip')} />}
         {!hidden.includes('focus') && <FocusPill data={focus} onChanged={load} />}
-        {visible && data?.mode === 'before' && <section className="glass rounded-[calc(18px*var(--rk))] p-4" data-home-review="before"><Before b={data.before} /></section>}
-        {visible && data?.mode === 'close' && <section className="glass rounded-[calc(18px*var(--rk))] p-4" data-home-review="close"><Close lines={data.close} /></section>}
+        {visible && data?.mode === 'before' && <section className="glass lg-card rounded-[calc(18px*var(--rk))] p-4" data-home-review="before"><Before b={data.before} /></section>}
+        {visible && data?.mode === 'close' && <section className="glass lg-card rounded-[calc(18px*var(--rk))] p-4" data-home-review="close"><Close lines={data.close} /></section>}
         {!visible && <p className="text-[12.5px]" style={{ color: 'var(--text-faint)' }}>Nothing to show right now — trades in progress.</p>}
       </div>
     ) :
@@ -154,7 +154,7 @@ export function HomeReview({ sheet = false }: { sheet?: boolean }) {
       ) : (
         <motion.section key="card" data-home-review={data!.mode}
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8, transition: exitQuick }} transition={springSoft}
-          className="glass w-full rounded-[calc(20px*var(--rk))] p-4"
+          className="glass lg-card w-full rounded-[calc(20px*var(--rk))] p-4"
           style={{ background: 'color-mix(in srgb, var(--bg-raised) 95%, transparent)', borderColor: 'rgb(var(--accent) / 0.35)',
             boxShadow: 'var(--shadow-panel), 0 0 26px -12px rgb(var(--accent) / 0.55)' }}>
           <div className="flex items-baseline justify-between gap-2">

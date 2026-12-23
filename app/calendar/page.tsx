@@ -313,7 +313,7 @@ function NavLink({ href, label }: { href: string; label: string }) {
 function SeveralCard({ rows, month }: { rows: Array<{ key: string; n: number; r: number; usd: number | null; backtest: boolean }>; month: string }) {
   const tone = (v: number) => (v > 0 ? 'rgb(var(--outcome-win))' : v < 0 ? 'rgb(var(--outcome-loss))' : 'var(--text-dim)');
   return (
-    <div className="glass rounded-[calc(22px*var(--rk))] p-5" data-several-accounts>
+    <div className="glass lg-card rounded-[calc(22px*var(--rk))] p-5" data-several-accounts>
       <div className="text-[11px] font-medium uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{month} · {rows.length} accounts together</div>
       <ul className="mt-3 space-y-2">
         {rows.map((x) => (

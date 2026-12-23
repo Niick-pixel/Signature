@@ -371,7 +371,7 @@ function Group({ g, folded, onToggle, onOpen, onPeek }: {
   const tone = s.totalR > 0 ? 'var(--outcome-win)' : s.totalR < 0 ? 'var(--outcome-loss)' : null;
   return (
     <section data-library-group={g.key}>
-      <button type="button" onClick={onToggle} aria-expanded={!folded} data-library-head className="flex w-full flex-wrap items-baseline gap-x-5 gap-y-1 text-left">
+      <button type="button" onClick={onToggle} aria-expanded={!folded} data-library-head className="lg-card rounded-[calc(14px*var(--rk))] px-4 py-2 flex w-full flex-wrap items-baseline gap-x-5 gap-y-1 text-left">
         <span className="flex items-center gap-2">
           <span aria-hidden className="text-[10px] transition-transform" style={{ color: 'var(--text-faint)', transform: folded ? 'rotate(-90deg)' : 'none', display: 'inline-block' }}>▾</span>
           <span className="size-2 rounded-full" style={{ background: `rgb(${g.accent})` }} />
@@ -383,7 +383,7 @@ function Group({ g, folded, onToggle, onOpen, onPeek }: {
         <Stat label="Avg grade" value={s.avgGrade == null ? '—' : gradeLetter(Math.round(s.avgGrade))} />
       </button>
       {!folded && (
-        <div className="mt-2 overflow-hidden rounded-[calc(12px*var(--rk))] border" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)' }}
+        <div className="lg-card mt-2 overflow-hidden rounded-[calc(16px*var(--rk))]"
           onMouseLeave={() => onPeek(null)}>
           {g.trades.slice(0, limit).map((t, i) => <Row key={t.id} t={t} first={i === 0} onOpen={onOpen} onPeek={onPeek} />)}
         </div>
@@ -449,10 +449,10 @@ const Row = memo(function Row({ t, first, onOpen, onPeek }: { t: Trade; first: b
   return (
     <button type="button" onClick={() => onOpen(t.id)} data-library-row={t.id}
       onMouseEnter={(e) => onPeek(t, e.currentTarget.getBoundingClientRect())}
-      className="grid w-full items-center gap-3 px-3 py-2 text-left text-[12px] hover:bg-[rgb(var(--accent)/0.06)]"
+      className="grid w-full items-center gap-3 px-3 py-2 text-left text-[12px] hover:bg-[var(--card-inset)]"
       style={{
         gridTemplateColumns: '0.5rem 6.5rem 3.2rem minmax(4rem,7rem) minmax(4rem,8rem) minmax(4rem,7rem) 3.6rem 1.7rem minmax(0,1fr) 1rem',
-        borderTop: first ? 'none' : '1px solid var(--glass-stroke)',
+        borderTop: first ? 'none' : '1px solid var(--card-line)',
         contentVisibility: 'auto', containIntrinsicSize: 'auto 2.25rem',
       }}>
       <span className="size-2 rounded-full" style={{ background: `rgb(${out})` }} />

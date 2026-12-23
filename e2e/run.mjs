@@ -2851,7 +2851,7 @@ await check('Trade page: below everything already there, MFE and MAE on the bars
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Cold Read: a replay trade frozen at its decision, no date, a 40 s clock; graded, taken, then what happened beside the logged grade, every stat with its n', async () => {
+await check('Cold Read: a replay trade frozen at its decision, no date, a two-minute clock; graded, taken, then what happened beside the logged grade, every stat with its n', async () => {
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(path.join(dir, 'journal.db'));
   const rp = db.prepare('SELECT t.id FROM trades t JOIN bar_sessions s ON s.id = t.bar_session_id WHERE s.ended_at IS NOT NULL AND t.deleted_at IS NULL LIMIT 1').get();
@@ -2870,8 +2870,8 @@ await check('Cold Read: a replay trade frozen at its decision, no date, a 40 s c
   await page.waitForSelector('[data-replay-chart]');
   const body = await page.locator('[data-cold-item]').innerText();
   expect(!/20\d\d|\b(January|February|March|April|June|July|August|September|October|November|December)\b/.test(body), `no date before the answer: ${body.slice(0, 200)}`);
-  const c0 = parseInt(await page.textContent('[data-cold-clock]'), 10);
-  expect(c0 <= 40 && c0 >= 10, `the clock starts at 40 s: ${c0}`);
+  const c0 = Number(await page.getAttribute('[data-cold-clock]', 'data-cold-clock'));
+  expect(c0 <= 120 && c0 >= 90, `the clock starts at two minutes: ${c0}`);
   // Take without the rows is refused, never saved.
   await page.click('[data-cold-take]');
   await page.waitForSelector('[data-cold-msg]');

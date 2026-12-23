@@ -10,11 +10,12 @@ import { currentTier, onTierChange } from '@/lib/glass/tierStore';
 import type { GlassTier } from '@/lib/glass/tier';
 import { introduceWallpaper, readWallpaper, onWallpaperChange } from '@/lib/glass/wallpaperStore';
 import {
-  TURN_MS, disciplineTone, formAt, hslToUnit, nextScale, sessionLight, themePalette, wallpaperFps,
+  TURN_MS, disciplineTone, formAt, hslToUnit, nextScale, ownPalette, sessionLight, themePalette, wallpaperFps,
   type Hsl, type PlanState, type Wallpaper as Kind,
 } from '@/lib/glass/wallpaper';
 import { loadKit } from '@/lib/glass/kitSurface';
-import { FRAGMENT, VERTEX, type Form } from '@/lib/glass/wallpaperShaders';
+import { FRAGMENT, type Form } from '@/lib/glass/wallpaperShaders';
+import { linkForm as link } from '@/lib/glass/wallpaperStill';
 
 /** One turn into the next (Ribbon & Waves). */
 const FADE_MS = 1800;
@@ -128,7 +129,8 @@ export function Wallpaper() {
       const deep = (c: [Hsl, Hsl, Hsl]) => (dark ? c.map((k) => [k[0], k[1] * 0.85, k[2] - 10] as Hsl) as [Hsl, Hsl, Hsl] : c);
       if (kind === 'session') return { c: deep(sessionLight(nyMinuteAt()).colours), speed: 1 };
       if (kind === 'discipline') { const d = disciplineTone(plan); return { c: deep(d.colours), speed: 0.6 + d.energy }; }
-      return { c: themePalette(rgb('--accent'), dark), speed: 1 };
+      const own = ownPalette(kind, dark);
+      return { c: own ?? themePalette(rgb('--accent'), dark), speed: 1 };
     };
 
     const gl = el.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
@@ -245,30 +247,4 @@ export function Wallpaper() {
       data-wallpaper-form={form}
       className="fixed inset-0 z-[-1] size-full transition-opacity ease-in-out print:hidden" style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE_MS}ms` }} />
   );
-}
-
-/** The form's program, linked and with the one big triangle that covers the screen; null when this machine cannot. */
-function link(gl: WebGLRenderingContext, fragment: string): WebGLProgram | null {
-  const program = gl.createProgram();
-  if (!program) return null;
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    if (!gl.isContextLost()) console.warn('Wallpaper:', gl.getProgramInfoLog(program));
-    return null;
-  }
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const p = gl.getAttribLocation(program, 'p');
-  gl.enableVertexAttribArray(p);
-  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-  return program;
 }

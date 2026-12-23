@@ -97,7 +97,7 @@ export function DailyReviewForm({ day, existing, tradesOnDay }: {
         </GlassStrip>
   </>);
   return (
-    <motion.div {...riseIn} transition={spring} className="glass rounded-[calc(28px*var(--rk))] p-7 sm:p-9">
+    <motion.div {...riseIn} transition={spring} className="glass lg-card rounded-[calc(28px*var(--rk))] p-7 sm:p-9">
       <InTitleBar
         merged={<MergedHeader title={<>Daily review</>} sub={<>{new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, {
               weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',

@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { ReplayChart, type ReplayChartHandle } from '@/components/replay-session/ReplayChart';
-import { clock, DEFAULT_DECISION_SECONDS, ROWS, V2_TARGETS, type RowKey } from '@/lib/decision';
-import { rowsComplete, rowsLetter, type Rows } from '@/lib/coldRead';
+import { clock, ROWS, V2_TARGETS, type RowKey } from '@/lib/decision';
+import { coldLimit, rowsComplete, rowsLetter, type Rows } from '@/lib/coldRead';
 import { TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bars/bars';
 
 /*
@@ -46,7 +46,7 @@ const targetLabel = (v: string | null) => (v ? V2_TARGETS.find((t) => t.value ==
 const pct = (a: number, n: number) => (n ? `${Math.round((a / n) * 100)}%` : '—');
 
 /** `onReading`: a moment is on screen, so the page around it can step aside and leave it the whole height. */
-export function ColdRead({ onReading }: { onReading?: (on: boolean) => void }) {
+export function ColdRead({ onReading, onExit }: { onReading?: (on: boolean) => void; onExit?: () => void }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [item, setItem] = useState<Item | null>(null);
   const [reveal, setReveal] = useState<Reveal | null>(null);
@@ -68,7 +68,7 @@ export function ColdRead({ onReading }: { onReading?: (on: boolean) => void }) {
   };
   const done = () => { setItem(null); setReveal(null); load(); };
 
-  if (item) return <ItemView key={item.readId} item={item} reveal={reveal} onReveal={setReveal} onNext={() => void next(item.kind === 'day' ? 'day' : 'next')} onDone={done} />;
+  if (item) return <ItemView key={item.readId} item={item} reveal={reveal} onReveal={setReveal} onNext={() => void next(item.kind === 'day' ? 'day' : 'next')} onDone={done} onExit={() => { done(); onExit?.(); }} />;
 
   const s = overview?.stats;
   return (
@@ -76,8 +76,16 @@ export function ColdRead({ onReading }: { onReading?: (on: boolean) => void }) {
       <div className="rounded-[calc(18px*var(--rk))] border p-5" style={card}>
         <p className="text-[16px] font-semibold">Cold Read</p>
         <p className="mt-1 max-w-[640px] text-[12.5px] leading-relaxed" style={dim}>
-          One frozen moment, no date and no result. Grade the four rows on the clock, then Take or Pass and a target. Then see what happened.
+          Practice for the moment of deciding. You see one chart stopped in time and decide as if it were live, with nothing to lean on.
         </p>
+        <ol className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-cold-how>
+          {HOW.map((h, i) => (
+            <li key={h.t} className="flex gap-2.5">
+              <StepDot n={i + 1} />
+              <span className="min-w-0"><b className="block text-[12.5px]">{h.t}</b><span className="text-[11.5px] leading-snug" style={dim}>{h.d}</span></span>
+            </li>
+          ))}
+        </ol>
         {overview && (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             <Source title="Your decisions"
@@ -103,6 +111,29 @@ export function ColdRead({ onReading }: { onReading?: (on: boolean) => void }) {
     </div>
   );
 }
+
+const HOW = [
+  { t: 'Read the chart', d: 'It stops at one candle. The date, the account and everything after it are hidden.' },
+  { t: 'Grade the four rows', d: 'Sweep, inversion, path and target, from 0 to 2, the way New trade asks them.' },
+  { t: 'Take it or pass', d: 'You have at least two minutes. Taking it also needs a target.' },
+  { t: 'See what happened', d: 'The chart plays on, beside what you decided and what you logged at the time.' },
+] as const;
+
+function StepDot({ n, state = 'todo' }: { n: number; state?: 'todo' | 'now' | 'done' }) {
+  return (
+    <span className="grid size-6 shrink-0 place-items-center rounded-full text-[11.5px] font-semibold tabular-nums"
+      style={state === 'now' ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { background: 'rgb(var(--accent) / 0.14)', color: state === 'done' ? 'rgb(var(--accent))' : 'var(--text)' }}>
+      {state === 'done' ? '✓' : n}
+    </span>
+  );
+}
+
+/** What is on the screen, in one line: the answer to "what am I looking at?". */
+const WHAT: Record<Item['kind'], string> = {
+  replay: 'A decision you made in a Replay session, stopped at the candle where you decided.',
+  day: 'A random moment between 08:30 and 11:30 New York, from the days loaded in your Replay. The last candle is now.',
+  screenshot: 'One of your entry charts. Everything right of the line came after the entry and is covered.',
+};
 
 function Source({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
   return (
@@ -172,9 +203,9 @@ function StatsCards({ s }: { s: Stats }) {
   );
 }
 
-function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reveal: Reveal | null; onReveal: (r: Reveal) => void; onNext: () => void; onDone: () => void }) {
+function ItemView({ item, reveal, onReveal, onNext, onDone, onExit }: { onExit: () => void; item: Item; reveal: Reveal | null; onReveal: (r: Reveal) => void; onNext: () => void; onDone: () => void }) {
   const { prefs } = usePreferences();
-  const limit = prefs.decisionSeconds ?? DEFAULT_DECISION_SECONDS;
+  const limit = coldLimit(prefs.decisionSeconds);
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [rows, setRows] = useState<Rows>({});
@@ -225,11 +256,16 @@ function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reve
 
   const tone = c.tone === 'red' ? 'rgb(var(--outcome-loss))' : c.tone === 'amber' ? 'rgb(var(--grade-b))' : 'var(--text)';
   const letter = rowsLetter(rows);
+  const step = reveal ? 3 : rowsComplete(rows) ? 2 : ROWS.some((r) => rows[r.key] != null) ? 1 : 0;
+  const left = Math.ceil(c.left);
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_440px]" data-cold-item={item.kind} data-cold-state={reveal ? 'revealed' : 'reading'}>
       <div className="min-w-0 space-y-2">
         <div className="flex items-center justify-between gap-2 text-[11.5px]" style={faint}>
-          <span data-cold-when>{reveal ? <b style={{ color: 'var(--text)' }}>{longDate(reveal.date)}</b> : 'No date, no account, no result — only the setup.'}</span>
+          <span className="flex min-w-0 items-center gap-2.5">
+            <Button className="!px-3 !py-1 shrink-0 !text-[12px]" onClick={onExit} title={reveal ? 'Back to Study' : 'Back to Study. Nothing is saved, and this one is left out for 30 days.'} data-cold-exit>← Exit to Study</Button>
+            <span className="min-w-0" style={dim} data-cold-when>{reveal ? <b style={{ color: 'var(--text)' }}>{longDate(reveal.date)}</b> : WHAT[item.kind]}</span>
+          </span>
           {item.kind !== 'screenshot' && <Segmented value={tf} onChange={setTf} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} compact />}
         </div>
         <div className="relative overflow-hidden rounded-[calc(14px*var(--rk))] border" style={card}>
@@ -248,11 +284,18 @@ function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reve
       </div>
 
       <div className="flex flex-col gap-2 rounded-[calc(16px*var(--rk))] border p-3.5 text-[11.5px]" style={card}>
+        <ol className="grid grid-cols-4 gap-1.5" aria-label="The four steps" data-cold-step={step + 1}>
+          {['Read', 'Grade', 'Decide', 'See'].map((t, i) => (
+            <li key={t} className="flex items-center gap-1.5" aria-current={i === step ? 'step' : undefined} style={{ color: i === step ? 'var(--text)' : 'var(--text-dim)' }}>
+              <StepDot n={i + 1} state={i < step ? 'done' : i === step ? 'now' : 'todo'} /><span className={i === step ? 'font-semibold' : ''}>{t}</span>
+            </li>
+          ))}
+        </ol>
         {reveal ? <RevealPanel r={reveal} /> : (
           <>
             <div className="flex items-center justify-between">
-              <p className="text-[13px] font-semibold">Read it cold</p>
-              <span className="text-[22px] font-semibold tabular-nums" style={{ color: tone }} data-cold-clock>{Math.ceil(c.left)}s</span>
+              <p className="min-w-0 pr-3 text-[12px] leading-snug" style={dim} data-cold-hint>{HINT[step]}</p>
+              <span className="shrink-0 text-[22px] font-semibold tabular-nums" style={{ color: tone }} aria-label={`${left} seconds left`} data-cold-clock={left}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
             </div>
             {ROWS.map((r) => (
               <div key={r.key} data-cold-row={r.key}>
@@ -294,15 +337,22 @@ function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reve
           </>
         )}
         {reveal && (
-          <div className="mt-1 flex gap-1.5">
-            <Button variant="primary" onClick={onNext} data-cold-next>Next</Button>
-            <Button onClick={onDone} data-cold-done>Done</Button>
+          <div className="mt-auto flex gap-1.5 pt-1">
+            <Button variant="primary" onClick={onNext} data-cold-next>Next one</Button>
+            <Button onClick={onDone} data-cold-done>See my figures</Button>
           </div>
         )}
       </div>
     </div>
   );
 }
+
+const HINT = [
+  'Read the chart as if it were live, then grade each row.',
+  'Finish the four rows. Hover a number to read its full meaning.',
+  'Would you take it here? Pick a target and take it, or pass.',
+  '',
+] as const;
 
 const DECIDED: Record<string, string> = { take: 'Taken', pass: 'Passed', missed: 'Missed — too slow' };
 const CHOSE: Record<string, string> = { take: 'Take', pass: 'Pass', timeout: 'Time ran out' };
@@ -322,6 +372,7 @@ function RevealPanel({ r }: { r: Reveal }) {
         <p className="mb-1" style={faint}>Your call</p>
         <p data-cold-call>{CHOSE[r.cold.choice]}{r.cold.target ? ` · ${targetLabel(r.cold.target)}` : ''} · {r.cold.seconds.toFixed(1)}s{r.cold.letter ? ` · the rows say ${r.cold.letter}` : ''}</p>
       </div>
+      <p className="text-[11.5px] leading-snug" style={dim}>The chart now shows the three hours after your decision. Compare them with your four rows: was the path as clean, and the target as reachable, as you graded them?</p>
       <p className="text-[11px] leading-snug" style={dim}>A loaded day has no trade of yours in it, so there is nothing to compare: practice only, not in the figures and not saved.</p>
     </div>
   );

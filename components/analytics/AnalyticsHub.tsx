@@ -97,7 +97,7 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-analytics-hub={page.tab}
-      style={{ ['--sem-good' as string]: semVar(SEM.good), ['--sem-bad' as string]: semVar(SEM.bad), ['--sem-watch' as string]: semVar(SEM.watch) }}>
+      style={{ ['--sem-good' as string]: semVar(SEM.good), ['--sem-good-own' as string]: SEM.good === 'outcome-win' ? undefined : semVar(SEM.good), ['--sem-bad' as string]: semVar(SEM.bad), ['--sem-bad-own' as string]: SEM.bad === 'outcome-loss' ? undefined : semVar(SEM.bad), ['--sem-watch' as string]: semVar(SEM.watch), ['--sem-watch-own' as string]: SEM.watch === 'amber' ? undefined : semVar(SEM.watch) }}>
       <InTitleBar
         merged={
           <div className="flex min-w-0 flex-1 items-center gap-2 text-[12px]" data-hub-header="merged">

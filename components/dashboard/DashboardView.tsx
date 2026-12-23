@@ -93,7 +93,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
       <DropReveal open={arranging} card="mb-3 rounded-[calc(18px*var(--rk))]" data-dash-arrange=""><div className="px-4 py-3"><DashRowEditor /></div></DropReveal>
 
       {d.total.trades === 0 ? (
-        <div className="glass rounded-[calc(24px*var(--rk))] p-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }} data-dash-empty>
+        <div className="glass lg-card rounded-[calc(24px*var(--rk))] p-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }} data-dash-empty>
           <p>Nothing logged in this view yet <span style={{ color: 'var(--text-faint)' }}>· {scope}</span></p>
           <Link href="/new" className="mt-2 inline-block text-[12px] font-medium" style={{ color: 'rgb(var(--accent))' }}>Log a trade →</Link>
         </div>
@@ -142,8 +142,8 @@ function Week({ d, money, today }: { d: DashboardData; money: boolean; today: st
           return (
             <div key={w.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${w.day}: ${w.trades} trade${w.trades === 1 ? '' : 's'}, ${money ? usd(v) : rr(v, 1)}`}>
               <motion.div initial={{ height: 0 }} animate={{ height: `${Math.max(w.trades ? 6 : 2, (Math.abs(v) / max) * 85)}%` }} transition={springSoft}
-                className="w-full rounded-[6px]"
-                style={{ background: !w.trades ? 'var(--glass-stroke)' : v >= 0 ? 'rgb(var(--outcome-win) / 0.75)' : 'rgb(var(--outcome-loss) / 0.75)',
+                className="w-full rounded-[6px]" data-dash-bar
+                style={{ background: !w.trades ? 'var(--glass-stroke)' : `linear-gradient(180deg, rgb(var(${v >= 0 ? '--outcome-win' : '--outcome-loss'}) / 0.85), rgb(var(${v >= 0 ? '--outcome-win' : '--outcome-loss'}) / 0.35))`,
                   outline: w.day === today ? '1.5px solid rgb(var(--accent) / 0.6)' : undefined, outlineOffset: 2 }} />
               <span className="text-[10px]" style={{ color: w.day === today ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
                 {new Date(`${w.day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}

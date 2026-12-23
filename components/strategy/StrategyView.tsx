@@ -435,7 +435,7 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
 
         <div className="min-w-0 space-y-5">
           {visible.map((x) => (
-            <section key={x.key} data-section={x.key} data-place={x.own ? x.key : x.key === 'idea' ? 'idea' : x.key === 'examples' ? 'example' : undefined} className="glass scroll-mt-3 rounded-[calc(24px*var(--rk))] p-6">
+            <section key={x.key} data-section={x.key} data-place={x.own ? x.key : x.key === 'idea' ? 'idea' : x.key === 'examples' ? 'example' : undefined} className="glass lg-card scroll-mt-3 rounded-[calc(24px*var(--rk))] p-6">
               <h2 className="text-[17px] font-semibold tracking-tight">{x.title}</h2>
               {edit && !x.own && <p className="mt-0.5 text-[12px]" style={faint}>{x.ask}{x.optional ? ' Optional.' : ''}</p>}
               <div className="mt-4 space-y-4">{x.own ? ownBody(x.own) : body[x.key as SectionKey]}</div>

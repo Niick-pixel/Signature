@@ -110,7 +110,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
       </ol>
 
       {redDays && trading && (
-        <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[calc(24px*var(--rk))] px-6 py-4" data-path-red-days>
+        <section className="glass lg-card flex flex-wrap items-center justify-between gap-4 rounded-[calc(24px*var(--rk))] px-6 py-4" data-path-red-days>
           <div>
             <h2 className="text-[15px] font-semibold">Red days</h2>
             <p className="mt-0.5 text-[12px]" style={{ color: 'var(--text-faint)' }}>
@@ -126,7 +126,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
         </section>
       )}
 
-      {(trading || breaks.length > 0) && <section className="glass rounded-[calc(24px*var(--rk))] p-6" data-path-breaks>
+      {(trading || breaks.length > 0) && <section className="glass lg-card rounded-[calc(24px*var(--rk))] p-6" data-path-breaks>
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[15px] font-semibold">Broke a commitment</h2>
           <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-faint)' }}>{breaks.length} on record</span>
@@ -202,9 +202,9 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
   const locked = step.status === 'locked';
   const tracker = isDemoEvalStep(step) && step.status !== 'locked';
   return (
-    <li data-path-step={step.status} data-wide={wide || undefined}
-      className={`glass rounded-[calc(22px*var(--rk))] p-5 ${wide ? 'xl:col-span-2' : ''} ${isActive ? 'signature-path-active' : ''}`}
-      style={{ opacity: locked ? 0.62 : 1, borderColor: isActive ? 'rgb(var(--accent) / 0.5)' : undefined }}>
+    <li data-path-step={step.status} data-quiet={locked || undefined} data-wide={wide || undefined}
+      className={`glass lg-card rounded-[calc(22px*var(--rk))] p-5 ${wide ? 'xl:col-span-2' : ''} ${isActive ? 'signature-path-active' : ''}`}
+      style={{ borderColor: isActive ? 'rgb(var(--accent) / 0.5)' : undefined }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold tabular-nums"

@@ -9,7 +9,7 @@ type Variant = 'primary' | 'ghost' | 'danger';
 const VARIANTS: Record<Variant, string> = {
   primary: 'text-[color:var(--bg)]',
   ghost: 'text-[color:var(--text)]',
-  danger: 'text-[rgb(248_113_113)]',
+  danger: 'text-[rgb(var(--outcome-loss))]',
 };
 
 export function Button({

@@ -30,7 +30,7 @@ export function TrashList({ trades }: { trades: Trade[] }) {
 
   if (trades.length === 0) {
     return (
-      <div className="glass rounded-[calc(24px*var(--rk))] p-8 text-center text-[13px]" style={{ color: 'var(--text-dim)' }}>
+      <div className="glass lg-card rounded-[calc(24px*var(--rk))] p-8 text-center text-[13px]" style={{ color: 'var(--text-dim)' }}>
         Nothing in the Trash.
       </div>
     );
@@ -47,7 +47,7 @@ export function TrashList({ trades }: { trades: Trade[] }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, transition: exitQuick }}
             transition={spring}
-            className="glass flex flex-wrap items-center gap-4 rounded-[calc(18px*var(--rk))] p-4"
+            className="glass lg-card flex flex-wrap items-center gap-4 rounded-[calc(18px*var(--rk))] p-4"
           >
             {/* A quick log can have no chart at all. */}
             {trade.screenshot_path ? (

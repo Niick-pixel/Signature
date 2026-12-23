@@ -34,9 +34,9 @@ const SCORE_TONE: Record<RowScore, string> = { 2: 'rgb(var(--grade-aplus))', 1: 
 
 function Section({ title, right, children, data }: { title: string; right?: React.ReactNode; children: React.ReactNode; data?: string }) {
   return (
-    <section className="rounded-[calc(16px*var(--rk))] px-4 py-3" style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }} data-v2-section={data}>
+    <section className="lg-inset rounded-[calc(16px*var(--rk))] px-4 py-3" style={{ background: 'var(--glass-fill)' }} data-v2-section={data}>
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>{title}</span>
+        <span className="text-[12.5px] font-semibold">{title}</span>
         {right}
       </div>
       {children}
@@ -121,7 +121,25 @@ function CustomGradeSection({ trade }: { trade: Trade }) {
   );
 }
 
-export function V2Summary({ trade, plan, onChanged }: { trade: Trade; plan: PlanMatch | null; onChanged?: () => void }) {
+/** The words of Step 2: what happened, and the lesson. The trade window keeps them under the chart. */
+export function TradeWords({ trade }: { trade: Trade }) {
+  const text = trade.explanation?.trim(); const lesson = trade.lesson?.trim();
+  if (!text && !lesson) return null;
+  return (
+    <div className="space-y-3" data-trade-words>
+      {text && <p className="whitespace-pre-wrap text-[13px] leading-relaxed [overflow-wrap:anywhere]" data-v2-explanation>{trade.explanation}</p>}
+      {lesson && (
+        <div className="lg-inset rounded-[calc(14px*var(--rk))] px-4 py-3" data-side="accent" style={{ background: 'var(--glass-fill)' }}>
+          <div className="mb-1 text-[11.5px] font-semibold" style={faint}>Lesson</div>
+          <p className="whitespace-pre-wrap text-[13px] leading-relaxed [overflow-wrap:anywhere]">{trade.lesson}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** `words={false}`: the place it is shown in has the explanation and the lesson already. */
+export function V2Summary({ trade, plan, onChanged, words = true }: { trade: Trade; plan: PlanMatch | null; onChanged?: () => void; words?: boolean }) {
   const decision = (trade.decision ?? 'take') as Decision;
   const taken = decision === 'take';
   /** Graded on a rubric of your own: the scenario, leg, origin, target and entry were never asked. */
@@ -169,13 +187,7 @@ export function V2Summary({ trade, plan, onChanged }: { trade: Trade; plan: Plan
       )}
 
       {/* The words, as written in Step 2. */}
-      {trade.explanation?.trim() && <p className="whitespace-pre-wrap py-1 text-[13px] leading-relaxed [overflow-wrap:anywhere]" data-v2-explanation>{trade.explanation}</p>}
-      {trade.lesson?.trim() && (
-        <div className="rounded-[calc(16px*var(--rk))] p-4" style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
-          <div className="mb-1.5 text-[10px] uppercase tracking-[0.08em]" style={faint}>Lesson</div>
-          <p className="whitespace-pre-wrap text-[13px] leading-relaxed [overflow-wrap:anywhere]">{trade.lesson}</p>
-        </div>
-      )}
+      {words && <TradeWords trade={trade} />}
 
       {/* 1. The grade, row by row, and how it is measured. */}
       {trade.rubric_record ? <CustomGradeSection trade={trade} /> : <Section title="Signature Grade · how it was graded" data="grade"

@@ -120,7 +120,7 @@ export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint 
         {st.family?.toggle && <FamilySwitch value={st.family.value} disabled={!onFamily || !!edit} onPick={(f) => onFamily?.(front.uid, f)} />}
         {cfg.showHelp !== false && <TileHelp text={info.help} />}
         {!big && <button type="button" onClick={() => setExpanded(true)} aria-label={`Open ${title} large`} title="Open large" data-expand
-          className="grid size-5 place-items-center rounded-full text-[12px] opacity-60 transition-opacity hover:opacity-100" style={{ color: 'var(--text-dim)' }}>↗</button>}
+          className="grid size-5 place-items-center rounded-full text-[12px]" style={{ color: 'var(--text-dim)' }}>↗</button>}
       </span>
     </div>
   );
@@ -155,10 +155,9 @@ export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint 
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: edit?.dragging ? 0.85 : 1, y: 0, scale: edit?.dragging ? 1.015 : 1 }}
       transition={{ delay: reduce ? 0 : index * 0.03, duration: 0.28, layout: { type: 'spring', stiffness: 420, damping: 36 } }}
-      whileHover={edit || reduce ? undefined : { y: -2 }}
       onPointerEnter={warm} onFocus={warm}
       onDoubleClick={edit ? undefined : (e) => { if ((e.target as HTMLElement).closest('button,a,input,[data-chart]')) return; setExpanded(true); }}
-      className={`glass group/tile relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-[calc(18px*var(--rk))] ${pad} ${edit || shadow ? '' : 'transition-shadow duration-200 hover:shadow-[0_18px_40px_-22px_rgb(var(--accent)/0.6)]'}`}
+      className={`glass lg-card group/tile relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-[calc(18px*var(--rk))] ${pad}`}
       style={{ gridColumn: `${tile.x + 1} / span ${SPAN[tile.size][0]}`, gridRow: `${tile.y + 1} / span ${SPAN[tile.size][1]}`, ...look, boxShadow: shadow, zIndex: edit?.dragging ? 30 : undefined }}
       data-tile={tile.id} data-size={tile.size} data-stack={items.length > 1 ? items.length : undefined} data-stack-index={s.index} data-selected={edit?.selected || undefined}>
       {/* A faint wash for what the front widget is about: the theme's own loss colour for a flaw to fix, its win colour

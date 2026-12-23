@@ -54,7 +54,7 @@ export function Chip({ children, color }: { children: React.ReactNode; color?: s
 
 export function Card({ title, note, children, className = '' }: { title?: string; note?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`glass rounded-[calc(20px*var(--rk))] px-5 py-4 ${className}`} data-card>
+    <section className={`glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4 ${className}`} data-card>
       {title && (
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</h2>

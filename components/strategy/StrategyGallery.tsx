@@ -63,7 +63,7 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {STRATEGY_STARTERS.map((s) => (
               <motion.button key={s.id} type="button" disabled={busy} onClick={() => void start(s)} whileTap={press} whileHover={{ y: -2 }} transition={spring} data-strategy-starter={s.id}
-                className="glass rounded-[calc(20px*var(--rk))] px-5 py-4 text-left">
+                className="glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4 text-left">
                 <span className="block text-[13.5px] font-semibold">{s.name}</span>
                 <span className="mt-1 block text-[11.5px] leading-snug" style={faint}>{s.about}</span>
               </motion.button>
@@ -108,7 +108,7 @@ function Card({ c, menu, onMenu, onDuplicate, onDelete }: { c: StrategyCard; men
       <button type="button" onClick={onMenu} aria-expanded={menu} aria-label={`Options for ${c.name}`} className="grid size-7 place-items-center rounded-full border text-[13px] leading-none" style={{ ...chipStyle, ...dim }} data-card-menu>{menu ? '✕' : '⋯'}</button>
     </div>
     <motion.button type="button" onClick={() => navigate(`/strategy/${c.id}`)} whileTap={press} transition={spring} data-strategy-card={c.id}
-      className="glass flex min-w-0 flex-col overflow-hidden rounded-[calc(22px*var(--rk))] text-left" style={{ opacity: c.status === 'retired' ? 0.75 : 1 }}>
+      className="glass lg-card flex min-w-0 flex-col overflow-hidden rounded-[calc(22px*var(--rk))] text-left" style={{ opacity: c.status === 'retired' ? 0.75 : 1 }}>
       {c.cover && <img src={`/api/screenshots/${c.cover}?w=720`} alt="" className="aspect-[16/8] w-full object-cover" loading="lazy" />}
       <span className="flex flex-1 flex-col px-5 py-4">
         <span className={`flex items-center gap-2 text-[15px] font-semibold tracking-tight ${c.cover ? '' : 'pr-9'}`}>{tone && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: `rgb(${tone})` }} />}<span className="truncate">{c.name}</span></span>

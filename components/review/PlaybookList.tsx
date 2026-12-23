@@ -55,7 +55,7 @@ export function PlaybookList({ entries }: { entries: Entry[] }) {
           key={book.id}
           layout
           transition={spring}
-          className="glass group rounded-[calc(18px*var(--rk))] p-5"
+          className="glass lg-card group rounded-[calc(18px*var(--rk))] p-5"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
@@ -103,7 +103,7 @@ export function PlaybookList({ entries }: { entries: Entry[] }) {
         {adding ? (
           <motion.div key="form"
             initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: exitQuick }}
-            transition={spring} className="glass space-y-5 rounded-[calc(18px*var(--rk))] p-5"
+            transition={spring} className="glass lg-card space-y-5 rounded-[calc(18px*var(--rk))] p-5"
           >
             <Field label="Name"><Input autoFocus placeholder="London sweep into NY AM iFVG"
               value={name} onChange={(e) => setName(e.target.value)} /></Field>
@@ -124,7 +124,7 @@ export function PlaybookList({ entries }: { entries: Entry[] }) {
           <motion.div key="empty" data-playbook-empty
             initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: exitQuick }}
             transition={springBouncy}
-            className="glass flex flex-col items-center rounded-[calc(22px*var(--rk))] px-8 py-12 text-center">
+            className="glass lg-card flex flex-col items-center rounded-[calc(22px*var(--rk))] px-8 py-12 text-center">
             <motion.span aria-hidden className="mb-4 grid size-12 place-items-center rounded-full text-[20px]"
               style={{ background: 'rgb(var(--accent) / 0.12)', color: 'rgb(var(--accent))' }}
               initial={{ scale: 0.6, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ ...springBouncy, delay: 0.08 }}>

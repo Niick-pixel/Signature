@@ -21,7 +21,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function Card({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`glass rounded-[calc(18px*var(--rk))] px-4 py-3 ${className}`} data-card>
+    <section className={`glass lg-card rounded-[calc(18px*var(--rk))] px-4 py-3 ${className}`} data-card>
       <h2 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.07em]" style={{ color: 'var(--text-faint)' }}>{title}</h2>
       {children}
     </section>
@@ -41,7 +41,7 @@ function Chip({ t }: { t: ReportTrade }) {
 
 function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: string }) {
   return (
-    <div className="glass rounded-[calc(18px*var(--rk))] px-4 py-2.5" data-card>
+    <div className="glass lg-card rounded-[calc(18px*var(--rk))] px-4 py-2.5" data-card>
       <div className="text-[10.5px] uppercase tracking-[0.07em]" style={{ color: 'var(--text-faint)' }}>{label}</div>
       <div className="text-[22px] font-semibold tabular-nums leading-tight" style={{ color: tone ?? 'var(--text)' }}>{value}</div>
       <div className="text-[11px]" style={{ color: 'var(--text-dim)' }}>{sub}</div>
@@ -165,7 +165,7 @@ export function WeeklyReportView({ report: w, note, noTrade = [], reviewedIds, t
         </Card>
       </div>
 
-      <section className="glass mt-2.5 rounded-[calc(18px*var(--rk))] px-4 py-3" data-card>
+      <section className="glass lg-card mt-2.5 rounded-[calc(18px*var(--rk))] px-4 py-3" data-card>
         <div className="mb-1.5 flex items-center justify-between">
           <h2 className="text-[11px] font-semibold uppercase tracking-[0.07em]" style={{ color: 'var(--text-faint)' }}>Your paragraph</h2>
           <span className="text-[11px]" style={{ color: 'var(--text-faint)' }} data-noprint>{state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : ''}</span>

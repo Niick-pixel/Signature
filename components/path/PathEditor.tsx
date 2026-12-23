@@ -196,7 +196,7 @@ export function PathEditor({ steps, path, onDone }: { steps: StepView[]; path?: 
       {error && <p className="text-[12px]" style={{ color: 'rgb(var(--outcome-loss))' }} role="alert">{error}</p>}
 
       {path && (
-        <section className="glass rounded-[calc(20px*var(--rk))] p-5" data-path-meta>
+        <section className="glass lg-card rounded-[calc(20px*var(--rk))] p-5" data-path-meta>
           <div className={caps} style={{ color: 'var(--text-faint)' }}>The path</div>
           <div className="mt-3 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
             <div className="space-y-2">
@@ -237,7 +237,7 @@ export function PathEditor({ steps, path, onDone }: { steps: StepView[]; path?: 
         {/* The outline: every step at a glance, in order; pick one to set it up. */}
         {/* Sticky on a wrapper: .glass makes its own box position: relative, which would turn top-4 into an offset. */}
         <div className="lg:sticky lg:top-4">
-        <nav className="glass space-y-1 rounded-[calc(20px*var(--rk))] p-3" aria-label="Steps" data-path-outline>
+        <nav className="glass lg-card space-y-1 rounded-[calc(20px*var(--rk))] p-3" aria-label="Steps" data-path-outline>
           <div className={`${caps} px-2 pb-1 pt-1`} style={{ color: 'var(--text-faint)' }}>Steps {mode === 'free' ? '· any order' : '· in order'}</div>
           {drafts.map((d, i) => {
             const on = d.key === current?.key;
@@ -313,7 +313,7 @@ function StepCard({ d, index, count, hidden, patch, onMove, onRemove, onReopen, 
   const picking = adding || !d.criteria.length;
 
   return (
-    <section hidden={hidden} className="glass space-y-6 rounded-[calc(20px*var(--rk))] p-5" data-path-step-editor={index + 1}>
+    <section hidden={hidden} className="glass lg-card space-y-6 rounded-[calc(20px*var(--rk))] p-5" data-path-step-editor={index + 1}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-[12px] font-semibold tabular-nums" style={{ color: 'var(--text-faint)' }}>
           Step {index + 1} of {count}{d.completed_at ? ' · done' : ''}

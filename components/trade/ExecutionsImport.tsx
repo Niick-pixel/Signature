@@ -122,7 +122,7 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
         </>} />
 
       {/* The file, and how to read it */}
-      <section className="glass mt-5 rounded-[calc(20px*var(--rk))] p-5" data-card>
+      <section className="glass lg-card mt-5 rounded-[calc(20px*var(--rk))] p-5" data-card>
         <div
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) void pick(f); }}
@@ -158,7 +158,7 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
 
       {/* What the file holds */}
       {preview && (
-        <section className="glass mt-4 rounded-[calc(20px*var(--rk))] p-5" data-card data-preview={preview.trips.length}>
+        <section className="glass lg-card mt-4 rounded-[calc(20px*var(--rk))] p-5" data-card data-preview={preview.trips.length}>
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>
               {preview.trips.length} round trip{preview.trips.length === 1 ? '' : 's'}

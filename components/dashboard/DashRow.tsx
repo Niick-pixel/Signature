@@ -214,7 +214,7 @@ function ProcessCard() {
               return (
                 <span key={g.id} title={g.hint} className="rounded-full border px-2 py-0.5 text-[10.5px]"
                   style={st === 'done'
-                    ? { borderColor: 'rgb(var(--accent) / 0.5)', background: 'rgb(var(--accent) / 0.12)', color: 'rgb(var(--accent))' }
+                    ? { borderColor: 'transparent', background: 'rgb(var(--accent) / 0.18)', color: 'var(--text)' }
                     : { borderColor: 'var(--glass-stroke)', color: st === 'na' ? 'var(--text-faint)' : 'var(--text-dim)' }}>
                   {RING_MARK[st]} {g.label}
                 </span>
@@ -271,13 +271,11 @@ function PlanScenarioButton({ k, sc, account }: { k: 'a' | 'b'; sc: SessionPlan[
   return (
     <button type="button" disabled={!written} onClick={() => tradeTodayScenario(k)} data-dash-plan-line={k} data-dash-plan-pick={k}
       title={written ? `New trade on Scenario ${k.toUpperCase()}, on ${account}: direction, target and planned R filled in.` : 'Not written'}
-      className="group w-full rounded-[calc(12px*var(--rk))] border px-2.5 py-2 text-left transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px disabled:opacity-60"
-      style={{ borderColor: `rgb(${tone} / 0.3)`, background: `rgb(${tone} / 0.05)` }}
-      onMouseEnter={(e) => { if (written) e.currentTarget.style.boxShadow = `0 8px 20px -12px rgb(${tone} / 0.6)`; }}
-      onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'none'; }}>
+      className="group lg-inset w-full rounded-[calc(12px*var(--rk))] px-2.5 py-2 text-left disabled:opacity-60"
+      data-side={sc.dir === 'Long' ? 'up' : sc.dir === 'Short' ? 'down' : undefined}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="text-[12.5px] font-semibold" style={{ color: `rgb(${tone})` }}>{k.toUpperCase()} · {sc.dir ?? '—'}</span>
-        {written && <span className="text-[10.5px] font-medium opacity-70 transition-opacity group-hover:opacity-100" style={{ color: 'rgb(var(--accent))' }}>Trade it ▸</span>}
+        {written && <span className="text-[10.5px] font-medium group-hover:underline" style={{ color: 'rgb(var(--accent))' }}>Trade it ▸</span>}
       </div>
       {row('Zone', sc.zones.map((z) => dirLabel(z, opp)).join(' / ') || '—')}
       {row('Target', sc.targets.map((t) => dirLabel(t, sc.dir)).join(' / ') || '—')}
@@ -305,16 +303,14 @@ function QuoteCard() {
       <div className="flex h-full flex-col gap-2.5" data-dash-quote-card>
         <QuoteOfDay className="text-left" />
         {drill && (
-          <button type="button" onClick={() => navigate('/study')} className="rounded-[calc(12px*var(--rk))] border px-3 py-2 text-left hover:border-[rgb(var(--accent)/0.4)]"
-            style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-dash-drill>
+          <button type="button" onClick={() => navigate('/study')} className="lg-inset rounded-[calc(12px*var(--rk))] px-3 py-2 text-left" data-dash-drill>
             {label(drill.active ? 'The drill you are running' : 'The last drill')}
             <div className="mt-0.5 text-[11px] font-medium" style={{ color: 'var(--text-dim)' }}>{drill.title}</div>
             <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-snug">“{drill.drill}”</p>
           </button>
         )}
         {lesson && (
-          <button type="button" onClick={() => openTrade(lesson.tradeId, prefs.openTradeIn)} className="rounded-[calc(12px*var(--rk))] border px-3 py-2 text-left hover:border-[rgb(var(--accent)/0.4)]"
-            style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-dash-lesson>
+          <button type="button" onClick={() => openTrade(lesson.tradeId, prefs.openTradeIn)} className="lg-inset rounded-[calc(12px*var(--rk))] px-3 py-2 text-left" data-dash-lesson>
             {label('Your last lesson')}
             <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-snug">{lesson.lesson}</p>
             <div className="mt-0.5 text-[10px] tabular-nums" style={faint}>

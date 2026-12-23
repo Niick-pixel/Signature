@@ -220,7 +220,7 @@ function ProcessMonth({ today }: { today: string }) {
           return (
             <div key={d} data-process-day={d} className="flex flex-col items-center gap-0.5 rounded-[calc(10px*var(--rk))] py-1.5"
               title={r?.holiday ?? undefined}
-              style={{ background: r?.closed && r.tradingDay ? 'var(--glass-fill-strong)' : 'transparent', opacity: weekend || r?.holiday ? 0.45 : 1 }}>
+              style={{ background: r?.closed && r.tradingDay ? 'var(--glass-fill-strong)' : 'transparent', opacity: weekend || r?.holiday ? 0.8 : 1 }}>
               <span className="tabular-nums" style={{ color: d === today ? 'rgb(var(--accent))' : undefined, fontWeight: d === today ? 600 : undefined }}>{i + 1}</span>
               {r && r.tradingDay && d <= today ? <Rings day={r} size={30} stroke={3} /> : <span className="size-[30px]">{r?.holiday ? '·' : ''}</span>}
             </div>
@@ -232,7 +232,7 @@ function ProcessMonth({ today }: { today: string }) {
 }
 
 function Card({ children, className = '', ...rest }: { children: React.ReactNode; className?: string } & Record<`data-${string}`, string>) {
-  return <section {...rest} className={`glass rounded-[calc(20px*var(--rk))] p-5 ${className}`}>{children}</section>;
+  return <section {...rest} className={`glass lg-card rounded-[calc(20px*var(--rk))] p-5 ${className}`}>{children}</section>;
 }
 function Head({ title, right }: { title: string; right?: string }) {
   return (

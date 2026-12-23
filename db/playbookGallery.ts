@@ -1,7 +1,7 @@
 import { drawingsFor } from './drawings';
 import { reviewInputs } from './review';
 import { onDecisionForm } from '../lib/decision';
-import { compareAPlus, galleryGroups } from '../lib/playbookGallery';
+import { compareAPlus, galleryTrades } from '../lib/playbookGallery';
 import { brokenFor, dayBreaksByTrade, fieldEras, oldExecutionBreaks } from '../lib/review';
 import type { Trade } from '../lib/types';
 
@@ -13,11 +13,10 @@ function inputs() {
   return { trades, clean };
 }
 
-export function playbookGallery() {
+/** The A+ and A trades that kept every rule and have a chart, newest first: the daily setup picks from these. */
+export function cleanAPlus(): Trade[] {
   const { trades, clean } = inputs();
-  const groups = galleryGroups(trades, clean);
-  const drawings = drawingsFor(groups.flatMap((g) => g.items.map((i) => i.shot)));
-  return galleryGroups(trades, clean, drawings);
+  return galleryTrades(trades, clean);
 }
 
 export function playbookCompare(draft: Trade) {

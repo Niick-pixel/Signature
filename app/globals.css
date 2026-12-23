@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The cards' glass (docs/liquid-glass.md), unchanged: in a layer, so a card's own size, padding and corner win. */
+@import '../lib/glass/kit/glass-cards.css' layer(components);
 
 /*
   Signature's design tokens.
@@ -634,7 +636,7 @@ h1, h2, h3 { letter-spacing: -0.022em; }
   The glass recipe. `.glass` is the surface; the ::before is the specular edge,
   drawn as a 1px inset highlight along the top border only.
 */
-.glass {
+.glass:where(:not([data-glass='liquid'] .lg-card)) {
   position: relative;
   background: var(--glass-fill);
   /*
@@ -663,7 +665,7 @@ h1, h2, h3 { letter-spacing: -0.022em; }
   page read as fog (and every one of them is re-blurred on each frame of a
   scroll or a tab switch). Same colours, near-solid, no blur.
 */
-.glass[data-card] {
+.glass[data-card]:where(:not([data-glass='liquid'] .lg-card)) {
   backdrop-filter: none;
   background: color-mix(in srgb, var(--bg-raised) 90%, var(--glass-fill));
 }
@@ -671,7 +673,7 @@ h1, h2, h3 { letter-spacing: -0.022em; }
 .glass.absolute { position: absolute; }
 .glass.fixed { position: fixed; }
 
-.glass::before {
+.glass:where(:not([data-glass='liquid'] .lg-card))::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -1282,13 +1284,13 @@ html[data-rail='off'] [data-side-rail] { display: none; }
 */
 :root {
   --ring-prep-a: #f08c00;    --ring-prep-b: #e8590c;
-  --ring-rules-a: #12b886;   --ring-rules-b: #0b8f75;
+  --ring-rules-a: rgb(var(--accent) / .7); --ring-rules-b: rgb(var(--accent)); /* its keeping is not money: never the win colour */
   --ring-journal-a: #339af0; --ring-journal-b: #1c64d8;
   --ring-review-a: #b072f0;  --ring-review-b: #7c3aed;
 }
 :root[data-mode='dark'] {
   --ring-prep-a: #ffb347;    --ring-prep-b: #ff6b4a;
-  --ring-rules-a: #7cf0b5;   --ring-rules-b: #1fc7a0;
+  --ring-rules-a: rgb(var(--accent) / .7); --ring-rules-b: rgb(var(--accent));
   --ring-journal-a: #7fd3ff; --ring-journal-b: #3b82f6;
   --ring-review-a: #d8a6ff;  --ring-review-b: #9b5cf6;
 }
@@ -1322,7 +1324,7 @@ html[data-rail='off'] [data-side-rail] { display: none; }
   --glass-sheen: color-mix(in srgb, var(--glass-specular) 55%, transparent);
   --glass-sheen-on: 0.28;
 }
-:root[data-glass='liquid'] .glass {
+:root[data-glass='liquid'] .glass:where(:not(.lg-card)) {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 20%, transparent), transparent 46%),
     var(--glass-fill);
@@ -1332,18 +1334,18 @@ html[data-rail='off'] [data-side-rail] { display: none; }
     0 16px 36px -24px rgb(0 0 0 / 0.32);
 }
 /* Stats cards stay unblurred (see .glass[data-card] above) — the light still reads on them. */
-:root[data-glass='liquid'] .glass[data-card] {
+:root[data-glass='liquid'] .glass[data-card]:where(:not(.lg-card)) {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 12%, transparent), transparent 42%),
     color-mix(in srgb, var(--bg-raised) 88%, var(--glass-fill));
 }
 
 /* The cards: the light under the pointer, and a lift. Only cards — a whole panel moving would read as a wobble. */
-:root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]) {
+:root[data-glass='liquid'] :is(.glass[data-card], [data-lift]):where(:not(.lg-card)) {
   isolation: isolate;
   transition: translate 420ms cubic-bezier(0.34, 1.28, 0.64, 1), box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-:root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift])::after {
+:root[data-glass='liquid'] :is(.glass[data-card], [data-lift]):where(:not(.lg-card))::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1355,10 +1357,10 @@ html[data-rail='off'] [data-side-rail] { display: none; }
   opacity: 0;
   transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-:root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]):hover::after { opacity: var(--glass-sheen-on); }
+:root[data-glass='liquid'] :is(.glass[data-card], [data-lift]):where(:not(.lg-card)):hover::after { opacity: var(--glass-sheen-on); }
 /* On a dark ground the edge light is dimmer to begin with: let the glow come up further. */
 :root[data-glass='liquid'][data-mode='dark'] { --glass-sheen-on: 0.34; }
-:root[data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]):hover {
+:root[data-glass='liquid'] :is(.glass[data-card], [data-lift]):where(:not(.lg-card)):hover {
   /* translate, not transform: Framer owns the transform of these cards (their entrance). */
   translate: 0 -2px;
   box-shadow:
@@ -1366,7 +1368,7 @@ html[data-rail='off'] [data-side-rail] { display: none; }
     inset 0 -1px 0 color-mix(in srgb, var(--glass-specular) 20%, transparent),
     0 22px 44px -22px rgb(0 0 0 / 0.38);
 }
-html[data-reduce-motion='true'][data-glass='liquid'] :is([data-dashboard] section.glass, .glass[data-card], [data-lift]):hover { translate: none; }
+html[data-reduce-motion='true'][data-glass='liquid'] :is(.glass[data-card], [data-lift]):where(:not(.lg-card)):hover { translate: none; }
 
 :root[data-glass='solid'] {
   --glass-blur: none;
@@ -1471,7 +1473,7 @@ html[data-glass='liquid'] :has([data-lg-on]) { backdrop-filter: none !important;
   near-solid (a blurred blob behind a card turned the dark themes' stat cards magenta, with green figures
   on top), while the controls, title bar, menus and windows stay glass. A hint of the colour still shows.
 */
-:root[data-glass='liquid'][data-wallpaper] .glass:not([data-lg-on]) {
+:root[data-glass='liquid'][data-wallpaper] .glass:not([data-lg-on]):where(:not(.lg-card)) {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 14%, transparent), transparent 44%),
     color-mix(in srgb, var(--bg-raised) 86%, transparent);
@@ -1702,8 +1704,8 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 [data-strip] .bar-ctl[data-on]:not([data-bar='primary']) { color: var(--text); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:focus-visible { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.6); }
 /* A page's cards are paper: a soft edge and a shadow, no blur, so the numbers sit on one even ground. What floats keeps its frost. */
-:root[data-glass='liquid'] .glass:not([data-lg-on], [data-liquid], [data-drop-reveal], [data-track], [role], button, a, header, .absolute, .fixed, .pointer-events-auto) { backdrop-filter: none; }
-:root[data-glass='liquid'][data-wallpaper] .glass:not([data-lg-on], [data-liquid], [data-drop-reveal], [data-track], [role], button, a, header, .absolute, .fixed, .pointer-events-auto) { background: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
+:root[data-glass='liquid'] .glass:not([data-lg-on], [data-liquid], [data-drop-reveal], [data-track], [role], button, a, header, .absolute, .fixed, .pointer-events-auto):where(:not(.lg-card)) { backdrop-filter: none; }
+:root[data-glass='liquid'][data-wallpaper] .glass:not([data-lg-on], [data-liquid], [data-drop-reveal], [data-track], [role], button, a, header, .absolute, .fixed, .pointer-events-auto):where(:not(.lg-card)) { background: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
 /* A panel drawn without the card class (Replay, Cold Read, a strategy's boxes): as solid as a card once a wallpaper is behind it. */
 :root { --panel: var(--glass-fill); }
 :root[data-glass='liquid'][data-wallpaper] { --panel: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
@@ -1786,6 +1788,70 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 [data-lg-on]:where(:not(.lg))::after { transition: opacity 220ms ease; }
 :root[data-away] [data-lg-on]:where(:not(.lg)):not([data-glass-drop])::after { opacity: 0.35; }
 
+/*
+  THE CARDS (lib/glass/kit/glass-cards.css, docs/liquid-glass.md). Three levels: clear glass floats (the kit above); a card is
+  .lg-card, the wallpaper's colour through a soft tint and never bent; a box inside a card is .lg-inset, a dip in the same glass.
+  Its file is never edited. What this app needs different is here: each theme's own values, and Classic and Solid as they were.
+*/
+:root {
+  --card-up-c: 7 85 42; --card-down-c: 146 20 15; --card-warn-c: 122 74 0;
+  --card-fill: linear-gradient(165deg, rgb(255 255 255 / .66), rgb(255 255 255 / .5) 60%, rgb(255 255 255 / .56));
+}
+:root:is([data-theme='cream'], [data-theme='paper'], [data-theme='ledger'], [data-theme='sage'], [data-theme='terracotta']) {
+  --card-fill: linear-gradient(165deg, color-mix(in srgb, var(--bg-raised) 74%, transparent), color-mix(in srgb, var(--bg-raised) 58%, transparent) 60%, color-mix(in srgb, var(--bg-raised) 64%, transparent));
+}
+:root[data-mode='dark'] {
+  --card-ink: #f5f7fa; --card-soft: #d3d9e3; --card-line: rgb(255 255 255 / .12);
+  --card-up: #7cf0a8; --card-down: #ffbbb5; --card-warn: #ffc864;
+  --card-up-c: 124 240 168; --card-down-c: 255 187 181; --card-warn-c: 255 200 100;
+  --card-fill: linear-gradient(165deg, color-mix(in srgb, var(--bg-raised) 50%, transparent), color-mix(in srgb, var(--bg) 58%, transparent));
+  --card-light: blur(38px) saturate(1.9) contrast(.75) brightness(.62);
+  --card-inset: rgb(255 255 255 / .05); --card-track: rgb(255 255 255 / .16);
+}
+/* Smoke is a grey theme, not a black one: its cards keep the grey. */
+:root[data-theme='smoke'] {
+  --card-fill: linear-gradient(165deg, rgb(66 70 77 / .56), rgb(56 59 66 / .62));
+  --card-light: blur(38px) saturate(1.9) contrast(.8) brightness(.8);
+}
+@layer components {
+  /* A card keeps the padding it is given, and has none of its own. */
+  .lg-card, .lg-inset { padding: 0; }
+  :root[data-mode='dark'] .lg-card { box-shadow: 0 16px 40px rgb(0 0 0 / .3), inset 0 1px 2px rgb(255 255 255 / .22), inset 0 0 24px rgb(255 255 255 / .05); }
+  :root[data-mode='dark'] .lg-card::before { opacity: .5; }
+  :root[data-mode='dark'] .lg-inset { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); }
+}
+/* Not reached yet: the same glass, thinner, its title as quiet as its words. */
+:root[data-glass='liquid'] .lg-card[data-quiet] { color: var(--card-soft); --card-ink: var(--card-soft); box-shadow: none; }
+/* Everything drawn in a card reads these, so its words, lines, tracks and boxes are the glass's. */
+:root[data-glass='liquid'] .lg-card {
+  --text: var(--card-ink); --text-dim: var(--card-soft); --text-faint: var(--card-soft);
+  --outcome-win: var(--card-up-c); --outcome-loss: var(--card-down-c); --amber: var(--card-warn-c); --grade-b: var(--card-warn-c); --grade-f: var(--card-down-c); --grade-a: var(--card-up-c);
+  --glass-stroke: var(--card-track); --glass-fill: var(--card-inset); --glass-fill-strong: color-mix(in srgb, var(--card-ink) 8%, transparent); --panel: var(--card-inset); --sem-good: var(--sem-good-own, var(--card-up-c)); --sem-bad: var(--sem-bad-own, var(--card-down-c)); --sem-watch: var(--sem-watch-own, var(--card-warn-c)); --glass-specular: rgb(255 255 255 / .3);
+  font-variant-numeric: tabular-nums;
+}
+:root:not([data-mode='dark'])[data-glass='liquid'] .lg-card { --grade-aplus: 7 85 62; --grade-c: 128 58 6; --outcome-neutral: 78 66 50; --outcome-passed: 88 76 60; }
+/* Lines between rows. */
+:root[data-glass='liquid'] .lg-card :is(.divide-y, .divide-x) > * { border-color: var(--card-line); }
+/* The rim under the pointer is a little brighter; the card stays where it is. */
+.lg-card::before { transition: background-color .3s; }
+@media (hover: hover) { :root[data-glass='liquid'] .lg-card:hover::before { background-color: rgb(255 255 255 / .4); } }
+/* Never a card in a card, nor in a window: there it is a dip. */
+:root[data-glass='liquid'] :is(.lg-card, .lg-sheet, [role='dialog']) .lg-card { background: var(--card-inset); backdrop-filter: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), inset 0 1px 3px rgb(20 30 60 / .08); }
+:root[data-glass='liquid'] :is(.lg-card, .lg-sheet, [role='dialog']) .lg-card::before { display: none; }
+/* A field or a panel boxed in a card is a dip too. */
+:root[data-glass='liquid'] .lg-card .glass:not(.lg-card, .lg, [data-lg-on], [data-track], button, a, [role], .absolute, .fixed) { background: var(--card-inset); backdrop-filter: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2), inset 0 1px 3px rgb(20 30 60 / .1); border-color: transparent; }
+:root[data-glass='liquid'] .lg-card .glass:not(.lg-card, .lg, [data-lg-on], [data-track], button, a, [role], .absolute, .fixed)::before { display: none; }
+/* The lightest level draws no blur at all: the card is its theme's paper. */
+:root[data-glass='liquid'][data-glass-tier='solid'] .lg-card { backdrop-filter: none; background: var(--bg-raised); }
+/* Classic and Solid are drawn as they always were. */
+:root:not([data-glass='liquid']) .lg-card { color: inherit; }
+:root:not([data-glass='liquid']) .lg-card:not(.glass) { background: var(--bg-raised); backdrop-filter: none; border: 1px solid var(--glass-stroke); box-shadow: var(--shadow-card); }
+:root:not([data-glass='liquid']) .lg-card::before { background: none; mask: none; padding: 0; opacity: 1; }
+:root:not([data-glass='liquid']) .lg-inset { background: linear-gradient(var(--tone, transparent), var(--tone, transparent)), var(--glass-fill); border: 1px solid var(--glass-stroke); box-shadow: none; }
+.lg-inset[data-tone='accent'] { --tone: rgb(var(--accent) / .05); }
+.lg-inset[data-tone='warn'] { --tone: rgb(var(--amber) / .1); }
+.lg-inset[data-tone='pinned'] { --tone: rgb(var(--accent) / .16); }
+
 /* The levels below Lens (lib/glass/tier): Solid takes the blur off every glass surface. */
 :root[data-glass='liquid'][data-glass-tier='solid'] { --glass-blur: none; }
 
@@ -1831,7 +1897,7 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
   control itself, so a white pill becomes a clear one, while a fill that means something (an accent, a win,
   a selection) is never touched.
 */
-:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):not([data-lg-on], .bar-ctl, [data-track], :disabled) {
+:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):where(:not(.lg-card)):not([data-lg-on], .bar-ctl, [data-track], :disabled) {
   --glass-fill: color-mix(in srgb, var(--lq-fill) 34%, transparent);
   --glass-fill-strong: color-mix(in srgb, var(--lq-fill) 50%, transparent);
   --glass-stroke: color-mix(in srgb, var(--lq-stroke) 55%, transparent);
@@ -1850,11 +1916,11 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 }
 /* A glass button's own top-edge line (.glass::before) is the rim's job now. */
 :root[data-glass='liquid'] :is(button, a, [role='button']).glass:not([data-lg-on])::before { display: none; }
-:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):not([data-lg-on], .bar-ctl, [data-track], :disabled):hover {
+:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):where(:not(.lg-card)):not([data-lg-on], .bar-ctl, [data-track], :disabled):hover {
   translate: 0 -1px;
   box-shadow: var(--lq-rim), var(--lq-lift-hover);
 }
-:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):not([data-lg-on], .bar-ctl, [data-track], :disabled):active {
+:root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):where(:not(.lg-card)):not([data-lg-on], .bar-ctl, [data-track], :disabled):active {
   /* A press squeezes it like a drop pushed in, then it springs back (the transition's overshoot). */
   scale: 0.95;
   translate: 0 0;
@@ -1917,7 +1983,7 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
   Surfaces (cards, panels): the same edge language as the controls — the lit rim top-left and bottom-right and
   a hairline — so a card and a button read as one material at two thicknesses.
 */
-:root[data-glass='liquid'] .glass:not([data-lg-on], [data-track], [role='radiogroup'], [role='tablist'], button, a, [role='button']) {
+:root[data-glass='liquid'] .glass:not([data-lg-on], [data-track], [role='radiogroup'], [role='tablist'], button, a, [role='button']):where(:not(.lg-card)) {
   box-shadow: var(--lq-rim), var(--shadow-card);
 }
 

@@ -863,7 +863,7 @@ export function BottomLeftControls({ children }: { children: React.ReactNode }) 
         transition={spring}
         aria-label="Settings"
         title="Settings"
-        className={rail ? RAIL_ROW : 'glass grid size-[34px] place-items-center rounded-full'}
+        className={rail ? RAIL_ROW : 'glass lg-card grid size-[34px] place-items-center rounded-full'}
         style={rail ? railRowStyle(open) : { color: 'var(--text-dim)' }}
         data-rail-bottom={rail ? 'settings' : undefined}
       >

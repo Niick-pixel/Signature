@@ -99,7 +99,7 @@ export function BalanceCard({ balance, account, events }: BalanceCardProps) {
 
   return (
     <>
-      <div className="glass rounded-[calc(24px*var(--rk))] p-6">
+      <div className="glass lg-card rounded-[calc(24px*var(--rk))] p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <span className="text-[11px] font-medium uppercase tracking-[0.07em]"

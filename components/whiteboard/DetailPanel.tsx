@@ -2,7 +2,7 @@
 
 import { accountsText, recordedAll } from '@/lib/tradeCopies';
 import { V2Mark } from '@/components/ui/V2Mark';
-import { V2GradeBlock, V2Summary } from './V2Summary';
+import { TradeWords, V2GradeBlock, V2Summary } from './V2Summary';
 import { setupName, onDecisionForm, isRubricV2 } from '@/lib/decision';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -235,7 +235,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
             <motion.div
               layoutId={`trade-${trade.id}`}
               transition={springSoft}
-              className="glass pointer-events-auto flex max-h-full w-full max-w-[54rem] flex-col rounded-[calc(28px*var(--rk))]"
+              className="glass pointer-events-auto flex max-h-full w-full max-w-[92rem] flex-col rounded-[calc(28px*var(--rk))]"
               style={{
                 borderColor: `rgb(${OUTCOME_COLOR[trade.outcome]} / 0.45)`,
                 boxShadow: `var(--shadow-panel), 0 0 60px -16px rgb(${OUTCOME_COLOR[trade.outcome]} / 0.5)`,
@@ -244,77 +244,89 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                 background: 'color-mix(in srgb, var(--bg-raised) 88%, transparent)',
               }}
             >
-              {/* The panel holds still and its words scroll inside it: scrolling itself, it left its glass behind. */}
-              <div className="min-h-0 flex-1 overflow-y-auto rounded-[inherit]" data-window-scroll>
-              {/* Close, always in reach: pinned to the top corner while the
-                  panel scrolls, taking no room from what is under it. */}
-              <div className="sticky top-0 z-20 flex h-0 justify-end">
+              {/* What it is and how it ended: fixed above, while the rest scrolls inside the window. */}
+              <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b py-3.5 pl-6 pr-4" style={{ borderColor: 'var(--glass-stroke)' }} data-trade-header>
+                <div className="min-w-0 flex-1">
+                  <h2 className="flex flex-wrap items-center gap-2 text-[18px] font-semibold tracking-tight">
+                    {setupName(trade)}
+                    <span className="text-[13px] font-medium" style={{ color: 'var(--text-dim)' }}>{trade.direction === 'Long' ? '↗ Long' : '↘ Short'} · {trade.instrument}</span>
+                    {trade.quick_log && (
+                      <span data-quick-badge className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                        style={{ borderColor: 'rgb(var(--amber) / 0.5)', color: 'rgb(var(--amber))' }}
+                        title="Saved through Log it fast, past the form's minimums. Edit to finish it — the mark clears once it meets them.">
+                        Quick log
+                      </span>
+                    )}
+                  </h2>
+                  <p className="mt-0.5 text-[12px]" style={{ color: 'var(--text-dim)' }}>
+                    {[tradeWhen(trade), trade.session + (trade.macro_time ? ' · macro' : ''), accountsText(trade), trade.reason !== setupName(trade) ? trade.reason : null].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <div className="text-right" data-trade-result>
+                  {trade.r_multiple != null && <div className="text-[26px] font-semibold leading-none tracking-tight tabular-nums" style={{ color: `rgb(${OUTCOME_COLOR[trade.outcome]})` }}>{tradeR(trade.r_multiple)}</div>}
+                  <div className="mt-1 text-[12px] font-medium" style={{ color: `rgb(${OUTCOME_COLOR[trade.outcome]})` }}>{outcomeLabel(trade)}</div>
+                </div>
+                {v2 ? <V2GradeBlock trade={trade} /> : <><GradeBadge
+                  // The frozen grade, as a percentage: what this trade was
+                  // given under its own rubric, not today's re-computation.
+                  total={trade.checklist_score}
+                  max={100}
+                  letter={trade.grade_letter}
+                  size="md"
+                  triggerFired={trade.trigger_fired}
+                />
+                <V2Mark t={trade} /></>}
                 <motion.button
                   type="button"
                   aria-label="Close"
                   title="Close (Esc)"
                   data-panel-close
                   onClick={onClose}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
                   whileHover={{ scale: 1.06 }}
                   whileTap={{ scale: 0.94 }}
                   transition={spring}
-                  className="glass mr-3 mt-3 grid size-9 place-items-center rounded-full"
-                  style={{ color: 'var(--text-dim)', background: 'color-mix(in srgb, var(--bg-raised) 82%, transparent)' }}
+                  className="grid size-9 shrink-0 place-items-center rounded-full border"
+                  style={{ color: 'var(--text-dim)', borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}
                 >
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
                     <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                   </svg>
                 </motion.button>
-              </div>
+              </header>
 
-              {/* Entry, stop and target live on the chart rather than in the
-                  form, so the chart has to be openable. */}
-              {trade.screenshot_path ? (
-                <ChartImage key={trade.screenshot_path} path={trade.screenshot_path}
-                  onZoom={() => setGalleryAt(0)} />
-              ) : (
-                <div data-no-chart className="grid h-40 place-items-center text-[12.5px]"
-                  style={{ background: 'var(--letterbox)', color: 'var(--text-faint)' }}>
-                  No chart — logged fast. Edit the trade to add one.
-                </div>
-              )}
-
+              {/* The panel holds still and its words scroll inside it: scrolling itself, it left its glass behind. */}
+              <div className="min-h-0 flex-1 overflow-y-auto" data-window-scroll>
               <motion.div
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ ...spring, delay: 0.06 }}
-                className="p-7"
+                className="grid items-start gap-5 px-6 py-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
               >
-                <div className="mb-6 flex flex-wrap items-start justify-between gap-5">
-                  <div className="min-w-0">
-                    <h2 className="text-[17px] font-semibold tracking-tight">{trade.reason}</h2>
-                    <p className="mt-1 text-[12px]" style={{ color: 'var(--text-dim)' }}>
-                      {tradeWhen(trade)}
-                      {' · '}{trade.instrument} {trade.direction} · {trade.session}
-                      {trade.macro_time && ' · macro'}
-                    </p>
-                    {trade.quick_log && (
-                      <span data-quick-badge className="mt-2 inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
-                        style={{ borderColor: 'rgb(var(--amber) / 0.5)', color: 'rgb(var(--amber))' }}
-                        title="Saved through Log it fast, past the form's minimums. Edit to finish it — the mark clears once it meets them.">
-                        Quick log
-                      </span>
-                    )}
+                {/* Left: what you saw and what you wrote. */}
+                <div className="min-w-0 space-y-5" data-trade-left>
+                  {/* Entry, stop and target live on the chart rather than in the
+                      form, so the chart has to be openable. */}
+                  {trade.screenshot_path ? (
+                    <ChartImage key={trade.screenshot_path} path={trade.screenshot_path}
+                      onZoom={() => setGalleryAt(0)} />
+                  ) : (
+                    <div data-no-chart className="grid h-40 place-items-center rounded-[calc(14px*var(--rk))] text-[12.5px]"
+                      style={{ background: 'var(--letterbox)', color: 'var(--text-faint)' }}>
+                      No chart — logged fast. Edit the trade to add one.
+                    </div>
+                  )}
+                  <TradeWords trade={trade} />
+                  <div>
+                    <div className="mb-2 text-[12.5px] font-semibold">Charts</div>
+                    <ShotGallery tradeId={trade.id} onOpen={(i) => setGalleryAt(i)} />
                   </div>
-                  {v2 ? <V2GradeBlock trade={trade} /> : <><GradeBadge
-                    // The frozen grade, as a percentage: what this trade was
-                    // given under its own rubric, not today's re-computation.
-                    total={trade.checklist_score}
-                    max={100}
-                    letter={trade.grade_letter}
-                    size="md"
-                    triggerFired={trade.trigger_fired}
-                  />
-                  <V2Mark t={trade} /></>}
+                  <TradeRules tradeId={trade.id} version={trade.updated_at} />
+                  <FlagList trade={trade} onChanged={onChanged} />
+                  <History tradeId={trade.id} />
                 </div>
 
-                {v2 ? <V2Summary trade={trade} plan={plan} onChanged={onChanged} /> : <>
+                {/* Right: how it was graded, decided and ended. */}
+                <div className="min-w-0" data-trade-right>
+                {v2 ? <V2Summary trade={trade} plan={plan} onChanged={onChanged} words={false} /> : <>
                 {/* An older trade: graded on the checklist, kept as it was. */}
                 <p data-legacy-banner className="mb-4 rounded-[calc(14px*var(--rk))] border px-4 py-2.5 text-[12px] leading-snug"
                   style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
@@ -364,18 +376,6 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                         </span>
                       ))}
                     </div>
-                  </div>
-                )}
-
-                <p className="mb-6 whitespace-pre-wrap text-[13px] leading-relaxed [overflow-wrap:anywhere]">{trade.explanation}</p>
-
-                {trade.lesson && (
-                  <div className="mb-6 rounded-[calc(16px*var(--rk))] p-4"
-                    style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
-                    <div className="mb-1.5 text-[10px] uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>
-                      Lesson
-                    </div>
-                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed [overflow-wrap:anywhere]">{trade.lesson}</p>
                   </div>
                 )}
 
@@ -576,21 +576,12 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
 
                 </>}
 
-                {/* The other charts: HTF context, entry, result. Added here
-                    rather than at capture time, because they are usually
-                    available at different moments from the entry. */}
-                <div className="mt-6">
-                  <div className="mb-2.5 text-[10px] uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>
-                    Charts
-                  </div>
-                  <ShotGallery tradeId={trade.id} onOpen={(i) => setGalleryAt(i)} />
                 </div>
+              </motion.div>
+              </div>
 
-                <TradeRules tradeId={trade.id} version={trade.updated_at} />
-                <FlagList trade={trade} onChanged={onChanged} />
-                <History tradeId={trade.id} />
-
-                <div className="mt-10 flex flex-wrap items-center gap-3">
+              {/* What you can do with it, always in reach. */}
+              <footer className="flex flex-wrap items-center gap-3 border-t px-6 py-3" style={{ borderColor: 'var(--glass-stroke)' }} data-trade-actions>
                   <AnimatePresence mode="wait">
                     {settling ? (
                       <motion.div key="settle" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
@@ -610,11 +601,6 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                     ) : (
                       <motion.div key="actions" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, transition: exitQuick }} transition={spring} className="flex flex-1 flex-wrap items-center gap-3">
-                        <span className="tabular-nums text-[13px] font-semibold"
-                          style={{ color: `rgb(${OUTCOME_COLOR[trade.outcome]})` }}>
-                          {outcomeLabel(trade)}
-                          {trade.r_multiple != null && ` · ${tradeR(trade.r_multiple)}`}
-                        </span>
                         {v2 ? (
                           <a href={`/new?edit=${trade.id}`} className="outline-none" data-open-step2><Button tabIndex={-1}>Open Step 2</Button></a>
                         ) : <Button onClick={() => setSettling(true)}>Settle outcome</Button>}
@@ -631,9 +617,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                       </motion.div>
                     )}
                   </AnimatePresence>
-                </div>
-              </motion.div>
-              </div>
+              </footer>
             </motion.div>
           </div>
 
@@ -675,8 +659,8 @@ function ChartImage({ path, onZoom }: { path: string; onZoom: () => void }) {
     return () => { alive = false; };
   }, [full]);
   return (
-    <div className="relative cursor-zoom-in" onClick={onZoom} style={{ background: 'var(--letterbox)' }}>
-      <img src={`/api/screenshots/${path}?w=720`} alt="Chart — click to zoom" className="max-h-[46vh] w-full object-contain" />
+    <div className="relative cursor-zoom-in overflow-hidden rounded-[calc(14px*var(--rk))]" onClick={onZoom} style={{ background: 'var(--letterbox)' }}>
+      <img src={`/api/screenshots/${path}?w=720`} alt="Chart — click to zoom" className="max-h-[52vh] w-full object-contain" />
       {ready && (
         <img src={full} alt="" aria-hidden className="absolute inset-0 size-full object-contain" />
       )}

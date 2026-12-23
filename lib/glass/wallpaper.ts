@@ -9,6 +9,9 @@
  *   ribbon      a sheet of glass turning on itself, in the theme's colours
  *   waves       broad sheets sliding over each other, in the theme's colours
  *   silk        folds of cloth, in the theme's colours
+ *   slate       folded sheets with a bright line along each edge, in warm greys
+ *   lines       fine lines flowing over grey
+ *   sand, midnight, ocean   sheets and waves in colours of their own, whatever the theme
  *   session     waves whose light follows the trading day, Asia → London → NY AM → Lunch → PM
  *   discipline  silk whose glow follows the plan (prep done, rules kept); never the P&L
  *   soft        the glass kit's own backdrop, in the theme's colours: the calmest
@@ -17,19 +20,49 @@
 
 import type { Form } from './wallpaperShaders';
 
-export const WALLPAPERS = ['both', 'ribbon', 'waves', 'silk', 'soft', 'session', 'discipline', 'plain'] as const;
+export const WALLPAPERS = ['both', 'ribbon', 'waves', 'silk', 'slate', 'lines', 'sand', 'midnight', 'ocean', 'soft', 'session', 'discipline', 'plain'] as const;
 export type Wallpaper = (typeof WALLPAPERS)[number];
 export const WALLPAPER_KEY = 'signature:wallpaper';
 export const WALLPAPER_EVENT = 'signature:wallpaper';
 export const WALLPAPER_LABEL: Record<Wallpaper, string> = {
-  both: 'Ribbon & Waves', ribbon: 'Ribbon', waves: 'Waves', silk: 'Silk', soft: 'Soft colour', session: 'Session light', discipline: 'Discipline glow', plain: 'Plain',
+  both: 'Ribbon & Waves', ribbon: 'Ribbon', waves: 'Waves', silk: 'Silk', slate: 'Grey folds', lines: 'Moving lines', sand: 'Sand', midnight: 'Midnight', ocean: 'Ocean', soft: 'Soft colour', session: 'Session light', discipline: 'Discipline glow', plain: 'Plain',
 };
 
 /** What draws each one: a form (lib/glass/wallpaperShaders), or the glass kit's backdrop. */
 export const WALLPAPER_FORM: Record<Exclude<Wallpaper, 'plain' | 'soft'>, Form> & { soft: 'backdrop' } = {
   soft: 'backdrop',
-  both: 'ribbon', ribbon: 'ribbon', waves: 'waves', silk: 'silk', session: 'waves', discipline: 'silk',
+  both: 'ribbon', ribbon: 'ribbon', waves: 'waves', silk: 'silk', slate: 'sheets', lines: 'lines', sand: 'sheets', midnight: 'sheets', ocean: 'waves', session: 'waves', discipline: 'silk',
 };
+
+/** One line on each, for Settings. */
+export const WALLPAPER_ABOUT: Record<Wallpaper, string> = {
+  both: 'The two take turns, ten minutes each, with a slow fade between them.',
+  ribbon: 'A sheet of glass turning slowly on itself, in your theme’s colours.',
+  waves: 'Broad sheets sliding over each other, in your theme’s colours.',
+  silk: 'Slow folds of cloth, in your theme’s colours.',
+  slate: 'Folded sheets in warm greys, a thin bright line moving along every edge.',
+  lines: 'Fine lines flowing slowly over grey.',
+  sand: 'The folded sheets in sand, clay and stone.',
+  midnight: 'The folded sheets in deep blue and steel.',
+  ocean: 'Waves in sea blue and teal.',
+  soft: 'Your accent and one neighbouring colour, drifting slowly. The calmest one that still gives the glass something to show.',
+  session: 'Light that follows the trading day: Asia, London, the New York morning, lunch and the afternoon.',
+  discipline: 'A glow that follows your plan: calmer as the prep fills in and the rules hold. It never looks at the P&L.',
+  plain: 'Nothing behind the glass.',
+};
+
+/** The wallpapers with colours of their own, for a light theme; a dark one takes them deeper. */
+const OWN: Partial<Record<Wallpaper, [Hsl, Hsl, Hsl]>> = {
+  slate: [[34, 10, 62], [36, 14, 80], [30, 6, 40]],
+  lines: [[36, 9, 66], [38, 16, 84], [28, 7, 48]],
+  sand: [[33, 38, 68], [22, 42, 76], [28, 18, 46]],
+  midnight: [[218, 38, 58], [206, 40, 74], [232, 36, 38]],
+  ocean: [[198, 52, 60], [176, 42, 70], [214, 52, 46]],
+};
+export function ownPalette(kind: Wallpaper, dark: boolean): [Hsl, Hsl, Hsl] | null {
+  const c = OWN[kind];
+  return !c ? null : dark ? (c.map(([h, s, l]) => [h, s, l * 0.72] as const) as unknown as [Hsl, Hsl, Hsl]) : c;
+}
 
 /** Ribbon and Waves take turns: how long each stays. */
 export const TURN_MS = 10 * 60_000;

@@ -36,7 +36,7 @@ export function MissedCard({ trades }: { trades: Trade[] }) {
         : 'Taken, these would have come out flat.';
 
   return (
-    <div data-missed-card className="glass rounded-[calc(24px*var(--rk))] p-6">
+    <div data-missed-card className="glass lg-card rounded-[calc(24px*var(--rk))] p-6">
       <span className="text-[11px] font-medium uppercase tracking-[0.07em]" style={{ color: 'var(--text-faint)' }}>
         Missed — trades you saw and did not take
       </span>

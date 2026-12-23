@@ -20,7 +20,7 @@ trade from being logged.
 | **Calendar · Journal** | The month at a glance, and your written pages day by day. |
 | **Path** | Your goals as ordered or free steps, inside the app or out of it (see below). |
 | **Prop** | Each funded or evaluation account against its firm's rules: drawdown, targets, consistency. |
-| **Study** | Notes, playbooks and video notes with their trades, flashcards, the A+ gallery, lessons, a daily question, trade review and study time. |
+| **Study** | Notes, playbooks and video notes with their trades, flashcards, a daily A+ setup, lessons, a daily question, trade review and study time. |
 | **Glass Lab** | The look of the glass (Optics) and how windows and menus open (Motion). |
 
 ## Setup

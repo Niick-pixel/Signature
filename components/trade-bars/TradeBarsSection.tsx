@@ -30,7 +30,7 @@ type View =
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
-const card = 'glass rounded-[calc(20px*var(--rk))] px-5 py-4';
+const card = 'glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4';
 const fmt = (x: number | null | undefined, d = 2) => (x == null ? '—' : x.toFixed(d).replace(/\.?0+$/, ''));
 
 export function TradeBarsSection({ id }: { id: string }) {

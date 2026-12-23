@@ -101,15 +101,14 @@ export function TodayPanel() {
       {folded ? (
         <motion.button key="tab" type="button" onClick={() => fold(false)} data-today="folded"
           initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: exitQuick }} transition={springSoft}
-          className="fixed right-0 top-1/3 z-[40] rounded-l-[12px] border border-r-0 px-1.5 py-3 text-[11px] font-medium [writing-mode:vertical-rl]"
-          style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', color: 'rgb(var(--accent))', boxShadow: 'var(--shadow-card)' }}>
+          className="lg-card fixed right-0 top-1/3 z-[40] rounded-l-[12px] rounded-r-none px-1.5 py-3 text-[11px] font-medium [writing-mode:vertical-rl]"
+          style={{ color: 'rgb(var(--accent))' }}>
           Today
         </motion.button>
       ) : (
         <motion.aside key="panel" data-today="open"
           initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12, transition: exitQuick }} transition={springSoft}
-          className="fixed bottom-4 right-4 top-[3.4rem] z-[40] flex w-[19rem] flex-col overflow-hidden rounded-[calc(22px*var(--rk))] border"
-          style={{ background: 'color-mix(in srgb, var(--bg-raised) 97%, transparent)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
+          className="fixed bottom-4 right-4 top-[3.4rem] z-[40] flex w-[19rem] flex-col overflow-hidden rounded-[calc(22px*var(--rk))] lg-card">
           <div className="flex items-center justify-between px-4 pb-1 pt-3.5">
             <h2 className="text-[13px] font-semibold tracking-tight">Today</h2>
             <CloseX kind="minimize" onClick={() => fold(true)} label="Fold to the edge" />
@@ -226,8 +225,7 @@ function TiltLine({ t }: { t: NonNullable<TodayData['tilt']> }) {
   const wait = t.usualWait ?? t.fastUnder;
   const left = t.minutesSince != null ? Math.max(0, t.fastUnder - t.minutesSince) : null;
   return (
-    <div className="rounded-[calc(14px*var(--rk))] border px-3 py-2.5" data-today-tilt
-      style={{ borderColor: 'rgb(var(--outcome-loss) / 0.3)', background: 'rgb(var(--outcome-loss) / 0.06)' }}>
+    <div className="lg-inset rounded-[calc(14px*var(--rk))] px-3 py-2.5" data-today-tilt data-side="down">
       <div className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'rgb(var(--outcome-loss))' }}>Tilt watch</div>
       <p className="mt-1 leading-snug">
         Last trade a {rr(t.lossR)} loss at {t.lossAt}{t.minutesSince != null ? `, ${t.minutesSince} min ago` : ''}.

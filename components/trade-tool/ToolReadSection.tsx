@@ -16,7 +16,7 @@ type Result = { shot: string; read: PositionRead & { ms: number }; chips: ToolCh
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
-const card = 'glass rounded-[calc(20px*var(--rk))] px-5 py-4';
+const card = 'glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4';
 const fmt = (f: ToolField, v: number | null) => (v == null ? '—' : f === 'contracts' ? String(v) : v.toLocaleString('en-US', { minimumFractionDigits: f === 'pnl_dollars' ? 2 : 1, maximumFractionDigits: 5 }));
 
 export function ToolReadSection({ id }: { id: string }) {

@@ -371,7 +371,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-stats-board={board.id} data-editing={editing || undefined}
       style={{
-        ['--sem-good' as string]: semVar(s.semantic.good), ['--sem-bad' as string]: semVar(s.semantic.bad), ['--sem-watch' as string]: semVar(s.semantic.watch),
+        ['--sem-good' as string]: semVar(s.semantic.good), ['--sem-good-own' as string]: s.semantic.good === 'outcome-win' ? undefined : semVar(s.semantic.good), ['--sem-bad' as string]: semVar(s.semantic.bad), ['--sem-bad-own' as string]: s.semantic.bad === 'outcome-loss' ? undefined : semVar(s.semantic.bad), ['--sem-watch' as string]: semVar(s.semantic.watch), ['--sem-watch-own' as string]: s.semantic.watch === 'amber' ? undefined : semVar(s.semantic.watch),
         ...(s.accent ? { ['--accent' as string]: triple(s.accent) } : {}),
         fontSize: `${s.fontScale}rem`, backgroundImage: bg,
       }}>

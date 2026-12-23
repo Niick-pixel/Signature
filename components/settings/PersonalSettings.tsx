@@ -13,6 +13,7 @@ import { THEMES, applyTheme, currentTheme } from '@/lib/themes';
 import { captureLook, lookPatch } from '@/lib/looks';
 import { openThemeStudio } from '@/components/shell/ThemeStudio';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
+import { WallpaperPicker } from '@/components/glass/WallpaperPicker';
 import { Slider } from '@/components/ui/Slider';
 
 type SectionComp = (p: { title: string; hint?: string; children: React.ReactNode }) => React.ReactElement;
@@ -56,7 +57,10 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
   return (
     <Section title="Personalization" hint="Make it yours: a background, an accent, the type, whole looks saved in one click, and a line to start the day.">
       <div className="space-y-4" data-settings="personal">
-        <L label="Background — a photo or a short video loop, kept on this computer. Never behind the whiteboard, never blurred.">
+        <L label="Wallpaper — moving slowly behind every screen; the cards take its colour">
+          <WallpaperPicker />
+        </L>
+        <L label="Your own background — a photo or a short video loop, kept on this computer. It shows instead of the wallpaper.">
           <input ref={file} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }} />
           <div className="flex flex-wrap gap-2" data-backgrounds={files.length}>
             <button type="button" onClick={() => update({ background: null })} className="grid h-16 w-24 place-items-center rounded-[10px] border text-[11px]"

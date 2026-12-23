@@ -44,7 +44,7 @@ function Tile({ label, value, sub, d, children, data, money, wrap, delay = 0 }: 
 }) {
   return (
     <motion.section initial={{ opacity: 0, y: 10, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...springSoft, delay }}
-      className="glass flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-dash-tile={data}>
+      className="glass lg-card flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-dash-tile={data}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>{label}</span>
         {d && (
@@ -78,7 +78,7 @@ export function NetPnl({ d, money }: { d: DashboardData; money: boolean }) {
   const id = useId();
   return (
     <motion.section initial={{ opacity: 0, y: 10, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={springSoft}
-      className="glass flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-dash-hero>
+      className="glass lg-card flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-dash-hero>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>
           Net {money ? 'P&L' : 'R'}
@@ -94,14 +94,14 @@ export function NetPnl({ d, money }: { d: DashboardData; money: boolean }) {
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mt-1.5 h-[22px] w-full overflow-visible" aria-hidden data-dash-spark>
           <defs>
             <linearGradient id={`${id}-g`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor={up ? WIN : LOSS} stopOpacity="0.28" />
+              <stop offset="0" stopColor={up ? WIN : LOSS} stopOpacity="0.4" />
               <stop offset="1" stopColor={up ? WIN : LOSS} stopOpacity="0" />
             </linearGradient>
             <clipPath id={`${id}-r`}><motion.rect x="-2" y="-6" height={H + 12} initial={{ width: 0 }} animate={{ width: W + 4 }} transition={DRAW} /></clipPath>
           </defs>
           <g clipPath={`url(#${id}-r)`}>
           <path d={`${line} L${W},${H} L0,${H} Z`} fill={`url(#${id}-g)`} />
-          <path d={line} fill="none" stroke={up ? WIN : LOSS} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <path d={line} fill="none" stroke={up ? WIN : LOSS} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </g>
         </svg>
       )}
@@ -246,10 +246,10 @@ export function DailyCurve({ d, money }: { d: DashboardData; money: boolean }) {
               onMouseMove={(e) => { const r = (e.currentTarget as SVGElement).getBoundingClientRect(); setHover(Math.max(0, Math.min(pts.length - 1, Math.round(((e.clientX - r.left) / r.width) * (pts.length - 1))))); }}>
               <defs>
                 <linearGradient id={`${id}-up`} x1="0" x2="0" y1={y(hi)} y2={y0} gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor={WIN} stopOpacity="0.38" /><stop offset="1" stopColor={WIN} stopOpacity="0.04" />
+                  <stop offset="0" stopColor={WIN} stopOpacity="0.4" /><stop offset="1" stopColor={WIN} stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id={`${id}-dn`} x1="0" x2="0" y1={y0} y2={y(lo)} gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor={LOSS} stopOpacity="0.04" /><stop offset="1" stopColor={LOSS} stopOpacity="0.38" />
+                  <stop offset="0" stopColor={LOSS} stopOpacity="0" /><stop offset="1" stopColor={LOSS} stopOpacity="0.4" />
                 </linearGradient>
                 <clipPath id={`${id}-a`}><rect x="0" y="-10" width={W} height={y0 + 10} /></clipPath>
                 <clipPath id={`${id}-b`}><rect x="0" y={y0} width={W} height={H - y0 + 10} /></clipPath>
@@ -260,8 +260,8 @@ export function DailyCurve({ d, money }: { d: DashboardData; money: boolean }) {
               <g clipPath={`url(#${id}-r)`}>
               <path d={area} fill={`url(#${id}-up)`} clipPath={`url(#${id}-a)`} />
               <path d={area} fill={`url(#${id}-dn)`} clipPath={`url(#${id}-b)`} />
-              <path d={line} fill="none" stroke={WIN} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" clipPath={`url(#${id}-a)`} />
-              <path d={line} fill="none" stroke={LOSS} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" clipPath={`url(#${id}-b)`} />
+              <path d={line} fill="none" stroke={WIN} strokeWidth="2.25" vectorEffect="non-scaling-stroke" strokeLinejoin="round" clipPath={`url(#${id}-a)`} />
+              <path d={line} fill="none" stroke={LOSS} strokeWidth="2.25" vectorEffect="non-scaling-stroke" strokeLinejoin="round" clipPath={`url(#${id}-b)`} />
               </g>
               {hover != null && <line x1={x(shown)} x2={x(shown)} y1="0" y2={H} stroke="var(--text-faint)" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray="3 3" />}
             </svg>
@@ -310,7 +310,7 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
   const measured = axes.filter((a) => d.axes[a.key] != null);
   const weakest = measured.length ? measured.reduce((m, a) => ((d.axes[a.key] as number) < (d.axes[m.key] as number) ? a : m)) : null;
   const focus = axes.find((a) => a.key === (hot ?? pinned)) ?? weakest;
-  const scoreTone = score == null ? 'var(--text-faint)' : score >= 70 ? WIN : score >= 45 ? 'rgb(var(--accent))' : LOSS;
+  const scoreTone = score == null ? 'var(--text-faint)' : 'var(--text)';
   /** The axis nearest the pointer, by angle, anywhere inside the radar and its labels. */
   const nearest = (e: React.PointerEvent<SVGSVGElement>): keyof ScoreAxes | null => {
     const b = e.currentTarget.getBoundingClientRect();
@@ -369,7 +369,7 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
                   fill={lit ? 'rgb(var(--accent))' : 'var(--bg-raised)'} stroke="rgb(var(--accent))" strokeWidth="1.6" />
                 <text x={lx} y={ly - 5} textAnchor="middle" dominantBaseline="middle" fontSize="11.5" fill={on ? 'var(--text)' : 'var(--text-dim)'} fontWeight={on ? 600 : 400}>{a.label}</text>
                 <text x={lx} y={ly + 9} textAnchor="middle" dominantBaseline="middle" fontSize="11.5" fontWeight="700" className="tabular-nums"
-                  fill={d.axes[a.key] == null ? 'var(--text-faint)' : (d.axes[a.key] as number) >= 70 ? WIN : (d.axes[a.key] as number) >= 45 ? 'var(--text)' : LOSS}>
+                  fill={d.axes[a.key] == null ? 'var(--text-faint)' : 'var(--text)'}>
                   {d.axes[a.key] ?? '—'}
                 </text>
                 <title>{`${a.label}: ${a.hint} · ${tip(a.key)}`}</title>
@@ -387,10 +387,10 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
           </div>
           <div className="min-w-0 flex-1">
             <div className="relative h-[6px] rounded-full" data-dash-scale
-              style={{ background: `linear-gradient(90deg, rgb(var(--outcome-loss)), rgb(var(--accent)) 50%, rgb(var(--outcome-win)))` }}>
+              style={{ background: `linear-gradient(90deg, rgb(var(--accent) / 0.2), rgb(var(--accent)))` }}>
               {score != null && (
                 <motion.span initial={{ left: '0%' }} animate={{ left: `${score}%` }} transition={springSoft}
-                  className="absolute top-1/2 size-[12px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: 'var(--bg-raised)', boxShadow: `0 0 0 2.5px ${scoreTone}` }} />
+                  className="absolute top-1/2 size-[12px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: 'var(--bg-raised)', boxShadow: `0 0 0 2.5px rgb(var(--accent))` }} />
               )}
             </div>
             <div className="mt-1 flex justify-between text-[9px] tabular-nums" style={faint}><span>0</span><span>50</span><span>100</span></div>
@@ -403,9 +403,8 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
             <motion.button key={focus.key} type="button" data-dash-raise={focus.key} data-dash-pinned={pinned ?? ''}
               onClick={() => setPinned((p) => (p === focus.key ? null : focus.key))} title={tip(focus.key)}
               initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.1 } }} transition={springSoft}
-              whileHover={{ y: -1 }} whileTap={{ scale: 0.985 }}
-              className="block h-full w-full overflow-hidden rounded-[calc(12px*var(--rk))] px-2.5 py-1.5 text-left text-[11px] leading-snug"
-              style={{ background: pinned === focus.key ? 'rgb(var(--accent) / 0.08)' : 'var(--glass-fill)', border: `1px solid ${pinned === focus.key ? 'rgb(var(--accent) / 0.45)' : 'var(--glass-stroke)'}` }}>
+              whileTap={{ scale: 0.985 }} data-tone={pinned === focus.key ? 'pinned' : undefined}
+              className="lg-inset block h-full w-full overflow-hidden rounded-[calc(12px*var(--rk))] px-2.5 py-1.5 text-left text-[11px] leading-snug">
               <div className="mb-0.5 flex items-baseline justify-between gap-2 font-semibold">
                 <span>{hot || pinned ? focus.label : <>Lowest: {focus.label}</>} <span className="tabular-nums" style={{ color: 'var(--text-dim)' }}>{d.axes[focus.key] ?? '—'}</span></span>
                 <span className="shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={{ color: pinned === focus.key ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>

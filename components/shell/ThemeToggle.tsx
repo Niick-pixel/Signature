@@ -110,7 +110,7 @@ export function ThemeToggle() {
         aria-label="Open the theme studio"
         aria-haspopup="dialog"
         title="Theme studio — theme, accent, glass, type and saved looks (T for the quick picker)"
-        className={rail ? RAIL_ROW : 'glass grid size-[34px] place-items-center rounded-full'}
+        className={rail ? RAIL_ROW : 'glass lg-card grid size-[34px] place-items-center rounded-full'}
         style={rail ? railRowStyle(open) : { color: 'var(--text-dim)' }}
         data-rail-bottom={rail ? 'theme' : undefined}
       >

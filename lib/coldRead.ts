@@ -15,6 +15,9 @@
 import { gradeV2, ROWS, type RowKey, type V2Letter } from './decision';
 
 export const COLD_REPEAT_DAYS = 30;
+/** Never less than two minutes to read a moment, whatever the New trade clock is set to: here the point is the read. */
+export const COLD_MIN_SECONDS = 120;
+export const coldLimit = (decisionSeconds: number | null | undefined): number => Math.max(COLD_MIN_SECONDS, decisionSeconds ?? 0);
 const DAY = 86_400_000;
 
 export type ColdKind = 'replay' | 'screenshot';

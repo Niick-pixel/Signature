@@ -27,7 +27,7 @@ export function BlindSession({ items }: { items: BlindItem[] }) {
   };
   if (!cur) {
     return (
-      <div className="glass rounded-[calc(20px*var(--rk))] p-8 text-center" data-blind-done>
+      <div className="glass lg-card rounded-[calc(20px*var(--rk))] p-8 text-center" data-blind-done>
         <div className="text-[18px] font-semibold">{done ? `${done} graded blind.` : 'Nothing to grade this week.'}</div>
         <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>{done ? 'Your blind grades are on Analytics → Engine health and Setup quality.' : 'Mark the entry candle on a few trades (the trade page, “Entry candle”) and they will appear here.'}</p>
         <Link href="/analytics" className="mt-3 inline-block text-[12.5px] underline" style={{ color: 'rgb(var(--accent))' }}>Back to Analytics</Link>

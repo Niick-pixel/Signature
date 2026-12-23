@@ -59,7 +59,7 @@ export function ReplayHome({ overview, days, error, onStart, onOpen, onChanged }
           <ReplaySetup files={files} over={over} days={days} />
         </>
       ) : (
-        <section className="glass rounded-[calc(20px*var(--rk))] p-7 text-center">
+        <section className="glass lg-card rounded-[calc(20px*var(--rk))] p-7 text-center">
           <h2 className="text-[24px] font-semibold tracking-tight">{overview?.open ? `Session #${overview.open.number} is waiting` : overview ? `Session #${overview.played + 1}` : 'Replay'}</h2>
           <p className="mt-1.5 text-[13px]" style={dim}>{overview?.open ? 'It picks up on the minute you left it.' : 'A real day, picked at random. No date until it ends.'}</p>
           <div className="mt-5 flex justify-center">
@@ -89,7 +89,7 @@ export function ReplayHome({ overview, days, error, onStart, onOpen, onChanged }
               const owes = [p.dayOpen ? 'plan to close' : null, p.owed ? `${p.owed} to write` : null].filter(Boolean).join(' · ');
               return (
                 <li key={p.id}>
-                  <button type="button" onClick={() => void go(() => onOpen(p.id))} className="flex w-full items-center justify-between gap-3 rounded-[calc(12px*var(--rk))] border px-3.5 py-2 text-left text-[12.5px] transition-colors hover:bg-[var(--glass-fill-strong)]" style={card} data-replay-past-session={p.number}>
+                  <button type="button" onClick={() => void go(() => onOpen(p.id))} className="flex w-full items-center justify-between lg-card gap-3 rounded-[calc(12px*var(--rk))] px-3.5 py-2 text-left text-[12.5px]" data-replay-past-session={p.number}>
                     <span><b className="font-semibold">#{p.number}</b> <span style={dim}>· {shortDay(p.day)}</span></span>
                     <span className="flex items-center gap-3 tabular-nums" style={dim}>
                       {owes && <span className="text-[11.5px]" style={{ color: 'rgb(var(--accent))' }}>{owes}</span>}

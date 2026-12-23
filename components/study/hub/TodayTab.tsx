@@ -6,6 +6,7 @@ import { stagger } from '@/lib/motion';
 import type { StudyPlan } from '@/db/studyHub';
 import { useDailyQuestion } from './DailyQuestion';
 import { useTradeReview } from './TradeReview';
+import { useDailySetup } from './DailySetup';
 import { APP_TIME } from '@/components/shell/AppTimeTracker';
 import { localDay } from '@/lib/day';
 import { useEffect, useState } from 'react';
@@ -13,7 +14,7 @@ import type { StudyTotals } from '@/lib/study';
 import { StudyToday } from './StudyToday';
 import { Card, Faint, Head, Pill, rTone, shotSrc, signedR } from './shared';
 
-export type HubTab = 'today' | 'review' | 'question' | 'lessons' | 'notes' | 'gallery' | 'later' | 'cold';
+export type HubTab = 'today' | 'review' | 'question' | 'lessons' | 'notes' | 'setup' | 'later' | 'cold';
 
 /**
  * Today in the study room: what to study, from what costs you most. The
@@ -29,6 +30,7 @@ export function TodayTab({ plan, waiting, go, writePlaybook, totals, reloadTotal
   const leak = plan?.leak;
   const { data: question } = useDailyQuestion();
   const { data: review } = useTradeReview();
+  const { data: setup } = useDailySetup();
   const appSeconds = useAppTime();
   const steps = leak ? [
     { n: 1, title: `Look at the ${Math.min(leak.tradeIds.length, 6)} most recent`, body: 'Open each one. What did the chart show before you did it?', done: false },
@@ -75,6 +77,9 @@ export function TodayTab({ plan, waiting, go, writePlaybook, totals, reloadTotal
       </Card>
       <div className="space-y-4">
         <StudyToday t={totals} onChange={reloadTotals} />
+        <Tile title="Today’s A+ setup" value={!setup ? '—' : setup.done ? '✓' : setup.trade ? '1' : '—'}
+          sub={!setup ? '' : setup.done ? `You remembered ${setup.done.right} of ${setup.done.asked} · a new one tomorrow` : setup.trade ? 'One of your best charts and a few questions' : 'Once a trade is graded A+ or A with every rule kept'}
+          onClick={() => go('setup')} data="setup" />
         <Tile title="Today’s trade review" value={!review ? '—' : review.done ? '✓' : review.trade ? '1' : '—'}
           sub={!review ? '' : review.done ? `${review.stats.streak} day${review.stats.streak === 1 ? '' : 's'} in a row · a new trade tomorrow` : review.trade ? 'One past trade, looked at again — five taps' : 'Once a trade has its outcome, one comes up each day'}
           onClick={() => go('review')} data="review" />
@@ -93,7 +98,7 @@ export function TodayTab({ plan, waiting, go, writePlaybook, totals, reloadTotal
 function Tile({ title, value, sub, onClick, data }: { title: string; value: string; sub: string; onClick: () => void; data: string }) {
   return (
     <motion.button type="button" onClick={onClick} whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} data-study-tile={data}
-      className="glass block w-full rounded-[calc(18px*var(--rk))] px-5 py-4 text-left">
+      className="glass lg-card block w-full rounded-[calc(18px*var(--rk))] px-5 py-4 text-left">
       <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</div>
       <div className="mt-1 flex items-baseline gap-2">
         <span className="text-[26px] font-semibold tabular-nums tracking-tight">{value}</span>

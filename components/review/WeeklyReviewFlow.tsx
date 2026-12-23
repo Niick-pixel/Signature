@@ -87,7 +87,7 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
         </GlassStrip>
   </>);
   return (
-    <motion.div {...riseIn} transition={spring} className="glass rounded-[calc(28px*var(--rk))] p-7 sm:p-9">
+    <motion.div {...riseIn} transition={spring} className="glass lg-card rounded-[calc(28px*var(--rk))] p-7 sm:p-9">
       <InTitleBar
         merged={<MergedHeader title={<>Weekly review</>} sub={<>Week of {new Date(`${week}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}
             {' · '}{totalInWeek ? <>{trades.length} of {totalInWeek} trade{totalInWeek === 1 ? '' : 's'} worth arguing with</> : 'no real trades'}</>} data="weekly-review">

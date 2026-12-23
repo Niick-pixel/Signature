@@ -195,8 +195,12 @@ export function TradeView(p: TradeViewProps) {
             </Card>
           )}
 
+          {on.shots && (
+            <Card title="Screenshots"><ShotGallery tradeId={t.id} title={`${t.date.slice(0, 10)} · ${setupName(t)} ${t.direction === 'Long' ? '↗' : '↘'}`} /></Card>
+          )}
+
           {/* Signature Grade: the grade row by row and how it is measured, the decision, the outcome step, the tags. */}
-          {v2 && <Card title={t.rubric_record?.name ?? 'Signature Grade'}><V2Summary trade={t} plan={p.plan} /></Card>}
+          {v2 && <Card title={t.rubric_record?.name ?? 'Signature Grade'}><V2Summary trade={t} plan={p.plan} words={!on.notes} /></Card>}
 
           {on.chart && (
             <Card title="Chart" note={p.bars?.source_name ?? 'From a local price file'}>
@@ -208,10 +212,6 @@ export function TradeView(p: TradeViewProps) {
             <Card title="Executions" note={p.exec ? [p.exec.platform, p.exec.account_name].filter(Boolean).join(' · ') : undefined}>
               <ExecutionsCard trade={t} exec={p.exec} />
             </Card>
-          )}
-
-          {on.shots && (
-            <Card title="Screenshots"><ShotGallery tradeId={t.id} title={`${t.date.slice(0, 10)} · ${setupName(t)} ${t.direction === 'Long' ? '↗' : '↘'}`} /></Card>
           )}
 
           {t.screenshot_path && (
@@ -296,9 +296,9 @@ export function TradeView(p: TradeViewProps) {
 function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={springSoft}
-      className="glass rounded-[calc(20px*var(--rk))] px-5 py-4" data-card>
+      className="glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4" data-card>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</h2>
+        <h2 className="text-[13px] font-semibold">{title}</h2>
         {note && <span className="truncate text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{note}</span>}
       </div>
       {children}
