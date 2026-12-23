@@ -117,7 +117,7 @@ controls morph; the wallpaper moves under the title bar; e2e checks the open/clo
   (`lib/glass/wallpaperShaders`) at a size the machine keeps up with; before that, one canvas at half (shapes) or
   a fifth (soft light) of the screen's pixels, scaled up; 30 fps at Full, 24 at Lens, 12 at Frost, one still
   frame at Solid or under Reduce motion; stopped while hidden and while the New trade window is open. Not
-  behind the whiteboard, the Glass Lab, or your own background (which wins). The discipline glow reads only
+  behind the Glass Lab or your own background (which wins). The discipline glow reads only
   `/api/today`'s prep and rules kept: its input type has no P&L field, and a test holds it to never green.
   Per machine, in localStorage, like the glass level.
 - **The drop** (`lib/glass/drop` pure and tested, `lib/glass/dropPlayer` on screen): New trade leaves its

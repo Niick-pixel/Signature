@@ -23,7 +23,7 @@ const FADE_MS = 1800;
  * The living wallpaper behind the screens (lib/glass/wallpaper), for the liquid glass to bend. One WebGL
  * canvas, at most 30 frames a second, fewer on the slower glass levels and with fewer pixels on a machine that
  * draws slowly, still under Reduce motion, stopped while the window is hidden or the New trade window is open.
- * Not behind the whiteboard (it pans, and is its own ground) or your own background, which wins. Without WebGL
+ * Not behind your own background, which wins, or in the Glass Lab. Without WebGL
  * it is a still wash of the same colours.
  */
 export function Wallpaper() {
@@ -50,7 +50,7 @@ export function Wallpaper() {
   // The New trade window opens over the screen you were on: keep that screen's wallpaper under it.
   const [base, setBase] = useState(path);
   if (path !== '/new' && path !== base) setBase(path);
-  const own = !!prefs.background && base !== '/' && (prefs.bgWhere === 'pages' || base === '/dashboard');
+  const own = !!prefs.background && (prefs.bgWhere === 'pages' || base === '/dashboard');
   // High contrast: no wallpaper. The system's Reduce motion holds it still, like the app's own setting.
   const [contrast, setContrast] = useState(false);
   const [osStill, setOsStill] = useState(false);
@@ -63,7 +63,7 @@ export function Wallpaper() {
     return () => { c.removeEventListener('change', sync); m.removeEventListener('change', sync); };
   }, []);
   const still = prefs.reduceMotion || osStill;
-  const on = kind !== 'plain' && prefs.glassStyle === 'liquid' && base !== '/' && !base.startsWith('/lab') && !own && !contrast;
+  const on = kind !== 'plain' && prefs.glassStyle === 'liquid' && !base.startsWith('/lab') && !own && !contrast;
 
   // Ribbon and Waves take turns: the canvas fades out, the other is drawn, and it fades in.
   const [form, setForm] = useState<Form>('ribbon');

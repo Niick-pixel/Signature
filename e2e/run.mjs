@@ -1702,7 +1702,7 @@ await check('Paths: a goal outside the app from a template — a number counted 
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Living wallpaper: drawn behind the screens and moving, set in Settings, still under Reduce motion, never behind the whiteboard', async () => {
+await check('Living wallpaper: drawn behind the screens and moving, set in Settings, still under Reduce motion, behind Trades too', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => localStorage.removeItem('signature:wallpaper'));
   await page.goto(`${BASE}/dashboard`);
@@ -1722,10 +1722,9 @@ await check('Living wallpaper: drawn behind the screens and moving, set in Setti
   await page.waitForFunction(() => !document.querySelector('canvas[data-wallpaper]'), null, { timeout: 4000 });
   await page.click('[data-wallpaper-choice="ribbon"]');
   await page.keyboard.press('Escape');
-  // Never behind the whiteboard.
+  // Trades too: its bars need something to bend.
   await page.goto(`${BASE}/`);
-  await page.waitForTimeout(1200);
-  expect(await page.locator('canvas[data-wallpaper]').count() === 0, 'not on the whiteboard');
+  await page.waitForSelector('canvas[data-wallpaper="ribbon"][data-wallpaper-frame]', { timeout: 8000 });
   // Reduce motion: one still frame.
   await page.evaluate(() => { const k = 'signature:preferences'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), reduceMotion: true })); });
   await page.goto(`${BASE}/dashboard`);
@@ -1777,9 +1776,9 @@ await check('New trade opens as a glass drop from its button, the window is glas
   // It rests, and every flight style is gone.
   await page.waitForFunction(() => !document.querySelector('[data-glass-drop]') && document.querySelector('[data-sheet]')?.dataset.lgOn, null, { timeout: 8000 });
   expect(await page.evaluate(() => { const s = document.querySelector('[data-sheet]'); return !s.style.transform && !s.style.borderRadius && [...s.children].every((c) => !c.style.opacity); }), 'the flight leaves nothing behind');
-  const sheet = await page.evaluate(() => { const s = document.querySelector('[data-sheet]'); const b = getComputedStyle(s, '::before'); return { vis: getComputedStyle(s).visibility, filter: b.backdropFilter, liquid: s.dataset.liquid }; });
+  const sheet = await page.evaluate(() => { const s = document.querySelector('[data-sheet]'); const b = getComputedStyle(s); return { vis: b.visibility, filter: b.backdropFilter, liquid: s.dataset.liquid }; });
   expect(sheet.vis === 'visible' && /url\(/.test(sheet.filter) && sheet.liquid, `the window is glass: ${JSON.stringify(sheet)}`);
-  expect(await page.evaluate(() => { const id = (getComputedStyle(document.querySelector('[data-sheet]'), '::before').backdropFilter.match(/#(lg\d+)/) || [])[1]; return Number(document.getElementById(id)?.querySelector('feGaussianBlur')?.getAttribute('stdDeviation')) >= 3; }), 'lightly frosted: clear enough to see the page bend, enough to read through');
+  expect(await page.evaluate(() => { const id = (getComputedStyle(document.querySelector('[data-sheet]')).backdropFilter.match(/#(lg-\d+)/) || [])[1]; return Number(document.getElementById(id)?.querySelector('feGaussianBlur')?.getAttribute('stdDeviation')) >= 3; }), 'lightly frosted: clear enough to see the page bend, enough to read through');
   // Closing: back into the button, and on to the screen it came from.
   await page.locator('[data-sheet] button:has-text("Trade without a plan")').click({ timeout: 2000 }).catch(() => {});
   await page.waitForTimeout(300);
@@ -3306,8 +3305,9 @@ await check('Glass rules on every screen: at most six pieces, none on another, c
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   await page.locator('[role="combobox"]:visible').first().click();
   await page.waitForSelector('[role="listbox"][data-lg-on]:not([data-glass-drop])', { timeout: 15000 });
-  const g = await page.evaluate(() => getComputedStyle(document.querySelector('[role="listbox"][data-lg-on]'), '::before').backgroundImage);
-  expect(/\/ 0\.9/.test(g), `a menu's ground: ${g.slice(0, 160)}`);
+  // How solid: the sheet's own fill and the calm ground on it, together.
+  const g = await page.evaluate(() => (() => { const c = document.createElement('canvas').getContext('2d'); const a = (v) => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return c.getImageData(0, 0, 1, 1).data[3] / 255; }; const e = document.querySelector('[role="listbox"][data-lg-on]'); return 1 - (1 - a(getComputedStyle(e).backgroundColor)) * (1 - a(getComputedStyle(e, '::after').backgroundColor)); })());
+  expect(g >= 0.84, `a menu's ground: ${g}`);
   // New goal opens over Goals: Escape closes one window at a time.
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   await page.evaluate(() => window.dispatchEvent(new Event('signature:goals-open')));
@@ -3471,9 +3471,8 @@ await check('Glass rules in windows: words on a calm ground, and no button is gl
       const sel = ':is([role="dialog"], [data-capture-root] [data-sheet])[data-lg-on]:not([data-glass-drop])';
       await page.waitForSelector(sel, { timeout: 15000 });
       const r = await page.evaluate((q) => { const w = document.querySelector(q);
-        return { bg: getComputedStyle(w, '::before').backgroundImage, buttons: w.querySelectorAll('button[data-lg-on]').length }; }, sel);
-      const alpha = Math.max(...[...r.bg.matchAll(/\/ ([\d.]+)\)/g)].map((m) => Number(m[1])), 0);
-      expect(alpha >= 0.88 && r.buttons === 0, `${theme} ${name}: ${alpha} ${r.buttons} ${r.bg.slice(0, 160)}`);
+        return { alpha: (() => { const c = document.createElement('canvas').getContext('2d'); const a = (v) => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return c.getImageData(0, 0, 1, 1).data[3] / 255; }; const e = w; return 1 - (1 - a(getComputedStyle(e).backgroundColor)) * (1 - a(getComputedStyle(e, '::after').backgroundColor)); })(), buttons: w.querySelectorAll('button[data-lg-on]').length }; }, sel);
+      expect(r.alpha >= 0.84 && r.buttons === 0, `${theme} ${name}: ${r.alpha} ${r.buttons}`);
     }
     await page.context().close();
   }

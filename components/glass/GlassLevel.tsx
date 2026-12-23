@@ -66,7 +66,7 @@ export function GlassLevel({ onOpenLab }: { onOpenLab?: () => void }) {
           : wall === 'session' ? 'Light that follows the trading day: Asia, London, the New York morning, lunch and the afternoon.'
           : wall === 'discipline' ? 'A glow that follows your plan: calmer as the prep fills in and the rules hold. It never looks at the P&L.'
           : 'Nothing behind the glass.'}
-        {' '}Not behind the whiteboard or your own background; still with Reduce motion.
+        {' '}Not behind your own background; still with Reduce motion.
       </p>
       <Button data-open-glass-lab onClick={() => { onOpenLab?.(); navigate('/lab/glass'); }}>Open the Glass Lab</Button>
     </div>

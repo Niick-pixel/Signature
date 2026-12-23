@@ -371,7 +371,7 @@ function Group({ g, folded, onToggle, onOpen, onPeek }: {
   const tone = s.totalR > 0 ? 'var(--outcome-win)' : s.totalR < 0 ? 'var(--outcome-loss)' : null;
   return (
     <section data-library-group={g.key}>
-      <button type="button" onClick={onToggle} aria-expanded={!folded} className="flex w-full flex-wrap items-baseline gap-x-5 gap-y-1 text-left">
+      <button type="button" onClick={onToggle} aria-expanded={!folded} data-library-head className="flex w-full flex-wrap items-baseline gap-x-5 gap-y-1 text-left">
         <span className="flex items-center gap-2">
           <span aria-hidden className="text-[10px] transition-transform" style={{ color: 'var(--text-faint)', transform: folded ? 'rotate(-90deg)' : 'none', display: 'inline-block' }}>▾</span>
           <span className="size-2 rounded-full" style={{ background: `rgb(${g.accent})` }} />

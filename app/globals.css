@@ -1707,6 +1707,8 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 /* A panel drawn without the card class (Replay, Cold Read, a strategy's boxes): as solid as a card once a wallpaper is behind it. */
 :root { --panel: var(--glass-fill); }
 :root[data-glass='liquid'][data-wallpaper] { --panel: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
+/* A group's figures on Trades are read, so over a wallpaper they lie on the list's paper too. */
+:root[data-glass='liquid'][data-wallpaper] [data-library-head] { padding: 7px 14px; border-radius: calc(12px * var(--rk)); background: var(--panel); }
 /* The tabs' capsule is one of those panes: its own fill, line and groove step aside. */
 [data-tab-capsule] > [data-strip-glass] { inset: 0; border-radius: inherit; }
 :root[data-glass='liquid'] [data-tab-capsule]:has(> [data-strip-glass][data-lg-on]) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
