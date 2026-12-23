@@ -77,7 +77,7 @@ function useAutosave(id: string): { state: Save; queue: (w: Words) => void; flus
 /* ───────────────────────── small parts ───────────────────────── */
 
 const BOX = 'w-full resize-none rounded-[calc(14px*var(--rk))] border bg-transparent px-3.5 py-2.5 text-[13px] leading-relaxed outline-none transition-[border-color] [field-sizing:content] placeholder:text-[color:var(--text-faint)] focus:border-[rgb(var(--accent)/0.6)]';
-const boxStyle = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' } as const;
+const boxStyle = { borderColor: 'var(--glass-stroke)', background: 'var(--panel)' } as const;
 
 /** A question and its answer. Read: the answer alone, or nothing. */
 function Text({ label, value, onChange, edit, ask, rows = 2, line = false, max = 8000 }: {

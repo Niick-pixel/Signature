@@ -3,7 +3,7 @@ import { normal, sd, translate, type Shape } from './sdf';
 /**
  * The images a liquid glass surface is drawn from, built from its shape alone (docs/liquid-glass.md).
  *
- *   displacement  R = x shift, G = y shift, 128 = none. The glass is a convex lens (a squircle dome, the
+ *   displacement  R = x shift, G = y shift, 128 = none; B = the rim's clear glass, 128 none to 255 all (rimShare). The glass is a convex lens (a squircle dome, the
  *                 profile Apple's glass appears to use): looking through the rim you see what lies a little
  *                 further IN, bent outward the way the thick edge of a lens does. The shift is computed by
  *                 Snell's law through the dome; it is zero at the very edge, peaks just inside it and fades
@@ -77,6 +77,15 @@ export function bend(t: number): number {
   return PROFILE[i] * (1 - f) + PROFILE[Math.min(SAMPLES, i + 1)] * f;
 }
 
+/**
+ * A frosted pane is frosted in its body and clear at its rim: frost over the rim smeared what was there before it
+ * could be seen to bend, and the glass read as plastic. 1 over the outer third of the bezel, 0 by three quarters of it.
+ */
+export function rimShare(t: number): number {
+  const u = clamp((t - 0.3) / 0.45, 0, 1);
+  return 1 - u * u * (3 - 2 * u);
+}
+
 /** Where the shift peaks, as a share of the bezel. */
 export const BEND_PEAK_AT = LIP;
 
@@ -122,7 +131,8 @@ export function buildMaps(spec: MapSpec): Maps {
       // Coverage of this map pixel, for a soft edge exactly one map pixel wide.
       const alpha = clamp(0.5 - d * q, 0, 1);
 
-      let r = 128, g = 128;
+      let r = 128, g = 128, b = 128;
+      if (inside > -1 && inside < bezel) b = 128 + Math.round(127 * rimShare(Math.max(0, inside) / bezel));
       if (inside > 0 && inside < bezel) {
         const a = bend(inside / bezel);
         if (a > 0) {
@@ -132,7 +142,7 @@ export function buildMaps(spec: MapSpec): Maps {
           g = Math.round(128 - ny * a * 127);
         }
       }
-      displacement[k] = r; displacement[k + 1] = g; displacement[k + 2] = 128; displacement[k + 3] = 255;
+      displacement[k] = r; displacement[k + 1] = g; displacement[k + 2] = b; displacement[k + 3] = 255;
       if (vector) continue;
 
       mask[k] = mask[k + 1] = mask[k + 2] = 0; mask[k + 3] = Math.round(alpha * 255);

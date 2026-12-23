@@ -163,7 +163,7 @@ export function NotificationBell() {
   return (
     <div ref={box} className="relative mr-2">
       <motion.button type="button" data-bell aria-label={count ? `Reminders, ${count} unread` : 'Reminders'} aria-expanded={open}
-        onClick={() => { if (!open) void load(); setOpen(!open); }} whileTap={press} whileHover={{ y: -1 }} transition={springSnappy}
+        onClick={() => { if (!open) void load(); setOpen(!open); }} whileTap={press} transition={springSnappy}
         title="Reminders"
         className="bar-ctl relative" data-bar="icon" data-on={count ? '' : undefined}
         style={count ? { boxShadow: '0 0 14px -4px rgb(var(--accent) / 0.7)' } : undefined}>

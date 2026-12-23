@@ -2,14 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
-import { ActiveFilters, FilterChip, FilterPanel, FilterPill, FilterRow } from '@/components/ui/FilterBar';
+import { ActiveFilters, FilterPill, FilterRow, FilterRows } from '@/components/ui/FilterBar';
 import { DASH_PERIODS } from '@/lib/dashboard';
 import { readPreferences, type Preferences } from '@/lib/preferences';
 import { DIRECTIONS, SESSIONS } from '@/lib/domain';
 
 /*
-  The journal's one filter. Every page that filters trades — the Dashboard, Stats, the Calendar — shows the
-  same chip and the same rows in the same order (Accounts, Period, Session, Direction, Grading), read from one
+  The journal's one filter, set in the title bar (All, Live, Backtests, Accounts). Every page that filters trades —
+  the Dashboard, Stats, the Calendar — reads the same rows in the same order (Accounts, Period, Session, Direction, Grading), read from one
   saved choice, so a filter set on one page is the filter on the next. A row a page cannot apply is shown
   greyed with the reason, never left out: the panel looks the same everywhere.
 */
@@ -87,33 +87,23 @@ export function useAdoptFromUrl(accounts: readonly FilterAccount[], url: { accou
   return () => { if (!carries.current) return false; carries.current = false; return true; };
 }
 
-/** The header chip: the same title on every page. */
-export function JournalFilterChip({ filter, open, onToggle }: { filter: JournalFilter; open: boolean; onToggle: () => void }) {
-  return <FilterChip open={open} count={filter.n} onClick={onToggle} title="Accounts, period, session, direction, grading" />;
+/** What narrows the page beyond its accounts (those the title bar names): one token each, × lets it go. */
+export function JournalTokens({ filter }: { filter: JournalFilter }) {
+  return <ActiveFilters open={false} items={filter.active.filter((x) => !x.id.startsWith('acc:'))} />;
 }
 
-/**
- * The tokens (while closed) and the panel. `unsupported` greys a row on a page that cannot apply it, with why.
- * `single` (the Calendar): the money of one account at a time — choosing an account replaces the last one.
- */
-export function JournalFilterPanel({ filter: j, accounts, open, unsupported = {}, single = false, frame }: {
-  filter: JournalFilter; accounts: readonly FilterAccount[]; open: boolean; unsupported?: Partial<Record<FilterRowKey, string>>; single?: boolean; frame?: (filters: React.ReactNode) => React.ReactNode;
+/** The rows, in the title bar's Accounts menu (components/shell/AccountsMenu). `unsupported` greys a row on a page that cannot apply it, with why. */
+export function JournalFilterPanel({ filter: j, accounts, unsupported = {} }: {
+  filter: JournalFilter; accounts: readonly FilterAccount[]; unsupported?: Partial<Record<FilterRowKey, string>>;
 }) {
-  const { prefs, update } = usePreferences();
-  const pick = (k: string) => (single ? update({ dashAccounts: j.chosen.length === 1 && j.chosen[0] === k ? [] : [k] }) : j.toggle(k));
   const off = (k: FilterRowKey) => unsupported[k];
   const shown = accounts.filter((a) => !a.key.includes('|') || j.chosen.includes(a.key) || accounts.filter((x) => x.key.startsWith(`${a.key.split('|')[0]}|`)).length > 1);
   return (
-    <>
-      <ActiveFilters open={open} items={j.active} />
-      <FilterPanel open={open} count={j.n} onClear={j.clearAll} frame={frame}>
+      <FilterRows count={j.n} onClear={j.clearAll}>
         <div className="contents" data-journal-filters>
-          <FilterRow label="Accounts" hint={single ? 'The calendar adds up one account’s money at a time: a second account replaces the first.' : undefined}>
-            {/* "All" is every account, real and backtest; "Real only" leaves the backtests out. Missed setups are picked by name. */}
-            <FilterPill on={!j.chosen.length && prefs.dashWorld === 'all'} onClick={() => j.setWorld('all')} title="Every account, real and backtest. Missed setups are picked on their own.">All</FilterPill>
-            <FilterPill on={!j.chosen.length && prefs.dashWorld === 'real'} onClick={() => j.setWorld('real')} title="Live, Demo, Eval and Funded — no backtests">Real only</FilterPill>
+          <FilterRow label="Accounts">
             {shown.map((a) => (
-              <FilterPill key={a.key} on={j.chosen.includes(a.key)} onClick={() => pick(a.key)} dim={a.n === 0 && !j.chosen.includes(a.key)}
+              <FilterPill key={a.key} on={j.chosen.includes(a.key)} onClick={() => j.toggle(a.key)} dim={a.n === 0 && !j.chosen.includes(a.key)}
                 title={a.n === 0 ? `No ${a.label} trades yet — it filters as soon as there are` : a.key === 'Missed' ? `${a.n} missed setup${a.n === 1 ? '' : 's'}, counted by what they would have made` : `${a.n} trade${a.n === 1 ? '' : 's'}`}>{a.label}</FilterPill>
             ))}
           </FilterRow>
@@ -134,7 +124,6 @@ export function JournalFilterPanel({ filter: j, accounts, open, unsupported = {}
             <FilterPill on={j.f.pregraded} onClick={() => j.setF({ pregraded: true })} title="Only trades graded before the outcome was known">Pre-graded only</FilterPill>
           </FilterRow>
         </div>
-      </FilterPanel>
-    </>
+      </FilterRows>
   );
 }

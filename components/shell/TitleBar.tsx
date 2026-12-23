@@ -16,6 +16,8 @@ import { usePreferences } from './PreferencesProvider';
 import { setTitleSlot } from './TitleSlot';
 import { TAB_ICON } from './tabIcons';
 import { BarSwitches } from './BarSwitches';
+import { GLASS_SCAN } from '@/components/glass/LiquidEngine';
+import { BAR_PANE } from '@/lib/glass/client';
 
 export const TABS = [
   { href: '/dashboard', label: 'Home' },
@@ -139,7 +141,15 @@ export function TitleBar() {
     // and lands as the back catches up — keyframes sampled from two springs, played on the compositor.
     const start = { ...from, top: r.top, height: r.height }, end = { left: r.left, top: r.top, width: r.width, height: r.height };
     const { keyframes, duration } = slideKeyframes(start, end, pullFor(start, end));
-    el.animate(keyframes, { duration, easing: 'linear' });
+    // It lifts into glass for the move and lies flat again once it lands (LiquidEngine, atRest).
+    const lift = (up: boolean) => {
+      if (up) delete el.dataset.lgRest; else el.dataset.lgRest = '';
+      el.style.setProperty('--lift', `${duration}ms`);
+      window.dispatchEvent(new Event(GLASS_SCAN));
+    };
+    lift(true);
+    const move = el.animate(keyframes, { duration, easing: 'linear' });
+    move.onfinish = () => { if (el.isConnected) lift(false); };
     // The icons between glide to their new places, and the new tab's name comes out from behind its icon.
     navRef.current?.querySelectorAll<HTMLElement>('[data-tab-in]').forEach((n) => {
       const x = icons.get(n.dataset.tabIn!), was = before.get(n.dataset.tabIn!);
@@ -211,7 +221,7 @@ export function TitleBar() {
       }}
     >
       {/* With the side rail the mark and the tabs are on the rail (globals.css hides these two). */}
-      <div data-title-wordmark className="flex items-center gap-4"><Wordmark /><BarSwitches /></div>
+      <div data-title-wordmark className="flex items-center gap-4"><Wordmark />{prefs.nav !== 'side' && <BarSwitches />}</div>
 
       {/* Wide windows: centred on the window, not on the space left over — so the
           tabs stay put regardless of what sits either side of them. Narrower: in
@@ -224,8 +234,9 @@ export function TitleBar() {
         style={{ scrollbarWidth: 'none', ['--fade' as string]: '18px' }}>
         {/* A capsule: the tab you are on says its name, the rest are icons (the name on hover). The named one is
             always as wide, so the capsule never changes size and only the icons between slide over. */}
-        <div data-track data-tab-capsule className="mx-auto flex w-max items-center gap-0.5 rounded-full border p-[3px] xl:pointer-events-auto"
+        <div data-track data-tab-capsule className="relative mx-auto flex w-max items-center gap-0.5 rounded-full border p-[3px] xl:pointer-events-auto"
           style={{ background: 'var(--glass-fill)', borderColor: 'var(--glass-stroke)' }}>
+          <span aria-hidden data-liquid={BAR_PANE} data-strip-glass />
           {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab) && (tab.href !== '/strategy' || prefs.strategyTab)).map((tab) => {
             // A tab stays lit on its own sub-pages (/prop/<id>).
             const active = pathname === tab.href || (tab.href === '/prop' && pathname.startsWith('/prop/')) || (tab.href === '/strategy' && pathname.startsWith('/strategy/')) || (tab.href === '/analytics' && pathname.startsWith('/stats/'));
@@ -254,6 +265,7 @@ export function TitleBar() {
                       ref={pill}
                       data-liquid=""
                       data-lg-sel
+                      data-lg-rest=""
                       className="absolute inset-0 rounded-full"
                       style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)', transformOrigin: '0 0' }}
                     />

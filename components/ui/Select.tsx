@@ -42,7 +42,7 @@ export function Select<T extends string>({
   // A choice too long for the field is cut with an ellipsis; then hovering
   // the field shows all of it.
   const [clipped, setClipped] = useState(false);
-  const menuRef = useRef<HTMLUListElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
 
@@ -189,7 +189,7 @@ export function Select<T extends string>({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {open && rect && (
-            <motion.ul
+            <motion.div
               ref={(el) => { menuRef.current = el; attachGlass(el); }}
               id={listId}
               role="listbox"
@@ -208,8 +208,10 @@ export function Select<T extends string>({
                 background: 'color-mix(in srgb, var(--bg-raised) 92%, transparent)',
               }}
               data-tip-side
-              className="glass z-[100] max-h-72 overflow-y-auto rounded-[calc(18px*var(--rk))] p-1.5"
+              className="glass z-[100] rounded-[calc(18px*var(--rk))]"
             >
+              {/* The list scrolls inside the glass, not the glass itself. */}
+              <ul role="presentation" className="max-h-72 overflow-y-auto rounded-[inherit] p-1.5">
               {options.map((option, i) => {
                 const optionAccent = accentFor?.(option) ?? accent;
                 const selected = option === value;
@@ -241,7 +243,8 @@ export function Select<T extends string>({
                   </motion.li>
                 );
               })}
-            </motion.ul>
+            </ul>
+            </motion.div>
           )}
         </AnimatePresence>,
         document.body,

@@ -5,11 +5,12 @@
  *
  *   ribbon  a sheet of glass turning on itself, its edges catching the light
  *   waves   broad sheets lying over each other, each with its shadow
+ *   soft    two pools of colour drifting through each other, no edges
  *   silk    folds of cloth; adapted from "Silk Cascade" in Radiant (github.com/pbakaus/radiant),
  *           Copyright (c) 2025 Paul Bakaus, MIT License (docs/third-party.md)
  */
 
-export const FORMS = ['ribbon', 'waves', 'silk'] as const;
+export const FORMS = ['ribbon', 'waves', 'silk', 'soft'] as const;
 export type Form = (typeof FORMS)[number];
 
 export const VERTEX = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
@@ -90,6 +91,18 @@ void main(){
   gl_FragColor = vec4(finish(legible(mix(col, u_g, u_dark > 0.5 ? 0.22 : 0.12))), 1.0);
 }`;
 
+const SOFT = `
+void main(){
+  vec2 p = gl_FragCoord.xy / u_res.y; float asp = u_res.x / u_res.y;
+  vec2 a = vec2(asp * (0.24 + 0.16 * drift(1.0)), 0.78 + 0.2 * drift(2.0)), b = vec2(asp * (0.8 + 0.14 * drift(3.0)), 0.26 + 0.2 * drift(4.0));
+  vec2 c = vec2(asp * (0.62 + 0.2 * drift(5.0)), 0.92 + 0.12 * drift(6.0));
+  float k = u_dark > 0.5 ? 0.55 : 0.8;
+  vec3 col = mix(u_g, u_a, k * exp(-dot(p - a, p - a) * 2.1));
+  col = mix(col, u_b, k * exp(-dot(p - b, p - b) * 1.9));
+  col = mix(col, mix(u_a, u_b, 0.5), k * 0.5 * exp(-dot(p - c, p - c) * 3.2));
+  gl_FragColor = vec4(finish(legible(col)), 1.0);
+}`;
+
 const WAVES = `
 void main(){
   vec2 p = gl_FragCoord.xy / u_res.y; float asp = u_res.x / u_res.y;
@@ -152,4 +165,4 @@ void main(){
   gl_FragColor = vec4(finish(legible(mix(col, u_g, u_dark > 0.5 ? 0.26 : 0.18))), 1.0);
 }`;
 
-export const FRAGMENT: Record<Form, string> = { ribbon: HEAD + RIBBON, waves: HEAD + WAVES, silk: HEAD + SILK };
+export const FRAGMENT: Record<Form, string> = { ribbon: HEAD + RIBBON, waves: HEAD + WAVES, silk: HEAD + SILK, soft: HEAD + SOFT };

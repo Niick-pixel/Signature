@@ -4,9 +4,8 @@ import Link from 'next/link';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { ReplayDayControl } from '@/components/replay/ReplayPlan';
 import { BarButton } from '@/components/ui/BarButton';
-import { Half } from '@/components/ui/FilterBar';
 import { DropReveal } from '@/components/ui/Motion';
-import { JournalFilterChip, JournalFilterPanel, useJournalFilter } from '@/components/filters/JournalFilters';
+import { JournalTokens, useJournalFilter } from '@/components/filters/JournalFilters';
 import { useEffect, useState } from 'react';
 import { QuoteOfDay } from '@/components/personal/QuoteOfDay';
 import { GlassStrip } from '@/components/glass/GlassStrip';
@@ -38,10 +37,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
   // The journal's one filter (components/filters/JournalFilters): the same rows on Stats and the Calendar.
   const jf = useJournalFilter(accounts);
   const { chosen, f, filtered } = jf;
-  // One panel at a time: opening Filters closes Cards, and the other way round.
-  const [panel, setPanel] = useState<'filters' | 'cards' | null>(null);
-  const open = panel === 'filters', arranging = panel === 'cards';
-  const toggle = (k: 'filters' | 'cards') => setPanel((p) => (p === k ? null : k));
+  const [arranging, setArranging] = useState(false);
   const [picked, setPicked] = useState<DashboardData | null>(null);
   // Filtered views are worked out on the server (app/api/dashboard); the three unfiltered worlds come with the page.
   const query = `accounts=${encodeURIComponent(chosen.join(','))}&world=${prefs.dashWorld}&period=${f.period}&session=${encodeURIComponent(f.sessions.join(','))}&dir=${encodeURIComponent(f.dirs.join(','))}&pregraded=${f.pregraded ? 1 : 0}&today=${today}`;
@@ -64,8 +60,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
       <InTitleBar
         merged={<MergedHeader title="Home" data="dashboard" sub={<>{new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · {scope}</>}>
           <GlassStrip className="mr-[3px] flex items-center gap-1.5" data-dash-accounts="">
-          <JournalFilterChip filter={jf} open={open} onToggle={() => toggle('filters')} />
-          <BarButton kind="menu" on={arranging} onClick={() => toggle('cards')} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
+          <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
           <ShareButton period="week" day={today} account={prefs.dashWorld === 'backtest' ? BACKTEST : undefined} />
           {/* A control, not a figure: the filter never hides where backtest days are planned. */}
@@ -83,8 +78,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
           {prefs.quoteOnDashboard && <QuoteOfDay inline className="mt-0.5 max-w-[44rem]" />}
         </div>
         <GlassStrip className="flex flex-wrap items-center gap-1.5" data-dash-accounts="">
-          <JournalFilterChip filter={jf} open={open} onToggle={() => toggle('filters')} />
-          <BarButton kind="menu" on={arranging} onClick={() => toggle('cards')} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
+          <BarButton kind="menu" on={arranging} onClick={() => setArranging((a) => !a)} title="Choose and arrange the cards in the bottom row" data-dash-action="cards">Cards</BarButton>
           <BarButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'dashboard' } }))} title="Settings → Dashboard: blocks, world, dollars or R, the score" data-dash-action="customize">Customize</BarButton>
           <ShareButton period="week" day={today} account={prefs.dashWorld === 'backtest' ? BACKTEST : undefined} />
           {/* A control, not a figure: the filter never hides where backtest days are planned. */}
@@ -95,13 +89,8 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
       {/* In the title bar there is no room for the quote of the day: it heads the page instead. */}
       {merged && prefs.quoteOnDashboard && <QuoteOfDay inline className="mb-2 max-w-[44rem]" />}
 
-      <JournalFilterPanel filter={jf} accounts={accounts} open={open} frame={(filters) => (
-        // One box for both, always as tall as the taller of the two.
-        <DropReveal open={panel !== null} card="mb-3 rounded-[calc(18px*var(--rk))]" inner="grid" data-filter-panel={arranging ? undefined : ''} data-dash-arrange={arranging ? '' : undefined}>
-          <Half on={!arranging}>{filters}</Half>
-          <Half on={arranging}><div className="px-4 py-3"><DashRowEditor /></div></Half>
-        </DropReveal>
-      )} />
+      <JournalTokens filter={jf} />
+      <DropReveal open={arranging} card="mb-3 rounded-[calc(18px*var(--rk))]" data-dash-arrange=""><div className="px-4 py-3"><DashRowEditor /></div></DropReveal>
 
       {d.total.trades === 0 ? (
         <div className="glass rounded-[calc(24px*var(--rk))] p-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }} data-dash-empty>

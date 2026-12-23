@@ -9,7 +9,7 @@ import { fitRows, rowsUsed } from '@/lib/dashboard/layout';
 import { defaultSettings } from '@/lib/dashboard/schema';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { InTitleBar, useMergedHeader } from '@/components/shell/TitleSlot';
-import { JournalFilterChip, JournalFilterPanel, useAdoptFromUrl, useJournalFilter } from '@/components/filters/JournalFilters';
+import { JournalTokens, useAdoptFromUrl, useJournalFilter } from '@/components/filters/JournalFilters';
 import { Tile, triple } from '@/components/dashboard/stats/Tile';
 import { useLateWidgets } from '@/components/dashboard/stats/useLateWidgets';
 import { HubScope } from './HubScope';
@@ -36,7 +36,6 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
   // The tab you clicked, shown at once; the page's own once its data is in.
   const [asked, setAsked] = useState<HubTab | null>(null);
   const tab = pending && asked ? asked : page.tab;
-  const [filtersOpen, setFiltersOpen] = useState(false);
   // A tab changed from the keyboard keeps the focus on the tab row once the new tab is in
   // (the header lives in the title bar's slot and is drawn afresh with each page).
   const keyNav = useRef(false);
@@ -94,7 +93,6 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
   const scope = useMemo(() => ({ world: page.source, note: narrower ? 'the rest of the filter does not apply here' : null }), [page.source, narrower]);
 
   const tabs = <HubTabs tab={tab} reduce={reduce} onGo={(t, fromKeys) => { if (fromKeys) keyNav.current = true; go(t); }} />;
-  const chip = <JournalFilterChip filter={jf} open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} />;
   const col = 'mx-auto w-full max-w-[var(--page-wide)]';
 
   return (
@@ -105,18 +103,16 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
           <div className="flex min-w-0 flex-1 items-center gap-2 text-[12px]" data-hub-header="merged">
             <span className="shrink-0 text-[15px] font-semibold tracking-tight">Analytics</span>
             {tabs}
-            <div className="ml-auto flex min-w-0 items-center gap-1.5">{chip}</div>
           </div>
         }
         inline={
           <header className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-1 pt-3 ${col}`}>
             <h1 className="text-[18px] font-semibold tracking-tight">Analytics</h1>
             {tabs}
-            <div className="ml-auto flex items-center gap-2 text-[12px]">{chip}</div>
           </header>
         } />
       <div className={`px-6 ${col}`}>
-        <JournalFilterPanel filter={jf} accounts={page.accounts} open={filtersOpen} />
+        <JournalTokens filter={jf} />
         <p className={`truncate pb-1 text-[12px] ${merged ? 'pt-2' : ''}`} style={{ color: 'var(--text-faint)' }} data-hub-blurb>
           {HUB_TAB_BLURB[tab]} <span style={{ color: 'var(--text-faint)', opacity: 0.8 }}>· {jf.scope}</span>
         </p>

@@ -48,6 +48,8 @@ const ST = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)'
 export function StudyRoom() {
   const { prefs } = usePreferences();
   const merged = useMergedHeader();
+  /** A Cold Read moment is on screen: the page's header, quote and tabs step aside. */
+  const [reading, setReading] = useState(false);
   const [notes, setNotes] = useState<StudyNote[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<StudyKind | 'all'>('all');
@@ -99,7 +101,7 @@ export function StudyRoom() {
     && (!query.trim() || `${n.title} ${n.body} ${n.tags.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase())));
 
   return (
-    <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-24 pt-4" data-study-room>
+    <div className={`mx-auto w-full max-w-[var(--page-wide)] px-6 pt-4 ${reading ? 'pb-4' : 'pb-24'}`} data-study-room>
       <InTitleBar
         merged={<MergedHeader title="Study room" data="study">
           {prefs.studyClock === 'cube' ? (
@@ -113,7 +115,7 @@ export function StudyRoom() {
           <BarButton kind="window" onClick={() => openFocus(selected)}>Close the door</BarButton>
         </MergedHeader>}
         inline={
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className={`flex flex-wrap items-end justify-between gap-4 ${reading ? 'hidden' : ''}`}>
         <div>
           <h1 className="text-[24px] font-semibold tracking-tight">Study room</h1>
           <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>Study what costs you: a hard question a day, your lessons, notes and videos.</p>
@@ -137,8 +139,9 @@ export function StudyRoom() {
         </div>
       </div>
         } />
+      {/* While a Cold Read moment is on screen, only the moment: the chart, the rows and the answer fit without scrolling. */}
       {/* The day's meter and the streak, at the top of the page when the title bar holds the header. */}
-      {merged && <div className="flex flex-wrap items-end justify-end gap-4">
+      {merged && !reading && <div className="flex flex-wrap items-end justify-end gap-4">
           {totals && (
             <div className="flex items-end gap-5" data-study-totals>
               <div className="w-[15rem]"><StudyMeter t={totals} compact /></div>
@@ -146,14 +149,14 @@ export function StudyRoom() {
             </div>
           )}
       </div>}
-      {prefs.studyClock === 'cube' && (
+      {!reading && prefs.studyClock === 'cube' && (
         <p className="mt-3 text-[11.5px]" style={{ color: 'var(--text-faint)' }} data-cube-reminder>
           ⏱ Using your own timer: set it to <b style={{ color: 'var(--text)' }}>{prefs.cubeMinutes} minutes</b>, study, and log the block when it rings.
         </p>
       )}
-      {prefs.quoteInStudy && <QuoteOfDay className="mt-6" />}
+      {!reading && prefs.quoteInStudy && <QuoteOfDay className="mt-6" />}
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3" data-study-tabs>
+      <div className={`mt-6 flex flex-wrap items-center justify-between gap-3 ${reading ? 'hidden' : ''}`} data-study-tabs>
         <nav className="glass flex flex-wrap gap-1 rounded-full p-1" aria-label="Study room" data-track>
           {TABS.map((t) => {
             const n = t === 'later' ? waiting : null;
@@ -169,7 +172,7 @@ export function StudyRoom() {
         </nav>
       </div>
 
-      <div className="mt-4">
+      <div className={reading ? '' : 'mt-4'}>
         <SwapIn k={tab}>
         {tab === 'today' && <TodayTab totals={totals} reloadTotals={() => void loadTotals()} plan={plan} waiting={waiting} go={go} writePlaybook={writePlaybook} />}
         {tab === 'review' && <TradeReview />}
@@ -177,7 +180,7 @@ export function StudyRoom() {
         {tab === 'lessons' && <Lessons />}
         {tab === 'later' && <WatchLater onOpenNote={openNote} />}
         {tab === 'gallery' && <APlusGallery />}
-        {tab === 'cold' && <ColdRead />}
+        {tab === 'cold' && <ColdRead onReading={setReading} />}
         {tab === 'notes' && (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
           <aside className="glass flex max-h-[calc(100dvh-14rem)] min-h-[24rem] flex-col rounded-[calc(20px*var(--rk))] p-3" data-card>

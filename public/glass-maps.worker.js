@@ -60,6 +60,10 @@
     const f = x - i;
     return PROFILE[i] * (1 - f) + PROFILE[Math.min(SAMPLES, i + 1)] * f;
   }
+  function rimShare(t) {
+    const u = clamp2((t - 0.3) / 0.45, 0, 1);
+    return 1 - u * u * (3 - 2 * u);
+  }
   function buildMaps(spec) {
     const { w, h, margin: m, q, bezel } = spec;
     const [lx, ly] = spec.light ?? [-0.6, -0.8];
@@ -83,7 +87,8 @@
         const d = sd(shape, x, y);
         const inside = -d;
         const alpha = clamp2(0.5 - d * q, 0, 1);
-        let r = 128, g = 128;
+        let r = 128, g = 128, b = 128;
+        if (inside > -1 && inside < bezel) b = 128 + Math.round(127 * rimShare(Math.max(0, inside) / bezel));
         if (inside > 0 && inside < bezel) {
           const a = bend(inside / bezel);
           if (a > 0) {
@@ -94,7 +99,7 @@
         }
         displacement[k] = r;
         displacement[k + 1] = g;
-        displacement[k + 2] = 128;
+        displacement[k + 2] = b;
         displacement[k + 3] = 255;
         if (vector) continue;
         mask[k] = mask[k + 1] = mask[k + 2] = 0;

@@ -48,7 +48,7 @@ export function GlassLevel({ onOpenLab }: { onOpenLab?: () => void }) {
         {' '}Set per machine, never in your journal.
       </p>
       <div className="flex flex-wrap items-center gap-3 pt-1" data-wallpaper-setting={wall}>
-        <span className="text-[12px] font-medium">Behind the glass</span>
+        <span className="text-[12px] font-medium">Wallpaper</span>
         <div className="flex flex-wrap gap-1 rounded-full p-0.5" role="radiogroup" aria-label="Wallpaper" style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
           {WALLPAPERS.map((w) => (
             <button key={w} type="button" role="radio" aria-checked={wall === w} onClick={() => setWallpaper(w)} data-wallpaper-choice={w}
@@ -58,7 +58,9 @@ export function GlassLevel({ onOpenLab }: { onOpenLab?: () => void }) {
         </div>
       </div>
       <p className="text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }}>
-        {wall === 'ribbon' ? 'A sheet of glass turning slowly on itself, in your theme’s colours.'
+        {wall === 'soft' ? 'Your accent and one neighbouring colour, drifting slowly. The calmest one that still gives the glass something to bend.'
+          : wall === 'both' ? 'The two take turns, ten minutes each, with a slow fade between them.'
+          : wall === 'ribbon' ? 'A sheet of glass turning slowly on itself, in your theme’s colours.'
           : wall === 'waves' ? 'Broad sheets sliding over each other, in your theme’s colours.'
           : wall === 'silk' ? 'Slow folds of cloth, in your theme’s colours.'
           : wall === 'session' ? 'Light that follows the trading day: Asia, London, the New York morning, lunch and the afternoon.'

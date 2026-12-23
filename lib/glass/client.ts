@@ -25,6 +25,7 @@ export interface GlassParams {
   refraction: number;  // 0..2, how far it bends
   dispersion: number;  // 0..0.25, how far the colours split at the rim
   frost: number;       // px of blur behind the glass
+  clearRim?: boolean;  // the frost stops short of the rim, which bends the page sharp (maps.ts, rimShare)
   saturate: number;    // colour lift of what is seen through it
   light?: [number, number];
   shadow?: MapSpec['shadow'];
@@ -34,6 +35,16 @@ export interface GlassParams {
 /* Clear, not frosted: a control is a lens you see through (Apple's "Regular" glass is clear over plain ground),
    bending the rim strongly enough that text passing under it visibly warps. */
 export const DEFAULT_PARAMS: GlassParams = { bezel: 14, refraction: 1.7, dispersion: 0.035, frost: 0, saturate: 1.5 };
+
+/**
+ * A pane given as depth (feDisplacementMap's scale, px: the rim moves what is behind it by half of it), bezel and
+ * blur, as data-liquid takes it ("bezel,refraction,frost,clear rim").
+ */
+export const pane = (depth: number, bezel: number, blur: number) => `${bezel},${((2 * depth) / bezel).toFixed(3)},${blur},1`;
+/** The bar's capsules, a page's toolbar and its single controls. */
+export const BAR_PANE = pane(14, 16, 6);
+/** The Settings window: a thick frame of glass round a solid panel. */
+export const SETTINGS_PANE = pane(34, 38, 14);
 
 interface Built { W: number; H: number; displacement: string; mask: string; specular: string; shadow: string }
 
@@ -147,7 +158,7 @@ function filterFor(map: string, built: Built, boxW: number, boxH: number, p: Gla
   // split is under half a pixel — never seen — and it triples the filter's cost (three displacements, three
   // matrices, two composites instead of one displacement), for every button on screen.
   const disp = tier === 'full' && Math.min(boxW, boxH) >= 72 ? p.dispersion : 0;
-  const key = `${map}|${tier}|${scale.toFixed(2)}|${disp.toFixed(3)}|${p.frost}|${p.saturate}`;
+  const key = `${map}|${tier}|${scale.toFixed(2)}|${disp.toFixed(3)}|${p.frost}|${p.clearRim ? 'r' : ''}|${p.saturate}`;
   const have = filters.get(key);
   if (have?.el.isConnected) return have.id;
   const id = `lg${++filterSeq}`;
@@ -160,20 +171,26 @@ function filterFor(map: string, built: Built, boxW: number, boxH: number, p: Gla
   const img = `<feImage href="${built.displacement}" x="0" y="0" width="${boxW}" height="${boxH}" preserveAspectRatio="none" result="map"/>`;
   // No frost, no blur pass: the displacement reads the page directly.
   const blur = p.frost > 0 ? `<feGaussianBlur in="SourceGraphic" stdDeviation="${p.frost}" result="src"/>` : '';
-  const src = p.frost > 0 ? 'src' : 'SourceGraphic';
+  const rim = p.frost > 0 && !!p.clearRim;
+  // With a clear rim the lens bends the sharp page, and the frosted body (bent the same) lies over all but the rim.
+  const src = p.frost > 0 && !rim ? 'src' : 'SourceGraphic';
+  const body = rim ? `<feDisplacementMap in="src" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="soft"/>` +
+    '<feColorMatrix in="map" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.008 0 2.008" result="inner"/>' +
+    '<feComposite in="soft" in2="inner" operator="in" result="body"/>' : '';
+  const over = rim ? '<feComposite in="body" in2="bent" operator="over"/>' : '';
   const lift = `<feColorMatrix type="saturate" values="${p.saturate}"/>`;
   if (disp > 0) {
     const ch = (sel: string, s: number, name: string) =>
       `<feDisplacementMap in="${src}" in2="map" scale="${s}" xChannelSelector="R" yChannelSelector="G" result="d${name}"/>` +
       `<feColorMatrix in="d${name}" type="matrix" values="${sel}" result="${name}"/>`;
-    f.innerHTML = blur + img +
+    f.innerHTML = blur + img + body +
       ch('1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0', scale, 'r') +
       ch('0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0', scale * (1 - disp), 'g') +
       ch('0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0', scale * (1 - 2 * disp), 'b') +
       `<feComposite in="r" in2="g" operator="arithmetic" k2="1" k3="1" result="rg"/>` +
-      `<feComposite in="rg" in2="b" operator="arithmetic" k2="1" k3="1"/>` + lift;
+      `<feComposite in="rg" in2="b" operator="arithmetic" k2="1" k3="1" result="bent"/>` + over + lift;
   } else {
-    f.innerHTML = blur + img + `<feDisplacementMap in="${src}" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/>` + lift;
+    f.innerHTML = blur + img + body + `<feDisplacementMap in="${src}" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="bent"/>` + over + lift;
   }
   getDefs().appendChild(f);
   filters.set(key, { id, map, el: f });
@@ -235,7 +252,7 @@ export class GlassSurface {
     const margin = marginFor(p.bezel, p.refraction, vector);
     const spec: MapSpec = { shape: s, w, h, margin, q, bezel: p.bezel, light: p.light, shadow: p.shadow, vector };
     const map = mapKey(spec, shapeKey(s));
-    const want = `${map}|${tier}|${p.refraction}|${p.dispersion}|${p.frost}|${p.saturate}`;
+    const want = `${map}|${tier}|${p.refraction}|${p.dispersion}|${p.frost}|${p.clearRim ? 'r' : ''}|${p.saturate}`;
     if (want === this.wanted) return;
     this.wanted = want;
     this.pending = async () => {

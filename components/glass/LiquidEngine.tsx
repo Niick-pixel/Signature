@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { DEFAULT_PARAMS, GlassSurface, type GlassParams } from '@/lib/glass/client';
+import { BAR_PANE, DEFAULT_PARAMS, GlassSurface, type GlassParams } from '@/lib/glass/client';
 import { currentTier, onTierChange } from '@/lib/glass/tierStore';
 import { initFlyFrost } from '@/lib/glass/flightWatch';
 
@@ -36,6 +36,12 @@ const inWindow = (el: HTMLElement) => el.matches('button, a') && !!el.closest('[
 /** A control inside a page's card lies on paper, not above content: drawn too. The bar, the welcome and the payout are not pages. */
 const inCard = (el: HTMLElement) => el.matches('button, a, [data-strip-glass]') && !!el.parentElement?.closest('.glass, [data-drop-reveal]')
   && !el.closest('header.titlebar-drag, [data-daily-welcome], [data-payout-moment]');
+/** Inside the Settings window everything is a plain fill on a solid panel: the window is the glass. */
+const inSettings = (el: HTMLElement) => !!el.parentElement?.closest('[data-settings-window]');
+/** A selection pill at rest is drawn; it is a lens only while it moves (TitleBar). */
+const atRest = (el: HTMLElement) => el.dataset.lgRest != null;
+/** Asks for a new look at which elements are lenses (a pill set off, or came to rest). */
+export const GLASS_SCAN = 'signature:glass-scan';
 /**
  * The box this lens scrolls in is moved as one piece (globals.css, [data-lg-scroller]). Left to itself the
  * browser moves the glass and the previews at once and repaints the text around them a frame later, so they
@@ -49,13 +55,14 @@ function markScroller(el: HTMLElement) {
 }
 
 function paramsFor(el: HTMLElement, h: number): GlassParams {
-  const [bezel, refraction, frost] = (el.dataset.liquid ?? '').split(',').map((v) => (v === '' ? NaN : Number(v)));
+  const [bezel, refraction, frost, clear] = (el.dataset.liquid ?? (el.matches('.bar-ctl') ? BAR_PANE : '')).split(',').map((v) => (v === '' ? NaN : Number(v)));
   return {
     ...DEFAULT_PARAMS,
     // A capsule curves all the way across its height, as a drop does: the bezel is half of it.
-    bezel: Number.isFinite(bezel) && bezel > 0 ? bezel : Math.max(6, Math.min(20, h * 0.5)),
+    bezel: Number.isFinite(bezel) && bezel > 0 ? Math.min(bezel, h / 2) : Math.max(6, Math.min(20, h * 0.5)),
     refraction: Number.isFinite(refraction) && refraction >= 0 ? refraction : DEFAULT_PARAMS.refraction,
     frost: Number.isFinite(frost) && frost >= 0 ? frost : DEFAULT_PARAMS.frost,
+    clearRim: clear === 1,
   };
 }
 
@@ -93,7 +100,7 @@ export function LiquidEngine() {
     const resize = new ResizeObserver((entries) => { for (const e of entries) fit(e.target as HTMLElement); });
 
     const scan = () => {
-      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]') && !onStrip(el) && !inWindow(el) && !inCard(el))) : new Set<HTMLElement>();
+      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]') && !onStrip(el) && !inWindow(el) && !inCard(el) && !inSettings(el) && !atRest(el))) : new Set<HTMLElement>();
       for (const [el, s] of surfaces) {
         if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); resize.unobserve(el); }
       }
@@ -110,6 +117,7 @@ export function LiquidEngine() {
     const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; scan(); }); };
     const dom = new MutationObserver(later);
     dom.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener(GLASS_SCAN, scan);
     const attrs = new MutationObserver(() => {
       // A theme or glass change: drop every surface and rebuild (corners and sizes may have changed too).
       for (const s of surfaces.values()) s.dispose();
@@ -159,6 +167,7 @@ export function LiquidEngine() {
       window.removeEventListener('blur', away); window.removeEventListener('focus', back); back();
       for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }
       if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener(GLASS_SCAN, scan);
       dom.disconnect(); attrs.disconnect(); resize.disconnect(); offTier();
       dpr?.removeEventListener('change', onDpr); contrast.removeEventListener('change', rebuildAll);
       for (const s of surfaces.values()) s.dispose();

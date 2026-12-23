@@ -1712,17 +1712,55 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:not([data-bar='primary']):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: rgb(var(--accent) / 0.14); }
 /* Smoke's gray is mid-tone: the same ground, a step darker. */
-:root[data-theme='smoke'][data-glass='liquid'][data-wallpaper] :is([data-strip-glass], .bar-ctl:not([data-bar='primary'], [data-on]))[data-lg-on] { --lg-tint: color-mix(in srgb, color-mix(in srgb, var(--bg-raised) 78%, black) 74%, transparent); }
+:root[data-theme='smoke'][data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on] { --lg-tint: color-mix(in srgb, color-mix(in srgb, var(--bg-raised) 70%, black) 25%, transparent); }
 /* Accent words on an accent fill fell under 4.5:1, also in the moment before the lens is on. */
 [data-strip] .bar-ctl[data-on]:not([data-bar='primary']) { color: var(--text); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:focus-visible { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.6); }
 /* A page's cards are paper: a soft edge and a shadow, no blur, so the numbers sit on one even ground. What floats keeps its frost. */
 :root[data-glass='liquid'] .glass:not([data-lg-on], [data-liquid], [data-drop-reveal], [data-track], [role], button, a, header, .absolute, .fixed, .pointer-events-auto) { backdrop-filter: none; }
 :root[data-glass='liquid'][data-wallpaper] .glass:not([data-lg-on], [data-liquid], [data-drop-reveal], [data-track], [role], button, a, header, .absolute, .fixed, .pointer-events-auto) { background: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
+/* A panel drawn without the card class (Replay, Cold Read, a strategy's boxes): as solid as a card once a wallpaper is behind it. */
+:root { --panel: var(--glass-fill); }
+:root[data-glass='liquid'][data-wallpaper] { --panel: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
 /* The welcome's big pane is glass over RICH / RISK: a softer ground keeps the letters behind the figures. */
 [data-welcome-pane][data-lg-on]::before { background: linear-gradient(color-mix(in srgb, var(--bg-raised) 62%, transparent), color-mix(in srgb, var(--bg-raised) 62%, transparent)), var(--lg-tint); }
-/* Over a wallpaper a page's strips and single controls carry more of the theme's ground: their words must read on its darkest fold. */
-:root[data-glass='liquid'][data-wallpaper] :is([data-strip-glass], .bar-ctl:not([data-bar='primary'], [data-on]))[data-lg-on] { --lg-tint: color-mix(in srgb, var(--bg-raised) 68%, transparent); }
+/*
+  The bar, a page's toolbar and its single controls: a fifth of ground, no more. At 68% (and over a strip of the page
+  already blurred by the bar) they bent something you could no longer see, and read as frosted plastic.
+*/
+:root[data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on] { --lg-tint: color-mix(in srgb, var(--bg-raised) 20%, transparent); }
+:root[data-mode='dark'][data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on] { --lg-tint: color-mix(in srgb, var(--bg-raised) 25%, transparent); }
+/* The tabs' capsule is one of those panes: its own fill, line and groove step aside. */
+[data-tab-capsule] > [data-strip-glass] { inset: 0; border-radius: inherit; }
+:root[data-glass='liquid'] [data-tab-capsule]:has(> [data-strip-glass][data-lg-on]) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+/* With the tabs on top nothing on the bar is bare text: the page runs under it as it is, and the capsules bend it sharp. */
+html[data-rail='off'][data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) header.titlebar-drag::before {
+  /* Only the name is bare: a soft patch behind it, ending before the first capsule. */
+  right: auto; width: 122px; backdrop-filter: blur(9px); background: color-mix(in srgb, var(--bg) 50%, transparent);
+  mask: linear-gradient(to right, #000 76%, transparent), linear-gradient(to bottom, #000 70%, transparent); mask-composite: intersect;
+}
+/* The chosen tab's pill clears as it sets off and fills as it lands, so becoming glass is never a jump. */
+[data-tab-capsule] [data-lg-sel][data-lg-on]::before { animation: lg-lift var(--lift, 900ms) ease both; }
+@keyframes lg-lift {
+  0%, 100% { background-color: var(--glass-fill-strong); }
+  22%, 62% { background-color: color-mix(in srgb, var(--glass-specular) 14%, transparent); }
+}
+/* New trade is the one tinted glass button on a screen; every other main button is clear glass with a bold name. */
+:root[data-glass='liquid'] .bar-ctl[data-bar='primary']:not([data-new-trade], [data-payout-close]) { background: var(--glass-fill); border-color: var(--glass-stroke); color: var(--text); box-shadow: none; --lg-tint: color-mix(in srgb, var(--bg-raised) 25%, transparent) !important; }
+:root[data-glass='liquid'] [data-new-trade] { text-shadow: none !important; }
+[data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: color-mix(in srgb, var(--text) 9%, transparent); }
+/*
+  Settings: a thick frame of clear glass, and in it a solid panel. What you read and tap never has the page behind it,
+  and nothing on the panel is glass.
+*/
+html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) [data-settings-window] { padding: 15px; }
+html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) [data-settings-panel] { border-radius: calc(17px * var(--rk)); box-shadow: 0 0 0 1px var(--glass-stroke), 0 1px 4px rgb(0 0 0 / 0.08); }
+[role='dialog'][data-settings-window][data-lg-on] { --lg-tint: transparent !important; }
+html[data-glass='liquid'] [role='dialog'][data-settings-window][data-lg-on]::before { --lg-ground: color-mix(in srgb, var(--bg-raised) 18%, transparent) !important; }
+html[data-glass='liquid'] [data-settings-panel] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab'], [data-segmented-pill], [data-track]) { background-image: none !important; box-shadow: none !important; }
+html[data-glass='liquid'] [data-settings-panel] .ui-btn:not([data-variant='primary']) { background-color: color-mix(in srgb, var(--text) 7%, var(--bg-raised)) !important; border-color: transparent !important; }
+/* Only just washed behind Settings: the frame needs a page to bend. */
+[data-scrim='glass']:has(+ [data-settings-window]) { --lg-scrim: linear-gradient(rgb(0 0 0 / 0.10), rgb(0 0 0 / 0.10)), color-mix(in srgb, var(--bg) 22%, transparent); }
 /* A drawn button in a card or a window has nothing to frost. */
 :root[data-glass='liquid'] :is(.glass, [role='dialog'], [data-sheet]) .ui-btn:not([data-lg-on]) { backdrop-filter: none !important; }
 /* Another program in front: the lit rims and the shadows step back. Nothing is rebuilt. */

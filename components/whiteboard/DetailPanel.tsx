@@ -235,7 +235,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
             <motion.div
               layoutId={`trade-${trade.id}`}
               transition={springSoft}
-              className="glass pointer-events-auto max-h-full w-full max-w-[54rem] overflow-y-auto rounded-[calc(28px*var(--rk))]"
+              className="glass pointer-events-auto flex max-h-full w-full max-w-[54rem] flex-col rounded-[calc(28px*var(--rk))]"
               style={{
                 borderColor: `rgb(${OUTCOME_COLOR[trade.outcome]} / 0.45)`,
                 boxShadow: `var(--shadow-panel), 0 0 60px -16px rgb(${OUTCOME_COLOR[trade.outcome]} / 0.5)`,
@@ -244,6 +244,8 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                 background: 'color-mix(in srgb, var(--bg-raised) 88%, transparent)',
               }}
             >
+              {/* The panel holds still and its words scroll inside it: scrolling itself, it left its glass behind. */}
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-[inherit]" data-window-scroll>
               {/* Close, always in reach: pinned to the top corner while the
                   panel scrolls, taking no room from what is under it. */}
               <div className="sticky top-0 z-20 flex h-0 justify-end">
@@ -631,6 +633,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                   </AnimatePresence>
                 </div>
               </motion.div>
+              </div>
             </motion.div>
           </div>
 

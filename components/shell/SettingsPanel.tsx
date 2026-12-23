@@ -20,7 +20,7 @@ import { usePreferences } from './PreferencesProvider';
 import { TEXT_SCALE, TEXT_SIZES, textSizeOf, type Preferences } from '@/lib/preferences';
 import { ThemeGrid } from './ThemeGrid';
 import { openThemeStudio } from './ThemeStudio';
-import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
+import { SETTINGS_PANE } from '@/lib/glass/client';
 import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { DashboardSettings } from '@/components/settings/DashboardSettings';
 import { TradeSettings } from '@/components/settings/TradeSettings';
@@ -329,11 +329,12 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             exit={dropLiquid ? dropExit : { opacity: 0, y: 8, scale: 0.98, transition: exitQuick }}
             transition={springSoft}
             role="dialog" aria-label="Settings" data-settings-window
-            // With Liquid glass the window is a lens like the New trade window: clear, bent at the rim.
-            data-liquid={WINDOW_LIQUID}
+            // With Liquid glass the window is a thick frame of glass; what you read and tap is on a solid panel in it.
+            data-liquid={SETTINGS_PANE} data-own-glass
             style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}
-            className="fixed inset-0 z-[70] m-auto flex h-[min(46rem,90vh)] w-[min(64rem,94vw)] overflow-hidden rounded-[calc(24px*var(--rk))] border"
+            className="fixed inset-0 z-[70] m-auto flex h-[min(48rem,92vh)] w-[min(66rem,95vw)] overflow-hidden rounded-[calc(32px*var(--rk))] border"
           >
+            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden" data-settings-panel style={{ background: 'var(--bg-raised)' }}>
             <nav className="flex w-[13.5rem] shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} aria-label="Settings categories">
               <h2 className="px-2.5 pb-2 pt-1 text-[15px] font-semibold tracking-tight">Settings</h2>
               {/* Find a setting by what it is called: "backup", "sound", "font"… Enter opens the first match. */}
@@ -827,6 +828,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             </>)}
         </SwapIn>
       </div>
+            </div>
             </div>
           </motion.div>
         </>

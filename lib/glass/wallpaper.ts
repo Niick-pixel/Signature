@@ -5,28 +5,37 @@
  * carry it. Everything here is pure and deterministic, so the drawing is a
  * function of the clock and nothing else.
  *
+ *   both        ribbon and waves, taking turns
  *   ribbon      a sheet of glass turning on itself, in the theme's colours
  *   waves       broad sheets sliding over each other, in the theme's colours
  *   silk        folds of cloth, in the theme's colours
  *   session     waves whose light follows the trading day, Asia → London → NY AM → Lunch → PM
  *   discipline  silk whose glow follows the plan (prep done, rules kept); never the P&L
+ *   soft        two pools of the accent and its neighbour, drifting: the calmest
  *   plain       nothing
  */
 
 import type { Form } from './wallpaperShaders';
 
-export const WALLPAPERS = ['ribbon', 'waves', 'silk', 'session', 'discipline', 'plain'] as const;
+export const WALLPAPERS = ['both', 'ribbon', 'waves', 'silk', 'soft', 'session', 'discipline', 'plain'] as const;
 export type Wallpaper = (typeof WALLPAPERS)[number];
 export const WALLPAPER_KEY = 'signature:wallpaper';
 export const WALLPAPER_EVENT = 'signature:wallpaper';
 export const WALLPAPER_LABEL: Record<Wallpaper, string> = {
-  ribbon: 'Ribbon', waves: 'Waves', silk: 'Silk', session: 'Session light', discipline: 'Discipline glow', plain: 'Plain',
+  both: 'Ribbon & Waves', ribbon: 'Ribbon', waves: 'Waves', silk: 'Silk', soft: 'Soft colour', session: 'Session light', discipline: 'Discipline glow', plain: 'Plain',
 };
 
 /** The form each one takes (lib/glass/wallpaperShaders). */
 export const WALLPAPER_FORM: Record<Exclude<Wallpaper, 'plain'>, Form> = {
-  ribbon: 'ribbon', waves: 'waves', silk: 'silk', session: 'waves', discipline: 'silk',
+  both: 'ribbon', ribbon: 'ribbon', waves: 'waves', silk: 'silk', soft: 'soft', session: 'waves', discipline: 'silk',
 };
+
+/** Ribbon and Waves take turns: how long each stays. */
+export const TURN_MS = 10 * 60_000;
+/** The form to draw at this moment (ms since 1970). */
+export function formAt(kind: Exclude<Wallpaper, 'plain'>, now: number): Form {
+  return kind === 'both' ? (Math.floor(now / TURN_MS) % 2 ? 'waves' : 'ribbon') : WALLPAPER_FORM[kind];
+}
 
 export function isWallpaper(v: unknown): v is Wallpaper {
   return typeof v === 'string' && (WALLPAPERS as readonly string[]).includes(v);

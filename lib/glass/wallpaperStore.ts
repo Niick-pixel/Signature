@@ -8,8 +8,21 @@ export function readWallpaper(): Wallpaper {
   try { const v = localStorage.getItem(WALLPAPER_KEY); return isWallpaper(v) ? v : 'ribbon'; } catch { return 'ribbon'; }
 }
 
+/*
+  Plain was picked while the wallpapers were soft balls of colour. The ones that replaced them were asked for by
+  name (Ribbon and Waves), so a Plain from before is changed once; a Plain picked from now on is kept.
+*/
+const SEEN_KEY = 'signature:wallpaper-both';
+export function introduceWallpaper() {
+  try {
+    if (localStorage.getItem(SEEN_KEY)) return;
+    localStorage.setItem(SEEN_KEY, '1');
+    if (localStorage.getItem(WALLPAPER_KEY) === 'plain') setWallpaper('both');
+  } catch { /* this machine keeps nothing: the default shows */ }
+}
+
 export function setWallpaper(w: Wallpaper) {
-  try { localStorage.setItem(WALLPAPER_KEY, w); } catch {}
+  try { localStorage.setItem(SEEN_KEY, '1'); localStorage.setItem(WALLPAPER_KEY, w); } catch {}
   window.dispatchEvent(new Event(WALLPAPER_EVENT));
 }
 

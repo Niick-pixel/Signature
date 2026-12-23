@@ -1,52 +1,22 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { DropReveal } from '@/components/ui/Motion';
 import { press, spring, springSnappy } from '@/lib/motion';
-import { BarInner, barAttrs } from './BarButton';
 
 /*
-  One way to filter, on every page that filters (Dashboard, Stats): a "Filters" chip in the header that
-  opens a panel of rows — a label beside its taps, never a dropdown — with Clear at the foot; and, while
-  the panel is closed, what is filtered as tokens under the header, each removable on its own.
+  One way to filter: rows of taps — a label beside its choices, never a dropdown — with Clear at the foot, in the
+  title bar's Accounts menu; and on the page what is filtered as tokens, each removable on its own.
 */
 
-/** The chip in the header: "Filters · 2 ▾". */
-export function FilterChip({ open, count, onClick, title = 'Filter what this page shows' }: { open: boolean; count: number; onClick: () => void; title?: string }) {
-  const on = open || count > 0;
+/** The rows, and Clear when anything is filtered. */
+export function FilterRows({ onClear, count, children }: { onClear: () => void; count: number; children: React.ReactNode }) {
   return (
-    <motion.button type="button" onClick={onClick} title={title} whileTap={press} transition={spring} data-filter-chip={count} aria-expanded={open}
-      {...barAttrs('menu', on)}>
-      <BarInner kind="menu">Filters{count ? ` · ${count}` : ''}</BarInner>
-    </motion.button>
-  );
-}
-
-/** The panel: rows of taps, and Clear when anything is filtered. */
-export function FilterPanel({ open, onClear, count, children, className = '', frame }: { open: boolean; onClear?: () => void; count: number; children: React.ReactNode; className?: string;
-  /** A page whose panel holds more than its filters (Home's Cards) draws the box itself, around these rows. */
-  frame?: (filters: React.ReactNode) => React.ReactNode }) {
-  const filters = (
-    <div className={`grid content-start gap-x-6 gap-y-2.5 px-4 py-3 sm:grid-cols-[auto_1fr] ${className}`}>
+    <div className="grid content-start gap-x-4 gap-y-2.5 px-4 py-3 sm:grid-cols-[auto_1fr]">
       {children}
-      {onClear && (
-        <div className="flex items-center justify-between gap-3 border-t pt-2 sm:col-span-2" style={{ borderColor: 'var(--glass-stroke)' }}>
-          <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>{count ? `${count} filter${count === 1 ? '' : 's'} on` : 'Showing everything'}</span>
-          {count > 0 && <button type="button" onClick={onClear} className="text-[11.5px] font-medium underline-offset-2 hover:underline" style={{ color: 'rgb(var(--accent))' }} data-filter-clear>Clear filters</button>}
-        </div>
-      )}
-    </div>
-  );
-  if (frame) return <>{frame(filters)}</>;
-  // Opens out of the Filters chip, as every menu (DropReveal).
-  return <DropReveal open={open} card="mb-3 rounded-[calc(18px*var(--rk))]" data-filter-panel="">{filters}</DropReveal>;
-}
-
-/** One of two panels in the same grid cell: the one not shown still holds its height, out of sight and out of reach. */
-export function Half({ on, children }: { on: boolean; children: React.ReactNode }) {
-  return (
-    <div inert={!on} aria-hidden={!on} className="min-w-0 transition-[opacity,visibility] duration-200 [grid-area:1/1]" style={{ opacity: on ? 1 : 0, visibility: on ? 'visible' : 'hidden' }}>
-      {children}
+      <div className="flex items-center justify-between gap-3 border-t pt-2 sm:col-span-2" style={{ borderColor: 'var(--glass-stroke)' }}>
+        <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>{count ? `${count} filter${count === 1 ? '' : 's'} on` : 'Showing everything'}</span>
+        {count > 0 && <button type="button" onClick={onClear} className="text-[11.5px] font-medium underline-offset-2 hover:underline" style={{ color: 'rgb(var(--accent))' }} data-filter-clear>Clear filters</button>}
+      </div>
     </div>
   );
 }

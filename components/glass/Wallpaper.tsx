@@ -8,12 +8,15 @@ import { nyMinuteAt } from '@/lib/localTime';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
 import { currentTier, onTierChange } from '@/lib/glass/tierStore';
 import type { GlassTier } from '@/lib/glass/tier';
-import { readWallpaper, onWallpaperChange } from '@/lib/glass/wallpaperStore';
+import { introduceWallpaper, readWallpaper, onWallpaperChange } from '@/lib/glass/wallpaperStore';
 import {
-  WALLPAPER_FORM, disciplineTone, hslToUnit, nextScale, sessionLight, themePalette, wallpaperFps,
+  TURN_MS, disciplineTone, formAt, hslToUnit, nextScale, sessionLight, themePalette, wallpaperFps,
   type Hsl, type PlanState, type Wallpaper as Kind,
 } from '@/lib/glass/wallpaper';
-import { FRAGMENT, VERTEX } from '@/lib/glass/wallpaperShaders';
+import { FRAGMENT, VERTEX, type Form } from '@/lib/glass/wallpaperShaders';
+
+/** One turn into the next (Ribbon & Waves). */
+const FADE_MS = 1800;
 
 /**
  * The living wallpaper behind the screens (lib/glass/wallpaper), for the liquid glass to bend. One WebGL
@@ -32,6 +35,7 @@ export function Wallpaper() {
   const [epoch, setEpoch] = useState(0);
 
   useEffect(() => {
+    introduceWallpaper();
     const sync = () => setKind(readWallpaper());
     sync();
     return onWallpaperChange(sync);
@@ -59,6 +63,24 @@ export function Wallpaper() {
   }, []);
   const still = prefs.reduceMotion || osStill;
   const on = kind !== 'plain' && prefs.glassStyle === 'liquid' && base !== '/' && !base.startsWith('/lab') && !own && !contrast;
+
+  // Ribbon and Waves take turns: the canvas fades out, the other is drawn, and it fades in.
+  const [form, setForm] = useState<Form>('ribbon');
+  const [fading, setFading] = useState(false);
+  useEffect(() => {
+    if (kind === 'plain') return;
+    setForm(formAt(kind, Date.now()));
+    if (kind !== 'both') return;
+    let next = 0, swap = 0;
+    const wait = () => {
+      next = window.setTimeout(() => {
+        setFading(true);
+        swap = window.setTimeout(() => { setForm(formAt('both', Date.now())); setFading(false); wait(); }, FADE_MS);
+      }, TURN_MS - (Date.now() % TURN_MS) + 50);
+    };
+    wait();
+    return () => { window.clearTimeout(next); window.clearTimeout(swap); setFading(false); };
+  }, [kind]);
 
   // The page knows a wallpaper is behind it: content panels turn to paper over it (globals.css, "Layers").
   useEffect(() => {
@@ -107,7 +129,7 @@ export function Wallpaper() {
     };
 
     const gl = el.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
-    const program = gl && link(gl, FRAGMENT[WALLPAPER_FORM[kind]]);
+    const program = gl && link(gl, FRAGMENT[form]);
     let colours = palette(); let colourAt = 0; let bg = ground();
     const wash = () => {
       const css = (k: Hsl) => `rgb(${hslToUnit(k).map((v) => Math.round(v * 255)).join(' ')} / 0.45)`;
@@ -188,12 +210,13 @@ export function Wallpaper() {
       el.removeEventListener('webglcontextrestored', onBack);
       gl.deleteProgram(program);
     };
-  }, [on, kind, tier, plan, still, epoch]);
+  }, [on, kind, form, tier, plan, still, epoch]);
 
   if (!on) return null;
   return (
     <canvas ref={canvas} aria-hidden data-wallpaper={kind} data-wallpaper-fps={wallpaperFps(tier, still)}
-      className="pointer-events-none fixed inset-0 z-[-1] size-full print:hidden" />
+      data-wallpaper-form={form}
+      className="pointer-events-none fixed inset-0 z-[-1] size-full transition-opacity ease-in-out print:hidden" style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE_MS}ms` }} />
   );
 }
 

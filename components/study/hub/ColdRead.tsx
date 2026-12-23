@@ -10,13 +10,14 @@ import { TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bar
 
 /*
   Study → Cold Read. A past decision seen cold: a Replay decision frozen at its decision candle, or a
-  screenshot masked right of its entry line. No date, no account, no result until you answer. The four
+  screenshot masked right of its entry line. Or a random moment of a day loaded in the Replay: practice, with
+  nothing logged to compare and nothing kept. No date, no account, no result until you answer. The four
   Rubric v2 rows on the clock, then Take or Pass and a target. The reveal: what happened, and the grade
   you logged at the time beside the one you just gave. Stats below, with n on each.
 */
 
 type Item =
-  | { readId: string; kind: 'replay'; bars: Bar[]; cursor: number; open: number; end: number }
+  | { readId: string; kind: 'replay' | 'day'; bars: Bar[]; cursor: number; open: number; end: number }
   | { readId: string; kind: 'screenshot'; shot: string; x: number };
 interface Stats {
   n: number;
@@ -25,7 +26,7 @@ interface Stats {
   skippedWinners: { n: number; count: number };
   takenLosers: { n: number; count: number };
 }
-interface Overview { stats: Stats; pool: { replay: number; screenshot: number; available: number }; needLine: number }
+interface Overview { stats: Stats; pool: { replay: number; screenshot: number; available: number }; needLine: number; days: number }
 interface Reveal {
   date: string; account: string | null; direction: string | null;
   decision: string | null; outcome: string | null; r: number | null; exitReason: string | null;
@@ -33,17 +34,19 @@ interface Reveal {
   family: 'v2' | 'legacy';
   cold: { rows: Rows; letter: string | null; choice: 'take' | 'pass' | 'timeout'; target: string | null; seconds: number };
   logged: { rows: Rows | null; rowsLetter: string | null; letter: string | null };
+  moved?: { up: number; down: number; close: number } | null;
   revealTo: number | null;
 }
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
-const card = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' } as const;
+const card = { borderColor: 'var(--glass-stroke)', background: 'var(--panel)' } as const;
 const signed = (r: number) => `${r > 0 ? '+' : ''}${r.toFixed(2)}R`;
 const targetLabel = (v: string | null) => (v ? V2_TARGETS.find((t) => t.value === v)?.label.replace(/\s*\(.*\)$/, '') ?? v : '—');
 const pct = (a: number, n: number) => (n ? `${Math.round((a / n) * 100)}%` : '—');
 
-export function ColdRead() {
+/** `onReading`: a moment is on screen, so the page around it can step aside and leave it the whole height. */
+export function ColdRead({ onReading }: { onReading?: (on: boolean) => void }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [item, setItem] = useState<Item | null>(null);
   const [reveal, setReveal] = useState<Reveal | null>(null);
@@ -52,10 +55,12 @@ export function ColdRead() {
 
   const load = useCallback(() => { void fetch('/api/cold-read').then((r) => r.json()).then(setOverview).catch(() => setError('Could not read Cold Read.')); }, []);
   useEffect(load, [load]);
+  const reading = item != null;
+  useEffect(() => { onReading?.(reading); return () => onReading?.(false); }, [reading, onReading]);
 
-  const next = async () => {
+  const next = async (action: 'next' | 'day' = 'next') => {
     setBusy(true); setError(null); setReveal(null);
-    const r = await fetch('/api/cold-read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'next' }) });
+    const r = await fetch('/api/cold-read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) { setItem(null); setError(j.error ?? 'Nothing to read.'); load(); return; }
@@ -63,7 +68,7 @@ export function ColdRead() {
   };
   const done = () => { setItem(null); setReveal(null); load(); };
 
-  if (item) return <ItemView key={item.readId} item={item} reveal={reveal} onReveal={setReveal} onNext={() => void next()} onDone={done} />;
+  if (item) return <ItemView key={item.readId} item={item} reveal={reveal} onReveal={setReveal} onNext={() => void next(item.kind === 'day' ? 'day' : 'next')} onDone={done} />;
 
   const s = overview?.stats;
   return (
@@ -71,21 +76,77 @@ export function ColdRead() {
       <div className="rounded-[calc(18px*var(--rk))] border p-5" style={card}>
         <p className="text-[16px] font-semibold">Cold Read</p>
         <p className="mt-1 max-w-[640px] text-[12.5px] leading-relaxed" style={dim}>
-          A past decision, seen cold: a Replay decision frozen at its decision candle, or a screenshot masked right of its entry line.
-          No date until you answer. Grade the four rows on the clock, then Take or Pass and a target. Then what happened, beside the grade you logged.
+          One frozen moment, no date and no result. Grade the four rows on the clock, then Take or Pass and a target. Then see what happened.
         </p>
         {overview && (
-          <p className="mt-3 text-[11.5px] tabular-nums" style={faint} data-cold-pool>
-            {overview.pool.replay} from the Replay · {overview.pool.screenshot} screenshots · {overview.pool.available} not shown in the last 30 days
-            {overview.needLine ? ` · ${overview.needLine} screenshot${overview.needLine === 1 ? '' : 's'} could join once its entry line is marked (the trade page, “Entry candle”)` : ''}
-          </p>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <Source title="Your decisions"
+              note={overview.pool.replay + overview.pool.screenshot === 0
+                ? 'Trades you took or passed in a Replay session you ended, and screenshots with their entry marked. None yet.'
+                : `Beside the grade you logged at the time. ${overview.pool.available} ready; one shown is left out for 30 days.`}>
+              <Button variant={overview.pool.available > 0 ? 'primary' : undefined} onClick={() => void next()} disabled={busy || overview.pool.available === 0} data-cold-start>Read one</Button>
+              <span className="text-[11.5px] tabular-nums" style={faint} data-cold-pool>{overview.pool.replay} from the Replay · {overview.pool.screenshot} screenshots</span>
+            </Source>
+            <Source title="Loaded days"
+              note={overview.days > 0
+                ? 'A random moment between 08:30 and 11:30 New York, from the price data in your Replay. Practice only: nothing is saved.'
+                : 'A random moment from the price data in your Replay. None is loaded yet: add it on the Replay page.'}>
+              <Button variant={overview.pool.available === 0 && overview.days > 0 ? 'primary' : undefined} onClick={() => void next('day')} disabled={busy || overview.days === 0} data-cold-day>Read a moment</Button>
+              <span className="text-[11.5px] tabular-nums" style={faint} data-cold-days={overview.days}>{overview.days} days</span>
+            </Source>
+          </div>
         )}
-        <div className="mt-4 flex items-center gap-2">
-          <Button variant="primary" onClick={() => void next()} disabled={busy || !overview || overview.pool.available === 0} data-cold-start>Read one</Button>
-          {error && <span className="text-[11.5px]" style={dim} data-cold-error>{error}</span>}
-        </div>
+        {error && <p className="mt-3 text-[11.5px]" style={dim} data-cold-error>{error}</p>}
+        {!!overview?.needLine && <MarkEntries n={overview.needLine} onMarked={load} />}
       </div>
       {s && <StatsCards s={s} />}
+    </div>
+  );
+}
+
+function Source({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col rounded-[calc(14px*var(--rk))] border p-4" style={{ borderColor: 'var(--glass-stroke)' }}>
+      <p className="text-[13px] font-semibold">{title}</p>
+      <p className="mb-3 mt-0.5 text-[12px] leading-snug" style={dim}>{note}</p>
+      <div className="mt-auto flex flex-wrap items-center gap-2.5">{children}</div>
+    </div>
+  );
+}
+
+/** The screenshots that have no entry line yet, one after another: a click on the entry candle and the next one comes. */
+function MarkEntries({ n, onMarked }: { n: number; onMarked: () => void }) {
+  const [list, setList] = useState<Array<{ id: string; shot: string }> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const start = async () => setList(await fetch('/api/cold-read?unmarked=1').then((r) => (r.ok ? r.json() : [])).catch(() => []));
+  const cur = list?.[0];
+  const next = () => setList((l) => l?.slice(1) ?? null);
+  const mark = async (x: number) => {
+    if (!cur || busy) return;
+    setBusy(true);
+    const r = await fetch(`/api/trades/${cur.id}/entry-line`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x }) }).catch(() => null);
+    setBusy(false);
+    if (r?.ok) { next(); onMarked(); }
+  };
+  return (
+    <div className="mt-3 text-[12px]" style={dim} data-cold-mark>
+      {cur ? (
+        <>
+          <div className="mb-2 flex items-center gap-2.5">
+            <span>Click the entry candle. Everything to its right is hidden when you read it.</span>
+            <Button onClick={next} disabled={busy}>Skip</Button>
+            <Button onClick={() => setList(null)}>Done</Button>
+          </div>
+          <img key={cur.id} decoding="async" src={`/api/screenshots/${cur.shot}?w=1400`} alt="A past setup: click its entry candle" draggable={false} onError={next} data-cold-mark-shot={cur.id}
+            className="max-h-[52vh] max-w-full cursor-crosshair rounded-[calc(12px*var(--rk))] border" style={{ borderColor: 'var(--glass-stroke)' }}
+            onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); void mark(Math.round(((e.clientX - b.left) / b.width) * 1000) / 1000); }} />
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span>{n} screenshot{n === 1 ? '' : 's'} can join your decisions once the entry is marked.</span>
+          <Button onClick={() => void start()} data-cold-mark-start>Mark entries</Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -121,7 +182,7 @@ function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reve
   const [msg, setMsg] = useState<string | null>(null);
   const [tf, setTf] = useState<Timeframe>('5m');
   const sent = useRef(false);
-  const cursorRef = useRef(item.kind === 'replay' ? item.cursor : 0);
+  const cursorRef = useRef(item.kind !== 'screenshot' ? item.cursor : 0);
   const chart = useRef<ReplayChartHandle>(null);
   const onZero = useRef<(() => void) | null>(null);
 
@@ -149,7 +210,7 @@ function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reve
 
   // The reveal plays the chart on past the decision and draws the trade's own lines.
   useEffect(() => {
-    if (!reveal || item.kind !== 'replay' || reveal.revealTo == null) return;
+    if (!reveal || item.kind === 'screenshot' || reveal.revealTo == null) return;
     cursorRef.current = reveal.revealTo;
     chart.current?.advance();
     const L = reveal.levels;
@@ -165,15 +226,15 @@ function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reve
   const tone = c.tone === 'red' ? 'rgb(var(--outcome-loss))' : c.tone === 'amber' ? 'rgb(var(--grade-b))' : 'var(--text)';
   const letter = rowsLetter(rows);
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_380px]" data-cold-item={item.kind} data-cold-state={reveal ? 'revealed' : 'reading'}>
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_440px]" data-cold-item={item.kind} data-cold-state={reveal ? 'revealed' : 'reading'}>
       <div className="min-w-0 space-y-2">
         <div className="flex items-center justify-between gap-2 text-[11.5px]" style={faint}>
           <span data-cold-when>{reveal ? <b style={{ color: 'var(--text)' }}>{longDate(reveal.date)}</b> : 'No date, no account, no result — only the setup.'}</span>
-          {item.kind === 'replay' && <Segmented value={tf} onChange={setTf} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} compact />}
+          {item.kind !== 'screenshot' && <Segmented value={tf} onChange={setTf} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} compact />}
         </div>
         <div className="relative overflow-hidden rounded-[calc(14px*var(--rk))] border" style={card}>
-          {item.kind === 'replay' ? (
-            <div className="h-[min(62vh,560px)]">
+          {item.kind !== 'screenshot' ? (
+            <div className="h-[calc(100dvh-10.5rem)] min-h-[22rem]">
               <ReplayChart ref={chart} bars={item.bars} cursorRef={cursorRef} tf={tf} sessionOpen={item.open} drawings={[]} onDrawingsChange={() => {}} onPick={null} />
             </div>
           ) : (
@@ -186,7 +247,7 @@ function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reve
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5 rounded-[calc(16px*var(--rk))] border p-3.5 text-[11.5px]" style={card}>
+      <div className="flex flex-col gap-2 rounded-[calc(16px*var(--rk))] border p-3.5 text-[11.5px]" style={card}>
         {reveal ? <RevealPanel r={reveal} /> : (
           <>
             <div className="flex items-center justify-between">
@@ -247,6 +308,23 @@ const DECIDED: Record<string, string> = { take: 'Taken', pass: 'Passed', missed:
 const CHOSE: Record<string, string> = { take: 'Take', pass: 'Pass', timeout: 'Time ran out' };
 
 function RevealPanel({ r }: { r: Reveal }) {
+  if (r.moved !== undefined) return (
+    <div className="space-y-2.5" data-cold-reveal>
+      <div>
+        <p className="text-[13px] font-semibold">What happened next</p>
+        {r.moved ? (
+          <p className="mt-0.5 text-[12.5px] tabular-nums" data-cold-moved>
+            In the next three hours: {r.moved.up} points up at most, {r.moved.down} down at most, {r.moved.close === 0 ? 'and back where it was' : `${Math.abs(r.moved.close)} ${r.moved.close > 0 ? 'higher' : 'lower'} at the end`}.
+          </p>
+        ) : <p className="mt-0.5 text-[12.5px]">The data ends here.</p>}
+      </div>
+      <div>
+        <p className="mb-1" style={faint}>Your call</p>
+        <p data-cold-call>{CHOSE[r.cold.choice]}{r.cold.target ? ` · ${targetLabel(r.cold.target)}` : ''} · {r.cold.seconds.toFixed(1)}s{r.cold.letter ? ` · the rows say ${r.cold.letter}` : ''}</p>
+      </div>
+      <p className="text-[11px] leading-snug" style={dim}>A loaded day has no trade of yours in it, so there is nothing to compare: practice only, not in the figures and not saved.</p>
+    </div>
+  );
   const happened = r.r != null ? `${DECIDED[r.decision ?? 'take'] ?? 'Taken'} · ${signed(r.r)}${r.exitReason ? ` · ${r.exitReason}` : ''}`
     : r.decision === 'pass' || r.decision === 'missed' ? `${DECIDED[r.decision]} — no result to compare`
       : 'No result yet — Step 2 not written';

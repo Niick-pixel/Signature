@@ -4,8 +4,10 @@ import { getDb } from './index';
 import { getSession, sessionBars } from './barSessions';
 import { coldStats, pickItem, rowsComplete, rowsLetter, type ColdChoice, type ColdKind, type ColdStats, type PoolItem, type ReadForStats, type Rows } from '../lib/coldRead';
 import { isRubricV2, ROWS } from '../lib/decision';
-import { wallToUtc } from '../lib/traderZone';
-import type { Bar } from '../lib/bars/bars';
+import { utcToWall, wallToUtc } from '../lib/traderZone';
+import { barsTradingDays, readTradingDay } from './marketBars';
+import { historyFor, pickDay, sessionWindow } from '../lib/bars/sim';
+import { nyWallToUtc, type Bar } from '../lib/bars/bars';
 
 /*
   Cold Read, on the database (lib/coldRead is the pure side).
@@ -82,6 +84,7 @@ export function coldOverview(now = Date.now()): ColdOverview {
 /** What the screen gets before the answer: nothing dated. */
 export type ColdItem =
   | { readId: string; kind: 'replay'; bars: Bar[]; cursor: number; open: number; end: number }
+  | { readId: string; kind: 'day'; bars: Bar[]; cursor: number; open: number; end: number }
   | { readId: string; kind: 'screenshot'; shot: string; x: number };
 
 /** The minute after the decision candle: the Replay's cursor when Decide was pressed. */
@@ -115,6 +118,61 @@ export function nextColdItem(now = Date.now(), rand = Math.random): ColdItem | n
   return null;
 }
 
+/*
+  A loaded day: a moment of the New York morning (08:30 to 11:30) taken at random from the price data in the
+  Replay, never chosen for what it shows (that would be a signal). There was no decision there, so there is no
+  logged grade and no R: it is practice, kept in memory until answered, never stored and never in the stats.
+*/
+interface DayRead { day: string; cursor: number; shownAt: number }
+const dayReads = ((globalThis as { __coldDays?: Map<string, DayRead> }).__coldDays ??= new Map<string, DayRead>());
+const STEP = 5;
+const MOMENTS = 180 / STEP + 1;
+
+/** How many loaded days can be dealt (each needs its ten days of history). */
+export const coldDays = (): number => Math.max(0, barsTradingDays().length - 10);
+
+export function nextColdDay(now = Date.now(), rand = Math.random): ColdItem | null {
+  const days = barsTradingDays();
+  const skipped: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const day = pickDay(days, skipped, rand);
+    if (!day) return null;
+    const cursor = nyWallToUtc(day, 8.5) + Math.min(MOMENTS - 1, Math.floor(rand() * MOMENTS)) * STEP * MIN;
+    const own = readTradingDay(day, '1m').bars;
+    const has = (from: number, to: number) => own.filter((b) => b.t >= from && b.t < to).length / ((to - from) / MIN) > 0.9;
+    // A day with a hole around the moment (a holiday, a gap in the data) is passed over.
+    if (!has(cursor - 60 * MIN, cursor) || !has(cursor, cursor + 60 * MIN)) { skipped.push(day); continue; }
+    const bars: Bar[] = [];
+    for (const d of historyFor(days, day)) bars.push(...readTradingDay(d, '1m').bars);
+    bars.push(...own);
+    const w = sessionWindow(day);
+    const readId = crypto.randomUUID();
+    if (dayReads.size > 50) dayReads.clear();
+    dayReads.set(readId, { day, cursor, shownAt: now });
+    return { readId, kind: 'day', bars, cursor, open: w.open, end: w.end };
+  }
+  return null;
+}
+
+/** What price did after the moment, in points from the last close seen. */
+export function movedAfter(bars: readonly Bar[], cursor: number, until: number): { up: number; down: number; close: number } | null {
+  let from: number | null = null, hi = -Infinity, lo = Infinity, last = 0;
+  for (const b of bars) {
+    if (b.t < cursor) { from = b.c; continue; }
+    if (b.t >= until) break;
+    hi = Math.max(hi, b.h); lo = Math.min(lo, b.l); last = b.c;
+  }
+  if (from == null || hi === -Infinity) return null;
+  const r = (x: number) => Math.round(x * 4) / 4;
+  return { up: r(Math.max(0, hi - from)), down: r(Math.max(0, from - lo)), close: r(last - from) };
+}
+
+/** Screenshots that could join the pool once their entry is marked, newest first. */
+export function coldUnmarked(limit = 40): Array<{ id: string; shot: string }> {
+  return (getDb().prepare(`SELECT id, screenshot_path AS shot FROM trades WHERE deleted_at IS NULL AND bar_session_id IS NULL
+    AND screenshot_path IS NOT NULL AND entry_line_x IS NULL ORDER BY date DESC LIMIT ?`).all(limit) as Array<{ id: string; shot: string }>).map((r) => ({ id: String(r.id), shot: String(r.shot) }));
+}
+
 export interface ColdReveal {
   date: string; account: string | null; direction: string | null;
   decision: string | null; outcome: string | null; r: number | null; exitReason: string | null;
@@ -122,8 +180,25 @@ export interface ColdReveal {
   family: 'v2' | 'legacy';
   cold: { rows: Rows; letter: string | null; choice: ColdChoice; target: string | null; seconds: number };
   logged: { rows: Rows | null; rowsLetter: string | null; letter: string | null };
-  /** Replay items: how far the chart now plays. */
+  /** A loaded day: what price did in the next three hours. Null for a past decision. */
+  moved?: { up: number; down: number; close: number } | null;
+  /** Replay items and loaded days: how far the chart now plays. */
   revealTo: number | null;
+}
+
+/** What was answered, and how long it took: the same rules for every kind of item. */
+function readAnswer(body: { rows?: unknown; choice?: unknown; target?: unknown; limit?: unknown }, shownAt: number, now: number):
+  { ok: true; rows: Rows; choice: ColdChoice; target: string | null; seconds: number } | { ok: false; why: string } {
+  const raw = (body.rows && typeof body.rows === 'object' ? body.rows : {}) as Record<string, unknown>;
+  const rows: Rows = Object.fromEntries(ROWS.map((x) => [x.key, [0, 1, 2].includes(raw[x.key] as number) ? raw[x.key] as number : null])) as Rows;
+  const limit = typeof body.limit === 'number' && body.limit >= 10 && body.limit <= 300 ? body.limit : 40;
+  const seconds = Math.max(0, (now - shownAt) / 1000);
+  let choice: ColdChoice = body.choice === 'take' || body.choice === 'pass' ? body.choice : 'timeout';
+  if (seconds > limit + 3) choice = 'timeout';
+  const target = typeof body.target === 'string' && body.target.length <= 40 ? body.target : null;
+  if (choice !== 'timeout' && !rowsComplete(rows)) return { ok: false, why: 'Grade the four rows first.' };
+  if (choice === 'take' && !target) return { ok: false, why: 'Pick a target to take it.' };
+  return { ok: true, rows, choice, target, seconds };
 }
 
 /**
@@ -133,21 +208,30 @@ export interface ColdReveal {
 export function answerColdRead(readId: string, body: { rows?: unknown; choice?: unknown; target?: unknown; limit?: unknown }, now = Date.now()):
   { ok: true; reveal: ColdReveal } | { ok: false; why: string } {
   const db = getDb();
+  const dealt = dayReads.get(readId);
+  if (dealt) {
+    const a = readAnswer(body, dealt.shownAt, now);
+    if (!a.ok) return a;
+    dayReads.delete(readId);
+    const { rows, choice, target, seconds } = a;
+    const revealTo = Math.min(sessionWindow(dealt.day).end, dealt.cursor + REVEAL_AFTER);
+    return { ok: true, reveal: {
+      date: utcToWall(dealt.cursor).toISOString().slice(0, 16), account: null, direction: null, decision: null, outcome: null, r: null, exitReason: null,
+      levels: { entry: null, stop: null, target: null }, family: 'v2',
+      cold: { rows, letter: rowsComplete(rows) ? rowsLetter(rows) : null, choice, target: choice === 'take' ? target : null, seconds: Math.round(seconds * 10) / 10 },
+      logged: { rows: null, rowsLetter: null, letter: null },
+      moved: movedAfter(readTradingDay(dealt.day, '1m').bars, dealt.cursor, revealTo), revealTo,
+    } };
+  }
   const r = db.prepare('SELECT id, trade_id, kind, shown_at, answered_at FROM cold_reads WHERE id = ?').get(readId) as
     { id: string; trade_id: string; kind: ColdKind; shown_at: string; answered_at: string | null } | undefined;
   if (!r) return { ok: false, why: 'No such item.' };
   if (r.answered_at) return { ok: false, why: 'Already answered.' };
   const t = trade(String(r.trade_id));
   if (!t) return { ok: false, why: 'The trade is gone.' };
-  const raw = (body.rows && typeof body.rows === 'object' ? body.rows : {}) as Record<string, unknown>;
-  const rows: Rows = Object.fromEntries(ROWS.map((x) => [x.key, [0, 1, 2].includes(raw[x.key] as number) ? raw[x.key] as number : null])) as Rows;
-  const limit = typeof body.limit === 'number' && body.limit >= 10 && body.limit <= 300 ? body.limit : 40;
-  const seconds = Math.max(0, (now - Date.parse(r.shown_at)) / 1000);
-  let choice: ColdChoice = body.choice === 'take' || body.choice === 'pass' ? body.choice : 'timeout';
-  if (seconds > limit + 3) choice = 'timeout';
-  const target = typeof body.target === 'string' && body.target.length <= 40 ? body.target : null;
-  if (choice !== 'timeout' && !rowsComplete(rows)) return { ok: false, why: 'Grade the four rows first.' };
-  if (choice === 'take' && !target) return { ok: false, why: 'Pick a target to take it.' };
+  const a = readAnswer(body, Date.parse(r.shown_at), now);
+  if (!a.ok) return a;
+  const { rows, choice, target, seconds } = a;
   db.prepare(`UPDATE cold_reads SET answered_at = ?, seconds = ?, row_sweep = ?, row_inversion = ?, row_path = ?, row_target = ?, choice = ?, target = ?
     WHERE id = ?`).run(new Date(now).toISOString(), Math.round(seconds * 10) / 10, rows.row_sweep ?? null, rows.row_inversion ?? null,
     rows.row_path ?? null, rows.row_target ?? null, choice, choice === 'take' ? target : null, readId);

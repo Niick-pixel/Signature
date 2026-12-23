@@ -25,6 +25,8 @@ export function kindOfPanel(panel: HTMLElement, kind: 'window' | 'menu'): Motion
 
 /** A pick's glass, on the panel before the engine builds it (it reads data-liquid as it fits). */
 function dressFor(panel: HTMLElement, pick: AppliedMotion) {
+  // A window with a glass of its own (Settings) keeps it: the pick is its flight only.
+  if (panel.dataset.ownGlass != null) return;
   panel.setAttribute('data-liquid', pickLiquid(pick.params));
   const tint = pickTint(pick.params);
   if (tint) panel.style.setProperty('--lg-tint', tint); else panel.style.removeProperty('--lg-tint');

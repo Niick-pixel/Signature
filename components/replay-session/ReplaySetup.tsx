@@ -14,7 +14,7 @@ export interface BarsNow { tradingDays: number; first: string | null; last: stri
 export interface FilesState { busy: string | null; done: string | null; errors: string[] }
 
 const n = (x: number) => x.toLocaleString();
-const card = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' } as const;
+const card = { borderColor: 'var(--glass-stroke)', background: 'var(--panel)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
 const faint = { color: 'var(--text-faint)' } as const;
 const strong = { color: 'var(--text)', fontWeight: 600 } as const;

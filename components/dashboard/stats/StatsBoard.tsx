@@ -20,7 +20,7 @@ import { useBoardEditor } from './useBoardEditor';
 import { InTitleBar, useMergedHeader } from '@/components/shell/TitleSlot';
 import { HubTabs, hubHref } from '@/components/analytics/HubTabs';
 import { Overlay } from '@/components/ui/Overlay';
-import { JournalFilterChip, JournalFilterPanel, useAdoptFromUrl, useJournalFilter } from '@/components/filters/JournalFilters';
+import { JournalTokens, useAdoptFromUrl, useJournalFilter } from '@/components/filters/JournalFilters';
 import { WidgetBody } from './renderers';
 import { BarButton, BarLink } from '@/components/ui/BarButton';
 import { BoardSettingsPanel, Gallery, Menu, WidgetSettings } from './EditPanels';
@@ -81,7 +81,6 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
   const [height, setHeight] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   // Opened from "+": straight into editing with the gallery.
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [panel, setPanel] = useState<null | 'gallery' | 'widget' | 'board'>(startEditing && !board.readOnly ? 'gallery' : null);
   const [panelUid, setPanelUid] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -358,9 +357,6 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
     if (Object.keys(wantQuery).some((k) => (wantQuery[k] ?? '') !== (have[k] ?? ''))) router.replace(href({ ...wantQuery, open: diving ? page.open?.widget : undefined }), { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantKey, board.id]);
-  const sourceAndPeriod = (<>
-              <JournalFilterChip filter={jf} open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} />
-  </>);
   const editButton = (<>
               <BarButton kind="action" onClick={() => setEditing(true)} disabled={board.readOnly} title={board.readOnly ? 'Saved by a newer version of Signature' : 'Move, resize, stack, restyle and add widgets'}
                 className="disabled:opacity-40" data-edit>Edit board</BarButton>
@@ -386,7 +382,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
             {!editing && hubTabs}
             {(page.boards.length > 1 || editing) && boardTabs}
             <div className="ml-auto flex min-w-0 items-center gap-1.5 [&_[data-save-status]]:max-w-[16rem] [&_[data-save-status]]:truncate">
-              {editing ? <>{editTools}<Menu items={menu} /></> : <GlassStrip className="mr-[3px] flex items-center gap-1.5">{sourceAndPeriod}{editButton}<Menu items={mergedMenu} /></GlassStrip>}
+              {editing ? <>{editTools}<Menu items={menu} /></> : <GlassStrip className="mr-[3px] flex items-center gap-1.5">{editButton}<Menu items={mergedMenu} /></GlassStrip>}
               {importInput}
             </div>
           </div>
@@ -400,7 +396,6 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         <div className="ml-auto flex flex-wrap items-center gap-2 text-[12px]">
           {editing ? <>{editTools}<Menu items={menu} /></> : (
             <GlassStrip className="flex flex-wrap items-center gap-2">
-              {sourceAndPeriod}
               <BarLink kind="window" href={href({ open: 'report-compare' })} scroll={false} title="Reports and analytics: compare, breakdowns, time of day, psychology, what if…" data-deep-dives>Deep dives</BarLink>
               {editButton}
               <Menu items={menu} />
@@ -412,7 +407,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         } />
       {!editing && (
         <div className={`w-full px-6 ${col}`}>
-          <JournalFilterPanel filter={jf} accounts={page.accounts} open={filtersOpen} />
+          <JournalTokens filter={jf} />
         </div>
       )}
       {board.dropped.length > 0 && <p className="px-6 pb-1 text-[11.5px]" style={{ color: 'rgb(var(--amber))' }}>Removed from this board because they no longer exist: {board.dropped.join(', ')}.</p>}

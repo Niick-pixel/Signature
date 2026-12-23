@@ -3541,23 +3541,124 @@ await check('Settings: the chosen category sits above its neighbours, so its gla
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Home: Filters and Cards share one panel, the same size, one at a time', async () => {
-  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top' });
+await check('Glass that bends: the capsule and Settings carry a clear rim over a frosted body, the tab pill is a lens only while it moves, New trade is the one tinted button', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/dashboard`);
-  const chip = page.locator('[data-filter-chip]:visible').first(), cards = page.locator('[data-dash-action="cards"]:visible').first();
-  const box = async (sel) => { await page.waitForSelector(sel); await page.waitForTimeout(1100); const b = await page.locator(sel).boundingBox(); return { w: Math.round(b.width), h: Math.round(b.height), y: Math.round(b.y) }; };
-  await chip.click();
-  const f = await box('[data-filter-panel]');
-  await cards.click();
-  const c = await box('[data-dash-arrange]');
-  expect(JSON.stringify(f) === JSON.stringify(c), `the same place and size: ${JSON.stringify(f)} ${JSON.stringify(c)}`);
-  expect(await page.locator('[data-drop-reveal]').count() === 1, 'one panel');
-  expect(!(await page.locator('[data-journal-filters]').locator('button').first().isVisible()) && await page.locator('[data-dash-row-editor]').isVisible(), 'Cards shown, Filters put away');
-  await chip.click();
-  await page.waitForSelector('[data-dash-row-editor]', { state: 'hidden', timeout: 4000 });
-  expect(await page.locator('[data-journal-filters]').locator('button').first().isVisible(), 'and back');
-  await chip.click();
-  await page.waitForSelector('[data-drop-reveal]', { state: 'detached', timeout: 4000 });
+  await page.waitForSelector('[data-tab-capsule] > [data-strip-glass][data-lg-on]', { timeout: 10000 });
+  const lens = (sel) => page.evaluate((q) => {
+    const el = document.querySelector(q), f = document.getElementById(el.style.getPropertyValue('--lg-filter').match(/#(\w+)/)[1]);
+    const n = (t, a) => Number(f.querySelector(t)?.getAttribute(a));
+    return { depth: n('feDisplacementMap', 'scale'), blur: n('feGaussianBlur', 'stdDeviation'), rim: !!f.querySelector('[result="body"]') };
+  }, sel);
+  const bar = await lens('[data-tab-capsule] > [data-strip-glass]');
+  expect(Math.abs(bar.depth - 14) < 0.1 && bar.blur === 6 && bar.rim, `the capsule: ${JSON.stringify(bar)}`);
+  // Nothing blurs the page before the capsules get to it.
+  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('header.titlebar-drag'), '::before').width) <= document.querySelector('[data-bar-switches]').getBoundingClientRect().left + 4), 'the bar has no frost of its own under them');
+  const pill = () => page.evaluate(() => document.querySelector('[data-tab-capsule] [data-lg-sel]')?.dataset.lgOn ?? null);
+  expect(await pill() === null, 'the pill lies flat at rest');
+  await page.click('[data-tab="/study"]');
+  await page.waitForFunction(() => document.querySelector('[data-tab="/study"] [data-lg-sel][data-lg-on]'), null, { polling: 'raf', timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector('[data-tab="/study"] [data-lg-sel]:not([data-lg-on])'), null, { timeout: 5000 });
+  const tint = await page.evaluate(() => [...document.querySelectorAll('.bar-ctl[data-bar="primary"]:not([data-new-trade])')].filter((e) => e.offsetWidth).map((e) => getComputedStyle(e).backgroundColor === getComputedStyle(document.querySelector('[data-new-trade]')).backgroundColor && !e.dataset.lgOn));
+  expect(tint.every((t) => !t), 'only New trade is tinted');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-new-trade]')).textShadow) === 'none', 'no glow on its words');
+  await page.locator('[aria-label="Settings"]:visible').first().click();
+  await page.waitForFunction(() => document.querySelector('[data-settings-window][data-lg-on]') && !document.querySelector('[data-glass-drop]'), null, { timeout: 8000 });
+  const set = await lens('[data-settings-window]');
+  expect(Math.abs(set.depth - 34) < 0.1 && set.blur === 14 && set.rim, `Settings: ${JSON.stringify(set)}`);
+  const panel = await page.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.querySelector('[data-settings-panel]')).backgroundColor; c.fillRect(0, 0, 1, 1); return { alpha: c.getImageData(0, 0, 1, 1).data[3], glass: document.querySelectorAll('[data-settings-panel] [data-lg-on]').length }; });
+  expect(panel.alpha === 255 && panel.glass === 0, `a solid panel, nothing on it is glass: ${JSON.stringify(panel)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('The accounts menu: the fourth choice in the title bar, in both layouts; no Filters on the pages; Cards opens on its own', async () => {
+  for (const nav of ['top', 'side']) {
+    const { page, errors } = await open({ width: 1600, height: 950 }, { nav, dashWorld: 'all', dashAccounts: [], dashFilters: { period: 'all', sessions: [], dirs: [], pregraded: false } });
+    for (const url of ['/dashboard', '/analytics', '/calendar']) {
+      await page.goto(BASE + url); await page.waitForSelector('[data-bar-accounts]:visible');
+      expect(await page.locator('[data-filter-chip]:visible').count() === 1, `${nav} ${url}: one place to filter`);
+    }
+    await page.goto(`${BASE}/dashboard`);
+    const menu = page.locator('[data-bar-accounts]:visible');
+    await menu.click();
+    const panel = page.locator('[data-filter-panel]');
+    await panel.waitFor(); await page.waitForTimeout(1200);
+    const b = await panel.boundingBox();
+    expect(b.x >= 0 && b.x + b.width <= 1600 && b.y + b.height <= 950, `${nav}: inside the window ${JSON.stringify(b)}`);
+    const first = panel.locator('[data-filter-row="Accounts"] button').first();
+    const name = (await first.innerText()).trim();
+    await first.click();
+    await page.waitForFunction((n) => [...document.querySelectorAll('[data-bar-accounts]')].some((e) => e.textContent.includes(n)), name, { timeout: 4000 });
+    if (nav === 'top') expect(await page.locator('[data-bar-world][aria-pressed="true"]').count() === 0, 'All is not lit while an account is picked');
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'detached', timeout: 4000 });
+    if (nav === 'top') await page.click('[data-bar-world="all"]'); else await page.locator('[data-bar-world-next]:visible').click();
+    await page.waitForFunction(() => document.querySelector('[data-filter-chip]')?.getAttribute('data-filter-chip') === '0', null, { timeout: 4000 });
+    await page.locator('[data-dash-action="cards"]:visible').first().click();
+    await page.waitForSelector('[data-dash-arrange]');
+    expect(await page.locator('[data-dash-row-editor]').isVisible(), 'Cards opens on its own');
+    await page.context().close();
+    expect(!errors.length, errors.join(' | '));
+  }
+});
+
+await check('The morning check-in is one screen, nothing to scroll; a window that does scroll keeps its glass to the foot', async () => {
+  for (const [width, height] of [[1440, 900], [1280, 760]]) {
+    const { page, errors } = await open({ width, height }, { nav: 'top', glassStyle: 'liquid' });
+    await page.goto(`${BASE}/dashboard`); await page.waitForTimeout(800);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('signature:checkin-open', { detail: 'morning' })));
+    await page.waitForSelector('[data-checkin-columns]'); await page.waitForTimeout(1200);
+    const news = page.locator('[role="radio"], button').filter({ hasText: /^Medium$/ }).first();
+    if (await news.count()) { await news.click(); await page.waitForTimeout(500); }
+    const m = await page.evaluate(() => { const w = document.querySelector('[data-checkin-columns]').closest('[data-window-scroll]'); return { over: w.scrollHeight - w.clientHeight }; });
+    expect(m.over <= 1, `${width}×${height}: ${m.over} px to scroll`);
+    if (width === 1280) {
+      // The same window with no room: its words scroll, its glass does not.
+      await page.setViewportSize({ width: 1000, height: 560 }); await page.waitForTimeout(900);
+      const g = await page.evaluate(() => { const w = document.querySelector('[data-checkin-columns]').closest('[data-window-scroll]'); w.scrollTop = 9999; const d = w.closest('[role="dialog"]'); return { moved: w.scrollTop, panel: d.scrollHeight - d.clientHeight, top: d.scrollTop }; });
+      expect(g.moved > 50 && g.panel <= 1 && g.top === 0, JSON.stringify(g));
+    }
+    await page.context().close();
+    expect(!errors.length, errors.join(' | '));
+  }
+});
+
+await check('Cold Read on a loaded day: a random moment, no date, what price did next; nothing saved, nothing in the figures', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 });
+  await page.goto(`${BASE}/study`);
+  await page.click('[data-study-tab="cold"]');
+  await page.waitForSelector('[data-cold-days]');
+  const n = await page.locator('[data-cold-stats]').getAttribute('data-cold-n');
+  await page.click('[data-cold-day]');
+  await page.waitForSelector('[data-cold-item="day"][data-cold-state="reading"]');
+  await page.waitForSelector('[data-replay-chart]');
+  expect(!/20\d\d/.test(await page.locator('[data-cold-item]').innerText()), 'no date before the answer');
+  for (const r of ['row_sweep', 'row_inversion', 'row_path', 'row_target']) await page.click(`[data-cold-row="${r}"] [data-option="1"]`);
+  await page.click('[data-cold-pass]');
+  await page.waitForSelector('[data-cold-moved]');
+  expect(/20\d\d/.test(await page.textContent('[data-cold-when]')), 'the date now');
+  await page.click('[data-cold-next]');
+  await page.waitForSelector('[data-cold-item="day"][data-cold-state="reading"]');
+  await page.reload();
+  await page.click('[data-study-tab="cold"]').catch(() => {});
+  await page.waitForSelector('[data-cold-stats]');
+  expect(await page.locator('[data-cold-stats]').getAttribute('data-cold-n') === n, 'the figures are as they were');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Ribbon & Waves: a Plain from before is changed once; a Plain picked now is kept', async () => {
+  const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.removeItem('signature:wallpaper-both'); localStorage.setItem('signature:wallpaper', 'plain'); });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('canvas[data-wallpaper="both"][data-wallpaper-frame]', { timeout: 8000 });
+  expect(/ribbon|waves/.test(await page.locator('canvas[data-wallpaper]').getAttribute('data-wallpaper-form')), 'one of the two is drawn');
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.click('[data-settings-cat="appearance"]');
+  await page.click('[data-wallpaper-choice="plain"]');
+  await page.goto(`${BASE}/dashboard`); await page.waitForTimeout(1200);
+  expect(await page.locator('canvas[data-wallpaper]').count() === 0, 'plain is kept');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

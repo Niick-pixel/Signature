@@ -422,6 +422,16 @@ More menu and the focus picker. Each gets the menu tint (`--lg-menu-tint`) so te
 stays readable over busy pages. The account menu itself is gone: the title bar is
 now pinned in the root layout, and Trades keeps its account choice in its own filters.
 
+## A panel never scrolls itself
+
+The glass is a layer inside the panel (`::before`). A panel that scrolls carries that layer away with its words and
+shows a clear foot. So the panel holds still and a box inside it scrolls (`data-window-scroll`; Overlay does it for
+every window, and the trade panel, the dropdown lists and the focus menu do the same). Better still, a window fits:
+wider before longer.
+
+Panels drawn without the card class (Replay, Cold Read, a strategy's boxes) use `--panel`: as solid as a card (92%)
+over a wallpaper, the plain fill without one.
+
 ## Bending while it scrolls
 
 Text and glass sliding apart in Settings (17 Dec) was first blamed on the lens filter, and lenses were frosted

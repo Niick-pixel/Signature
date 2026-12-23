@@ -40,6 +40,9 @@ export function dialogIsOpen(): boolean {
   return document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
 }
 
+/** What goes with the contents when a window scrolls: its padding, its layout and the scroll itself. The size and corners stay with the glass. */
+const INNER = /^(p|px|py|pt|pb|pl|pr)-|^(overflow-y-auto|flex|flex-col)$|^gap-/;
+
 export function Overlay({
   open,
   onClose,
@@ -88,6 +91,14 @@ export function Overlay({
 
   if (!ready) return null;
 
+  /*
+    A window taller than its room scrolls inside its glass. The glass is a layer of the panel: with the panel
+    itself scrolling, that layer went up with the words and left the foot of the window clear.
+  */
+  const words = className.split(/\s+/);
+  const scrolls = words.includes('overflow-y-auto');
+  const panel = scrolls ? `flex flex-col ${words.filter((w) => !INNER.test(w)).join(' ')}` : className;
+
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -122,10 +133,10 @@ export function Overlay({
               // As glass, the drop closes it: the panel only has to stay mounted while its contents fade.
               exit={liquidGlass ? glassExit : { opacity: 0, y: lift * 0.6, scale: 0.98, transition: scrimExit }}
               transition={springSoft}
-              className={`glass pointer-events-auto ${className}`}
+              className={`glass pointer-events-auto ${panel}`}
               style={surface && !liquidGlass ? { background: surface } : undefined}
             >
-              {children}
+              {scrolls ? <div data-window-scroll className={`min-h-0 flex-1 rounded-[inherit] ${words.filter((w) => INNER.test(w)).join(' ')}`}>{children}</div> : children}
             </motion.div>
           </div>
         </>

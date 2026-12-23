@@ -53,7 +53,7 @@ export function Button({
         outline-none disabled:pointer-events-none disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
       // With Liquid glass every button is a lens (components/glass/LiquidEngine). A primary keeps its colour
       // as the glass's tint, a danger button a breath of red; a plain one is clear.
-      data-liquid=""
+      data-liquid="" data-variant={variant}
       style={{
         background: isPrimary ? `rgb(${accent})` : 'var(--glass-fill)',
         backdropFilter: isPrimary ? undefined : 'var(--glass-blur)',

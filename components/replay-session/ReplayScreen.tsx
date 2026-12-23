@@ -43,7 +43,7 @@ interface Held { tradeId: string; order: Order; state: PositionState }
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
-const card = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' } as const;
+const card = { borderColor: 'var(--glass-stroke)', background: 'var(--panel)' } as const;
 /** Over candles a card needs a near-solid ground, or the chart reads through the text. */
 const solid = 'color-mix(in srgb, var(--bg-raised, var(--bg)) 94%, transparent)';
 const pad = (n: number) => String(n).padStart(2, '0');

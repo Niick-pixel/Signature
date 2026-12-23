@@ -158,14 +158,14 @@ export function MorningCheckIn() {
     {/* Today's plan, tappable: what the title bar chip opens once the morning is answered. */}
     <DayPlanWindow onEdit={(t) => openCheckIn(t)} />
     {/* The chart prep is one fixed window, as the backtest plan builder: the same size on every page, never scrolled. */}
-    <Overlay open={open} onClose={close} className={`${tab === 'chart' && small ? 'flex w-[min(34rem,calc(100vw-2rem))] flex-col overflow-hidden px-6 pb-5 pt-5' : tab === 'chart' ? 'flex max-h-[calc(100dvh-2rem)] w-[min(86rem,calc(100vw-2rem))] flex-col overflow-hidden pt-3' : 'max-h-[90vh] w-[34rem] overflow-y-auto p-7'} max-w-full rounded-[calc(26px*var(--rk))]`}
+    <Overlay open={open} onClose={close} className={`${tab === 'chart' && small ? 'flex w-[min(34rem,calc(100vw-2rem))] flex-col overflow-hidden px-6 pb-5 pt-5' : tab === 'chart' ? 'flex max-h-[calc(100dvh-2rem)] w-[min(86rem,calc(100vw-2rem))] flex-col overflow-hidden pt-3' : 'max-h-[calc(100dvh-2rem)] w-[min(66rem,calc(100vw-2rem))] overflow-y-auto px-7 py-6'} max-w-full rounded-[calc(26px*var(--rk))]`}
       // Something to work through, not glance at: solid enough that the board behind stays behind.
       surface="color-mix(in srgb, var(--bg-raised) 94%, transparent)">
       {/* The two halves of the morning, in one window. */}
       {/* No width transition between the two (544 → 1376px): it laid the whole plan builder out again on every
           frame, and every lens in it resized with it — the switch stalled. The old half fades, the window takes
           its new width in one step, and the new half fades in. */}
-      {!small && <div role="tablist" aria-label="Check-in" data-track className={`${tab === 'chart' ? 'mx-auto mb-1 w-full max-w-[34rem]' : 'mb-6'} flex shrink-0 gap-1 rounded-full p-1`} style={{ background: 'var(--glass-fill-strong)' }}>
+      {!small && <div role="tablist" aria-label="Check-in" data-track className={`${tab === 'chart' ? 'mx-auto mb-1 w-full max-w-[34rem]' : 'mx-auto mb-4 w-full max-w-[34rem]'} flex shrink-0 gap-1 rounded-full p-1`} style={{ background: 'var(--glass-fill-strong)' }}>
         {(['morning', 'chart'] as const).map((t) => {
           const on = tab === t;
           const label = t === 'morning'
@@ -330,86 +330,87 @@ function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }
         </motion.div>
       ) : (
         <motion.div key="form" exit={{ opacity: 0, scale: 0.98, transition: exitQuick }} transition={spring}>
-          <div className="mb-6">
+          <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <h2 className="text-[20px] font-semibold tracking-tight">{greeting}</h2>
-            <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>
+            <p className="text-[12.5px]" style={{ color: 'var(--text-dim)' }}>
               {when} · before the session. Written now these mean something; written tonight they don&rsquo;t.
             </p>
           </div>
 
-          <div className="space-y-5">
-            {/* The Path first: the step I am on and the one thing to do next. */}
-            {path?.step && (
-              <div data-checkin-path className="signature-path-active glass rounded-[calc(16px*var(--rk))] px-4 py-3"
-                style={{ borderColor: 'rgb(var(--accent) / 0.45)' }}>
-                <div className="text-[10px] font-medium uppercase tracking-[0.08em]" style={{ color: 'rgb(var(--accent))' }}>
-                  Step {path.step.index} of {path.total} · {path.step.title}
+          {/* Two columns: the whole morning on one screen, nothing to scroll for. */}
+          <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2" data-checkin-columns>
+            <div className="min-w-0 space-y-4">
+              {/* The Path first: the step I am on and the one thing to do next. */}
+              {path?.step && (
+                <div data-checkin-path className="signature-path-active glass rounded-[calc(16px*var(--rk))] px-4 py-3"
+                  style={{ borderColor: 'rgb(var(--accent) / 0.45)' }}>
+                  <div className="text-[10px] font-medium uppercase tracking-[0.08em]" style={{ color: 'rgb(var(--accent))' }}>
+                    Step {path.step.index} of {path.total} · {path.step.title}
+                  </div>
+                  <p className="mt-1 text-[13px] leading-snug">{path.step.nextAction}</p>
+                  <div className="mt-2.5">
+                    <Input placeholder="Today I’m working on…" aria-label="Today I'm working on" data-checkin-working-on
+                      value={workingOn} onChange={(e) => setWorkingOn(e.target.value)} />
+                  </div>
                 </div>
-                <p className="mt-1 text-[13px] leading-snug">{path.step.nextAction}</p>
-                <div className="mt-2.5">
-                  <Input placeholder="Today I’m working on…" aria-label="Today I'm working on" data-checkin-working-on
-                    value={workingOn} onChange={(e) => setWorkingOn(e.target.value)} />
+              )}
+              <Field label={path?.step ? 'Or tap an intention' : 'Today I’m working on'} group>
+                <div className="flex flex-wrap gap-1.5" data-checkin-intentions>
+                  {INTENTIONS.map((x) => {
+                    const on = hasIntention(workingOn, x);
+                    return (
+                      <button key={x} type="button" aria-pressed={on} onClick={() => setWorkingOn((w) => toggleIntention(w, x))}
+                        className="rounded-full border px-3 py-1.5 text-[12px] font-medium"
+                        style={{ borderColor: on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.16)' : 'var(--glass-fill)', color: on ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
+                        {x}
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
-            )}
-            <Field label={path?.step ? 'Or tap an intention' : 'Today I’m working on'} group>
-              <div className="flex flex-wrap gap-1.5" data-checkin-intentions>
-                {INTENTIONS.map((x) => {
-                  const on = hasIntention(workingOn, x);
-                  return (
-                    <button key={x} type="button" aria-pressed={on} onClick={() => setWorkingOn((w) => toggleIntention(w, x))}
-                      className="rounded-full border px-3 py-1.5 text-[12px] font-medium"
-                      style={{ borderColor: on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.16)' : 'var(--glass-fill)', color: on ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
-                      {x}
-                    </button>
-                  );
-                })}
-              </div>
-            </Field>
-            <div className="grid grid-cols-[7rem_1fr] gap-4">
-              <Field label="Slept">
-                <Input type="number" step="0.5" min="0" max="24" placeholder="hours" aria-label="Hours slept"
-                  value={sleep} onChange={(e) => setSleep(e.target.value)} />
               </Field>
-              <Scale value={mind} onChange={setMind} label="State of mind" hint="1 rattled, 5 clear." />
+              <Field label="Bias" group>
+                <Choice name="Bias direction" value={direction} onChange={setDirection}
+                  options={BIAS_DIRECTIONS} accentFor={(d) => DIRECTION_ACCENT[d]} />
+                <div className="mt-2">
+                  <Input placeholder="Why, in a line — daily into the weekly FVG, expecting a London sweep…"
+                    aria-label="Why" value={why} onChange={(e) => setWhy(e.target.value)} />
+                </div>
+              </Field>
             </div>
-
-            <Field label="Ready to trade?" hint="Tap what fits, skip what doesn’t. It stops nothing." group>
-              <ReadinessPicker value={ready} onChange={setReady} />
-            </Field>
-
-            <Field label="Bias" group>
-              <Choice name="Bias direction" value={direction} onChange={setDirection}
-                options={BIAS_DIRECTIONS} accentFor={(d) => DIRECTION_ACCENT[d]} />
-              <div className="mt-2">
-                <Input placeholder="Why, in a line — daily into the weekly FVG, expecting a London sweep…"
-                  aria-label="Why" value={why} onChange={(e) => setWhy(e.target.value)} />
+            <div className="min-w-0 space-y-4">
+              <div className="grid grid-cols-[6rem_6rem_1fr] gap-3">
+                <Field label="Slept">
+                  <Input type="number" step="0.5" min="0" max="24" placeholder="hours" aria-label="Hours slept"
+                    value={sleep} onChange={(e) => setSleep(e.target.value)} />
+                </Field>
+                <Field label="Most trades">
+                  <Input type="number" step="1" min="0" placeholder="—" aria-label="Most trades today"
+                    value={max} onChange={(e) => setMax(e.target.value)} />
+                </Field>
+                <Scale value={mind} onChange={setMind} label="State of mind" hint="1 rattled, 5 clear." />
               </div>
-            </Field>
-
-            <Field label="News today" group>
-              <Choice name="News today" value={news} onChange={setNews} options={NEWS_LEVELS}
-                accentFor={(n) => NEWS_ACCENT[n]} labelFor={(n) => NEWS_LABEL[n]} />
-              {newsFrom && <p className="mt-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }} data-news-auto>{newsFrom}</p>}
-              <AnimatePresence initial={false}>
-                {(news === 'Medium' || news === 'High') && (
-                  <Collapse key="news-note">
-                    <div className="pt-2">
-                      <Input placeholder="What and when — CPI 8:30, FOMC 14:00" aria-label="Which news"
-                        value={newsNote} onChange={(e) => setNewsNote(e.target.value)} />
-                    </div>
-                  </Collapse>
-                )}
-              </AnimatePresence>
-            </Field>
-
-            <Field label="Most trades I will take today">
-              <Input type="number" step="1" min="0" placeholder="—" aria-label="Most trades today"
-                value={max} onChange={(e) => setMax(e.target.value)} />
-            </Field>
+              <Field label="Ready to trade?" hint="Tap what fits, skip what doesn’t. It stops nothing." group>
+                <ReadinessPicker value={ready} onChange={setReady} />
+              </Field>
+              <Field label="News today" group>
+                <Choice name="News today" value={news} onChange={setNews} options={NEWS_LEVELS}
+                  accentFor={(n) => NEWS_ACCENT[n]} labelFor={(n) => NEWS_LABEL[n]} />
+                {newsFrom && <p className="mt-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }} data-news-auto>{newsFrom}</p>}
+                <AnimatePresence initial={false}>
+                  {(news === 'Medium' || news === 'High') && (
+                    <Collapse key="news-note">
+                      <div className="pt-2">
+                        <Input placeholder="What and when — CPI 8:30, FOMC 14:00" aria-label="Which news"
+                          value={newsNote} onChange={(e) => setNewsNote(e.target.value)} />
+                      </div>
+                    </Collapse>
+                  )}
+                </AnimatePresence>
+              </Field>
+            </div>
           </div>
 
-          <div className="mt-7 flex items-center gap-3">
+          <div className="mt-5 flex items-center gap-3">
             <Button variant="primary" onClick={save} disabled={saving}>
               {saving ? 'Saving…' : existing?.checked_in_at ? 'Update the morning' : 'Start the session'}
             </Button>
@@ -446,7 +447,8 @@ export function CheckInChip() {
   if (review === undefined) return null;
   const done = !!review?.checked_in_at;
   const chart = prep?.planned ? 'plan ✓' : null;
-  const line = done ? [planLine(review!), chart].filter(Boolean).join(' · ') : '';
+  // Short enough to read at a glance; the releases themselves are in the plan it opens.
+  const line = done ? [planLine({ ...review!, news_note: '' }), chart].filter(Boolean).join(' · ') : '';
 
   return (
     <motion.button
@@ -456,12 +458,11 @@ export function CheckInChip() {
       onClick={() => (done ? openDayPlan() : openCheckIn())}
       onPointerEnter={() => { if (!done) void loadBundle(localDay()); }}
       whileTap={press}
-      whileHover={{ y: -1 }}
       initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={spring}
-      title={done ? 'Today’s plan — tap a scenario to trade it (M for the morning, P for the chart)' : 'Four questions, then the chart, before the session (M)'}
-      className="bar-ctl min-w-0 max-w-[24rem]" style={{ flexShrink: 1 }} data-bar="window" data-on={done ? undefined : ''}
+      title={done ? `${planLine(review!) || 'Checked in'}. Today’s plan — tap a scenario to trade it (M for the morning, P for the chart)` : 'Four questions, then the chart, before the session (M)'}
+      className="bar-ctl min-w-0 max-w-[24rem] justify-center" style={{ flexShrink: 1 }} data-bar="window" data-on={done ? undefined : ''}
     >
       <BarGlyph kind="window" />
       {done ? (
