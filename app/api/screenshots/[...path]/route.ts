@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { resolveScreenshot } from '@/db/screenshots';
-import { THUMB_WIDTHS, thumbnail } from '@/db/thumbs';
+import { offeredWidth, thumbnail } from '@/db/thumbs';
 
 const CONTENT_TYPE: Record<string, string> = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
@@ -31,8 +31,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ path: strin
 
   // ?w=720 asks for a card-sized copy (db/thumbs.ts); the original otherwise,
   // or whenever a copy cannot be made.
-  const w = Number(new URL(request.url).searchParams.get('w'));
-  if ((THUMB_WIDTHS as readonly number[]).includes(w) && type !== 'image/gif') {
+  // A width in between used to get the full original too: Study's reviews asked for 1400 and loaded every pixel.
+  const w = offeredWidth(Number(new URL(request.url).searchParams.get('w')));
+  if (w && type !== 'image/gif') {
     const small = await thumbnail(absolute, segments.join('/'), w);
     if (small) {
       return new NextResponse(small as unknown as BodyInit, {

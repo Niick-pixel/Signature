@@ -178,7 +178,7 @@ function ItemView({ item, reveal, onReveal, onNext, onDone }: { item: Item; reve
             </div>
           ) : (
             <>
-              <img src={`/api/screenshots/${item.shot}?w=1400`} alt="A past setup, up to its entry" className="block w-full select-none" draggable={false} />
+              <img decoding="async" src={`/api/screenshots/${item.shot}?w=1400`} alt="A past setup, up to its entry" className="block w-full select-none" draggable={false} />
               {!reveal && <div className="absolute inset-y-0 right-0" style={{ left: `${item.x * 100}%`, background: 'var(--bg-raised)', backdropFilter: 'blur(30px)' }} data-cold-mask />}
               <div className="pointer-events-none absolute inset-y-0 w-[2px]" style={{ left: `${item.x * 100}%`, background: 'rgb(var(--accent))' }} />
             </>

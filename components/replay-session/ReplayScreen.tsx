@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
-import { ReplayChart, type Drawing, type ReplayChartHandle, type PriceMark } from './ReplayChart';
+import { ReplayChart, type Drawing, type DrawingState, type ReplayChartHandle, type PriceMark } from './ReplayChart';
 import { DecisionPanel, type Step1 } from './DecisionPanel';
 import { ReplayHome, type Overview } from './ReplayHome';
 import { BARS_LABEL, TIMEFRAMES, TIMEFRAME_LABEL, bucketStart, type Bar, type Timeframe } from '@/lib/bars/bars';
@@ -16,7 +16,7 @@ import { BACKTEST, BACKTEST_REASON } from '@/lib/domain';
 import { noBiasCap, type ReplayContext, type ReplayDay, type ReplayScenarios } from '@/lib/replay';
 import { BlindPlanBuilder, CloseDayDialog, replayCards } from '@/components/replay/ReplayPlan';
 import { DECISION_LABEL, gradeV2, lockDecision, sessionAtNy, type Decision } from '@/lib/decision';
-import { utcToWall } from '@/lib/traderZone';
+import { utcOffsetLabel, utcToWall } from '@/lib/traderZone';
 import { shortcutAllowed } from '@/lib/keys';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
 import { nyOffsetMinutes } from '@/lib/bars/bars';
@@ -32,6 +32,7 @@ import { nyOffsetMinutes } from '@/lib/bars/bars';
 const MIN = 60_000;
 const SPEEDS = ['1', '2', '5', '10', '30'] as const;
 type Speed = (typeof SPEEDS)[number];
+const TF_NAME: Record<Timeframe, string> = { '1m': '1 min', '5m': '5 min', '15m': '15 min', '1h': '1 hour', '4h': '4 hour' };
 
 /** The session's plan as a replay day (048), without its date until the session ends. */
 interface BlindDay { id: string; sequence: number; context: ReplayContext; scenarios: ReplayScenarios; closed: boolean }
@@ -109,6 +110,7 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
   const [ended, setEnded] = useState<{ day: string; trades: SessionTrade[]; replayDay: ReplayDay | null } | null>(
     initial.ended && initial.day ? { day: initial.day, trades: initialTrades, replayDay: initialDay } : null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [marks, setMarks] = useState<DrawingState>({ count: 0, picked: false, drawing: false });
   const chart = useRef<ReplayChartHandle>(null);
   const sinceSave = useRef(0);
 
@@ -238,10 +240,24 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
   const pause = () => { setPlaying(false); patch({ cursor: cursorRef.current }); };
   const decide = () => { if (ended || placing || deciding != null || !planned) return; pause(); setMsg(null); setDeciding(Date.now()); };
 
+  // Ctrl+Z on the chart, not while typing (shortcutAllowed turns every Ctrl key down, so it is asked here).
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z' || el?.closest?.('input, textarea, [contenteditable]') || document.querySelector('[role="dialog"]') || !marks.count) return;
+      e.preventDefault(); chart.current?.undoDrawing();
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [marks.count]);
+
   // Keys: Space plays and pauses, → steps a minute, D decides.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (!shortcutAllowed(e)) return;
+      // The drawings: Delete takes away the one picked, Esc drops the one being drawn, Ctrl+Z the last one made.
+      if ((e.key === 'Delete' || e.key === 'Backspace') && (marks.picked || marks.drawing)) { e.preventDefault(); chart.current?.removePicked(); return; }
+      if (e.key === 'Escape' && marks.drawing) { e.preventDefault(); e.stopPropagation(); chart.current?.removePicked(); return; }
       if (!planned && !ended && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); setShowPlan((v) => !v); return; }
       if (e.key === 'd' || e.key === 'D') { e.preventDefault(); decide(); }
       else if (e.key === ' ' && planned && !ended && deciding == null && !placing) { e.preventDefault(); if (playing) pause(); else setPlaying(true); }
@@ -364,7 +380,9 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
 
   const still = deciding != null || Boolean(placing);
   /** The one thing to do now, always said under the buttons. */
-  const hint = !planned ? (showPlan ? 'Tap your plan. Press C to look at the chart; your taps are kept.' : 'Change the timeframe above to read the days before.')
+  const hint = marks.drawing ? 'Click the chart to place it. Esc cancels.'
+    : marks.picked ? 'Drawing picked. Drag it to move it, or press Delete to remove it.'
+    : !planned ? (showPlan ? 'Tap your plan. Press C to look at the chart; your taps are kept.' : 'Change the timeframe above to read the days before.')
     : placing ? 'Click the chart for each price, then Place it.'
     : deciding != null ? 'The chart is stopped. Answer, then Take or Pass.'
     : held ? (held.state.status === 'pending' ? 'Your limit is waiting. It fills by itself if price comes to it.' : 'Your trade is on. It closes by itself at the stop or the target.') + (playing ? '' : ' Press Play.')
@@ -378,11 +396,15 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
       <div className="flex flex-wrap items-center gap-2 text-[12px]">
         <span className="text-[15px] font-semibold" data-replay-title>Session #{s.number}</span>
         <span className="tabular-nums" style={dim} data-replay-time>{clockText} your time · {pad(Math.floor(nyNow / 60))}:{pad(nyNow % 60)} New York</span>
+        <span className="rounded-full border px-2 py-0.5 text-[10.5px]" style={{ ...faint, borderColor: 'var(--glass-stroke)' }} title="The chart’s times are on this computer’s clock. New York is beside it, and in the plan." data-replay-zone>Chart in your time, {utcOffsetLabel(cursor)}</span>
         <div className="h-1 w-24 overflow-hidden rounded-full" style={{ background: 'var(--glass-stroke)' }} title="Through the session, 07:00 to 17:00 New York">
           <div className="h-full" style={{ width: `${sessionPct}%`, background: 'rgb(var(--accent))' }} />
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <Segmented value={tf} onChange={(v) => { setTf(v); patch({ tf: v }); }} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} compact />
+          <span style={faint}>Candles</span>
+          <div className="w-[17rem]" data-replay-tf={tf}>
+            <Segmented value={tf} onChange={(v) => { setTf(v); patch({ tf: v }); }} options={TIMEFRAMES} labelFor={(v) => TF_NAME[v]} titleFor={(v) => `${TF_NAME[v]} candles`} compact />
+          </div>
           <span className="mx-1 h-4 w-px" style={{ background: 'var(--glass-stroke)' }} />
           {ending
             ? <><span style={dim}>{planned ? 'End the session now?' : 'Leave this day? It won’t be dealt again soon.'}</span><Button onClick={() => void endSession()} data-replay-end-yes>End it</Button><Button onClick={() => setEnding(false)}>Keep going</Button></>
@@ -392,7 +414,7 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
 
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-[calc(14px*var(--rk))] border" style={{ ...card, background: solid }}>
         <ReplayChart ref={chart} bars={bars} cursorRef={cursorRef} tf={tf} sessionOpen={s.open} drawings={initial.drawings}
-          onDrawingsChange={(d) => patch({ drawings: d })} onPick={onPick} onReady={onReady} />
+          onDrawingsChange={(d) => patch({ drawings: d })} onDrawingState={setMarks} onPick={onPick} onReady={onReady} />
         {!planned && (
           <>
             {/* The existing replay plan builder (Scenario A/B), blind: no date field, locked as this session's replay day.
@@ -449,24 +471,30 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]" data-replay-controls>
+      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]" data-replay-controls data-corner-clear>
         <Button variant={planned && !playing && !still ? 'primary' : 'ghost'} onClick={() => (playing ? pause() : setPlaying(true))} disabled={!planned || still} title="Space" data-replay-play>{playing ? 'Pause' : 'Play'}</Button>
-        <Segmented value={speed} onChange={setSpeed} options={SPEEDS} labelFor={(v) => `${v}×`} titleFor={(v) => `${v} minute${v === '1' ? '' : 's'} a second`} compact />
+        <span className="ml-1" style={faint}>Per second</span>
+        <div className="w-[17.5rem]" data-replay-speed={speed}>
+          <Segmented value={speed} onChange={setSpeed} options={SPEEDS} labelFor={(v) => `${v} min`} titleFor={(v) => `Playback speed: ${v} minute${v === '1' ? '' : 's'} of the market every second`} compact />
+        </div>
         <Button onClick={() => advance(1)} disabled={!planned || still} title="One minute (→)" data-replay-step>+1m</Button>
         <Button onClick={nextCandle} disabled={!planned || still} title={`To the close of this ${TIMEFRAME_LABEL[tf]} candle`}>Next candle</Button>
         {planned && cursor < bell && !held && <Button onClick={skipToBell} disabled={still} title="Straight to the New York open" data-replay-skip>Skip to 09:30</Button>}
         <span className="mx-1 h-4 w-px" style={{ background: 'var(--glass-stroke)' }} />
-        <Button onClick={() => chart.current?.draw('line')} title="A horizontal line: click a price. Right-click a drawing to remove it." data-replay-draw="line">Line</Button>
+        <Button onClick={() => chart.current?.draw('line')} title="A horizontal line: click a price" data-replay-draw="line">Line</Button>
         <Button onClick={() => chart.current?.draw('box')} title="A box: click two corners" data-replay-draw="box">Box</Button>
         <Button onClick={() => chart.current?.draw('fvg')} title="A box you mark as an FVG — the only colour on the chart">FVG box</Button>
-        <Button onClick={() => chart.current?.clearDrawings()} title="Remove every drawing">Clear</Button>
+        {/* Its name never changes: a wider one wrapped the row, and the chart moved under a drawing half made. */}
+        <Button onClick={() => chart.current?.removePicked()} disabled={!marks.picked && !marks.drawing} title="Click a drawing on the chart, then this (or the Delete key). Right-clicking a drawing removes it too." data-replay-draw-delete>Delete</Button>
+        <Button onClick={() => chart.current?.undoDrawing()} disabled={!marks.count} title="Take away the last drawing (Ctrl+Z)" data-replay-draw-undo>Undo</Button>
+        <Button onClick={() => chart.current?.clearDrawings()} disabled={!marks.count} title="Remove every drawing" data-replay-draw-clear>Clear all</Button>
         <span className="ml-auto" />
         {held
           ? <Button onClick={closeByHand} data-replay-close>{held.state.status === 'pending' ? 'Cancel the limit' : 'Close at market'}</Button>
           : <Button variant={playing ? 'primary' : 'ghost'} onClick={decide} disabled={!planned || still} title="Stop the clock and decide (D)" data-replay-decide>Decide · D</Button>}
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-2 text-[11.5px]">
+      <div className="flex flex-wrap items-start justify-between gap-2 text-[11.5px]" data-corner-clear>
         <div className="min-w-0" data-replay-log>
           {msg && <p style={{ color: 'var(--text)' }} data-replay-msg>{msg}</p>}
           <p style={dim} data-replay-hint>{hint}</p>

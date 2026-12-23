@@ -25,12 +25,17 @@ const shiftOf = (t: number) => offsetMinutesAt(t) * 60_000;
 
 export type DrawTool = 'line' | 'box' | 'fvg';
 export interface Drawing { name: string; points: Array<{ timestamp?: number; value?: number }>; fvg?: boolean }
+export interface DrawingState { count: number; picked: boolean; drawing: boolean }
 export interface PriceMark { key: 'entry' | 'stop' | 'target'; value: number }
 
 export interface ReplayChartHandle {
   /** Re-reads the bars up to the cursor (after a step): the forming candle grows, new candles append. */
   advance: () => void;
   draw: (tool: DrawTool) => void;
+  /** Takes away the drawing picked, or the one being drawn. False when there is none. */
+  removePicked: () => boolean;
+  /** Takes away the last drawing made. */
+  undoDrawing: () => void;
   clearDrawings: () => void;
   /** The entry, stop and target lines of the order being placed or held. */
   setMarks: (marks: PriceMark[]) => void;
@@ -48,12 +53,14 @@ let registered = false;
 export const ReplayChart = forwardRef<ReplayChartHandle, {
   bars: Bar[]; cursorRef: React.RefObject<number>; tf: Timeframe; sessionOpen: number;
   drawings: Drawing[]; onDrawingsChange: (d: Drawing[]) => void;
+  /** What the drawing buttons need to know: how many there are, whether one is picked, and whether one is being drawn. */
+  onDrawingState?: (s: DrawingState) => void;
   /** A click on the chart, as a price — for placing the entry, stop and target. Null: clicks do nothing. */
   onPick: ((price: number) => void) | null;
   /** Once the chart is built: lines can be drawn on it. */
   onReady?: () => void;
   height?: number | string;
-}>(function ReplayChart({ bars, cursorRef, tf, sessionOpen, drawings, onDrawingsChange, onPick, onReady, height = '100%' }, ref) {
+}>(function ReplayChart({ bars, cursorRef, tf, sessionOpen, drawings, onDrawingsChange, onDrawingState, onPick, onReady, height = '100%' }, ref) {
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
   const lib = useRef<typeof import('klinecharts') | null>(null);
@@ -62,9 +69,14 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
   const shown = useRef<number>(0);
   const pick = useRef(onPick);
   const changed = useRef(onDrawingsChange);
+  const tell = useRef(onDrawingState);
+  const picked = useRef<string | null>(null);
+  const pending = useRef<string | null>(null);
+  /** Whether the click now under way finished a drawing. */
+  const justDrawn = useRef(false);
   const ready = useRef(onReady);
   const ink = useRef('#111');
-  useEffect(() => { pick.current = onPick; changed.current = onDrawingsChange; ready.current = onReady; });
+  useEffect(() => { pick.current = onPick; changed.current = onDrawingsChange; tell.current = onDrawingState; ready.current = onReady; });
 
   // Day labels relative to the session: the bars' wall-clock days, oldest first.
   const dayKeys = useRef<string[]>([]);
@@ -78,13 +90,24 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
 
   const toChart = (list: Bar[]): KLineData[] => list.map((b) => ({ timestamp: b.t + shiftOf(b.t), open: b.o, high: b.h, low: b.l, close: b.c }));
 
+  /** The finished drawings, oldest first (one still being drawn is not one yet). */
+  const drawn = () => (chart.current?.getOverlays() ?? []).filter((o) => o.groupId === 'drawings' && o.id !== pending.current);
+  const report = () => tell.current?.({ count: drawn().length, picked: picked.current != null, drawing: pending.current != null });
+  const remove = (id: string) => {
+    chart.current?.removeOverlay({ id });
+    if (picked.current === id) picked.current = null;
+    if (pending.current === id) pending.current = null;
+    save();
+  };
+
   const save = () => {
     const c = chart.current;
     if (!c) return;
-    const list = c.getOverlays().filter((o) => o.groupId === 'drawings').map((o) => ({
+    const list = drawn().map((o) => ({
       name: o.name, points: o.points.map((p) => ({ timestamp: p.timestamp, value: p.value })), fvg: (o.extendData as { fvg?: boolean } | undefined)?.fvg ?? false,
     }));
     changed.current(list);
+    report();
   };
 
   const styleFor = (fvg: boolean) => fvg
@@ -94,14 +117,18 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
   const addDrawing = (d: Drawing | { name: string; fvg?: boolean; points?: undefined }) => {
     const c = chart.current;
     if (!c) return;
-    c.createOverlay({
+    // Choosing another tool half-way through a drawing starts over with the new one.
+    if (!d.points && pending.current) { c.removeOverlay({ id: pending.current }); pending.current = null; }
+    const id = c.createOverlay({
       name: d.name, groupId: 'drawings', points: d.points, extendData: { fvg: Boolean(d.fvg) },
       styles: d.name === 'sigBox' ? styleFor(Boolean(d.fvg)) : { line: { color: ink.current, size: 1 } },
-      onDrawEnd: () => { save(); return false; },
+      // A finished drawing is the one picked, so Delete right after takes it back.
+      onDrawEnd: (e: { overlay: { id: string } }) => { pending.current = null; justDrawn.current = true; picked.current = e.overlay.id; save(); return false; },
       onPressedMoveEnd: () => { save(); return false; },
-      // Right-click removes a drawing.
-      onRightClick: (e: { overlay: { id: string } }) => { c.removeOverlay({ id: e.overlay.id }); save(); return true; },
+      // Picking (a click) and removing (right-click, Delete) are done below: see `under`. True: no menu of the chart's own.
+      onRightClick: () => true,
     } as never);
+    if (!d.points) { pending.current = typeof id === 'string' ? id : null; report(); }
   };
 
   useEffect(() => {
@@ -188,14 +215,42 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
       c.setOffsetRightDistance(80);
       c.setBarSpace(tfRef.current === '1m' ? 4 : 8);
       for (const d of drawings) addDrawing(d);
+      report();
       ready.current?.();
     });
+    /*
+      The drawing under a point, the newest first: on a line, or anywhere in a box. The chart has its own answer,
+      but it drops a click that comes within half a second of another and misses one right after the pointer moves.
+    */
+    const under = (ev: MouseEvent): string | null => {
+      const c = chart.current;
+      if (!c) return null;
+      const r = node.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      return drawn().reverse().find((o) => {
+        const at = c.convertToPixel(o.points.map((p) => ({ timestamp: p.timestamp, dataIndex: p.dataIndex, value: p.value })), { paneId: 'candle_pane' }) as Array<{ x?: number; y?: number }>;
+        if (o.name !== 'sigBox') return at[0]?.y != null && Math.abs(at[0].y - y) <= 6;
+        const [a, b] = at;
+        if (a?.x == null || a.y == null || b?.x == null || b.y == null) return false;
+        return x >= Math.min(a.x, b.x) - 5 && x <= Math.max(a.x, b.x) + 5 && y >= Math.min(a.y, b.y) - 5 && y <= Math.max(a.y, b.y) + 5;
+      })?.id ?? null;
+    };
+    const onMenu = (ev: MouseEvent) => {
+      ev.preventDefault();
+      const id = pending.current ?? under(ev);
+      if (id) remove(id);
+    };
     // Dragging the chart to see further is not a pick: only a press and release in one place is.
     let down: { x: number; y: number } | null = null;
-    const onDown = (ev: PointerEvent) => { down = { x: ev.clientX, y: ev.clientY }; };
+    const onDown = (ev: PointerEvent) => { down = { x: ev.clientX, y: ev.clientY }; justDrawn.current = false; };
     const onClick = (ev: MouseEvent) => {
       const c = chart.current;
-      if (!c || !pick.current) return;
+      if (!c) return;
+      if (!pick.current) {
+        if (pending.current || justDrawn.current || (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 5)) return;
+        const id = under(ev);
+        if (id !== picked.current) { picked.current = id; report(); }
+        return;
+      }
       if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 5) return;
       const r = node.getBoundingClientRect();
       const p = c.convertFromPixel([{ x: ev.clientX - r.left, y: ev.clientY - r.top }], { paneId: 'candle_pane' }) as Array<{ value?: number }>;
@@ -204,7 +259,8 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
     };
     node.addEventListener('pointerdown', onDown, true);
     node.addEventListener('click', onClick);
-    return () => { gone = true; node.removeEventListener('pointerdown', onDown, true); node.removeEventListener('click', onClick); if (lib.current) lib.current.dispose(node); chart.current = null; };
+    node.addEventListener('contextmenu', onMenu);
+    return () => { gone = true; node.removeEventListener('pointerdown', onDown, true); node.removeEventListener('click', onClick); node.removeEventListener('contextmenu', onMenu); if (lib.current) lib.current.dispose(node); chart.current = null; };
     // The chart is built once per session; the bars, drawings and opening are that session's.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bars]);
@@ -228,7 +284,9 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
       shown.current = list.length;
     },
     draw: (tool) => addDrawing(tool === 'line' ? { name: 'horizontalStraightLine' } : { name: 'sigBox', fvg: tool === 'fvg' }),
-    clearDrawings: () => { chart.current?.removeOverlay({ groupId: 'drawings' }); save(); },
+    removePicked: () => { const id = pending.current ?? picked.current; if (!id) return false; remove(id); return true; },
+    undoDrawing: () => { const id = pending.current ?? drawn().at(-1)?.id; if (id) remove(id); },
+    clearDrawings: () => { chart.current?.removeOverlay({ groupId: 'drawings' }); picked.current = null; pending.current = null; save(); },
     setMarks: (marks) => {
       const c = chart.current;
       if (!c) return;

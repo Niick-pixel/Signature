@@ -160,7 +160,7 @@ export function StudyRoom() {
             const on = tab === t;
             return (
               <button key={t} type="button" onClick={() => go(t)} data-study-tab={t} aria-current={on}
-                className="relative rounded-full px-3.5 py-1.5 text-[12.5px] font-medium" style={{ color: on ? 'var(--text)' : 'var(--text-dim)' }}>
+                className="relative rounded-full px-3.5 py-1.5 text-[12.5px] font-medium" style={{ color: on ? 'var(--text)' : 'var(--text-dim)', zIndex: on ? 1 : undefined }}>
                 {on && <motion.span layoutId="study-tab" data-liquid="" data-lg-sel transition={springSnappy} className="absolute inset-0 rounded-full" style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)' }} />}
                 <span className="relative">{TAB_LABEL[t]}{n ? <span className="ml-1.5 rounded-full px-1.5 text-[10.5px] tabular-nums" style={{ background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' }}>{n}</span> : null}</span>
               </button>
@@ -322,7 +322,7 @@ function TradeList({ items, noteId, reload, openIn }: { items: LinkedTrade[]; no
       {items.map((t) => (
         <li key={t.id} className="flex items-center gap-3 rounded-[calc(12px*var(--rk))] border p-2" style={{ borderColor: 'var(--glass-stroke)' }}>
           {t.shot
-            ? <img src={`/api/screenshots/${t.shot}?w=360`} alt="" className="h-12 w-20 shrink-0 rounded-[6px] object-cover" />
+            ? <img decoding="async" src={`/api/screenshots/${t.shot}?w=360`} alt="" className="h-12 w-20 shrink-0 rounded-[6px] object-cover" />
             : <div className="h-12 w-20 shrink-0 rounded-[6px]" style={{ background: 'var(--glass-fill)' }} />}
           <button type="button" onClick={() => openTrade(t.id, openIn)} className="min-w-0 flex-1 text-left">
             <div className="truncate text-[12px] font-medium">{t.setup} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: tone(t.r) }}>{signedR(t.r)}</span></div>

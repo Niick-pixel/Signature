@@ -350,7 +350,9 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                     {items.map((c) => (
                       <button key={c.id} type="button" onClick={() => setCat(c.id)} data-settings-cat={c.id} aria-current={cat === c.id}
                         className="relative block w-full rounded-[10px] px-2.5 py-1.5 text-left text-[12.5px] font-medium"
-                        style={cat === c.id ? { color: 'rgb(var(--accent))' } : { color: 'var(--text-dim)' }}>
+                        // Above its neighbours, so the pill travels over their labels and bends them going up as well as down:
+                        // without it the rows after it in the list were drawn on top of it.
+                        style={cat === c.id ? { color: 'rgb(var(--accent))', zIndex: 1 } : { color: 'var(--text-dim)' }}>
                         {/* The chosen category: a glass pill that slides to the next one (a lens with Liquid glass). */}
                         {cat === c.id && (
                           <motion.span layoutId="settings-cat" data-liquid="" data-lg-sel aria-hidden

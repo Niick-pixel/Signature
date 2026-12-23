@@ -1,13 +1,23 @@
-/** Each tab's icon, 20 by 20, drawn in the current colour: the side rail's and the top capsule's. */
+/** Each tab's icon, 20 by 20, drawn in the current colour: the side rail's and the top capsule's. Each one is the thing itself. */
 export const TAB_ICON: Record<string, React.ReactNode> = {
-  '/dashboard': <><rect x="3.5" y="3.5" width="6" height="7" rx="1.6" /><rect x="10.5" y="3.5" width="6" height="4" rx="1.6" /><rect x="3.5" y="12.5" width="6" height="4" rx="1.6" /><rect x="10.5" y="9.5" width="6" height="7" rx="1.6" /></>,
-  '/': <><path d="M7 5.5h9.5M7 10h9.5M7 14.5h9.5" /><circle cx="4" cy="5.5" r=".9" fill="currentColor" stroke="none" /><circle cx="4" cy="10" r=".9" fill="currentColor" stroke="none" /><circle cx="4" cy="14.5" r=".9" fill="currentColor" stroke="none" /></>,
-  '/analytics': <><path d="M10 3.5a6.5 6.5 0 1 0 6.5 6.5H10V3.5Z" /><path d="M12.2 2.4a6 6 0 0 1 5.4 5.4h-5.4V2.4Z" /></>,
-  '/calendar': <><rect x="3.5" y="4.5" width="13" height="12" rx="2.2" /><path d="M3.5 8.5h13M7 3v3M13 3v3" /></>,
-  '/journal': <><path d="M5 3.5h8.5a2 2 0 0 1 2 2v11H6.5A1.5 1.5 0 0 1 5 15V3.5Z" /><path d="M5 15a1.5 1.5 0 0 1 1.5-1.5h9M8 7h4.5" /></>,
-  '/path': <><path d="M5 16.5V4" /><path d="M5 4.5h8.5l-1.8 2.8 1.8 2.8H5" /></>,
-  '/prop': <><path d="M10 3.5 16 6v4.2c0 3.2-2.5 5.6-6 6.3-3.5-.7-6-3.1-6-6.3V6l6-2.5Z" /><path d="m7.4 10 1.8 1.8 3.4-3.6" /></>,
+  // A house.
+  '/dashboard': <><path d="M3 9.4 10 3.4l7 6" /><path d="M5 8v7a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 15 15V8" /><path d="M8.2 16.3v-3.6a1.8 1.8 0 0 1 3.6 0v3.6" /></>,
+  // Two candles.
+  '/': <><path d="M6.5 3v2.8M6.5 13.2V17M13.5 3v3.8M13.5 11.8V17" /><rect x="4.2" y="5.8" width="4.6" height="7.4" rx="1.2" /><rect x="11.2" y="6.8" width="4.6" height="5" rx="1.2" fill="currentColor" /></>,
+  // Bars on a base line.
+  '/analytics': <><path d="M3 16.5h14" /><path d="M5.5 13.5v-3M10 13.5V7M14.5 13.5v-10" strokeWidth="2.4" /></>,
+  // A month page, with a day on it.
+  '/calendar': <><rect x="3.5" y="4.5" width="13" height="12" rx="2.2" /><path d="M3.5 8.5h13M7 3v3M13 3v3" /><rect x="11.2" y="11.2" width="2.6" height="2.6" rx=".7" fill="currentColor" stroke="none" /></>,
+  // An open book.
+  '/journal': <><path d="M10 5.6C8.4 4.4 6 4 3 4.2v10.6c3-.2 5.4.2 7 1.4 1.6-1.2 4-1.6 7-1.4V4.2c-3-.2-5.4.2-7 1.4Z" /><path d="M10 5.6v10.6" /></>,
+  // A road from here to a flag.
+  '/path': <><circle cx="4.6" cy="15.4" r="1.7" /><path d="M6.3 15.4h5.2a2.7 2.7 0 0 0 0-5.4H8.6a2.5 2.5 0 0 1 0-5h1.6" /><path d="M13.2 7.8V2.8h3.6l-1 1.6 1 1.6h-3.6" /></>,
+  // A firm: the building with columns.
+  '/prop': <><path d="M3.2 7.6 10 3.6l6.8 4H3.2Z" /><path d="M5.4 10v4M10 10v4M14.6 10v4M3.2 16.5h13.6" /></>,
+  // Play it again.
   '/replay': <><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9" /><path d="M14.2 3.4v2.9h-2.9" /><path d="m8.6 7.6 3.6 2.4-3.6 2.4V7.6Z" /></>,
-  '/strategy': <><rect x="3.5" y="3.5" width="13" height="13" rx="2.6" /><path d="m6.4 8 1.1 1.1L9.4 7M6.4 12.6l1.1 1.1 1.9-2.1M11.6 8.2h2.2M11.6 12.8h2.2" /></>,
+  // A chess rook.
+  '/strategy': <><path d="M5 3.5v4l1.8 1.6-.6 4.4h7.6l-.6-4.4L15 7.5v-4h-2.3v1.7h-1.5V3.5H8.8v1.7H7.3V3.5H5Z" /><path d="M4.5 16.5h11" /></>,
+  // A graduation cap.
   '/study': <><path d="M2.8 7.5 10 4l7.2 3.5L10 11 2.8 7.5Z" /><path d="M5.5 9v3.8c1.2 1.3 2.7 1.9 4.5 1.9s3.3-.6 4.5-1.9V9M17.2 7.5v4" /></>,
 };

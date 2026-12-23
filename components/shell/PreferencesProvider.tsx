@@ -6,6 +6,7 @@ import {
   DEFAULT_PREFERENCES, applyPreferences, readPreferences, stepTextScale, writePreferences,
   type Preferences,
 } from '@/lib/preferences';
+import { CALENDAR_FILTER_COOKIE, calendarFilter } from '@/lib/calendarFilter';
 import { restoreTheme } from '@/lib/themes';
 
 interface Ctx {
@@ -63,6 +64,12 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       offTextSize?.();
     };
   }, []);
+
+  // The journal's filter, where the server can read it: the Calendar is drawn with it the first time (lib/calendarFilter).
+  useEffect(() => {
+    const p = readPreferences();
+    document.cookie = `${CALENDAR_FILTER_COOKIE}=${encodeURIComponent(new URLSearchParams(calendarFilter(p.dashAccounts, p.dashWorld, p.dashFilters)).toString())}; path=/; max-age=31536000; samesite=lax`;
+  }, [prefs.dashAccounts, prefs.dashWorld, prefs.dashFilters]);
 
   const update = (patch: Partial<Preferences>) => {
     // Before the stored preferences are read (a child's first effect runs before this provider's), start from what

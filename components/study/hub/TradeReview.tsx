@@ -80,13 +80,13 @@ export function TradeReview() {
           {t.screenshot_path
             ? <figure className="min-w-0">
                 {showResult && data.resultShot && <figcaption className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>The entry</figcaption>}
-                <img src={shotSrc(t.screenshot_path, 1400)} alt="The entry chart" className="block max-h-[22rem] w-full rounded-[calc(12px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
+                <img decoding="async" src={shotSrc(t.screenshot_path, 1400)} alt="The entry chart" className="block max-h-[22rem] w-full rounded-[calc(12px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
               </figure>
             : <div className="grid h-40 place-items-center rounded-[calc(12px*var(--rk))] border text-[12px]" style={{ borderColor: 'var(--glass-stroke)', ...faint }}>No chart was pasted on this trade.</div>}
           {showResult && data.resultShot && (
             <motion.figure className="min-w-0" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={spring} data-review-result-shot>
               <figcaption className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>The result</figcaption>
-              <img src={shotSrc(data.resultShot, 1400)} alt="The result chart" className="block max-h-[22rem] w-full rounded-[calc(12px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
+              <img decoding="async" src={shotSrc(data.resultShot, 1400)} alt="The result chart" className="block max-h-[22rem] w-full rounded-[calc(12px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
             </motion.figure>
           )}
         </div>

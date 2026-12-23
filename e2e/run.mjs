@@ -3501,6 +3501,163 @@ await check('Glass rules on Home: at most six pieces of glass at rest, none on a
   }
 });
 
+await check('The top-left switches take their clicks in the desktop app: only the title bar itself is a drag region', async () => {
+  // The property is inherited and regions add up in document order, so the centred tab strip (drag, as wide as the
+  // bar, after the switches) handed their clicks to the window. A browser clicks through it; the rule is what is checked.
+  const { page, errors } = await open({ width: 1700, height: 950 }, { nav: 'top' });
+  for (const u of ['/dashboard', '/calendar', '/replay', '/']) {
+    await page.goto(BASE + u); await page.waitForSelector('header.titlebar-drag [data-bar-eye]');
+    const r = await page.evaluate(() => {
+      const bar = document.querySelector('header.titlebar-drag');
+      return { bar: getComputedStyle(bar).webkitAppRegion, inside: [...bar.querySelectorAll('*')].filter((e) => getComputedStyle(e).webkitAppRegion === 'drag').map((e) => e.tagName + '.' + String(e.className).slice(0, 30)),
+        buttons: [...bar.querySelectorAll('button, a')].filter((b) => getComputedStyle(b).webkitAppRegion !== 'no-drag').length };
+    });
+    expect(r.bar === 'drag', `${u}: the bar still moves the window`);
+    expect(!r.inside.length, `${u}: drag regions inside the bar: ${r.inside.slice(0, 4).join(' | ')}`);
+    expect(!r.buttons, `${u}: every button takes its click`);
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Settings: the chosen category sits above its neighbours, so its glass passes over them going up as well as down', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.locator('[aria-label="Settings"]').first().click();
+  await page.waitForSelector('[data-settings-window]');
+  for (const [from, to] of [['appearance', 'personal'], ['personal', 'appearance']]) {
+    await page.click(`[data-settings-cat="${from}"]`); await page.waitForTimeout(700);
+    // Half-way there, the pill is what is painted over the labels it crosses.
+    const z = await page.evaluate(async (to) => {
+      document.querySelector(`[data-settings-cat="${to}"]`).click();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const all = [...document.querySelectorAll('[data-settings-cat]')];
+      const on = all.find((b) => b.querySelector('[data-lg-sel]'));
+      return { on: on?.dataset.settingsCat, z: Number(getComputedStyle(on).zIndex), rest: all.filter((b) => b !== on && getComputedStyle(b).zIndex !== 'auto').length };
+    }, to);
+    expect(z.on === to && z.z === 1 && z.rest === 0, `${from} to ${to}: ${JSON.stringify(z)}`);
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Home: Filters and Cards share one panel, the same size, one at a time', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top' });
+  await page.goto(`${BASE}/dashboard`);
+  const chip = page.locator('[data-filter-chip]:visible').first(), cards = page.locator('[data-dash-action="cards"]:visible').first();
+  const box = async (sel) => { await page.waitForSelector(sel); await page.waitForTimeout(1100); const b = await page.locator(sel).boundingBox(); return { w: Math.round(b.width), h: Math.round(b.height), y: Math.round(b.y) }; };
+  await chip.click();
+  const f = await box('[data-filter-panel]');
+  await cards.click();
+  const c = await box('[data-dash-arrange]');
+  expect(JSON.stringify(f) === JSON.stringify(c), `the same place and size: ${JSON.stringify(f)} ${JSON.stringify(c)}`);
+  expect(await page.locator('[data-drop-reveal]').count() === 1, 'one panel');
+  expect(!(await page.locator('[data-journal-filters]').locator('button').first().isVisible()) && await page.locator('[data-dash-row-editor]').isVisible(), 'Cards shown, Filters put away');
+  await chip.click(); await page.waitForTimeout(400);
+  expect(!(await page.locator('[data-dash-row-editor]').isVisible()) && await page.locator('[data-journal-filters]').locator('button').first().isVisible(), 'and back');
+  await chip.click();
+  await page.waitForSelector('[data-drop-reveal]', { state: 'detached', timeout: 4000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('The Calendar opens once: the server draws the saved filter, and no day is asked for before it is tapped', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', dashWorld: 'real' });
+  await page.goto(`${BASE}/dashboard`); await page.waitForTimeout(1200);
+  const asked = [];
+  page.on('request', (r) => { const u = new URL(r.url()); if ((u.pathname === '/calendar' || u.pathname === '/day') && (u.searchParams.has('account') || !asked.length) && !r.headers()['next-router-prefetch']) asked.push(u.pathname + u.search); else if (u.pathname === '/day' && u.searchParams.has('day')) asked.push('prefetch ' + u.search); });
+  await page.click('[data-tab="/calendar"]');
+  await page.waitForSelector('[data-cal-grid]'); await page.waitForTimeout(1500);
+  expect(asked.length === 1, `one page: ${asked.join(' | ')}`);
+  expect(/Real accounts/.test(await page.locator('[data-merged-header], header').allInnerTexts().then((t) => t.join(' ')) + await page.locator('body').innerText()), 'on the saved filter');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Start trading: Home is asked for at once and the welcome parts to show it', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 }, { nav: 'top', __welcome: true });
+  await page.evaluate(() => localStorage.removeItem('signature:welcome-day'));
+  await page.goto(`${BASE}/journal`);
+  await page.waitForSelector('[data-welcome-trade]', { timeout: 9000 });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.querySelector('[data-welcome-trade]').click());
+  await page.waitForSelector('[data-daily-welcome][data-leaving]');
+  const parts = await page.evaluate(() => ({ ground: getComputedStyle(document.querySelector('[data-welcome-ground]')).animationName, ch: getComputedStyle(document.querySelector('[data-daily-welcome] [data-rr="ch"]')).animationName, sk: getComputedStyle(document.querySelector('[data-daily-welcome] [data-rr="sk"]')).animationName }));
+  expect(parts.ground === 'welcome-part' && parts.ch === 'rr-up' && parts.sk === 'rr-down', JSON.stringify(parts));
+  await page.waitForSelector('[data-daily-welcome]', { state: 'detached', timeout: 5000 });
+  await page.waitForURL(/\/dashboard/, { timeout: 5000 });
+  await page.waitForSelector('[data-dashboard]');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Replay: nothing covers the controls, the timeframes redraw the candles, and every drawing can be taken away', async () => {
+  const src = fs.mkdtempSync(path.join(os.tmpdir(), 'signature-draw-'));
+  const m1 = path.join(src, 'bars', 'usatechidxusd', 'm1', '2024');
+  fs.mkdirSync(m1, { recursive: true });
+  let p = 18000;
+  for (let d = Date.parse('2024-02-04T00:00:00Z'); d <= Date.parse('2024-03-01T00:00:00Z'); d += 86400000) {
+    const wd = new Date(d).getUTCDay();
+    if (wd === 6) continue;
+    const rows = ['t,o,h,l,c'];
+    for (let i = 0; i < 1440; i++) {
+      const t = d + i * 60000, h = i / 60;
+      const c = (wd === 0 && h < 22) || (wd === 5 && h >= 21) || (h >= 21 && h < 22) ? p : +(p + ((i * 7919 + d / 60000) % 23) - 11).toFixed(2);
+      rows.push(c === p ? `${t},${p},${p},${p},${p}` : `${t},${p},${Math.max(p, c) + 3},${Math.min(p, c) - 3},${c}`);
+      p = c;
+    }
+    fs.writeFileSync(path.join(m1, `${new Date(d).toISOString().slice(0, 10)}.csv`), rows.join('\n') + '\n');
+  }
+  const { page, errors } = await open({ width: 1500, height: 900 }, { nav: 'top' });
+  const id = await page.evaluate(async (folder) => {
+    const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json());
+    await post('/api/market-bars', { action: 'import', folder });
+    const st = await (await fetch('/api/replay')).json();
+    if (st.active) await post('/api/replay', { action: 'close', id: st.active.id, outcome: 'C' });
+    const ov = await (await fetch('/api/replay-session')).json();
+    if (ov.open) await post(`/api/replay-session/${ov.open.id}`, { action: 'end' });
+    return (await post('/api/replay-session', { action: 'start' })).id;
+  }, src);
+  await page.goto(`${BASE}/replay`);
+  await page.locator('[data-replay-resume]').first().click();
+  await page.waitForSelector('[data-replay-builder]');
+  await page.keyboard.press('c');
+  await page.waitForSelector('[data-replay-reading]'); await page.waitForTimeout(900);
+  // Nothing floats over the controls: each one is what a click on it reaches.
+  const covered = () => page.evaluate(() => [...document.querySelectorAll('[data-replay-controls] button, [data-replay-tf] button')].filter((b) => { const r = b.getBoundingClientRect(); return [[4, r.height / 2], [r.width / 2, r.height / 2], [r.width - 4, r.height / 2]].some(([x, y]) => { const t = document.elementFromPoint(r.left + x, r.top + y); return !(t && (b.contains(t) || t.contains(b))) || r.right > innerWidth; }); }).map((b) => b.innerText));
+  expect(!(await covered()).length, `covered: ${(await covered()).join(', ')}`);
+  expect(/1 min/.test(await page.innerText('[data-replay-speed]')) && !/×/.test(await page.innerText('[data-replay-controls]')), 'the speed is in minutes');
+  expect(/UTC/.test(await page.innerText('[data-replay-zone]')) && /New York/.test(await page.innerText('[data-replay-time]')), 'the clock is named');
+  const look = () => page.evaluate(() => [...document.querySelectorAll('[data-replay-chart] canvas')].map((c) => c.toDataURL().length).join());
+  const seen = new Set();
+  for (const tf of ['1m', '15m', '1h', '4h', '5m']) { await page.click(`[data-replay-tf] [data-option="${tf}"]`); await page.waitForTimeout(500); expect(await page.getAttribute('[data-replay-tf]', 'data-replay-tf') === tf, tf); seen.add(await look()); }
+  expect(seen.size === 5, `five different charts: ${seen.size}`);
+  const saved = () => page.evaluate((id) => fetch('/api/replay-session/' + id).then((r) => r.json()).then((j) => j.session.drawings.length), id);
+  const is = async (n, what) => { await page.waitForFunction(([id, n]) => fetch('/api/replay-session/' + id).then((r) => r.json()).then((j) => j.session.drawings.length === n), [id, n], { timeout: 4000 }).catch(() => {}); expect(await saved() === n, `${what}: ${await saved()} saved, not ${n}`); };
+  const b = await page.locator('[data-replay-chart]').boundingBox();
+  const at = (x, y) => [b.x + b.width * x, b.y + b.height * y];
+  const line = async (y) => { await page.click('[data-replay-draw="line"]'); await page.mouse.move(...at(0.5, y)); await page.mouse.click(...at(0.5, y)); await page.waitForTimeout(250); };
+  const boxIt = async (tool) => { await page.click(tool); await page.mouse.move(...at(0.3, 0.3)); await page.mouse.click(...at(0.3, 0.3)); await page.mouse.move(...at(0.42, 0.5), { steps: 4 }); await page.mouse.click(...at(0.42, 0.5)); await page.waitForTimeout(250); };
+  await line(0.4); await is(1, 'a line');
+  // Picked by a click, taken away by the button; a box by the Delete key; an FVG box with the right button.
+  await page.mouse.click(...at(0.7, 0.4)); await page.waitForTimeout(200);
+  await page.click('[data-replay-draw-delete]'); await is(0, 'Delete');
+  await boxIt('[data-replay-draw="box"]'); await is(1, 'a box');
+  await page.mouse.click(...at(0.36, 0.4)); await page.waitForTimeout(200); await page.keyboard.press('Delete'); await is(0, 'the Delete key');
+  await boxIt('[data-replay-controls] button:has-text("FVG box")'); await is(1, 'an FVG box');
+  await page.mouse.click(...at(0.36, 0.4), { button: 'right' }); await is(0, 'right-click');
+  await line(0.35); await line(0.6); await is(2, 'two lines');
+  await page.keyboard.press('Control+z'); await is(1, 'Ctrl+Z');
+  // Half-way through a drawing, Esc drops it and nothing else.
+  await page.click('[data-replay-draw="box"]'); await page.mouse.move(...at(0.2, 0.2)); await page.mouse.click(...at(0.2, 0.2)); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  await is(1, 'Esc'); expect(await page.locator('[data-replay-session]').count() === 1, 'still in the session');
+  await page.click('[data-replay-draw-clear]'); await is(0, 'Clear all');
+  await page.evaluate((id) => fetch(`/api/replay-session/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'end' }) }), id);
+  await page.context().close();
+  fs.rmSync(src, { recursive: true, force: true });
+  expect(!errors.length, errors.join(' | '));
+});
+
 // Last on purpose: it answers today's check-in, which the checks above need still open.
 await check('Morning check-in: an intention is a tap, readiness is a shape, both saved in the day and shown in Today; recent form is by the rules', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', sidebar: 'everywhere' });

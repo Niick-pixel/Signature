@@ -44,6 +44,8 @@ export function readWelcomeLog(): WelcomeLogLine[] {
 }
 /** On screen this long, the welcome counts as seen for the day. */
 const SEEN_MS = 5000;
+/** Start trading, from the press until Home is uncovered (globals.css: welcome-part, rr-*). */
+const PART_MS = 1500;
 const SLOW = [0.16, 1, 0.3, 1] as const; // a long, soft ease-out
 
 /** A number that counts from 0 to `to` over `ms`, starting after `delay`. */
@@ -81,6 +83,8 @@ export function DailyWelcome() {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<WelcomeFigures | null>(null);
+  /** Start trading was pressed: the screen is parting to show Home. */
+  const [leaving, setLeaving] = useState(false);
 
   /*
     Once a day, when this window is the one in use (focused and visible) — never in the cockpit's own window.
@@ -152,7 +156,7 @@ export function DailyWelcome() {
         // later — the app opening on Trades and then going Home — wiped it after it had already counted.
         note(`Shown${d.unavailable ? ' (without the figures)' : ''}`);
         shownOn.current = today;
-        setData(d); setOpen(true);
+        setData(d); setLeaving(false); setOpen(true);
       } finally { busy.current = false; }
     };
     const run = () => void go();
@@ -207,16 +211,29 @@ export function DailyWelcome() {
 
   // No blur in the entrance under liquid glass: a filter left on a lens (even blur(0px)) stops it seeing what is behind.
   const item = (i: number) => ({ initial: liquid ? { opacity: 0, y: 22 } : { opacity: 0, y: 22, filter: 'blur(6px)' }, animate: liquid ? { opacity: 1, y: 0 } : { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { duration: 1.4 * speed, delay: (0.35 + i * 0.25) * speed, ease: SLOW } });
-  const start = (to: string) => { close(); window.setTimeout(() => navigate(to), 350); };
+  /*
+    Start trading: Home is asked for at once, behind; the figures step back, the letters come up, and the ground
+    parts along the middle — CH going up with one half, SK down with the other. Then the welcome is gone.
+    With Reduce motion it closes as it always did.
+  */
+  const start = (to: string) => {
+    if (leaving) return;
+    if (reduce) { close(); window.setTimeout(() => navigate(to), 350); return; }
+    markSeen('Seen');
+    setLeaving(true);
+    navigate(to);
+    window.setTimeout(close, PART_MS);
+  };
 
   return (
     <AnimatePresence>
       {open && data && (
-        <motion.div key="welcome" className="fixed inset-0 z-[95] grid place-items-center p-6" data-daily-welcome role="dialog" aria-modal="true" aria-label="Welcome back"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.9 * speed, ease: SLOW } }} transition={{ duration: 1.1 * speed, ease: SLOW }}
+        <motion.div key="welcome" className="fixed inset-0 z-[95] grid place-items-center p-6" data-daily-welcome data-leaving={leaving || undefined} role="dialog" aria-modal="true" aria-label="Welcome back"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: leaving ? 0.1 : 0.9 * speed, ease: SLOW } }} transition={{ duration: 1.1 * speed, ease: SLOW }}
           // Solid: Home never shows behind it, only the letters or your own wallpaper.
           // No backdrop blur: it would cut the liquid glass inside off from what it bends.
-          style={{ background: 'var(--bg)', ...(liquid ? { '--text-faint': 'var(--text-dim)' } : {}) } as React.CSSProperties}>
+          style={{ background: leaving ? 'transparent' : 'var(--bg)', ...(liquid ? { '--text-faint': 'var(--text-dim)' } : {}) } as React.CSSProperties}>
+          <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: 'var(--bg)' }} data-welcome-ground>
           {/* Full screen: your wallpaper (Settings → Personalization), drifting slowly in, under the theme's veil. */}
           {wall && (
             <motion.div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" data-welcome-wallpaper-layer>
@@ -229,13 +246,6 @@ export function DailyWelcome() {
               <div className="absolute inset-0" style={{ background: 'radial-gradient(60rem 40rem at 50% 50%, color-mix(in srgb, var(--bg) 55%, transparent), transparent 75%)' }} />
             </motion.div>
           )}
-          {/* RICH / RISK, large behind it all: it comes up with the screen, then steps back as the figures arrive. */}
-          {word && (
-            <motion.div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden" data-welcome-word
-              initial={{ opacity: 0 }} animate={{ opacity: [0, 0.5, 0.16] }} transition={{ duration: 3.4 * speed, times: [0, 0.3, 1], ease: 'easeInOut' }}>
-              <RichRisk style={{ width: 'min(88vw, 170vh)' }} />
-            </motion.div>
-          )}
           {/* Two slow lights drifting behind the card; the letters stand on a clean ground, without them. */}
           {!reduce && !word && (
             <>
@@ -245,8 +255,17 @@ export function DailyWelcome() {
                 initial={{ x: 280, y: 200, opacity: 0 }} animate={{ x: [280, 160, 280], y: [200, 110, 200], opacity: 1 }} transition={{ duration: 17, repeat: Infinity, ease: 'easeInOut', opacity: { duration: 2.4 } }} />
             </>
           )}
+          </div>
+          {/* RICH / RISK, large behind it all: it comes up with the screen, then steps back as the figures arrive. */}
+          {word && (
+            <motion.div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden" data-welcome-word
+              initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0.7 : [0, 0.5, 0.16] }} transition={leaving ? { duration: 0.45, ease: 'easeOut' } : { duration: 3.4 * speed, times: [0, 0.3, 1], ease: 'easeInOut' }}>
+              <RichRisk style={{ width: 'min(88vw, 170vh)' }} parting={leaving} />
+            </motion.div>
+          )}
           <motion.div className="relative w-[min(66rem,calc(100vw-4rem))] text-center" data-welcome-content
-            initial={{ opacity: 0, scale: 0.95, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 1.03, y: -24 }} transition={{ duration: 1.8 * speed, ease: SLOW }}>
+            initial={{ opacity: 0, scale: 0.95, y: 40 }} animate={leaving ? { opacity: 0, scale: 0.94, y: 0 } : { opacity: 1, scale: 1, y: 0 }} exit={leaving ? undefined : { opacity: 0, scale: 1.03, y: -24 }}
+            transition={leaving ? { duration: 0.42, ease: [0.4, 0, 0.6, 1] } : { duration: 1.8 * speed, ease: SLOW }}>
             <motion.p {...item(0)} className="text-[13px] font-semibold uppercase tracking-[0.22em]" style={{ color: 'var(--text-dim)' }}>
               {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
             </motion.p>

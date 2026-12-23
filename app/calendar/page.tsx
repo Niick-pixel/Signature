@@ -30,6 +30,7 @@ import { Calendar } from '@/components/money/Calendar';
 import { Mornings } from '@/components/money/Mornings';
 import { conditions } from '@/lib/conditions';
 import { BacktestCard, BacktestNote } from '@/components/money/BacktestCard';
+import { CALENDAR_FILTER_COOKIE, drawnFilter } from '@/lib/calendarFilter';
 import { localDay } from '@/lib/day';
 import { signed } from '@/lib/signed';
 
@@ -53,8 +54,12 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
 export default async function CalendarPage(
   { searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> },
 ) {
-  const params = await searchParams;
-  const remembered = (await cookies()).get(accountCookie('calendar'))?.value ?? null;
+  const asParams = await searchParams;
+  const jar = await cookies();
+  // The saved filter when the address carries none, so the page is drawn once, right (lib/calendarFilter).
+  const drawn = drawnFilter(asParams, jar.get(CALENDAR_FILTER_COOKIE)?.value);
+  const params: Record<string, string | string[] | undefined> = { month: asParams.month, ...drawn };
+  const remembered = jar.get(accountCookie('calendar'))?.value ?? null;
   const asked = typeof params.account === 'string' ? params.account : remembered;
 
   const all = listTrades();
@@ -187,7 +192,7 @@ export default async function CalendarPage(
       <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-3 pt-3">
-          <CalendarFilters accounts={filterOptions} title="Calendar"
+          <CalendarFilters accounts={filterOptions} drawn={drawn} title="Calendar"
             sub={`${MONTHS[month]} ${year} · ${multi ? multi.map((m) => m.key.replace('|', ' · ')).join(' + ') : account === 'All' ? (realOnly ? 'Real accounts' : 'All accounts (mixed)') : account}${label && !multi ? ` · ${one('label')}` : ''}`} />
 
           <div className="space-y-3">
@@ -298,7 +303,7 @@ export default async function CalendarPage(
 
 function NavLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="bar-ctl" data-bar="action">
+    <Link href={href} prefetch={false} className="bar-ctl" data-bar="action">
       {label}
     </Link>
   );

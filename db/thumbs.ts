@@ -3,9 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { THUMBS_DIR } from '../lib/paths';
 
-/** The widths a card may ask for. Anything else gets the original. */
+/** The widths copies are made in; a width in between gets the next one up (offeredWidth). */
 /** 320 for the trade cards (light, quality 60), 480/720 for the group viewer and board, 1600 for the trade panel. */
 export const THUMB_WIDTHS = [320, 480, 720, 1600] as const;
+
+/** The copy to serve for a width asked for: the smallest one at least as wide. Null: only the original will do. */
+export function offeredWidth(w: number): number | null {
+  return w > 0 ? THUMB_WIDTHS.find((x) => x >= w) ?? null : null;
+}
 
 /** What is made ahead (background): the list's small sizes. 720 and 1600 are made when first asked for. */
 export const AHEAD_WIDTHS = [320, 480] as const;

@@ -245,7 +245,8 @@ export function TitleBar() {
                   title={active ? undefined : tab.label}
                   data-tab={tab.href}
                   className="tab-item relative flex h-[30px] items-center justify-center rounded-full text-[12px] font-medium outline-none"
-                  style={{ width: active ? 112 : 34, color: active ? 'var(--text)' : 'var(--text-dim)' }}
+                  // Over the others, so its pill passes above their icons whichever way it travels.
+                  style={{ width: active ? 112 : 34, color: active ? 'var(--text)' : 'var(--text-dim)', zIndex: active ? 1 : undefined }}
                 >
                   {active && (
                     // Slides in from the previous tab — see the layout effect above.

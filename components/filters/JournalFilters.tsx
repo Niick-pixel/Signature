@@ -96,8 +96,8 @@ export function JournalFilterChip({ filter, open, onToggle }: { filter: JournalF
  * The tokens (while closed) and the panel. `unsupported` greys a row on a page that cannot apply it, with why.
  * `single` (the Calendar): the money of one account at a time — choosing an account replaces the last one.
  */
-export function JournalFilterPanel({ filter: j, accounts, open, unsupported = {}, single = false }: {
-  filter: JournalFilter; accounts: readonly FilterAccount[]; open: boolean; unsupported?: Partial<Record<FilterRowKey, string>>; single?: boolean;
+export function JournalFilterPanel({ filter: j, accounts, open, unsupported = {}, single = false, beside }: {
+  filter: JournalFilter; accounts: readonly FilterAccount[]; open: boolean; unsupported?: Partial<Record<FilterRowKey, string>>; single?: boolean; beside?: { open: boolean; node: React.ReactNode };
 }) {
   const { prefs, update } = usePreferences();
   const pick = (k: string) => (single ? update({ dashAccounts: j.chosen.length === 1 && j.chosen[0] === k ? [] : [k] }) : j.toggle(k));
@@ -106,7 +106,7 @@ export function JournalFilterPanel({ filter: j, accounts, open, unsupported = {}
   return (
     <>
       <ActiveFilters open={open} items={j.active} />
-      <FilterPanel open={open} count={j.n} onClear={j.clearAll}>
+      <FilterPanel open={open} count={j.n} onClear={j.clearAll} beside={beside}>
         <div className="contents" data-journal-filters>
           <FilterRow label="Accounts" hint={single ? 'The calendar adds up one account’s money at a time: a second account replaces the first.' : undefined}>
             {/* "All" is every account, real and backtest; "Real only" leaves the backtests out. Missed setups are picked by name. */}

@@ -39,3 +39,10 @@ export function wallToUtc(wall: string): number {
 export function utcToWall(utcMs: number): Date {
   return new Date(utcMs + offsetMinutesAt(utcMs) * 60_000);
 }
+
+/** "UTC−6", "UTC+5:30": the trader's clock at a moment, named for a screen that shows times. */
+export function utcOffsetLabel(utcMs: number): string {
+  const m = offsetMinutesAt(utcMs), a = Math.abs(m);
+  if (!m) return 'UTC';
+  return `UTC${m < 0 ? '−' : '+'}${Math.floor(a / 60)}${a % 60 ? `:${String(a % 60).padStart(2, '0')}` : ''}`;
+}

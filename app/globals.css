@@ -903,6 +903,11 @@ header nav[data-tabs]::-webkit-scrollbar { display: none; }
    element is drawn on top of it: whatever floats over one opts out. */
 [data-no-drag], [data-no-drag] *, [role='dialog'], [role='dialog'] *, [role='listbox'] { -webkit-app-region: no-drag; }
 
+/* Only the bar itself is a drag region. The property is inherited, and regions add up in document order: the
+   centred tab strip spans the whole bar, comes after the wordmark's switches, and was handing their clicks back
+   to the window. */
+.titlebar-drag > * { -webkit-app-region: initial; }
+
 .titlebar-drag button,
 .titlebar-drag a,
 .titlebar-drag input,
@@ -1959,3 +1964,25 @@ html[data-reduce-motion='true'] .motion-lab-blobs span { animation: none; }
 
 /* Windows high contrast drops shadows, and the focus ring is one: draw it as an outline there. */
 @media (forced-colors: active) { :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; } }
+
+/* A row at the very foot of a screen, with the tabs on top: the round theme and settings buttons float in that
+   corner, so it starts after them. With the side menu they sit on the rail and nothing is in the way. */
+html:not([data-rail='icons'], [data-rail='labels']) [data-corner-clear] { padding-left: 3rem; }
+
+/*
+  The daily welcome, on Start trading (DailyWelcome, 1.5 s): the ground splits along the middle and its halves
+  leave by the top and the foot, CH and SK with them. One element is clipped, so your own wallpaper splits the same.
+*/
+[data-daily-welcome][data-leaving] { pointer-events: none; }
+[data-daily-welcome][data-leaving] [data-welcome-ground] { animation: welcome-part 950ms cubic-bezier(0.7, 0, 0.2, 1) 480ms both; }
+@keyframes welcome-part {
+  from { clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%, 0 50%, 100% 50%, 100% 100%, 0 100%); }
+  to { clip-path: polygon(0 0, 100% 0, 100% 0%, 0 0%, 0 100%, 100% 100%, 100% 100%, 0 100%); }
+}
+[data-rich-risk][data-parting] { overflow: visible; }
+[data-rich-risk][data-parting] [data-rr='ri'] { animation: rr-fade 320ms ease-in 420ms both; }
+[data-rich-risk][data-parting] [data-rr='ch'] { animation: rr-up 950ms cubic-bezier(0.7, 0, 0.2, 1) 480ms both; }
+[data-rich-risk][data-parting] [data-rr='sk'] { animation: rr-down 950ms cubic-bezier(0.7, 0, 0.2, 1) 480ms both; }
+@keyframes rr-fade { to { opacity: 0; } }
+@keyframes rr-up { to { transform: translateY(-240px); opacity: 0; } }
+@keyframes rr-down { to { transform: translateY(240px); opacity: 0; } }

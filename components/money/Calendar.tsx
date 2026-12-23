@@ -134,7 +134,8 @@ export function Calendar({
           const fill = flat ? 0.06 : 0.10 + weight * 0.30;
 
           return (
-            <Link key={day} href={`/day?day=${day}${dayQuery}`}
+            // Not prefetched: a traded month asked for every one of its days at once, as the page was still opening.
+            <Link key={day} href={`/day?day=${day}${dayQuery}`} prefetch={false}
               data-cell-in data-cal-day={day} data-cal-r={cell.totalR} data-cal-pnl={cell.pnl ?? undefined}
               className="group h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(12px*var(--rk))] border p-2
                 transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]
