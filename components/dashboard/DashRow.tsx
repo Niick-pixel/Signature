@@ -153,9 +153,10 @@ function ProcessCard() {
   const rates = RINGS.map((g) => { const on = recent.filter((x) => x.rings[g.id] !== 'na'); return { g, done: on.filter((x) => x.rings[g.id] === 'done').length, of: on.length }; });
   const weakest = rates.filter((x) => x.of >= 3).sort((a, b) => a.done / a.of - b.done / b.of)[0] ?? null;
   return (
-    <Card title="Process" note={`streak ${r.streak.current} · best ${r.streak.best}`} onTitle={() => navigate('/consistency')}>
-      <div data-dash-process>
-        <div className="grid gap-[3px]" style={{ gridTemplateColumns: `14px repeat(${HEAT_WEEKS}, minmax(0, 1fr))` }} data-dash-heatmap>
+    <Card title="Process" note={`streak ${r.streak.current} · best ${r.streak.best}`} grow onTitle={() => navigate('/consistency')}>
+      {/* The squares take the height the row has left; nothing here makes the row taller. */}
+      <div className="flex h-full flex-col justify-between" data-dash-process>
+        <div className="grid max-h-[18rem] min-h-0 flex-1 gap-[3px]" style={{ gridTemplateColumns: `14px repeat(${HEAT_WEEKS}, minmax(0, 1fr))`, gridTemplateRows: 'auto repeat(5, minmax(14px, 1fr))' }} data-dash-heatmap>
           <span />
           {weeks.map((w, i) => (
             <span key={w} className="overflow-visible whitespace-nowrap text-[9px] leading-3" style={faint}>{i === 0 || month(w) !== month(weeks[i - 1]) ? month(w) : ''}</span>
@@ -171,7 +172,7 @@ function ProcessCard() {
                   : `${x.done} of ${x.of} rings · ${RINGS.map((g) => `${g.label} ${RING_MARK[x.rings[g.id]]}`).join('  ')}`;
                 return (
                   <span key={day} title={`${new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} — ${what}`}
-                    className="aspect-square max-h-[16px] w-full rounded-[3px]" data-heat-day={day}
+                    className="h-full w-full rounded-[4px]" data-heat-day={day}
                     style={{ background: c.bg, border: `1px solid ${c.border}`, outline: day === today ? '1.5px solid rgb(var(--accent))' : undefined, outlineOffset: 1 }} />
                 );
               })}
@@ -242,8 +243,13 @@ function TodayPlanCard() {
   return (
     <Card title="Today's plan" grow onTitle={() => window.dispatchEvent(new Event(OPEN_DAY_PLAN))}>
       {!plan ? (
-        <button type="button" onClick={() => openCheckIn('chart')} className="text-left text-[12px]" style={faint} data-dash-plan="none">
-          No session plan yet. <span className="underline underline-offset-2" style={{ color: 'rgb(var(--accent))' }}>Plan the session</span>
+        <button type="button" onClick={() => openCheckIn('chart')} data-dash-plan="none"
+          className="lg-inset flex h-full w-full flex-col items-center justify-center gap-2 rounded-[calc(14px*var(--rk))] px-3 py-4 text-center text-[12px]">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={faint}>
+            <path d="M4 18.5 9 12l4 3.5L20 6" /><path d="M15.5 6H20v4.5" /><path d="M4 21h16" />
+          </svg>
+          <span style={{ color: 'var(--text-dim)' }}>No session plan yet.</span>
+          <span className="rounded-full px-3 py-1 text-[11.5px] font-semibold" style={{ background: 'rgb(var(--accent) / 0.18)', color: 'var(--text)' }}>Plan the session</span>
         </button>
       ) : (
         <div className="flex h-full flex-col gap-2" data-dash-plan>

@@ -1176,12 +1176,12 @@ function ReasonRow({ decision, reasons, main, onTap, flash }: { decision: Decisi
 
 /** From open to decision: when each row and the gate were scored, and which took longest (048). */
 /** `compact`: Step 2 — the longest step in the header, every time in the tooltip, a shorter line. */
-export function DecisionReplay({ trade, compact = false }: { trade: Trade; compact?: boolean }) {
+export function DecisionReplay({ trade, compact = false, plain = false }: { trade: Trade; compact?: boolean; /** Already inside a panel: no box of its own. */ plain?: boolean }) {
   const r = decisionReplay(trade);
   // The scale is what happened (the limit is drawn only when it falls inside), so close answers stay apart.
   const end = (Math.max(r?.total ?? 0, ...(r?.marks.map((m) => m.at) ?? [0])) || 1) * 1.04;
   return (
-    <section className="rounded-[calc(16px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-decision-replay={r ? r.marks.length : 0}>
+    <section className={plain ? '' : 'rounded-[calc(16px*var(--rk))] border p-3'} style={plain ? undefined : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-decision-replay={r ? r.marks.length : 0}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>Decision replay</span>
         <span className="text-[11px] tabular-nums" style={dim}>

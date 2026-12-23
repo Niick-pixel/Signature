@@ -34,7 +34,7 @@ import { signed, tradeR } from '@/lib/signed';
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-1.5">
+    <div className="flex items-baseline justify-between gap-4 py-[3px]">
       <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>{label}</span>
       <span className="text-right text-[12px]">{value}</span>
     </div>
@@ -50,8 +50,8 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function Group({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="rounded-[calc(16px*var(--rk))] px-4 py-2"
-      style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}
+      className="lg-inset rounded-[calc(16px*var(--rk))] px-4 py-2"
+      style={{ background: 'var(--glass-fill)' }}
     >
       {children}
     </div>
@@ -200,6 +200,13 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
   }
 
   const v2 = trade ? onDecisionForm(trade) : false;
+  /** The written rules it broke and what the record questions, under the review. */
+  const checks = trade ? (
+    <div className={`grid gap-3 empty:hidden [&>*]:!mt-0 ${v2 ? '' : 'xl:grid-cols-2 xl:items-start [&>*:only-child]:xl:col-span-2'}`} data-trade-checks>
+      <TradeRules tradeId={trade.id} version={trade.updated_at} />
+      <FlagList trade={trade} onChanged={onChanged} />
+    </div>
+  ) : null;
   return (
     <AnimatePresence>
       {trade && (
@@ -222,20 +229,20 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
               <button type="button" aria-label="Previous trade" title="Previous trade (←)" onClick={() => onStep(-1)} data-detail-prev
                 className="glass pointer-events-auto fixed left-3 top-1/2 z-[51] flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[18px] px-2.5 py-3 text-[22px] leading-none transition-transform hover:-translate-x-0.5 sm:left-6"
                 style={{ color: 'var(--text)', background: 'color-mix(in srgb, var(--bg-raised) 88%, transparent)' }}>
-                ‹<span className="hidden max-w-[5.5rem] text-[10px] leading-tight sm:block" style={{ color: 'var(--text-faint)' }}>{prevLabel}</span>
+                ‹<span className="hidden max-w-[5.5rem] text-[10px] leading-tight min-[1700px]:block" style={{ color: 'var(--text-faint)' }}>{prevLabel}</span>
               </button>
             )}
             {onStep && nextLabel != null && (
               <button type="button" aria-label="Next trade" title="Next trade (→)" onClick={() => onStep(1)} data-detail-next
                 className="glass pointer-events-auto fixed right-3 top-1/2 z-[51] flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[18px] px-2.5 py-3 text-[22px] leading-none transition-transform hover:translate-x-0.5 sm:right-6"
                 style={{ color: 'var(--text)', background: 'color-mix(in srgb, var(--bg-raised) 88%, transparent)' }}>
-                ›<span className="hidden max-w-[5.5rem] text-[10px] leading-tight sm:block" style={{ color: 'var(--text-faint)' }}>{nextLabel}</span>
+                ›<span className="hidden max-w-[5.5rem] text-[10px] leading-tight min-[1700px]:block" style={{ color: 'var(--text-faint)' }}>{nextLabel}</span>
               </button>
             )}
             <motion.div
               layoutId={`trade-${trade.id}`}
               transition={springSoft}
-              className="glass pointer-events-auto flex max-h-full w-full max-w-[92rem] flex-col rounded-[calc(28px*var(--rk))]"
+              className="glass pointer-events-auto flex max-h-full w-full max-w-[104rem] flex-col lg:h-full rounded-[calc(28px*var(--rk))]"
               style={{
                 borderColor: `rgb(${OUTCOME_COLOR[trade.outcome]} / 0.45)`,
                 boxShadow: `var(--shadow-panel), 0 0 60px -16px rgb(${OUTCOME_COLOR[trade.outcome]} / 0.5)`,
@@ -299,10 +306,10 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
               <motion.div
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ ...spring, delay: 0.06 }}
-                className="grid items-start gap-5 px-6 py-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
+                className="grid items-start gap-5 px-6 py-4 lg:min-h-full lg:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1.7fr)]"
               >
                 {/* Left: what you saw and what you wrote. */}
-                <div className="min-w-0 space-y-5" data-trade-left>
+                <div className="@container flex min-w-0 flex-col gap-4 self-stretch" data-trade-left>
                   {/* Entry, stop and target live on the chart rather than in the
                       form, so the chart has to be openable. */}
                   {trade.screenshot_path ? (
@@ -319,14 +326,12 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                     <div className="mb-2 text-[12.5px] font-semibold">Charts</div>
                     <ShotGallery tradeId={trade.id} onOpen={(i) => setGalleryAt(i)} />
                   </div>
-                  <TradeRules tradeId={trade.id} version={trade.updated_at} />
-                  <FlagList trade={trade} onChanged={onChanged} />
-                  <History tradeId={trade.id} />
+                  <div className="[&>*]:!mt-0"><History tradeId={trade.id} /></div>
                 </div>
 
                 {/* Right: how it was graded, decided and ended. */}
                 <div className="min-w-0" data-trade-right>
-                {v2 ? <V2Summary trade={trade} plan={plan} onChanged={onChanged} words={false} /> : <>
+                {v2 ? <V2Summary trade={trade} plan={plan} onChanged={onChanged} words={false} split extra={checks} /> : <>
                 {/* An older trade: graded on the checklist, kept as it was. */}
                 <p data-legacy-banner className="mb-4 rounded-[calc(14px*var(--rk))] border px-4 py-2.5 text-[12px] leading-snug"
                   style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
@@ -381,16 +386,13 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
 
                 {/* Only what was actually true. A wall of eleven greyed-out
                     rows tells you nothing; the ones you ticked do. */}
-                <div className="mb-6 flex flex-wrap gap-x-4 gap-y-2">
+                {CONTEXT_FLAG_LIST.some((flag) => trade[flag.key]) && (
+                <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
                   {CONTEXT_FLAG_LIST.filter((flag) => trade[flag.key]).map((flag) => (
                     <Check key={flag.key} on label={flag.label} />
                   ))}
-                  {!CONTEXT_FLAG_LIST.some((flag) => trade[flag.key]) && (
-                    <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>
-                      No context noted.
-                    </span>
-                  )}
                 </div>
+                )}
 
                 {/*
                   The whole checklist, ticked and unticked alike.
@@ -574,6 +576,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                   </div>
                 )}
 
+                <div className="mt-3">{checks}</div>
                 </>}
 
                 </div>
@@ -659,8 +662,8 @@ function ChartImage({ path, onZoom }: { path: string; onZoom: () => void }) {
     return () => { alive = false; };
   }, [full]);
   return (
-    <div className="relative cursor-zoom-in overflow-hidden rounded-[calc(14px*var(--rk))]" onClick={onZoom} style={{ background: 'var(--letterbox)' }}>
-      <img src={`/api/screenshots/${path}?w=720`} alt="Chart — click to zoom" className="max-h-[52vh] w-full object-contain" />
+    <div className="relative cursor-zoom-in overflow-hidden lg:min-h-[11rem] lg:max-h-[56.25cqw] lg:flex-1 rounded-[calc(14px*var(--rk))]" onClick={onZoom} style={{ background: 'var(--letterbox)' }}>
+      <img src={`/api/screenshots/${path}?w=720`} alt="Chart — click to zoom" className="max-h-[52vh] w-full object-contain lg:absolute lg:inset-0 lg:h-full lg:max-h-none" />
       {ready && (
         <img src={full} alt="" aria-hidden className="absolute inset-0 size-full object-contain" />
       )}

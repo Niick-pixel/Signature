@@ -117,6 +117,37 @@ export function summarise(cells: DayCell[]): MonthSummary {
   };
 }
 
+/* ───────────────────────── the year, month by month ───────────────────────── */
+
+export interface YearDay { day: string; /** What the day made or lost, in money when it has it, else R; null: not traded. */ value: number | null; r: number; pnl: number | null }
+export interface YearMonth {
+  /** YYYY-MM. */
+  month: string;
+  /** Monday first, padded to whole weeks. */
+  days: Array<YearDay | null>;
+  taken: number; tradedDays: number; r: number;
+  /** Only when every traded day of the month has money: dollars and R are never added together. */
+  pnl: number | null;
+}
+
+/** The twelve months of a year, each day with its result, each month with its own total. */
+export function yearMonths(cells: ReadonlyMap<string, DayCell>, year: number): YearMonth[] {
+  return Array.from({ length: 12 }, (_, m) => {
+    const days = monthGrid(year, m).map((day): YearDay | null => {
+      if (!day) return null;
+      const c = cells.get(day);
+      return { day, value: c ? c.pnl ?? c.totalR : null, r: c?.totalR ?? 0, pnl: c?.pnl ?? null };
+    });
+    const traded = days.flatMap((d) => { const c = d ? cells.get(d.day) : undefined; return c ? [c] : []; });
+    return {
+      month: `${year}-${String(m + 1).padStart(2, '0')}`, days,
+      taken: traded.reduce((a, c) => a + c.taken, 0), tradedDays: traded.length,
+      r: traded.reduce((a, c) => a + c.totalR, 0),
+      pnl: traded.length && traded.every((c) => c.pnl != null) ? traded.reduce((a, c) => a + (c.pnl ?? 0), 0) : null,
+    };
+  });
+}
+
 /* ───────────────────────── the month, taken apart ───────────────────────── */
 
 export interface Bucket { label: string; r: number; n: number; wins: number }

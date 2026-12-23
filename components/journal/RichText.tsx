@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
 
@@ -36,10 +37,12 @@ const SIZES = [
 const STATES = ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'] as const;
 
 export function RichText({
-  value, onChange, onAddImage, placeholder,
+  value, onChange, onAddImage, toolbarIn, placeholder,
 }: {
   value: string;
   onChange: (html: string) => void;
+  /** Draw the tools in this element (the Journal's glass strip) instead of above the writing. */
+  toolbarIn?: HTMLElement | null;
   onAddImage?: () => void;
   placeholder?: string;
 }) {
@@ -135,7 +138,8 @@ export function RichText({
     // On a wide window the page has a fixed height (JournalBook): the toolbar
     // stays put and only the writing scrolls.
     <div className="flex min-h-0 flex-col lg:flex-1">
-      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-1.5" data-journal-toolbar>
+      {(() => { const bar = (
+      <div className={`flex shrink-0 flex-wrap items-center gap-1.5 ${toolbarIn ? 'justify-center' : 'mb-3'}`} data-journal-toolbar data-on-strip={toolbarIn ? '' : undefined}>
         <Group label="Edit">
           <Tool onClick={() => run('undo')} title="Undo (Ctrl+Z)" label="↶" />
           <Tool onClick={() => run('redo')} title="Redo (Ctrl+Y)" label="↷" />
@@ -193,6 +197,7 @@ export function RichText({
           {onAddImage && <Tool onClick={onAddImage} title="Add a screenshot at the cursor" label="＋ Image" wide />}
         </Group>
       </div>
+      ); return toolbarIn ? createPortal(bar, toolbarIn) : bar; })()}
 
       <div
         ref={ref}
@@ -213,7 +218,7 @@ export function RichText({
 
 function Group({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
-    <div className="flex items-center gap-0.5 rounded-[calc(11px*var(--rk))] p-0.5" role="group" aria-label={label}
+    <div className="flex items-center gap-0.5 rounded-[calc(11px*var(--rk))] p-0.5" role="group" aria-label={label} data-tool-group
       style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
       {children}
     </div>

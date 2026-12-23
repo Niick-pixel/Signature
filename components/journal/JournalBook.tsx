@@ -8,6 +8,8 @@ import { TEMPLATES } from '@/lib/journalTemplates';
 import type { JournalPage } from '@/lib/types';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
+import { BarButton } from '@/components/ui/BarButton';
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { Overlay } from '@/components/ui/Overlay';
 import { RichText } from './RichText';
 import { DayStrip, type DayTradeSummary } from './DayStrip';
@@ -41,7 +43,9 @@ type DayInfo = { trades: DayTradeSummary[]; noTrade: string | null };
  *
  * The spine is grouped by month and loads a month when it is opened; a page's text loads when the page is.
  */
-export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firstLoaded, first, firstDay }: {
+export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firstLoaded, first, firstDay, discuss }: {
+  /** The export menu, drawn on the strip. */
+  discuss?: React.ReactNode;
   /** Every month with pages, and how many. */
   months: JournalMonth[];
   /** The rows of the months in `loaded`, and every pinned page. Rows carry no text. */
@@ -71,6 +75,8 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
   const [trouble, setTrouble] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
+  /** Where the writing tools are drawn: on the glass strip above the book (RichText puts them there). */
+  const [tools, setTools] = useState<HTMLDivElement | null>(null);
   const [found, setFound] = useState<JournalRow[] | null>(null);
   const [save, setSave] = useState<SaveState>(() => journalSaver.state());
   const fileRef = useRef<HTMLInputElement>(null);
@@ -278,7 +284,24 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
   const heading = 'text-[10.5px] font-semibold uppercase tracking-[0.08em]';
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="flex flex-col gap-3 lg:h-[calc(100dvh-var(--journal-chrome))]">
+    {/* Every control of the book on one piece of glass: start a page, write, and what is done to the open page. */}
+    <GlassStrip className="z-20 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5" data-journal-strip="">
+      <BarButton kind="primary" onClick={() => setPicking(true)}>New page</BarButton>
+      <WeekReviewButton />
+      {discuss}
+      <div ref={setTools} className="flex min-w-0 flex-1 justify-center" />
+      {open && (
+        <div className="flex items-center gap-1.5">
+          <BarButton kind="icon" on={open.pinned} onClick={() => patch(open.id, { pinned: !open.pinned })}
+            title={open.pinned ? 'Unpin from the top of the spine' : 'Pin to the top of the spine'}
+            aria-label={open.pinned ? 'Unpin this page' : 'Pin this page'}>{open.pinned ? '★' : '☆'}</BarButton>
+          <BarButton kind="action" title="Delete this page for good" onClick={() => void remove(open.id)}
+            style={{ color: 'rgb(var(--outcome-loss))' }}>Delete</BarButton>
+        </div>
+      )}
+    </GlassStrip>
+    <div className="grid min-h-0 gap-5 lg:flex-1 lg:grid-cols-[17rem_minmax(0,1fr)]">
       {/* ------------------------------------------------------------ spine */}
       {/*
         Both columns are the window's height from the first page, not grown
@@ -286,13 +309,8 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
         inside them instead. (Narrow windows stack the two and keep scrolling
         the page.)
       */}
-      <aside className="glass lg-card flex max-h-[calc(100dvh-8rem)] flex-col rounded-[calc(24px*var(--rk))] p-4 lg:max-h-none lg:h-[calc(100dvh-var(--journal-chrome))]">
-        <Button variant="primary" onClick={() => setPicking(true)} className="w-full">
-          New page
-        </Button>
-        <WeekReviewButton />
-
-        <div className="mt-3">
+      <aside className="glass lg-card flex max-h-[calc(100dvh-8rem)] flex-col rounded-[calc(24px*var(--rk))] p-4 lg:h-full lg:max-h-none">
+        <div>
           <Input
             placeholder="Search your pages…"
             value={query}
@@ -345,12 +363,15 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
             {save.failed ? ' · not saved yet, trying again…' : save.saving ? ' · saving…' : save.waiting ? ' · unsaved'
               : save.savedAt ? ` · saved ${new Date(save.savedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : ''}
           </span>
+          <Link href="/review/week" className="mt-1 block hover:underline" style={{ color: 'var(--text-dim)' }} data-week-report-link>
+            The week on one page (report, PDF)
+          </Link>
         </p>
       </aside>
 
       {/* ------------------------------------------------------------- page */}
       {open === null ? (
-        <div className="glass lg-card grid place-items-center rounded-[calc(24px*var(--rk))] p-10 text-center lg:h-[calc(100dvh-var(--journal-chrome))]">
+        <div className="glass lg-card grid place-items-center rounded-[calc(24px*var(--rk))] p-10 text-center lg:h-full">
           <div>
             <p className="text-[15px] font-medium">Nothing open</p>
             <p className="mt-1.5 max-w-sm text-[13px]" style={{ color: 'var(--text-dim)' }}>
@@ -362,7 +383,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
         </div>
       ) : (
         <motion.article {...riseIn} transition={spring} key={open.id}
-          className="glass lg-card flex flex-col rounded-[calc(24px*var(--rk))] p-7 sm:p-9 lg:h-[calc(100dvh-var(--journal-chrome))]">
+          className="glass lg-card flex flex-col rounded-[calc(24px*var(--rk))] p-7 lg:h-full">
           {/*
             Explicit keys on the direct children.
 
@@ -383,6 +404,13 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
               <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[12px]"
                 style={{ color: 'var(--text-faint)' }}>
                 <span>{longDate(open.day)}</span>
+                <input
+                  type="date"
+                  value={open.day}
+                  onChange={(e) => e.target.value && patch(open.id, { day: e.target.value })}
+                  title="Change the date this page is about" aria-label="The date this page is about"
+                  className="rounded-full bg-[var(--glass-fill)] px-2.5 py-0.5 text-[11.5px] tabular-nums outline-none" style={{ color: 'var(--text-dim)' }}
+                />
                 {/*
                   The link across to the day. The daily review keeps its
                   structured questions because those get plotted against
@@ -395,30 +423,6 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
                 <RingNote day={open.day} />
               </p>
             </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              <input
-                type="date"
-                value={open.day}
-                onChange={(e) => e.target.value && patch(open.id, { day: e.target.value })}
-                title="The date this page is about"
-                className="rounded-[calc(11px*var(--rk))] border px-2.5 py-1.5 text-[12px] outline-none"
-                style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}
-              />
-              <Button
-                onClick={() => patch(open.id, { pinned: !open.pinned })}
-                title={open.pinned ? 'Unpin from the top of the spine' : 'Pin to the top of the spine'}
-              >
-                {open.pinned ? '★' : '☆'}
-              </Button>
-              <Button
-                variant="danger"
-                title="Delete this page for good"
-                onClick={() => void remove(open.id)}
-              >
-                Delete
-              </Button>
-            </div>
           </div>
 
           <DayStrip key="strip" trades={onThisDay} noTrade={days[open.day]?.noTrade ?? undefined} />
@@ -430,6 +434,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
                 value={open.body}
                 onChange={(body) => patch(open.id, { body })}
                 onAddImage={() => fileRef.current?.click()}
+                toolbarIn={tools}
                 placeholder="Write."
               />
             </div>
@@ -452,6 +457,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
         </motion.article>
       )}
 
+      </div>
       {/* -------------------------------------------------------- templates */}
       <Overlay
         open={picking}

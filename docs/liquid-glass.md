@@ -481,3 +481,16 @@ theme). Only the Glass Lab and the Motion Lab keep the app's own lens, because t
 - Done means: `stripes()` visibly curl at every rim, `glassDoctor()` says `ok: true`, and you have looked at the picture. The doctor
   does not notice a window that is off its place.
 - A screenshot cropped to a small piece loses the lens: take the whole page and crop it.
+
+## Three levels (cards join the glass)
+
+1. **Clear glass**: the kit. Bars, the main button, the tab pill, windows, menus. It bends.
+2. **Card**: `.lg-card`. Blurred wallpaper under a soft tint, a lit rim, no bending. One level: never a card in a card.
+3. **Inset**: `.lg-inset`. A box inside a card, drawn as a dip.
+
+`lib/glass/kit/glass-cards.css` is not edited. `app/globals.css` ("THE CARDS") gives each theme its values, keeps Classic and
+Solid as they were, and gives Smoke its own grey. Inside a card `--text-dim`, `--glass-fill`, `--panel` and the win and loss
+colours resolve to the card's own, so a component needs no second version.
+
+Contrast is measured on real pixels: a picture with the text hidden, then each text's colour against the lightest and darkest
+of what lies behind it. 4.5:1 is the floor.

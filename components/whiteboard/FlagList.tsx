@@ -51,7 +51,7 @@ export function FlagList({ trade, onChanged }: { trade: Trade; onChanged: () => 
 
   return (
     <div className="mt-6">
-      <div className="mb-2.5 text-[10px] uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>
+      <div className="mb-1.5 text-[10px] uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>
         Flags
       </div>
 
@@ -63,7 +63,7 @@ export function FlagList({ trade, onChanged }: { trade: Trade; onChanged: () => 
           return (
             <div
               key={flag.key}
-              className="rounded-[calc(14px*var(--rk))] px-4 py-3"
+              className="rounded-[calc(14px*var(--rk))] px-4 py-2"
               style={{
                 background: isDismissed ? 'var(--glass-fill)' : `rgb(${AMBER} / 0.09)`,
                 border: `1px solid ${isDismissed ? 'var(--glass-stroke)' : `rgb(${AMBER} / 0.30)`}`,
@@ -78,7 +78,7 @@ export function FlagList({ trade, onChanged }: { trade: Trade; onChanged: () => 
                   >
                     {flag.label}
                   </div>
-                  <div className="mt-1 text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }}>
+                  <div className="mt-0.5 text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }}>
                     {flag.detail}
                   </div>
                   {isDismissed && (
@@ -90,9 +90,9 @@ export function FlagList({ trade, onChanged }: { trade: Trade; onChanged: () => 
 
                 <div className="shrink-0">
                   {isDismissed ? (
-                    <Button onClick={() => restore(flag.key)} disabled={busy === flag.key}>Undo</Button>
+                    <Button className="!px-3 !py-1 !text-[12px]" onClick={() => restore(flag.key)} disabled={busy === flag.key}>Undo</Button>
                   ) : (
-                    <Button
+                    <Button className="!px-3 !py-1 !text-[12px]"
                       onClick={() => { setDrafting(flag.key); setReason(''); void dismiss(flag.key); }}
                       disabled={busy === flag.key}
                       title="Dismisses it now. You can say why straight after."

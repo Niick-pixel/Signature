@@ -12,10 +12,8 @@ import { ACCOUNT_VALUES, MONEY_ACCOUNTS, isBacktest, isDated, isHypothetical, is
 import { adherenceOf } from '@/lib/adherence';
 import { balanceFor } from '@/lib/balance';
 import { accountsInUse, forAccount } from '@/lib/stats';
-import { cellsByDay, dayKey, monthApart, monthGrid, summarise, type DayCell } from '@/lib/calendar';
-import { MonthApart } from '@/components/money/MonthApart';
-import { effectiveGrade } from '@/lib/path';
-import { SESSIONS } from '@/lib/domain';
+import { cellsByDay, dayKey, monthGrid, summarise, yearMonths, type DayCell } from '@/lib/calendar';
+import { YearStrip } from '@/components/money/YearStrip';
 import { TitleBarSpace } from '@/components/shell/TitleBar';
 import { CalendarFilters } from '@/components/money/CalendarFilters';
 import { filterAccounts } from '@/lib/dashboard';
@@ -180,9 +178,8 @@ export default async function CalendarPage(
     : new Map(standing(listNoTradeDays(), all).map((e) => [e.day, e.reason]));
   const satOutHere = grid.filter((d) => d && satOut.has(d) && !cells.has(d)).length;
 
-  // The month taken apart: weekday, session, grade, streaks — the trades inside this month's grid.
-  const monthTrades = scoped.filter((t) => grid.includes(dayKey(t.date)));
-  const apart = monthApart(monthTrades, inMonth, (t) => effectiveGrade(t) || null, SESSIONS);
+  // The year around the month: twelve small months under the page, each one a tap away.
+  const months = yearMonths(cells, year);
 
   // Every morning ever reviewed, against this account's trades on those days.
   const mornings = conditions(reviews, scoped);
@@ -191,15 +188,15 @@ export default async function CalendarPage(
     <div className="flex h-dvh flex-col">
       <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-3 pt-3">
+        <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-3 pt-3 xl:flex xl:min-h-full xl:flex-col">
           <CalendarFilters accounts={filterOptions} drawn={drawn} title="Calendar"
             sub={`${MONTHS[month]} ${year} · ${multi ? multi.map((m) => m.key.replace('|', ' · ')).join(' + ') : account === 'All' ? (realOnly ? 'Real accounts' : 'All accounts (mixed)') : account}${label && !multi ? ` · ${one('label')}` : ''}`} />
 
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3 xl:flex-1">
             {/* Wide: the month on the left, the money and the month's figures in a column beside it — no margins, no scroll for the grid. */}
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,25rem)] xl:items-start">
+            <div className="grid gap-5 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,25rem)]">
               <div className="min-w-0">
-            <Panel tight
+            <Panel tight fill
               title={`${MONTHS[month]} ${year}`}
               note="One square per day, coloured by what the day made or lost. A day whose trades were logged before the P&L started saving shows a dash with its R underneath — it has a direction but cannot state an amount. An amber ✕ marks rule breaks, because a red day traded properly and a green day traded badly are not the same day."
             >
@@ -220,7 +217,7 @@ export default async function CalendarPage(
             </Panel>
 
               </div>
-              <div className="min-w-0 space-y-5">
+              <div className="flex min-w-0 flex-col gap-3">
             {multi ? (
               <SeveralCard rows={multi.map((m) => {
                 const ts = onAccounts(scoped, (t) => t.account === m.account && (!m.label || (t.account_label ?? '').trim().toLowerCase() === m.label)).filter((t) => !t.deleted_at && isTaken(t.outcome) && grid.includes(dayKey(t.date)));
@@ -241,7 +238,7 @@ export default async function CalendarPage(
               <BalanceCard balance={balance} account={account} events={visibleEvents} />
             )}
 
-            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 xl:grid-cols-3" data-month-figures>
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 xl:flex-1 xl:auto-rows-fr xl:grid-cols-3" data-month-figures>
               <Stat
                 label="Month P&L"
                 value={summary.net == null ? '—' : usd(summary.net)}
@@ -291,8 +288,8 @@ export default async function CalendarPage(
               <Mornings data={mornings} />
             </Panel>
 
-            {/* Under the mornings: where the month's R came from — four cards, no frame around them. */}
-            <MonthApart data={apart} month={MONTHS[month]} />
+            <YearStrip year={year} months={months} open={asMonth} today={today}
+              hrefs={months.map((m) => href(m.month))} prev={href(shift(-12))} next={href(shift(12))} />
 
           </div>
         </div>

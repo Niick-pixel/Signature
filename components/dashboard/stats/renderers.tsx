@@ -31,7 +31,8 @@ import { field as fieldDef } from '@/lib/edge/fields';
 
 export interface BodyProps { vm: ViewModel; size: SizeKey; cfg: WidgetCfg }
 const small = (size: SizeKey) => size === 'S' || size === 'W';
-const toneColor = (t: KpiVM['tone']) => (t === 'neutral' ? 'var(--text)' : hue(t));
+/** Green and red mean money: a result in R or dollars carries its colour, a rate, a ratio or a count is ink. */
+const kpiColor = (vm: KpiVM) => (vm.tone !== 'watch' && vm.tone !== 'neutral' && /[R$]/.test(vm.value) ? hue(vm.tone) : 'var(--text)');
 
 export function WidgetBody(p: BodyProps) {
   const { vm } = p;
@@ -75,7 +76,7 @@ function TooEarlyState({ t, size }: { t: TooEarly; size: SizeKey }) {
 function Kpi({ vm, size, cfg }: { vm: KpiVM; size: SizeKey; cfg: WidgetCfg }) {
   const number = (
     <div className="min-w-0 shrink-0">
-      <div className="truncate font-semibold leading-none tracking-tight tabular-nums" style={{ fontSize: 'clamp(22px, 4.2vh, 40px)', color: toneColor(vm.tone) }} data-kpi-value>{vm.value}</div>
+      <div className="truncate font-semibold leading-none tracking-tight tabular-nums" style={{ fontSize: 'clamp(22px, 4.2vh, 40px)', color: kpiColor(vm) }} data-kpi-value>{vm.value}</div>
       {cfg.showSubtitle !== false && <div className="mt-1 truncate text-[12px]" style={{ color: 'var(--text-dim)' }}>{vm.caption}</div>}
       {vm.compare && cfg.showSubtitle !== false && <div className="mt-0.5 truncate text-[11.5px] tabular-nums" style={{ color: 'var(--text-faint)' }}>{vm.compare}</div>}
     </div>
@@ -85,12 +86,14 @@ function Kpi({ vm, size, cfg }: { vm: KpiVM; size: SizeKey; cfg: WidgetCfg }) {
       <div className="flex h-full min-h-0 flex-col">
         {number}
         {vm.spark && vm.spark.length > 1
-          ? <div className="mt-auto h-[30%] min-h-[18px] pt-1"><Sparkline values={vm.spark} tone={vm.tone === 'bad' ? 'bad' : 'accent'} /></div>
+          ? <div className="min-h-[18px] flex-1 pb-0.5 pt-3"><Sparkline values={vm.spark} tone={vm.tone === 'bad' ? 'bad' : 'accent'} /></div>
+          : vm.chart?.kind === 'bars' && vm.chart.horizontal && vm.chart.items.length === 1 && vm.chart.max === 1
+            ? <div className="flex min-h-[18px] flex-1 flex-col justify-end pb-1 pt-2"><ShareBar item={vm.chart.items[0]} marker={vm.chart.marker} /></div>
           : vm.chart?.kind === 'bars' && vm.chart.horizontal && vm.chart.items.length <= 3
             ? <div className="mt-auto min-h-0 flex-1 pt-2"><BarChart items={vm.chart.items} horizontal fit marker={vm.chart.marker} max={vm.chart.max} /></div>
             // A column chart (a histogram) in a small tile: bare columns, which fit any height, rather than a blank half-tile.
             : vm.chart?.kind === 'bars' && !vm.chart.horizontal && vm.chart.items.length > 1
-              ? <div className="mt-auto h-[40%] min-h-[24px] pt-2"><BarChart items={vm.chart.items} bare marker={vm.chart.marker} max={vm.chart.max} /></div> : null}
+              ? <div className="min-h-[24px] flex-1 pt-3"><BarChart items={vm.chart.items} bare marker={vm.chart.marker} max={vm.chart.max} /></div> : null}
       </div>
     );
   }
@@ -103,6 +106,21 @@ function Kpi({ vm, size, cfg }: { vm: KpiVM; size: SizeKey; cfg: WidgetCfg }) {
           : chart?.kind === 'bars' ? <BarChart items={chart.items} horizontal={chart.horizontal} marker={chart.marker} max={chart.max} />
             : vm.spark && vm.spark.length > 1 ? <Sparkline values={vm.spark} /> : null}
       </div>
+    </div>
+  );
+}
+
+/** One rate, 0 to 100%, on a track as wide as the card: where it is, how sure that is, and the line it has to beat. */
+function ShareBar({ item, marker }: { item: BarsVM['items'][number]; marker?: BarsVM['marker'] }) {
+  const pc = (v: number) => `${Math.max(0, Math.min(100, v * 100))}%`;
+  return (
+    <div data-chart="share" title={`${item.label}: ${item.display}`}>
+      <div className="relative h-[clamp(10px,2vh,18px)] rounded-full" style={{ background: 'var(--card-track, var(--glass-fill-strong))' }}>
+        <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: pc(item.value), background: `linear-gradient(90deg, ${hue('accent', 0.45)}, ${hue('accent', 0.95)})` }} />
+        {item.lo != null && item.hi != null && <div className="absolute top-full mt-1 h-[3px] rounded-full" style={{ left: pc(item.lo), width: pc(item.hi - item.lo), background: hue('accent', 0.35) }} title="Where it probably is" />}
+        {marker && <div className="absolute -inset-y-1 w-[2px] rounded-full" style={{ left: pc(marker.value), background: 'var(--text)' }} title={marker.label} />}
+      </div>
+      <div className="mt-2.5 flex justify-between text-[10px] tabular-nums" style={{ color: 'var(--text-faint)' }} aria-hidden><span>0%</span><span>50%</span><span>100%</span></div>
     </div>
   );
 }
@@ -146,6 +164,20 @@ function Meter({ m }: { m: NonNullable<TextVM['meter']> }) {
 
 function Text({ vm, size }: { vm: TextVM; size: SizeKey }) {
   if (size === 'W') {
+    // The one line, in its parts side by side: what it is, what to fix, what comes next.
+    const parts = vm.headline.split('; ').map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 1) {
+      return (
+        <div className="flex h-full items-center" data-text-line title={vm.headline}>
+          {parts.map((p, i) => (
+            <p key={p} className={`line-clamp-2 min-w-0 font-medium leading-snug tracking-tight ${i ? 'border-l pl-5' : 'pr-5'} ${i && i < parts.length - 1 ? 'pr-5' : ''}`}
+              style={{ flex: i ? '1 1 0' : '1.5 1 0', borderColor: 'var(--glass-stroke)', fontSize: i ? 'clamp(12.5px, 1.6vh, 15px)' : 'clamp(14px, 2vh, 18px)', color: i ? 'var(--text-dim)' : 'var(--text)' }}>
+              {p.charAt(0).toUpperCase() + p.slice(1)}
+            </p>
+          ))}
+        </div>
+      );
+    }
     return <p className="flex h-full items-center truncate font-medium tracking-tight" style={{ fontSize: 'clamp(14px, 2.3vh, 19px)', color: 'var(--text)' }} data-text-line title={vm.headline}>{vm.headline}</p>;
   }
   return (
@@ -440,10 +472,11 @@ function Custom({ view, data }: { view: string; data: any }) {
   switch (view) {
     // The chart alone: the numbers that sat under it are their own widgets now (rules followed, drawdown, losing run).
     case 'equity': return (
-      <ScrollBox className="h-full">
-        <EquityChart all={data.curves.all} followed={data.curves.followed} broken={data.curves.broken} cone={data.cone ?? undefined} />
-        <div className="mt-1"><Underwater rs={data.rs} /></div>
-      </ScrollBox>
+      // The curve takes the height the card has; the time under water sits below it.
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="min-h-0 flex-1"><EquityChart fill all={data.curves.all} followed={data.curves.followed} broken={data.curves.broken} cone={data.cone ?? undefined} /></div>
+        <div className="mt-1 shrink-0"><Underwater rs={data.rs} /></div>
+      </div>
     );
     case 'eval': return <ScrollBox className="h-full"><LabProvider rows={data.rows}><EvalPanel presets={data.presets} /></LabProvider></ScrollBox>;
     case 'rulelab': return <ScrollBox className="h-full"><LabProvider rows={data.rows}><RuleLabPanel each={data.each} family={data.family ?? null} /></LabProvider></ScrollBox>;

@@ -45,7 +45,7 @@ export default async function DayPage(
             square opens into, and the square was showing a P&L — landing on a
             form that does not mention the trades is landing on the wrong page.
           */}
-          <div className="glass rounded-[calc(28px*var(--rk))] p-7 sm:p-9">
+          <div className="glass lg-card rounded-[calc(28px*var(--rk))] p-7 sm:p-9">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-[11px] font-medium uppercase tracking-[0.07em]"
                 style={{ color: 'var(--text-faint)' }}>

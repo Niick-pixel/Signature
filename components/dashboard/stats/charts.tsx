@@ -10,7 +10,7 @@ import { signed } from '@/lib/signed';
  * Labels sit on the lines, not in legends. Charts fill their box; text never
  * stretches (the SVG stretches, the labels are HTML on top).
  */
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { BarItem, Series, Tone } from '@/lib/dashboard/vm';
 
@@ -74,6 +74,7 @@ export function LineChart({ series, band, band2, zero, style = 'line', unit = 'R
 }) {
   const [hov, setHov] = useState<{ i: number; at: Pt } | null>(null);
   const [pin, setPin] = useState<number | null>(null);
+  const fade = useId();
   const H = height;
   const all = [...series.flatMap((s) => s.values), ...(band ? [...band.lo, ...band.hi] : []), ...(band2 ? [...band2.lo, ...band2.hi] : [])];
   if (!all.length) return null;
@@ -99,6 +100,15 @@ export function LineChart({ series, band, band2, zero, style = 'line', unit = 'R
       onMouseLeave={interactive ? () => setHov(null) : undefined}
       onClick={interactive ? (e) => { const i = pickAt(e); setPin((p) => (p === i ? null : i)); } : undefined}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
+        {style === 'area' && series[0] && (
+          <defs>
+            {/* The colour under the line, strong at the line and gone at the bottom. */}
+            <linearGradient id={fade} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor={hue(series[0].tone)} stopOpacity="0.38" />
+              <stop offset="1" stopColor={hue(series[0].tone)} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+        )}
         {[0.25, 0.5, 0.75].map((f) => <line key={f} x1={0} x2={W} y1={H * f} y2={H * f} stroke="var(--glass-stroke)" strokeWidth={1} vectorEffect="non-scaling-stroke" opacity={0.6} />)}
         {band2 && <path d={area(band2.hi, band2.lo)} fill={hue('accent', 0.06)} />}
         {band && <path d={area(band.hi, band.lo)} fill={hue('accent', 0.13)} />}
@@ -108,7 +118,7 @@ export function LineChart({ series, band, band2, zero, style = 'line', unit = 'R
             : style === 'bars' ? s.values.map((v, i) => <rect key={`${k}-${i}`} x={x(i) - W / len / 2.6} width={W / len / 1.3} y={Math.min(y(v), y(0))} height={Math.abs(y(v) - y(0))} fill={hue(s.tone, 0.75)} />)
               : (
                 <g key={k}>
-                  {style === 'area' && k === 0 && <path d={`${path(s.values)}L${x(s.values.length - 1)},${y(Math.max(lo, Math.min(0, hi)))}L0,${y(Math.max(lo, Math.min(0, hi)))}Z`} fill={hue(s.tone, 0.16)} />}
+                  {style === 'area' && k === 0 && <path d={`${path(s.values)}L${x(s.values.length - 1)},${y(Math.max(lo, Math.min(0, hi)))}L0,${y(Math.max(lo, Math.min(0, hi)))}Z`} fill={`url(#${fade})`} />}
                   <path d={path(s.values)} fill="none" stroke={hue(s.tone)} strokeWidth={k === 0 ? 2.25 : 1.75} strokeDasharray={s.dashed ? '5 5' : undefined} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
                 </g>
               )
@@ -143,7 +153,7 @@ export function LineChart({ series, band, band2, zero, style = 'line', unit = 'R
 
 export function Sparkline({ values, tone = 'accent', zero = true }: { values: number[]; tone?: Hue; zero?: boolean }) {
   if (values.length < 2) return null;
-  return <LineChart series={[{ label: '', values, tone: tone as Series['tone'] }]} zero={zero} labels={false} height={80} />;
+  return <LineChart series={[{ label: '', values, tone: tone as Series['tone'] }]} zero={zero} labels={false} height={80} style="area" />;
 }
 
 /** Bars, vertical or horizontal, with negative values around a zero line and optional intervals. */
@@ -208,7 +218,7 @@ export function BarChart({ items, horizontal, marker, max, flow, fit, bare }: { 
         return (
           <div key={it.label} className="flex min-w-0 flex-1 cursor-pointer flex-col items-center transition-opacity duration-150" {...hand(i)} style={{ opacity: dim(i) }}>
             <div className="relative w-full flex-1">
-              <div className="absolute rounded-[4px] transition-all duration-150" style={{ left: focus === i ? '6%' : '12%', right: focus === i ? '6%' : '12%', bottom: `${bottom}%`, height: `${Math.max(1, top - bottom)}%`, background: hue(it.tone, focus === i ? 1 : 0.8), boxShadow: focus === i ? `0 0 14px ${hue(it.tone, 0.45)}` : undefined }} />
+              <div className="absolute rounded-[6px] transition-all duration-150" style={{ left: focus === i ? '6%' : '12%', right: focus === i ? '6%' : '12%', bottom: `${bottom}%`, height: `${Math.max(1, top - bottom)}%`, background: it.value >= 0 ? `linear-gradient(180deg, ${hue(it.tone, focus === i ? 1 : 0.9)}, ${hue(it.tone, focus === i ? 0.7 : 0.45)})` : `linear-gradient(0deg, ${hue(it.tone, focus === i ? 1 : 0.9)}, ${hue(it.tone, focus === i ? 0.7 : 0.45)})`, boxShadow: focus === i ? `0 0 14px ${hue(it.tone, 0.45)}` : undefined }} />
               {!bare && <span className="absolute inset-x-0 text-center text-[10.5px] font-semibold tabular-nums" style={{ bottom: `calc(${top}% + 2px)` }}>{it.display}</span>}
               {marker && <div className="absolute inset-x-0 h-px" style={{ bottom: `${pos(marker.value)}%`, background: 'var(--text-faint)' }} />}
             </div>

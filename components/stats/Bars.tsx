@@ -210,7 +210,9 @@ export function Line({
   );
 }
 
-export function Panel({ title, note, n, children, tight = false }: {
+export function Panel({ title, note, n, children, tight = false, fill = false }: {
+  /** As tall as its place, its content taking the height left under the title. */
+  fill?: boolean;
   title: string; note?: string; children: React.ReactNode;
   /** A page that must fit the window: less padding, the note on one line (all of it on hover). */
   tight?: boolean;
@@ -224,13 +226,13 @@ export function Panel({ title, note, n, children, tight = false }: {
       card, so the whole page looked fogged. The sample badge in the corner
       says "small sample" instead; the numbers stay readable.
     */
-    <section className={`glass lg-card rounded-[calc(24px*var(--rk))] ${tight ? 'px-5 py-4' : 'p-6'}`} data-card>
+    <section className={`glass lg-card rounded-[calc(24px*var(--rk))] ${tight ? 'px-5 py-4' : 'p-6'} ${fill ? 'flex h-full flex-col' : ''}`} data-card>
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-[14px] font-semibold tracking-tight">{title}</h2>
         {n != null && <Sample n={n} />}
       </div>
       {note && <p className={`${tight ? 'mb-2.5 truncate' : 'mb-4'} mt-1 text-[11px] leading-snug`} title={tight ? note : undefined} style={{ color: 'var(--text-faint)' }}>{note}</p>}
-      <div className={note ? '' : tight ? 'mt-2.5' : 'mt-4'}>{children}</div>
+      <div className={`${note ? '' : tight ? 'mt-2.5' : 'mt-4'} ${fill ? 'flex min-h-0 flex-1 flex-col' : ''}`}>{children}</div>
     </section>
   );
 }

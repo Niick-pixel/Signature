@@ -314,7 +314,9 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
   /** The axis nearest the pointer, by angle, anywhere inside the radar and its labels. */
   const nearest = (e: React.PointerEvent<SVGSVGElement>): keyof ScoreAxes | null => {
     const b = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - b.left) / b.width) * 220 - C; const y = ((e.clientY - b.top) / b.height) * 220 - C;
+    // The drawing sits in the middle of its box, as large as the shorter side allows.
+    const k = 220 / Math.min(b.width, b.height);
+    const x = (e.clientX - b.left - b.width / 2) * k; const y = (e.clientY - b.top - b.height / 2) * k;
     if (Math.hypot(x, y) > R + 44) return null;
     const turn = (Math.atan2(y, x) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2);
     return axes[Math.round(turn / step) % axes.length]?.key ?? null;
@@ -326,10 +328,10 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
   };
   const tip = (k: keyof ScoreAxes) => (pinned === k ? 'Pinned — click again to let go' : 'Click to pin');
   return (
-    <div className="@container" data-dash-score={score ?? ''}>
-    <div className="flex flex-col items-center gap-x-4 gap-y-2 @[25rem]:flex-row">
+    <div className="@container h-full" data-dash-score={score ?? ''}>
+    <div className="flex h-full flex-col items-center justify-between gap-x-4 gap-y-2 @[25rem]:flex-row">
       {axes.length >= 3 && (
-        <svg viewBox="0 0 220 220" className="aspect-square w-full max-w-[188px] shrink-0 cursor-pointer overflow-visible outline-none @[25rem]:w-[196px]" data-dash-radar
+        <svg viewBox="0 0 220 220" className="max-h-[330px] min-h-[188px] w-full flex-1 cursor-pointer @[25rem]:h-full @[25rem]:max-h-[320px] @[25rem]:max-w-[46%] overflow-visible outline-none " data-dash-radar
           onPointerMove={(e) => setHot(nearest(e))} onPointerLeave={() => setHot(null)}
           onClick={(e) => { const k = nearest(e as unknown as React.PointerEvent<SVGSVGElement>); if (k) setPinned((p) => (p === k ? null : k)); }}
           tabIndex={0} role="listbox" aria-label="Discipline score axes"
@@ -378,7 +380,7 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
           })}
         </svg>
       )}
-      <div className="w-full min-w-0 flex-1">
+      <div className="w-full min-w-0 shrink-0 @[25rem]:w-auto @[25rem]:flex-1">
         {/* The score and where it sits between 0 and 100, on one line. */}
         <div className="flex items-center gap-3">
           <div className="flex shrink-0 items-baseline gap-1">

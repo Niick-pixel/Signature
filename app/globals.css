@@ -1446,6 +1446,8 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   little more ground than a control on the page: a placeholder never sits on a row of figures.
 */
 :is([role='dialog'], [data-sheet], [data-settings-window])[data-lg-on] { --text-faint: var(--text-dim); }
+/* A line of small text lying straight on a wallpaper (a page's date, its quote): one step stronger, to read over a moving picture. */
+:root[data-glass='liquid'][data-wallpaper] .signature-enter :is(p, figure, blockquote) { --text-faint: var(--text-dim); }
 [role='listbox'][data-lg-on]:where(:not(.lg)) { --lg-tint: var(--lg-menu-tint); }
 [role='dialog'][data-lg-on]:where(:not(.lg)) { --lg-tint: var(--lg-window-tint); }
 
@@ -1712,6 +1714,9 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 /* A group's figures on Trades are read, so over a wallpaper they lie on the list's paper too. */
 :root[data-glass='liquid'][data-wallpaper] [data-library-head] { padding: 7px 14px; border-radius: calc(12px * var(--rk)); background: var(--panel); }
 /* The tabs' capsule is one of those panes: its own fill, line and groove step aside. */
+/* The Journal's writing tools lie flat on the strip too, a hairline between groups. */
+[data-strip]:has(> [data-strip-glass][data-lg-on]) [data-tool-group] { background: transparent !important; border-color: transparent !important; }
+[data-strip]:has(> [data-strip-glass][data-lg-on]) [data-tool-group] + [data-tool-group] { box-shadow: -4px 0 0 -3px color-mix(in srgb, var(--text) 16%, transparent); border-radius: 0; }
 [data-tab-capsule] > [data-strip-glass] { inset: 0; border-radius: inherit; }
 :root[data-glass='liquid'] [data-tab-capsule]:has(> [data-strip-glass][data-lg-on]) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 /* With the tabs on top nothing on the bar is bare text: the page runs under it as it is, and the capsules bend it sharp. */
@@ -1810,8 +1815,8 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 }
 /* Smoke is a grey theme, not a black one: its cards keep the grey. */
 :root[data-theme='smoke'] {
-  --card-fill: linear-gradient(165deg, rgb(66 70 77 / .56), rgb(56 59 66 / .62));
-  --card-light: blur(38px) saturate(1.9) contrast(.8) brightness(.8);
+  --card-fill: linear-gradient(165deg, rgb(56 60 67 / .64), rgb(48 51 58 / .7));
+  --card-light: blur(38px) saturate(1.9) contrast(.75) brightness(.72);
 }
 @layer components {
   /* A card keeps the padding it is given, and has none of its own. */

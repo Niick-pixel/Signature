@@ -20,13 +20,13 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 
   return (
     <div className="grid h-dvh place-items-center p-8">
-      <div className="glass w-full max-w-lg rounded-[calc(24px*var(--rk))] p-7">
+      <div className="glass lg-card w-full max-w-lg rounded-[calc(24px*var(--rk))] p-7">
         <h1 className="text-[17px] font-semibold tracking-tight">This screen hit an error</h1>
         <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--text-dim)' }}>
           Your journal is untouched — this is a display problem, not a data one.
         </p>
-        <pre className="mt-4 max-h-52 overflow-auto whitespace-pre-wrap rounded-[calc(14px*var(--rk))] p-3 text-[11px] leading-relaxed"
-          style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)', color: 'var(--text-dim)' }}>
+        <pre className="lg-inset mt-4 max-h-52 overflow-auto whitespace-pre-wrap rounded-[calc(14px*var(--rk))] p-3 text-[11px] leading-relaxed"
+          style={{ background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
           {error.message}{error.digest ? `\n\ndigest: ${error.digest}` : ''}
         </pre>
         <div className="mt-5 flex gap-2">

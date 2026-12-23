@@ -1,11 +1,11 @@
 'use client';
 
 import { signed } from '@/lib/signed';
-import { memo, useMemo, useRef } from 'react';
+import { memo, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CurvePoint } from '@/lib/stats';
 
 const W = 720;
-const H = 260;
+const H0 = 260;
 const PAD = { top: 16, right: 96, bottom: 26, left: 44 };
 
 interface Series { key: string; label: string; points: CurvePoint[]; color: string; dashed: boolean }
@@ -25,7 +25,16 @@ interface Series { key: string; label: string; points: CurvePoint[]; color: stri
 /** Percentile bands of simulated equity after each trade (lib/edge/montecarlo), drawn behind the real curve. */
 export interface EquityCone { p05: number[]; p25: number[]; p50: number[]; p75: number[]; p95: number[] }
 
-export function EquityChart({ followed, broken, all, cone }: { followed: CurvePoint[]; broken: CurvePoint[]; all?: CurvePoint[]; cone?: EquityCone }) {
+export function EquityChart({ followed, broken, all, cone, fill = false }: { followed: CurvePoint[]; broken: CurvePoint[]; all?: CurvePoint[]; cone?: EquityCone; /** As tall as the box it is in, instead of its own proportions. */ fill?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [H, setH] = useState(H0);
+  useLayoutEffect(() => {
+    const el = box.current; if (!fill || !el) return;
+    const fit = () => { const r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) setH(Math.max(140, Math.round((el.clientHeight / el.clientWidth) * W))); };
+    fit();
+    const ro = new ResizeObserver(fit); ro.observe(el);
+    return () => ro.disconnect();
+  }, [fill]);
   const series: Series[] = useMemo(() => [
     // Every trade, the line that is the result; the two below split it by the rules.
     ...(all ? [{ key: 'all', label: 'All trades', points: all, color: 'var(--accent)', dashed: false }] : []),
@@ -42,8 +51,8 @@ export function EquityChart({ followed, broken, all, cone }: { followed: CurvePo
     const span = hi - lo || 1;
     const x = (i: number) => PAD.left + (i / Math.max(1, maxLen - 1)) * (W - PAD.left - PAD.right);
     const y = (v: number) => PAD.top + (1 - (v - lo) / span) * (H - PAD.top - PAD.bottom);
-    return { maxLen, lo, hi, span, x, y };
-  }, [series, cone]);
+    return { maxLen, lo, hi, span, x, y, H };
+  }, [series, cone, H]);
 
   /*
     Hover without re-rendering. The chart (grid, cone, lines, labels) is drawn
@@ -96,8 +105,8 @@ export function EquityChart({ followed, broken, all, cone }: { followed: CurvePo
   }
 
   return (
-    <div>
-      <div className="relative" style={{ contain: 'layout paint' }}>
+    <div className={fill ? 'flex h-full min-h-0 flex-col' : undefined}>
+      <div ref={box} className={`relative ${fill ? 'min-h-0 flex-1 overflow-hidden' : ''}`} style={{ contain: 'layout paint' }}>
         <ChartLayer series={series} cone={cone} geo={geo} />
         {/* The pointer layer: on top, its own compositing layer, redrawn alone. */}
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" style={{ overflow: 'visible', willChange: 'transform' }}
@@ -143,11 +152,13 @@ export function EquityChart({ followed, broken, all, cone }: { followed: CurvePo
 // own hyphen is narrower than a digit and breaks the tabular alignment.
 const fmt = (v: number) => `${signed(v, 1)}R`;
 
-type Geo = { maxLen: number; lo: number; hi: number; span: number; x: (i: number) => number; y: (v: number) => number };
+type Geo = { maxLen: number; lo: number; hi: number; span: number; x: (i: number) => number; y: (v: number) => number; H: number };
 
 /** Everything that does not move with the pointer, drawn once per data. */
 const ChartLayer = memo(function ChartLayer({ series, cone, geo }: { series: Series[]; cone?: EquityCone; geo: Geo }) {
-  const { maxLen, lo, hi, span, x, y } = geo;
+  const { maxLen, lo, hi, span, x, y, H } = geo;
+  const fade = useId();
+  const whole = series.find((s) => s.key === 'all');
   const pathFor = (pts: CurvePoint[]) =>
     pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(p.cumulative).toFixed(1)}`).join(' ');
   const band = (a: number[], b: number[]) => (a.length < 2 ? '' : `M ${a.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' L ')} L ${[...b].map((v, i) => [i, v] as const).reverse().map(([i, v]) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' L ')} Z`);
@@ -190,6 +201,19 @@ const ChartLayer = memo(function ChartLayer({ series, cone, geo }: { series: Ser
             <path d={band(cone.p05, cone.p95)} fill="rgb(var(--accent) / 0.07)" />
             <path d={band(cone.p25, cone.p75)} fill="rgb(var(--accent) / 0.12)" />
             <path d={cone.p50.map((v, i) => `${i ? 'L' : 'M'} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')} fill="none" stroke="rgb(var(--accent) / 0.35)" strokeWidth={1} strokeDasharray="2 3" />
+          </g>
+        )}
+
+        {/* The colour under the whole result: strong at the line, gone at the bottom. */}
+        {whole && whole.points.length > 1 && (
+          <g aria-hidden>
+            <defs>
+              <linearGradient id={fade} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stopColor={`rgb(${whole.color})`} stopOpacity="0.3" />
+                <stop offset="1" stopColor={`rgb(${whole.color})`} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={`${pathFor(whole.points)} L ${x(whole.points.length - 1).toFixed(1)} ${y(lo).toFixed(1)} L ${x(0).toFixed(1)} ${y(lo).toFixed(1)} Z`} fill={`url(#${fade})`} />
           </g>
         )}
 

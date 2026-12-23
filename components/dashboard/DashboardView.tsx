@@ -113,8 +113,8 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
             </div>
           )}
           <DashRow slots={prefs.dashRow} d={d} money={money} builtIn={{
-            score: <Card title="Discipline score" note="Hover or tap an axis" delay={STEP * 6}><Score d={d} enabled={prefs.scoreAxes} /></Card>,
-            recent: <Card title="Recent trades" delay={STEP * 7}><Recent d={d} money={money} openIn={prefs.openTradeIn} /></Card>,
+            score: <Card title="Discipline score" note="Hover or tap an axis" grow delay={STEP * 6}><Score d={d} enabled={prefs.scoreAxes} /></Card>,
+            recent: <Card title="Recent trades" grow delay={STEP * 7}><Recent d={d} money={money} openIn={prefs.openTradeIn} /></Card>,
             prop: <PropMini detail frame={(list) => <Card title="Prop accounts" grow onTitle={() => navigate('/prop')}>{list}</Card>} empty={null} />,
           }} />
         </div>
@@ -127,25 +127,33 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
 
 
 
-function Week({ d, money, today }: { d: DashboardData; money: boolean; today: string }) {
+function Week({ d, money: asMoney, today }: { d: DashboardData; money: boolean; today: string }) {
+  // Dollars only when every traded day of the week has them: a week of replayed trades has R and no money.
+  const traded = d.week.filter((w) => w.trades);
+  const money = asMoney && (!traded.length || traded.every((w) => w.money != null));
   const vals = d.week.map((w) => (money ? w.money ?? 0 : w.r));
   const max = Math.max(1e-9, ...vals.map(Math.abs));
   const net = vals.reduce((s, v) => s + v, 0);
   return (
     <div className="flex h-full min-h-[9rem] flex-col" data-dash-week>
-      {d.week.some((w) => w.trades)
-        ? <div className="mb-1 text-[18px] font-semibold tabular-nums" style={{ color: tone(net) }} data-money={money ? '' : undefined}>{money ? usd(net) : rr(net, 1)}</div>
-        : <div className="mb-1 text-[12.5px]" style={{ color: 'var(--text-faint)' }}>No trades yet this week.</div>}
+      {traded.length
+        ? <div className="mb-1.5 text-[18px] font-semibold tabular-nums" style={{ color: tone(net) }} data-money={money ? '' : undefined}>{money ? usd(net) : rr(net, 1)}</div>
+        : <div className="mb-1.5 text-[12.5px]" style={{ color: 'var(--text-faint)' }}>No trades yet this week.</div>}
       <div className="flex min-h-0 flex-1 items-end gap-2">
         {d.week.map((w, i) => {
           const v = vals[i];
+          const c = v >= 0 ? '--outcome-win' : '--outcome-loss';
           return (
-            <div key={w.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${w.day}: ${w.trades} trade${w.trades === 1 ? '' : 's'}, ${money ? usd(v) : rr(v, 1)}`}>
-              <motion.div initial={{ height: 0 }} animate={{ height: `${Math.max(w.trades ? 6 : 2, (Math.abs(v) / max) * 85)}%` }} transition={springSoft}
-                className="w-full rounded-[6px]" data-dash-bar
-                style={{ background: !w.trades ? 'var(--glass-stroke)' : `linear-gradient(180deg, rgb(var(${v >= 0 ? '--outcome-win' : '--outcome-loss'}) / 0.85), rgb(var(${v >= 0 ? '--outcome-win' : '--outcome-loss'}) / 0.35))`,
-                  outline: w.day === today ? '1.5px solid rgb(var(--accent) / 0.6)' : undefined, outlineOffset: 2 }} />
-              <span className="text-[10px]" style={{ color: w.day === today ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
+            <div key={w.day} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1" title={`${w.day}: ${w.trades} trade${w.trades === 1 ? '' : 's'}, ${money ? usd(v) : rr(v, 1)}`}>
+              {/* The day's track, and what it made or lost standing in it. */}
+              <div className="relative flex min-h-0 w-full flex-1 items-end overflow-hidden rounded-[9px]" style={{ background: 'var(--card-track, var(--glass-fill))', boxShadow: w.day === today ? 'inset 0 0 0 1.5px rgb(var(--accent) / 0.55)' : undefined }}>
+                {w.trades > 0 && (
+                  <motion.div initial={{ height: 0 }} animate={{ height: `${Math.max(8, (Math.abs(v) / max) * 82)}%` }} transition={springSoft}
+                    className="w-full rounded-[9px]" data-dash-bar style={{ background: `linear-gradient(180deg, rgb(var(${c}) / 0.85), rgb(var(${c}) / 0.35))` }} />
+                )}
+                {w.trades > 0 && <span className="absolute inset-x-0 top-1.5 truncate text-center text-[10.5px] font-semibold tabular-nums" style={{ color: 'var(--text)' }} data-money={money ? '' : undefined}>{money ? usd(v) : rr(v, 1)}</span>}
+              </div>
+              <span className="text-[10px]" style={{ color: w.day === today ? 'rgb(var(--accent))' : 'var(--text-faint)', fontWeight: w.day === today ? 700 : undefined }}>
                 {new Date(`${w.day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
               </span>
             </div>
@@ -158,10 +166,12 @@ function Week({ d, money, today }: { d: DashboardData; money: boolean; today: st
 
 function Recent({ d, money, openIn }: { d: DashboardData; money: boolean; openIn: 'page' | 'board' }) {
   return (
-    <ul className="divide-y" style={{ borderColor: 'var(--glass-stroke)' }} data-dash-recent>
-      {d.recent.slice(0, 5).map((t) => (
-        <li key={t.id}>
-          <button type="button" className="flex w-full items-center justify-between gap-3 py-1.5 text-left text-[12px] hover:opacity-80"
+    // As many as fit whole, spread over the height the row has: a row that does not fit wraps out of sight.
+    <div className="relative h-full min-h-[10rem]">
+    <ul className="absolute inset-0 flex flex-col flex-wrap overflow-hidden" data-dash-recent>
+      {d.recent.map((t) => (
+        <li key={t.id} className="flex min-h-[1.9rem] w-full flex-1 border-t first:border-t-0" style={{ borderColor: 'var(--glass-stroke)', maxHeight: '3.4rem' }}>
+          <button type="button" className="flex w-full items-center justify-between gap-3 py-1 text-left text-[12px] hover:opacity-80"
             onClick={() => openTrade(t.id, openIn)}
             title="Open on the board">
             <span className="min-w-0 truncate">
@@ -175,5 +185,6 @@ function Recent({ d, money, openIn }: { d: DashboardData; money: boolean; openIn
         </li>
       ))}
     </ul>
+    </div>
   );
 }

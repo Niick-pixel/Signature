@@ -1408,12 +1408,50 @@ await check('Side menu: Theme and Settings sit at its foot as labelled rows, the
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Calendar: the month taken apart under the mornings — weekday, session, grade, streaks', async () => {
+await check('Calendar: the year under the month — twelve months, a tap opens one, the page fills the window without scrolling', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
   await page.goto(`${BASE}/calendar?account=${encodeURIComponent('Backtest (FX Replay)')}&month=2026-03`);
-  await page.waitForSelector('[data-month-apart]');
-  expect(await page.locator('[data-apart]').count() === 4, 'four cards');
-  expect(/Mon/.test(await page.locator('[data-apart$="by weekday"]').innerText()), 'weekdays listed');
+  await page.waitForSelector('[data-year-strip="2026"]');
+  expect(await page.locator('[data-year-month]').count() === 12, 'twelve months');
+  expect(await page.getAttribute('[data-year-month="2026-03"]', 'aria-current') === 'date', 'the month shown is marked');
+  await page.click('[data-year-month="2026-02"]');
+  await page.waitForSelector('[data-year-month="2026-02"][aria-current="date"]');
+  expect(/account=/.test(page.url()) && /month=2026-02/.test(page.url()), `the filter is kept: ${page.url()}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('The page fits its window: the Calendar, the Journal and an open trade need no scrolling on a full screen', async () => {
+  const { page, errors } = await open({ width: 1920, height: 1040 }, { nav: 'top' });
+  const over = (sel) => page.evaluate((q) => { const e = document.querySelector(q); return e ? e.scrollHeight - e.clientHeight : null; }, sel);
+  await page.goto(`${BASE}/calendar?month=2026-02`);
+  await page.waitForSelector('[data-year-strip]'); await page.waitForTimeout(700);
+  expect(await over('.signature-enter') <= 1, `the calendar: ${await over('.signature-enter')}px over`);
+  const foot = await page.evaluate(() => innerHeight - document.querySelector('[data-year-strip]').getBoundingClientRect().bottom);
+  expect(foot >= 0 && foot < 40, `no empty space under it: ${foot}px`);
+  await page.goto(`${BASE}/journal`);
+  await page.waitForSelector('[data-journal-strip]');
+  await page.waitForSelector('[data-journal-strip] [data-lg-on]', { timeout: 8000 });
+  const id = await page.evaluate(async () => (await (await fetch('/api/trades')).json()).find((t) => !t.deleted_at)?.id);
+  await page.evaluate((t) => sessionStorage.setItem('signature:open-trade', t), id);
+  await page.goto(`${BASE}/`);
+  await page.waitForSelector('[data-panel-close]'); await page.waitForTimeout(1200);
+  const cut = await page.evaluate(() => { const e = document.querySelector('[data-window-scroll]'); return e.scrollHeight - e.clientHeight; });
+  expect(cut <= 1, `the trade window: ${cut}px over`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Cold Read can be left at any moment: Exit to Study is always there and puts Study back', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 });
+  await page.goto(`${BASE}/study?tab=cold`);
+  await page.waitForSelector('[data-cold-home]');
+  const day = page.locator('[data-cold-days] button, button[data-cold-day], [data-cold-start]').locator('visible=true').and(page.locator(':enabled')).first();
+  if (!(await day.count())) { await page.context().close(); return; }
+  await day.click();
+  await page.waitForSelector('[data-cold-item]');
+  await page.click('[data-cold-exit]');
+  await page.waitForFunction(() => !document.querySelector('[data-cold-item]') && document.querySelector('[data-study-tab]'), null, { timeout: 5000 });
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
@@ -2183,18 +2221,20 @@ await check('Journal: a template page closes its day\'s Journal ring, and the pa
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Glass: Liquid by default — calm cards, a card lifts and lights under the pointer; Solid and Classic from Settings, kept on reload', async () => {
+await check('Glass: Liquid by default — frosted cards that take the wallpaper colour, a card lights under the pointer without moving; Solid and Classic from Settings, kept on reload', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
   await page.goto(`${BASE}/dashboard`);
   await page.waitForSelector('[data-dash-tile="pf"]');
   expect(await page.evaluate(() => document.documentElement.dataset.glass) === 'liquid', 'Liquid unless chosen otherwise');
   const tile = page.locator('[data-dash-tile="pf"]');
   const box = await tile.boundingBox();
+  await page.mouse.move(2, 2);
+  const rimOff = await tile.evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
   await page.mouse.move(box.x + 40, box.y + 30); await page.mouse.move(box.x + 80, box.y + 40);
   await page.waitForTimeout(800);
-  const hovered = await tile.evaluate((e) => ({ t: getComputedStyle(e).translate, mx: e.style.getPropertyValue('--mx'), glow: Number(getComputedStyle(e, '::after').opacity) }));
-  expect(hovered.t === '0px -2px' && Math.abs(parseFloat(hovered.mx) - 80) <= 2 && hovered.glow > 0.2 && hovered.glow < 0.4, `lift and light: ${JSON.stringify(hovered)}`);
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-dash-hero]')).backdropFilter) === 'none', 'a calm card: no frost');
+  const hovered = await tile.evaluate((e) => ({ t: getComputedStyle(e).translate, rim: getComputedStyle(e, '::before').backgroundColor }));
+  expect(/^(none|0px)$/.test(hovered.t) && hovered.rim !== rimOff, `the rim lights, nothing jumps: ${rimOff} → ${JSON.stringify(hovered)}`);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-dash-hero]')).backdropFilter).then((f) => /blur/.test(f)), 'a card is soft frosted glass');
 
   await page.locator('[aria-label="Settings"]').first().click();
   await page.fill('[data-settings-search]', 'glass');
@@ -3297,7 +3337,7 @@ await check('Glass rules on every screen: at most six pieces, none on another, c
       const seen = (e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && b.bottom > 0 && b.top < innerHeight; };
       const on = [...document.querySelectorAll('[data-lg-on]')].filter(seen);
       return { n: on.length, nested: on.filter((e) => e.parentElement.closest('[data-lg-on]')).length,
-        frosted: [...document.querySelectorAll('.glass:not([data-lg-on], .absolute, .fixed)')].filter((e) => seen(e) && getComputedStyle(e).backdropFilter !== 'none').length };
+        frosted: [...document.querySelectorAll('.glass:not([data-lg-on], .lg-card, .absolute, .fixed)')].filter((e) => seen(e) && getComputedStyle(e).backdropFilter !== 'none').length };
     });
     if (r.n > 6 || r.nested || r.frosted) wrong.push(`${u} ${JSON.stringify(r)}`);
   }
@@ -3487,9 +3527,10 @@ await check('Glass rules on Home: at most six pieces of glass at rest, none on a
       const on = [...document.querySelectorAll('[data-lg-on]')].filter((e) => e.offsetWidth);
       return { n: on.length, nested: on.filter((e) => e.parentElement.closest('[data-lg-on]')).length,
         flat: [...document.querySelectorAll('[data-strip] .bar-ctl')].every((e) => e.dataset.lgOn == null),
-        frosted: [...document.querySelectorAll('[data-dashboard] .glass')].filter((e) => getComputedStyle(e).backdropFilter !== 'none').length };
+        // A card is frosted, never bent, and never holds another card.
+        cards: document.querySelectorAll('[data-dashboard] .lg-card').length, bent: document.querySelectorAll('.lg-card[data-lg-on]').length, stacked: document.querySelectorAll('.lg-card .lg-card').length };
     });
-    expect(r.n <= 6 && r.nested === 0 && r.flat && r.frosted === 0, `${nav}: ${JSON.stringify(r)}`);
+    expect(r.n <= 6 && r.nested === 0 && r.flat && r.cards > 4 && r.bent === 0 && r.stacked === 0, `${nav}: ${JSON.stringify(r)}`);
     const rim = (test, why) => page.waitForFunction(`(${test})(Number(getComputedStyle(document.querySelector('[data-strip-glass][data-lg-on]'), '::before').opacity))`, null, { timeout: 5000 }).catch(() => expect(false, why));
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     await rim('(o) => o < 0.4', 'the rims step back behind another program');

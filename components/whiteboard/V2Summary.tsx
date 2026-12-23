@@ -34,8 +34,8 @@ const SCORE_TONE: Record<RowScore, string> = { 2: 'rgb(var(--grade-aplus))', 1: 
 
 function Section({ title, right, children, data }: { title: string; right?: React.ReactNode; children: React.ReactNode; data?: string }) {
   return (
-    <section className="lg-inset rounded-[calc(16px*var(--rk))] px-4 py-3" style={{ background: 'var(--glass-fill)' }} data-v2-section={data}>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
+    <section className="lg-inset rounded-[calc(16px*var(--rk))] px-4 py-2.5" style={{ background: 'var(--glass-fill)' }} data-v2-section={data}>
+      <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <span className="text-[12.5px] font-semibold">{title}</span>
         {right}
       </div>
@@ -46,7 +46,7 @@ function Section({ title, right, children, data }: { title: string; right?: Reac
 
 function Row({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-1">
+    <div className="flex items-baseline justify-between gap-4 py-[3px]">
       <span className="text-[11px]" style={faint}>{label}</span>
       <span className="text-right text-[12px]" style={tone ? { color: tone } : undefined}>{value ?? '—'}</span>
     </div>
@@ -139,7 +139,8 @@ export function TradeWords({ trade }: { trade: Trade }) {
 }
 
 /** `words={false}`: the place it is shown in has the explanation and the lesson already. */
-export function V2Summary({ trade, plan, onChanged, words = true }: { trade: Trade; plan: PlanMatch | null; onChanged?: () => void; words?: boolean }) {
+/** `split`: the grade side by side with the decision and its outcome, for a wide window (`extra` goes under the review). */
+export function V2Summary({ trade, plan, onChanged, words = true, split = false, extra }: { trade: Trade; plan: PlanMatch | null; onChanged?: () => void; words?: boolean; split?: boolean; extra?: React.ReactNode }) {
   const decision = (trade.decision ?? 'take') as Decision;
   const taken = decision === 'take';
   /** Graded on a rubric of your own: the scenario, leg, origin, target and entry were never asked. */
@@ -164,8 +165,65 @@ export function V2Summary({ trade, plan, onChanged, words = true }: { trade: Tra
   const scen = trade.plan_scenario as Scenario | null;
   const planned = day && (scen === 'A' || scen === 'B') ? day.scenarios[scen === 'A' ? 'a' : 'b'] : null;
 
+  const tagged = trade.mistake_tags.length + (trade.market_tags ?? []).length + trade.worked_tags.length > 0;
+
+  // 2 and 3. The decision and the facts it was made on, then the outcome.
+  const decided = (
+      <div className={`grid gap-3 sm:grid-cols-2 ${split ? 'xl:grid-cols-1' : ''}`}>
+        <Section title="The decision" data="decision">
+          <WhenRow trade={trade} onChanged={onChanged} />
+          <Row label="Decision" value={DECISION_LABEL[decision]} tone={taken ? undefined : 'var(--text-dim)'} />
+          <Row label="Time" value={<>{trade.decision_seconds ?? '—'}s{trade.decision_limit ? ` of ${trade.decision_limit}s` : ' · untimed'}{over ? ' · over the limit' : ''}</>}
+            tone={over ? 'rgb(var(--amber))' : undefined} />
+          <Row label="Direction" value={trade.direction} tone={`rgb(${trade.direction === 'Long' ? WIN : LOSS})`} />
+          {!own && <Row label="Scenario" value={scen ? SCENARIO_LABEL[scen] : null} />}
+          {day && <Row label="Replay day" value={`Day ${day.sequence} · ${day.replay_date}${day.amended_at ? ' · amended' : ''}`} />}
+          {planned && <p className="pb-1 text-right text-[11px]" style={faint} data-v2-planned>Planned: {scenarioLine(planned)}</p>}
+          {!own && <>
+          <Row label="Leg location" value={trade.leg_location} />
+          <Row label="HTF origin" value={trade.htf_origin} />
+          <Row label="Target type" value={label(V2_TARGETS, trade.target_type)} />
+          <Row label="Entry type" value={label(V2_ENTRIES, trade.entry_method)} />
+          </>}
+          <Row label="Planned R" value={trade.planned_rr ? `${trade.planned_rr}R` : null} />
+          <Row label="Confidence" value={trade.confidence_at_entry ? `${trade.confidence_at_entry}/5` : null} />
+        </Section>
+
+        {/* 3. The outcome step. */}
+        <Section title={taken ? 'The outcome' : decision === 'missed' ? 'What the miss cost' : 'What the pass cost'} data="outcome">
+          {taken ? <>
+            <Row label="Result" value={trade.outcome_at ? `${trade.outcome}${trade.partial_win ? ' · partial' : ''}` : 'Not written yet'}
+              tone={!trade.outcome_at ? 'rgb(var(--amber))' : trade.outcome === 'Win' ? `rgb(${WIN})` : trade.outcome === 'Loss' ? `rgb(${LOSS})` : undefined} />
+            <Row label="R" value={signedR(trade.r_multiple)} />
+            <Row label="Exit" value={trade.exit_reason} />
+            <Row label="Max R reached" value={trade.mfe_r != null ? `${trade.mfe_r}R` : null} />
+            <Row label="Reached 1R" value={trade.reached_1r == null ? null : trade.reached_1r ? 'Yes' : 'No'} />
+            <Row label="Management" value={trade.management} />
+            <Row label="Contracts · P&L" value={`${trade.contracts ?? '—'} · ${recordedAll(trade) == null ? '—' : `${recordedAll(trade)! < 0 ? '−' : ''}$${Math.abs(recordedAll(trade)!).toFixed(2)}`}`} />
+          </> : <>
+            <Row label="R it would have made" value={signedR(trade.would_be_r)} />
+            <Row label="Max R it would have reached" value={trade.would_be_mfe_r != null ? `${trade.would_be_mfe_r}R` : null} />
+            <div className="py-1">
+              <span className="text-[11px]" style={faint}>{decision === 'missed' ? 'Why I missed' : 'Why I passed'}</span>
+              <div className="mt-1 flex flex-wrap justify-end gap-1.5" data-v2-reasons>
+                {(trade.pass_reasons ?? []).length ? trade.pass_reasons!.map((x) => (
+                  <span key={x} className="rounded-full border px-2.5 py-0.5 text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)', fontWeight: x === trade.pass_main_reason ? 600 : 400 }}>
+                    {x}{x === trade.pass_main_reason && <span className="ml-1 text-[9.5px] opacity-70">main</span>}
+                  </span>
+                )) : <span className="text-[11.5px]" style={faint}>—</span>}
+              </div>
+            </div>
+          </>}
+          <div className="mt-1.5 border-t pt-2" style={{ borderColor: 'var(--glass-stroke)' }}>
+            <DecisionReplay trade={trade} compact plain />
+          </div>
+        </Section>
+      </div>
+  );
+
   return (
-    <div className="space-y-3" data-v2-summary>
+    <div className={split ? 'grid items-start gap-3 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'space-y-2.5'} data-v2-summary>
+      <div className={split ? 'min-w-0 space-y-2.5' : 'contents'}>
       {/* What it still owes, before anything else. */}
       {fill.owed.length > 0 && (
         <p className="rounded-[calc(14px*var(--rk))] border px-4 py-2.5 text-[12px] leading-snug" data-v2-owed
@@ -215,67 +273,16 @@ export function V2Summary({ trade, plan, onChanged, words = true }: { trade: Tra
           })}
         </div>
         {g.caps.length > 0 && <p className="mt-2 text-[11.5px]" style={{ color: 'rgb(var(--amber))' }} data-v2-caps>{g.caps.map((c) => c.message).join(' ')}</p>}
-        <div className="mt-2.5 space-y-0.5 border-t pt-2 text-[10.5px] leading-snug" style={{ borderColor: 'var(--glass-stroke)', ...faint }} data-v2-measure>
+        <div className="mt-2 flex items-center justify-between gap-3 text-[10.5px] leading-snug" style={faint} data-v2-measure>
           <p>{V2_MEASURE.rows}</p>
-          <p>{V2_MEASURE.gates}</p>
-          <p>{V2_MEASURE.caps}</p>
+          <Help side="left">{V2_MEASURE.gates} {V2_MEASURE.caps}</Help>
         </div>
       </Section>}
 
-      {/* 2. The decision, and the facts it was made on. */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Section title="The decision" data="decision">
-          <WhenRow trade={trade} onChanged={onChanged} />
-          <Row label="Decision" value={DECISION_LABEL[decision]} tone={taken ? undefined : 'var(--text-dim)'} />
-          <Row label="Time" value={<>{trade.decision_seconds ?? '—'}s{trade.decision_limit ? ` of ${trade.decision_limit}s` : ' · untimed'}{over ? ' · over the limit' : ''}</>}
-            tone={over ? 'rgb(var(--amber))' : undefined} />
-          <Row label="Direction" value={trade.direction} tone={`rgb(${trade.direction === 'Long' ? WIN : LOSS})`} />
-          {!own && <Row label="Scenario" value={scen ? SCENARIO_LABEL[scen] : null} />}
-          {day && <Row label="Replay day" value={`Day ${day.sequence} · ${day.replay_date}${day.amended_at ? ' · amended' : ''}`} />}
-          {planned && <p className="pb-1 text-right text-[11px]" style={faint} data-v2-planned>Planned: {scenarioLine(planned)}</p>}
-          {!own && <>
-          <Row label="Leg location" value={trade.leg_location} />
-          <Row label="HTF origin" value={trade.htf_origin} />
-          <Row label="Target type" value={label(V2_TARGETS, trade.target_type)} />
-          <Row label="Entry type" value={label(V2_ENTRIES, trade.entry_method)} />
-          </>}
-          <Row label="Planned R" value={trade.planned_rr ? `${trade.planned_rr}R` : null} />
-          <Row label="Confidence" value={trade.confidence_at_entry ? `${trade.confidence_at_entry}/5` : null} />
-        </Section>
-
-        {/* 3. The outcome step. */}
-        <Section title={taken ? 'The outcome' : decision === 'missed' ? 'What the miss cost' : 'What the pass cost'} data="outcome">
-          {taken ? <>
-            <Row label="Result" value={trade.outcome_at ? `${trade.outcome}${trade.partial_win ? ' · partial' : ''}` : 'Not written yet'}
-              tone={!trade.outcome_at ? 'rgb(var(--amber))' : trade.outcome === 'Win' ? `rgb(${WIN})` : trade.outcome === 'Loss' ? `rgb(${LOSS})` : undefined} />
-            <Row label="R" value={signedR(trade.r_multiple)} />
-            <Row label="Exit" value={trade.exit_reason} />
-            <Row label="Max R reached" value={trade.mfe_r != null ? `${trade.mfe_r}R` : null} />
-            <Row label="Reached 1R" value={trade.reached_1r == null ? null : trade.reached_1r ? 'Yes' : 'No'} />
-            <Row label="Management" value={trade.management} />
-            <Row label="Contracts · P&L" value={`${trade.contracts ?? '—'} · ${recordedAll(trade) == null ? '—' : `${recordedAll(trade)! < 0 ? '−' : ''}$${Math.abs(recordedAll(trade)!).toFixed(2)}`}`} />
-          </> : <>
-            <Row label="R it would have made" value={signedR(trade.would_be_r)} />
-            <Row label="Max R it would have reached" value={trade.would_be_mfe_r != null ? `${trade.would_be_mfe_r}R` : null} />
-            <div className="py-1">
-              <span className="text-[11px]" style={faint}>{decision === 'missed' ? 'Why I missed' : 'Why I passed'}</span>
-              <div className="mt-1 flex flex-wrap justify-end gap-1.5" data-v2-reasons>
-                {(trade.pass_reasons ?? []).length ? trade.pass_reasons!.map((x) => (
-                  <span key={x} className="rounded-full border px-2.5 py-0.5 text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)', fontWeight: x === trade.pass_main_reason ? 600 : 400 }}>
-                    {x}{x === trade.pass_main_reason && <span className="ml-1 text-[9.5px] opacity-70">main</span>}
-                  </span>
-                )) : <span className="text-[11.5px]" style={faint}>—</span>}
-              </div>
-            </div>
-          </>}
-          <div className="mt-2 border-t pt-2" style={{ borderColor: 'var(--glass-stroke)' }}>
-            <DecisionReplay trade={trade} />
-          </div>
-        </Section>
-      </div>
+      {!split && decided}
 
       {/* 4. The tags, as Step 2 asks them. */}
-      {taken && (
+      {taken && tagged && (
         <Section title="Tags" data="tags">
           <div className="grid gap-3 sm:grid-cols-[5fr_3fr_5fr]">
             <div><p className="mb-1.5 text-[10.5px] font-semibold" style={faint}>ME · what I did wrong</p><Chips items={trade.mistake_tags} tone={LOSS} /></div>
@@ -295,9 +302,13 @@ export function V2Summary({ trade, plan, onChanged, words = true }: { trade: Tra
           </span>
         )} />
         {trade.drill_key && <Row label="Drill on this trade" value={trade.drill_kept ?? 'unanswered'} tone={trade.drill_kept === 'broken' ? `rgb(${LOSS})` : undefined} />}
+        {taken && !tagged && <Row label="Tags" value="None picked" tone="var(--text-faint)" />}
         <Row label="Honest re-grade" value={trade.regrade ? `${V2_LETTER_OF(trade.grade_letter) ?? '—'} → ${trade.regrade}` : null} />
         {fill.optional.length > 0 && <p className="pt-1 text-[10.5px]" style={faint} data-v2-optional>Not set: {fill.optional.join(', ')}.</p>}
       </Section>
+      {extra}
+      </div>
+      {split && decided}
     </div>
   );
 }

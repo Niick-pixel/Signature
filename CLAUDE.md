@@ -73,8 +73,13 @@ Also from earlier sessions:
 - Saved boards are versioned (`LAYOUT_SCHEMA`, `lib/dashboard/schema.ts`): never break a
   user's layout — migrate it (`WIDGET_RENAMES` for a renamed widget).
 - Glass is the kit in `lib/glass/kit/` (never edited; `lib/glass/kitSurface.ts` applies it, `docs/liquid-glass.md` explains it).
-  Glass is only for what floats above content: bars, the main button, the moving tab pill, windows and menus. Cards, lists,
-  charts and forms get none.
+  Three levels, never mixed:
+  1. **Clear glass** (the kit, it bends): only what floats above content — bars, the main button, the moving tab pill, windows, menus.
+  2. **Cards** `.lg-card` (`lib/glass/kit/glass-cards.css`, never edited; this app's values are in `app/globals.css`, "THE CARDS"):
+     soft frosted, in the wallpaper's colour, never bent. Never a card in a card. Hover lights the rim, nothing jumps.
+  3. **Boxes in a card** `.lg-inset`: a dip in the same glass. No shadow, no blur, no white fill.
+  - In a card green and red mean money only. Tracks use `--card-track`; charts have no background of their own.
+  - Text on a card keeps 4.5:1 on every wallpaper, light and dark.
   - Never glass on glass; controls inside a window are plain fills. At most six pieces visible; New trade is the one tinted one.
   - Change a fill only through `--lg-fill` (10 to 30%, up to 65% for a window with text). No other background, border or shadow on it.
   - No parent of a glass element may have a filter, backdrop-filter, opacity, mask, clip-path or blend mode.

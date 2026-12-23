@@ -543,7 +543,7 @@ function Ended({ number, day, trades: first, replayDay, sessionId, onHome, onNew
   const blocked = Boolean(replayDay && !closed);
   return (
     <div className="h-full overflow-y-auto">
-    <div className="mx-auto mt-6 max-w-[620px] rounded-[calc(20px*var(--rk))] border p-6" style={card} data-replay-ended>
+    <div className="glass lg-card mx-auto mt-6 max-w-[620px] rounded-[calc(20px*var(--rk))] p-6" data-replay-ended>
       <p className="text-[12px]" style={faint}>Session #{number} was</p>
       <p className="text-[24px] font-semibold tracking-tight" data-replay-day>{long}</p>
       <p className="mt-1 text-[12.5px] tabular-nums" style={dim}>

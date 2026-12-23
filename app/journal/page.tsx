@@ -38,14 +38,7 @@ export default async function JournalRoute({ searchParams }: { searchParams: Pro
               entrance animation makes each section its own layer, and a
               later layer would otherwise paint over the menu. */}
           <InTitleBar
-            merged={<MergedHeader title="Journal" data="journal" sub="Ideas, a week's summary, something noticed. Nothing required, nothing scored.">
-            <ReviewExport
-              label="the journal"
-              title="Discuss the journal with Claude"
-              blurb="Your pages in order, each with the day it was written on — the morning, the chart prep, the trades and their lessons — plus what to look for. Attach it to a new Claude chat."
-              options={JOURNAL_RANGES.map((r) => ({ href: `/api/journal-export?range=${r.id}`, title: r.label, note: `.md — ${r.note}` }))}
-            />
-            </MergedHeader>}
+            merged={<MergedHeader title="Journal" data="journal" sub="Ideas, a week's summary, something noticed. Nothing required, nothing scored." />}
             inline={
           <header className="relative z-20 mb-5 flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -55,17 +48,17 @@ export default async function JournalRoute({ searchParams }: { searchParams: Pro
                 Nothing here is required and nothing is scored.
               </p>
             </div>
-            {/* The writing, handed to Claude to talk through — with the days it was written on. */}
-            <ReviewExport
-              label="the journal"
-              title="Discuss the journal with Claude"
-              blurb="Your pages in order, each with the day it was written on — the morning, the chart prep, the trades and their lessons — plus what to look for. Attach it to a new Claude chat."
-              options={JOURNAL_RANGES.map((r) => ({ href: `/api/journal-export?range=${r.id}`, title: r.label, note: `.md — ${r.note}` }))}
-            />
           </header>
             } />
 
-          <JournalBook key={openPage ?? 'latest'} months={months} rows={[...pinned, ...newest, ...(other ? journalMonthRows(other) : [])]}
+          {/* The writing, handed to Claude to talk through — with the days it was written on — sits on the book's own strip. */}
+          <JournalBook discuss={
+            <ReviewExport
+              label="the journal"
+              title="Discuss with Claude"
+              blurb="Your pages in order, each with the day it was written on — the morning, the chart prep, the trades and their lessons — plus what to look for. Attach it to a new Claude chat."
+              options={JOURNAL_RANGES.map((r) => ({ href: `/api/journal-export?range=${r.id}`, title: r.label, note: `.md — ${r.note}` }))}
+            />} key={openPage ?? 'latest'} months={months} rows={[...pinned, ...newest, ...(other ? journalMonthRows(other) : [])]}
             loaded={[months[0]?.month, other].filter((m): m is string => !!m)} first={first} firstDay={first ? journalDay(first.day) : null} />
         </div>
       </div>
