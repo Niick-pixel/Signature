@@ -11,7 +11,7 @@
  *   silk        folds of cloth, in the theme's colours
  *   session     waves whose light follows the trading day, Asia → London → NY AM → Lunch → PM
  *   discipline  silk whose glow follows the plan (prep done, rules kept); never the P&L
- *   soft        two pools of the accent and its neighbour, drifting: the calmest
+ *   soft        the glass kit's own backdrop, in the theme's colours: the calmest
  *   plain       nothing
  */
 
@@ -26,14 +26,14 @@ export const WALLPAPER_LABEL: Record<Wallpaper, string> = {
 };
 
 /** The form each one takes (lib/glass/wallpaperShaders). */
-export const WALLPAPER_FORM: Record<Exclude<Wallpaper, 'plain'>, Form> = {
-  both: 'ribbon', ribbon: 'ribbon', waves: 'waves', silk: 'silk', soft: 'soft', session: 'waves', discipline: 'silk',
+export const WALLPAPER_FORM: Record<Exclude<Wallpaper, 'plain' | 'soft'>, Form> = {
+  both: 'ribbon', ribbon: 'ribbon', waves: 'waves', silk: 'silk', session: 'waves', discipline: 'silk',
 };
 
 /** Ribbon and Waves take turns: how long each stays. */
 export const TURN_MS = 10 * 60_000;
 /** The form to draw at this moment (ms since 1970). */
-export function formAt(kind: Exclude<Wallpaper, 'plain'>, now: number): Form {
+export function formAt(kind: Exclude<Wallpaper, 'plain' | 'soft'>, now: number): Form {
   return kind === 'both' ? (Math.floor(now / TURN_MS) % 2 ? 'waves' : 'ribbon') : WALLPAPER_FORM[kind];
 }
 

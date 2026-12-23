@@ -5,6 +5,7 @@ import { THEME_BOOTSTRAP } from '@/lib/themes';
 import { BreakevenBand } from '@/components/shell/BreakevenBand';
 import type { Metadata } from 'next';
 import './globals.css';
+import '@/lib/glass/kit/glass.css';
 import { BottomLeftControls } from '@/components/shell/SettingsPanel';
 import { DailyWelcome } from '@/components/shell/DailyWelcome';
 import { WhatsNew } from '@/components/shell/WhatsNew';

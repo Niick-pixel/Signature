@@ -20,7 +20,6 @@ import { usePreferences } from './PreferencesProvider';
 import { TEXT_SCALE, TEXT_SIZES, textSizeOf, type Preferences } from '@/lib/preferences';
 import { ThemeGrid } from './ThemeGrid';
 import { openThemeStudio } from './ThemeStudio';
-import { SETTINGS_PANE } from '@/lib/glass/client';
 import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { DashboardSettings } from '@/components/settings/DashboardSettings';
 import { TradeSettings } from '@/components/settings/TradeSettings';
@@ -329,8 +328,8 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             exit={dropLiquid ? dropExit : { opacity: 0, y: 8, scale: 0.98, transition: exitQuick }}
             transition={springSoft}
             role="dialog" aria-label="Settings" data-settings-window
-            // With Liquid glass the window is a thick frame of glass; what you read and tap is on a solid panel in it.
-            data-liquid={SETTINGS_PANE} data-own-glass
+            // With Liquid glass the window is one sheet of glass; the options are on a solid panel in it.
+            data-liquid="" data-own-glass
             style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}
             className="fixed inset-0 z-[70] m-auto flex h-[min(48rem,92vh)] w-[min(66rem,95vw)] overflow-hidden rounded-[calc(32px*var(--rk))] border"
           >
@@ -368,7 +367,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               })}
               {!shown.length && <p className="px-2.5 text-[11.5px]" style={{ color: 'var(--text-faint)' }}>Nothing called that.</p>}
             </nav>
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-w-0 flex-1 flex-col" data-settings-options>
             <div className="flex items-center justify-between border-b px-6 py-3" style={{ borderColor: 'var(--glass-stroke)' }}>
               <div className="min-w-0">
                 <h3 className="text-[15px] font-semibold">{CATEGORIES.find((c) => c.id === cat)?.label}</h3>

@@ -17,7 +17,6 @@ import { setTitleSlot } from './TitleSlot';
 import { TAB_ICON } from './tabIcons';
 import { BarSwitches } from './BarSwitches';
 import { GLASS_SCAN } from '@/components/glass/LiquidEngine';
-import { BAR_PANE } from '@/lib/glass/client';
 
 export const TABS = [
   { href: '/dashboard', label: 'Home' },
@@ -144,7 +143,6 @@ export function TitleBar() {
     // It lifts into glass for the move and lies flat again once it lands (LiquidEngine, atRest).
     const lift = (up: boolean) => {
       if (up) delete el.dataset.lgRest; else el.dataset.lgRest = '';
-      el.style.setProperty('--lift', `${duration}ms`);
       window.dispatchEvent(new Event(GLASS_SCAN));
     };
     lift(true);
@@ -236,7 +234,7 @@ export function TitleBar() {
             always as wide, so the capsule never changes size and only the icons between slide over. */}
         <div data-track data-tab-capsule className="relative mx-auto flex w-max items-center gap-0.5 rounded-full border p-[3px] xl:pointer-events-auto"
           style={{ background: 'var(--glass-fill)', borderColor: 'var(--glass-stroke)' }}>
-          <span aria-hidden data-liquid={BAR_PANE} data-strip-glass />
+          <span aria-hidden data-liquid="" data-strip-glass />
           {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab) && (tab.href !== '/strategy' || prefs.strategyTab)).map((tab) => {
             // A tab stays lit on its own sub-pages (/prop/<id>).
             const active = pathname === tab.href || (tab.href === '/prop' && pathname.startsWith('/prop/')) || (tab.href === '/strategy' && pathname.startsWith('/strategy/')) || (tab.href === '/analytics' && pathname.startsWith('/stats/'));

@@ -1,0 +1,70 @@
+/* Liquid glass: the parts light does to the surface. glass.js does the bending. */
+.lg {
+  --lg-angle: -45deg; --lg-x: 50%; --lg-y: 0px;
+  --lg-fill: rgb(255 255 255 / .1); --lg-edge: 1;
+  isolation: isolate; color: #fff; backdrop-filter: var(--lg-lens) !important;
+  /* !important: an app's old panel colours, borders and shadows must not paint over the glass.
+     To change the fill, set --lg-fill. */
+  background: var(--lg-fill) !important; border-color: transparent !important;
+  box-shadow: 0 10px 34px rgb(0 0 0 / .2), 0 1px 4px rgb(0 0 0 / .14),
+    inset 0 0 14px rgb(255 255 255 / .1), inset 0 -8px 16px -10px rgb(255 255 255 / .3) !important;
+  transition: background .35s, color .35s, box-shadow .35s;
+}
+/* Zero priority, so the app's own position and corner radius win. */
+:where(.lg) { position: relative; border-radius: 28px; }
+/* The thin bright rim: brightest facing the light, with a second glint opposite. */
+.lg::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.4px; pointer-events: none;
+  background: conic-gradient(from var(--lg-angle), #fff, rgb(255 255 255 / .18) 16%, rgb(255 255 255 / .06) 34%,
+    rgb(255 255 255 / .75) 50%, rgb(255 255 255 / .06) 66%, rgb(255 255 255 / .18) 84%, #fff);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: var(--lg-edge);
+}
+/* Light that starts under the finger. */
+.lg::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; z-index: -1;
+  background: radial-gradient(circle 130px at var(--lg-x) var(--lg-y), rgb(255 255 255 / .5), transparent);
+  transition: opacity .45s;
+}
+.lg:active::after { opacity: 1; transition-duration: .06s; }
+.lg[data-on="light"] { --lg-fill: rgb(255 255 255 / .2); color: #101216;
+  /* On pale pages white light alone is invisible: glass also needs a thin shaded edge. */
+  box-shadow: 0 12px 30px rgb(20 30 60 / .16), 0 2px 5px rgb(20 30 60 / .12), inset 0 0 0 .5px rgb(20 30 60 / .16),
+    inset 0 2px 3px rgb(255 255 255 / .9), inset 0 -7px 12px -7px rgb(20 30 60 / .3), inset 0 0 16px rgb(255 255 255 / .35) !important; }
+.lg[data-on="dark"] { --lg-fill: rgb(12 14 22 / .26); color: #fff; }
+
+/* Large dialogs hold text, so they get a stronger fill. */
+.lg-sheet, .lg-sheet[data-on="light"] { --lg-fill: rgb(248 249 252 / .62); color: #101216; }
+.lg-sheet[data-on="dark"] { --lg-fill: rgb(18 20 30 / .6); color: #fff; }
+
+/* Colour only for the main action. It tints the glass instead of painting over it. */
+.lg-tint, .lg-tint[data-on] { --lg-fill: color-mix(in srgb, var(--tint, #0a6cff) 82%, transparent); color: #fff; }
+
+button.lg { border: 0; font: inherit; font-weight: 600; cursor: pointer; border-radius: 99px; min-height: 48px; padding: 0 22px;
+  transition: transform .5s linear(0, .32 8%, .9 20%, 1.14 30%, 1.1 38%, .98 52%, .97 60%, 1.005 78%, 1), background .35s, color .35s; }
+button.lg:active { transform: scale(1.06, .94); transition-duration: .12s; }
+
+.lg-switch { background: none !important; border-color: transparent !important; box-shadow: none !important; display: inline-flex; padding: 4px; touch-action: none; user-select: none; }
+/* Low priority, so an app can still place the switch with position: fixed. */
+:where(.lg-switch) { position: relative; }
+.lg-switch .lg-bar { position: absolute; inset: 0; border-radius: 99px; }
+.lg-switch button { position: relative; flex: 1; border: 0; background: none; font: inherit; font-weight: 600; color: inherit;
+  min-height: 46px; padding: 0 22px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+.lg-switch .lg-thumb { position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 99px; pointer-events: none;
+  --lg-fill: rgb(255 255 255 / .2); --lg-edge: .55; box-shadow: none !important; }
+.lg-switch:has(.lg-bar[data-on="light"]):not(.lifted) .lg-thumb { --lg-fill: rgb(0 0 0 / .1); }
+.lg-switch.lifted .lg-thumb { --lg-fill: rgb(255 255 255 / .03); --lg-edge: 1; box-shadow: 0 8px 22px rgb(0 0 0 / .22), inset 0 0 10px rgb(255 255 255 / .16) !important; }
+
+.lg-switch:not(.lifted) .lg-thumb { backdrop-filter: none !important; } /* quiet at rest, a lens only while moving */
+
+.lg.lg-frost { backdrop-filter: blur(18px) saturate(1.6) !important; -webkit-backdrop-filter: blur(18px) saturate(1.6); }
+@media (prefers-reduced-transparency: reduce) { .lg, .lg[data-on] { --lg-fill: rgb(28 32 44 / .94); color: #fff; } }
+@media (prefers-contrast: more) { .lg, .lg[data-on] { --lg-fill: #000; color: #fff; outline: 2px solid #fff; } }
+@media (prefers-reduced-motion: reduce) { .lg, .lg *, button.lg { transition: none; } button.lg:active { transform: none; } }
+
+.lg-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.lg-backdrop i { position: absolute; width: 62vw; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); }
+.lg-backdrop i:nth-child(1) { left: -14vw; top: -30vw; }
+.lg-backdrop i:nth-child(2) { right: -12vw; top: -22vw; }
+.lg-backdrop i:nth-child(3) { left: 24vw; bottom: -34vw; }
+.lg-stripes { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: repeating-linear-gradient(115deg, #e11d48 0 10px, #fff 10px 22px, #1d4ed8 22px 32px, #fff 32px 44px); }

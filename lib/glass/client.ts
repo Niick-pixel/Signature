@@ -43,8 +43,6 @@ export const DEFAULT_PARAMS: GlassParams = { bezel: 14, refraction: 1.7, dispers
 export const pane = (depth: number, bezel: number, blur: number) => `${bezel},${((2 * depth) / bezel).toFixed(3)},${blur},1`;
 /** The bar's capsules, a page's toolbar and its single controls. */
 export const BAR_PANE = pane(14, 16, 6);
-/** The Settings window: a thick frame of glass round a solid panel. */
-export const SETTINGS_PANE = pane(34, 38, 14);
 
 interface Built { W: number; H: number; displacement: string; mask: string; specular: string; shadow: string }
 

@@ -3541,33 +3541,35 @@ await check('Settings: the chosen category sits above its neighbours, so its gla
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Glass that bends: the capsule and Settings carry a clear rim over a frosted body, the tab pill is a lens only while it moves, New trade is the one tinted button', async () => {
+await check('The glass kit: bars, New trade and Settings bend sharp at the rim over a frosted middle, the tab pill is a lens only while it moves, and Soft colour is its backdrop', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => localStorage.setItem('signature:wallpaper', 'soft'));
   await page.goto(`${BASE}/dashboard`);
-  await page.waitForSelector('[data-tab-capsule] > [data-strip-glass][data-lg-on]', { timeout: 10000 });
+  await page.waitForSelector('[data-tab-capsule] > [data-strip-glass].lg', { timeout: 10000 });
+  await page.waitForSelector('.lg-backdrop', { state: 'attached' });
+  // Its filter is the one on screen, with the rim laid over the frost, and nothing it sits in blinds it.
   const lens = (sel) => page.evaluate((q) => {
-    const el = document.querySelector(q), f = document.getElementById(el.style.getPropertyValue('--lg-filter').match(/#(\w+)/)[1]);
-    const n = (t, a) => Number(f.querySelector(t)?.getAttribute(a));
-    return { depth: n('feDisplacementMap', 'scale'), blur: n('feGaussianBlur', 'stdDeviation'), rim: !!f.querySelector('[result="body"]') };
+    const el = document.querySelector(q), cs = getComputedStyle(el), f = document.getElementById(cs.backdropFilter.match(/#(lg-\d+)/)?.[1]);
+    let blind = null;
+    for (let p = el.parentElement; p && !blind; p = p.parentElement) { const c = getComputedStyle(p); if (c.backdropFilter !== 'none' || c.filter !== 'none' || Number(c.opacity) < 1 || c.maskImage !== 'none' || c.clipPath !== 'none') blind = p.className || p.tagName; }
+    return { bends: f?.querySelectorAll('feDisplacementMap').length ?? 0, scale: Number(f?.querySelector('feDisplacementMap')?.getAttribute('scale')), rim: !!f?.querySelector('feMerge'), blind, position: cs.position };
   }, sel);
-  const bar = await lens('[data-tab-capsule] > [data-strip-glass]');
-  expect(Math.abs(bar.depth - 14) < 0.1 && bar.blur === 6 && bar.rim, `the capsule: ${JSON.stringify(bar)}`);
-  // Nothing blurs the page before the capsules get to it.
-  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('header.titlebar-drag'), '::before').width) <= document.querySelector('[data-bar-switches]').getBoundingClientRect().left + 4), 'the bar has no frost of its own under them');
-  const pill = () => page.evaluate(() => document.querySelector('[data-tab-capsule] [data-lg-sel]')?.dataset.lgOn ?? null);
-  expect(await pill() === null, 'the pill lies flat at rest');
-  await page.click('[data-tab="/study"]');
-  await page.waitForFunction(() => document.querySelector('[data-tab="/study"] [data-lg-sel][data-lg-on]'), null, { polling: 'raf', timeout: 8000 });
-  await page.waitForFunction(() => document.querySelector('[data-tab="/study"] [data-lg-sel]:not([data-lg-on])'), null, { timeout: 5000 });
-  const tint = await page.evaluate(() => [...document.querySelectorAll('.bar-ctl[data-bar="primary"]:not([data-new-trade])')].filter((e) => e.offsetWidth).map((e) => getComputedStyle(e).backgroundColor === getComputedStyle(document.querySelector('[data-new-trade]')).backgroundColor && !e.dataset.lgOn));
-  expect(tint.every((t) => !t), 'only New trade is tinted');
+  for (const sel of ['[data-tab-capsule] > [data-strip-glass]', '[data-bar-switches] > [data-strip-glass]', '[data-bar-chips] > [data-strip-glass]', 'header [data-new-trade]']) {
+    const l = await lens(sel);
+    expect(l.bends === 3 && l.scale > 14 && l.rim && !l.blind, `${sel}: ${JSON.stringify(l)}`);
+  }
+  expect(await page.locator('.lg.lg-tint').count() === 1, 'New trade is the one tinted piece');
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-new-trade]')).textShadow) === 'none', 'no glow on its words');
+  expect(await page.locator('[data-tab-capsule] [data-lg-sel].lg').count() === 0, 'the pill lies flat at rest');
+  await page.click('[data-tab="/study"]');
+  await page.waitForFunction(() => { const e = document.querySelector('[data-tab="/study"] [data-lg-sel].lg'); return e && getComputedStyle(e).position === 'absolute'; }, null, { polling: 'raf', timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector('[data-tab="/study"] [data-lg-sel]:not(.lg)'), null, { timeout: 5000 });
   await page.locator('[aria-label="Settings"]:visible').first().click();
-  await page.waitForFunction(() => document.querySelector('[data-settings-window][data-lg-on]') && !document.querySelector('[data-glass-drop]'), null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector('[data-settings-window].lg.lg-sheet') && !document.querySelector('[data-glass-drop]'), null, { timeout: 8000 });
   const set = await lens('[data-settings-window]');
-  expect(Math.abs(set.depth - 34) < 0.1 && set.blur === 14 && set.rim, `Settings: ${JSON.stringify(set)}`);
-  const panel = await page.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.querySelector('[data-settings-panel]')).backgroundColor; c.fillRect(0, 0, 1, 1); return { alpha: c.getImageData(0, 0, 1, 1).data[3], glass: document.querySelectorAll('[data-settings-panel] [data-lg-on]').length }; });
-  expect(panel.alpha === 255 && panel.glass === 0, `a solid panel, nothing on it is glass: ${JSON.stringify(panel)}`);
+  expect(set.bends === 3 && set.rim && !set.blind && set.position === 'fixed', `Settings: ${JSON.stringify(set)}`);
+  const inside = await page.evaluate(() => { const w = document.querySelector('[data-settings-window]').getBoundingClientRect(), o = document.querySelector('[data-settings-options]'); const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(o).backgroundColor; c.fillRect(0, 0, 1, 1); return { alpha: c.getImageData(0, 0, 1, 1).data[3], glass: document.querySelectorAll('[data-settings-panel] :is(.lg, [data-lg-on])').length, names: document.querySelector('[data-settings-window] h2').getBoundingClientRect().left + 10 - w.left }; });
+  expect(inside.alpha === 255 && inside.glass === 0 && inside.names >= 38, `the options are on a solid panel, nothing in the window is glass, and the names clear its bent rim: ${JSON.stringify(inside)}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

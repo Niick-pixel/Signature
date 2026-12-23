@@ -798,10 +798,10 @@ input[type='range']::-moz-range-thumb {
 .lq-slider[data-held] .lq-slider-thumb { scale: 1.55 1.45; }
 .lq-slider > input:focus-visible ~ .lq-slider-thumb,
 .lq-slider-thumb:has(~ input:focus-visible) { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
-:root[data-glass='liquid'] .lq-slider-thumb[data-lg-on] { --lg-tint: rgb(255 255 255 / 0.82); }
-:root[data-glass='liquid'] .lq-slider[data-held] .lq-slider-thumb[data-lg-on] { --lg-tint: rgb(255 255 255 / 0.10); }
+:root[data-glass='liquid'] .lq-slider-thumb[data-lg-on]:where(:not(.lg)) { --lg-tint: rgb(255 255 255 / 0.82); }
+:root[data-glass='liquid'] .lq-slider[data-held] .lq-slider-thumb[data-lg-on]:where(:not(.lg)) { --lg-tint: rgb(255 255 255 / 0.10); }
 :root[data-mode='dark'] .lq-slider-thumb { background: #f4f3f1; }
-:root[data-glass='liquid'][data-mode='dark'] .lq-slider-thumb[data-lg-on] { --lg-tint: rgb(244 243 241 / 0.78); }
+:root[data-glass='liquid'][data-mode='dark'] .lq-slider-thumb[data-lg-on]:where(:not(.lg)) { --lg-tint: rgb(244 243 241 / 0.78); }
 
 /* Native date pickers: make the calendar glyph match the theme instead of
    staying black on a dark surface. */
@@ -1443,17 +1443,17 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   little more ground than a control on the page: a placeholder never sits on a row of figures.
 */
 :is([role='dialog'], [data-sheet], [data-settings-window])[data-lg-on] { --text-faint: var(--text-dim); }
-:where([role='dialog'], [data-sheet], [data-settings-window])[data-lg-on] [data-lg-on]:where(:not([data-lg-sel])) {
+:where([role='dialog'], [data-sheet], [data-settings-window])[data-lg-on]:where(:not(.lg)) [data-lg-on]:where(:not(.lg)):where(:not([data-lg-sel])) {
   --lg-tint: color-mix(in srgb, var(--glass-fill-strong, var(--glass-fill)) 46%, transparent);
 }
-[role='listbox'][data-lg-on] { --lg-tint: var(--lg-menu-tint); }
-[data-capture-root] [data-sheet][data-lg-on], [role='dialog'][data-lg-on] { --lg-tint: var(--lg-window-tint); }
+[role='listbox'][data-lg-on]:where(:not(.lg)) { --lg-tint: var(--lg-menu-tint); }
+[data-capture-root] [data-sheet][data-lg-on]:where(:not(.lg)), [role='dialog'][data-lg-on]:where(:not(.lg)) { --lg-tint: var(--lg-window-tint); }
 /* The Settings window keeps a window's shadow, not a button's. */
 /* The Settings window keeps a window's shadow, not a button's, and is read for long: more ground under the
    text (at a New trade window's 62% the rows behind ghosted through the settings). */
-[data-settings-window][data-lg-on] { box-shadow: var(--shadow-panel) !important; --lg-tint: color-mix(in srgb, var(--bg-raised) 90%, transparent); }
+[data-settings-window][data-lg-on]:where(:not(.lg)) { box-shadow: var(--shadow-panel) !important; --lg-tint: color-mix(in srgb, var(--bg-raised) 90%, transparent); }
 
-[data-lg-on] {
+[data-lg-on]:where(:not(.lg)) {
   /* Clear: a breath of tint, so the glass is the bending and the light on it, not a fill. */
   --lg-tint: color-mix(in srgb, var(--glass-fill) 16%, transparent);
   --lg-glow: color-mix(in srgb, var(--glass-specular) 22%, transparent);
@@ -1484,13 +1484,13 @@ html[data-glass='liquid'] :has([data-lg-on]) { backdrop-filter: none !important;
 }
 /* A panel that opens in the page (Filters, Cards) is wide enough to hold a wallpaper's brightest streak, where the light
    menu tint left white words on white (Smoke): with a wallpaper it takes a window's tint. */
-:root[data-glass='liquid'][data-wallpaper] [data-drop-reveal][data-lg-on] { --lg-tint: color-mix(in srgb, var(--bg-raised) 80%, transparent) !important; }
+:root[data-glass='liquid'][data-wallpaper] [data-drop-reveal][data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, var(--bg-raised) 80%, transparent) !important; }
 /*
   Legibility on clear glass. A control's label sits on whatever the lens is bending — a bright wallpaper
   blob one moment, a dark row the next. A soft halo in the page's own ground keeps it readable over both,
   without tinting the whole control. Windows and menus have enough tint of their own and skip it.
 */
-[data-lg-on]:not([role='dialog']):not([role='listbox']):not([data-sheet]) {
+[data-lg-on]:where(:not(.lg)):not([role='dialog']):not([role='listbox']):not([data-sheet]) {
   text-shadow: 0 0 5px color-mix(in srgb, var(--bg) 75%, transparent), 0 0 1px color-mix(in srgb, var(--bg) 60%, transparent);
 }
 /*
@@ -1534,15 +1534,15 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
   edge is as sharp as the text at any size and screen density. Only a free shape (the Lab's lens, two drops
   melting) is clipped and lit by bitmaps, reaching past its box by --lg-m for its shadow.
 */
-[data-lg-on]::before,
-[data-lg-on]::after {
+[data-lg-on]:where(:not(.lg))::before,
+[data-lg-on]:where(:not(.lg))::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
 }
-[data-lg-on] {
+[data-lg-on]:where(:not(.lg)) {
   /* The rim: lit hard where it faces the light (top left) and where light leaves through it (bottom right),
      and never quite dark anywhere between — thick glass catches some light all the way round. */
   --lg-rim-a: var(--glass-specular);
@@ -1551,8 +1551,8 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
   --lg-edge: rgb(0 0 0 / 0.10);
   --lg-inner: color-mix(in srgb, var(--glass-specular) 30%, transparent);
 }
-:root[data-mode='dark'] [data-lg-on] { --lg-edge: rgb(255 255 255 / 0.07); --lg-rim-mid: color-mix(in srgb, var(--glass-specular) 16%, transparent); --lg-inner: color-mix(in srgb, var(--glass-specular) 14%, transparent); }
-[data-lg-on]::before {
+:root[data-mode='dark'] [data-lg-on]:where(:not(.lg)) { --lg-edge: rgb(255 255 255 / 0.07); --lg-rim-mid: color-mix(in srgb, var(--glass-specular) 16%, transparent); --lg-inner: color-mix(in srgb, var(--glass-specular) 14%, transparent); }
+[data-lg-on]:where(:not(.lg))::before {
   z-index: -1;
   backdrop-filter: var(--lg-filter);
   background:
@@ -1567,7 +1567,7 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
     inset 0 0 0 0.5px var(--lg-edge);
   transition: background-color 200ms ease;
 }
-[data-lg-on]::after {
+[data-lg-on]:where(:not(.lg))::after {
   padding: 1px;
   background: linear-gradient(140deg, var(--lg-rim-a), var(--lg-rim-mid) 30%, var(--lg-rim-mid) 70%, var(--lg-rim-b));
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -1575,18 +1575,18 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
   opacity: 0.9;
   transition: opacity 220ms ease;
 }
-[data-lg-on]:hover::after { opacity: 1; }
+[data-lg-on]:where(:not(.lg)):hover::after { opacity: 1; }
 /*
   A window in flight (lib/glass/dropPlayer). While it is a droplet it is clear glass, and it tints up into
   a window as it grows (--lg-clear, switched once, eased here on the lens alone: not inherited, so the
   window's contents never restyle for it). The pointer glow sits the flight out.
 */
 @property --lg-clear { syntax: '<number>'; inherits: false; initial-value: 0; }
-[data-glass-drop][data-lg-on]::before {
+[data-glass-drop][data-lg-on]:where(:not(.lg))::before {
   background: color-mix(in srgb, var(--lg-tint) calc(100% - var(--lg-clear) * 78%), transparent);
   transition: --lg-clear 280ms ease;
 }
-[data-glass-drop][data-droplet][data-lg-on]::before { --lg-clear: 1; }
+[data-glass-drop][data-droplet][data-lg-on]:where(:not(.lg))::before { --lg-clear: 1; }
 /*
   In flight (lib/glass/oneDrop: full size at 150 ms, at rest by ~400 ms) every drop is frosted glass — its
   frost, tint and lit rim — and it bends again the moment it lands. The bend is an SVG filter run on the CPU
@@ -1594,10 +1594,10 @@ html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens'])
   windows lag. The lenses inside sit the flight out: their contents are fading up on their own layer, which
   cuts them off from what is behind anyway, so they would cost a frame and show nothing.
 */
-[data-glass-drop][data-lg-on]::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
-[data-glass-drop] [data-lg-on]::before { backdrop-filter: none !important; }
+[data-glass-drop][data-lg-on]:where(:not(.lg))::before { backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important; }
+[data-glass-drop] [data-lg-on]:where(:not(.lg))::before { backdrop-filter: none !important; }
 /* Bigger than the screen: clear glass in flight (lib/glass/dropPlayer, flyClear). */
-[data-glass-drop][data-fly-clear][data-lg-on]::before {
+[data-glass-drop][data-fly-clear][data-lg-on]:where(:not(.lg))::before {
   backdrop-filter: none !important;
   /* The body frost would give: a milky tint, so it reads as the same glass as every other drop. */
   background: color-mix(in srgb, var(--bg-raised) calc(72% - var(--lg-clear) * 40%), transparent);
@@ -1621,7 +1621,7 @@ html[data-glass='liquid'] [data-glass-drop][data-fly-clear]:not([data-lg-on]) { 
   while keys are going (data-typing, set by LiquidEngine and cleared 0.8 s after the last key): the window
   keeps the same frost and tint, drops only the bend at its rim, and bends again as soon as you pause.
 */
-:is([data-sheet], [role='dialog'], [data-settings-window])[data-lg-on][data-typing]::before {
+:is([data-sheet], [role='dialog'], [data-settings-window])[data-lg-on]:where(:not(.lg))[data-typing]::before {
   backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important;
 }
 /*
@@ -1629,8 +1629,8 @@ html[data-glass='liquid'] [data-glass-drop][data-fly-clear]:not([data-lg-on]) { 
   (the Motion Lab's, untouched). It comes up with the tint as the drop grows (--lg-clear), so the flight is
   the same flight and nothing changes on landing. The rim, the bend at the edge and the shadow stay.
 */
-:is([data-capture-root] [data-sheet], [role='dialog'], [role='menu'], [role='listbox'])[data-lg-on]::before,
-html[data-glass='liquid'] :is([data-capture-root] [data-sheet], [role='dialog'], [role='menu'], [role='listbox'])[data-glass-drop][data-lg-on]::before {
+:is([data-capture-root] [data-sheet], [role='dialog'], [role='menu'], [role='listbox'])[data-lg-on]:where(:not(.lg))::before,
+html[data-glass='liquid'] :is([data-capture-root] [data-sheet], [role='dialog'], [role='menu'], [role='listbox'])[data-glass-drop][data-lg-on]:where(:not(.lg))::before {
   --lg-ground: color-mix(in srgb, var(--bg-raised) calc(90% - var(--lg-clear) * 70%), transparent);
   background: linear-gradient(var(--lg-ground), var(--lg-ground)), color-mix(in srgb, var(--lg-tint) calc(100% - var(--lg-clear) * 78%), transparent);
 }
@@ -1647,38 +1647,38 @@ html[data-glass='liquid'] [data-lg-scroller] { will-change: scroll-position; }
 */
 @property --lg-ix { syntax: '<number>'; inherits: false; initial-value: 1; }
 @property --lg-iy { syntax: '<number>'; inherits: false; initial-value: 1; }
-[data-glass-drop][data-lg-on]::after {
+[data-glass-drop][data-lg-on]:where(:not(.lg))::after {
   --lg-ix: inherit;
   --lg-iy: inherit;
   padding: calc(1px * var(--lg-iy)) calc(1px * var(--lg-ix));
   opacity: 1;
 }
-[data-glass-drop][data-droplet][data-lg-on]::after {
+[data-glass-drop][data-droplet][data-lg-on]:where(:not(.lg))::after {
   padding: calc(1.5px * var(--lg-iy)) calc(1.5px * var(--lg-ix));
   background: linear-gradient(150deg, var(--glass-specular), transparent 40%, transparent 60%, color-mix(in srgb, var(--glass-specular) 70%, transparent));
 }
-[data-lg-on][data-lg-shape='free']::before,
-[data-lg-on][data-lg-shape='free']::after {
+[data-lg-on]:where(:not(.lg))[data-lg-shape='free']::before,
+[data-lg-on]:where(:not(.lg))[data-lg-shape='free']::after {
   inset: calc(var(--lg-m, 0px) * -1);
   border-radius: 0;
 }
 /* A free shape's host is just a box: its shadow is in the bitmap, outside the shape. */
-[data-lg-on][data-lg-shape='free'] { box-shadow: none !important; }
-[data-lg-on][data-lg-shape='free']::before {
+[data-lg-on]:where(:not(.lg))[data-lg-shape='free'] { box-shadow: none !important; }
+[data-lg-on]:where(:not(.lg))[data-lg-shape='free']::before {
   box-shadow: none;
   background:
     radial-gradient(3.6rem 2.6rem at calc(var(--mx, -999px) + var(--lg-m, 0px)) calc(var(--my, -999px) + var(--lg-m, 0px)), var(--lg-glow), transparent 70%),
     var(--lg-tint);
   mask: var(--lg-mask) 0 0 / 100% 100% no-repeat;
 }
-[data-lg-on][data-lg-shape='free']::after {
+[data-lg-on]:where(:not(.lg))[data-lg-shape='free']::after {
   padding: 0;
   opacity: 1;
   -webkit-mask: none;
   mask: none;
   background: var(--lg-spec) 0 0 / 100% 100% no-repeat, var(--lg-shadow) 0 0 / 100% 100% no-repeat;
 }
-[data-lg-on]:not(:hover)::before { --mx: -999px; }
+[data-lg-on]:where(:not(.lg)):not(:hover)::before { --mx: -999px; }
 /*
   Press swell: glass under a finger swells like a drop pushed from below, then springs back with a
   wobble — the opposite of the ordinary press, which compresses. A transform, so nothing is rebuilt
@@ -1692,15 +1692,15 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
   transition-duration: 380ms;
 }
 /* Controls only: a window or a menu keeps its own tint (read through it), hovered or not, in either mode. */
-:root[data-mode='dark'] [data-lg-on]:where(:not([role='dialog'], [role='listbox'], [data-sheet])) { --lg-tint: color-mix(in srgb, var(--glass-fill-strong) 26%, transparent); }
+:root[data-mode='dark'] [data-lg-on]:where(:not(.lg)):where(:not([role='dialog'], [role='listbox'], [data-sheet])) { --lg-tint: color-mix(in srgb, var(--glass-fill-strong) 26%, transparent); }
 /* Hover: the glass "energises with light" (WWDC25) — a little brighter, never filled in. */
-[data-lg-on]:where(:not([role='dialog'], [role='listbox'], [data-sheet])):hover { --lg-tint: color-mix(in srgb, var(--glass-fill) 34%, transparent); }
-[data-lg-on]:focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
+[data-lg-on]:where(:not(.lg)):where(:not([role='dialog'], [role='listbox'], [data-sheet])):hover { --lg-tint: color-mix(in srgb, var(--glass-fill) 34%, transparent); }
+[data-lg-on]:where(:not(.lg)):focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
 /* The title bar's controls: the selected one and the primary keep their colour, as tinted glass. */
 .bar-ctl { position: relative; }
-.bar-ctl[data-on][data-lg-on] { --lg-tint: rgb(var(--accent) / 0.16); }
-.bar-ctl[data-bar='primary'][data-lg-on] { --lg-tint: rgb(var(--accent) / 0.86); --lg-glow: rgb(255 255 255 / 0.16); }
-.bar-ctl[data-bar='primary'][data-lg-on]:hover { --lg-tint: rgb(var(--accent) / 0.94); }
+.bar-ctl[data-on][data-lg-on]:where(:not(.lg)) { --lg-tint: rgb(var(--accent) / 0.16); }
+.bar-ctl[data-bar='primary'][data-lg-on]:where(:not(.lg)) { --lg-tint: rgb(var(--accent) / 0.86); --lg-glow: rgb(255 255 255 / 0.16); }
+.bar-ctl[data-bar='primary'][data-lg-on]:where(:not(.lg)):hover { --lg-tint: rgb(var(--accent) / 0.94); }
 
 /*
   Glass rules (docs/liquid-glass.md). A strip is one piece of glass under a group of controls (GlassStrip); the
@@ -1712,7 +1712,7 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:not([data-bar='primary']):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: rgb(var(--accent) / 0.14); }
 /* Smoke's gray is mid-tone: the same ground, a step darker. */
-:root[data-theme='smoke'][data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on] { --lg-tint: color-mix(in srgb, color-mix(in srgb, var(--bg-raised) 70%, black) 25%, transparent); }
+:root[data-theme='smoke'][data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, color-mix(in srgb, var(--bg-raised) 70%, black) 25%, transparent); }
 /* Accent words on an accent fill fell under 4.5:1, also in the moment before the lens is on. */
 [data-strip] .bar-ctl[data-on]:not([data-bar='primary']) { color: var(--text); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:focus-visible { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.6); }
@@ -1723,13 +1723,13 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 :root { --panel: var(--glass-fill); }
 :root[data-glass='liquid'][data-wallpaper] { --panel: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
 /* The welcome's big pane is glass over RICH / RISK: a softer ground keeps the letters behind the figures. */
-[data-welcome-pane][data-lg-on]::before { background: linear-gradient(color-mix(in srgb, var(--bg-raised) 62%, transparent), color-mix(in srgb, var(--bg-raised) 62%, transparent)), var(--lg-tint); }
+[data-welcome-pane][data-lg-on]:where(:not(.lg))::before { background: linear-gradient(color-mix(in srgb, var(--bg-raised) 62%, transparent), color-mix(in srgb, var(--bg-raised) 62%, transparent)), var(--lg-tint); }
 /*
   The bar, a page's toolbar and its single controls: a fifth of ground, no more. At 68% (and over a strip of the page
   already blurred by the bar) they bent something you could no longer see, and read as frosted plastic.
 */
-:root[data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on] { --lg-tint: color-mix(in srgb, var(--bg-raised) 20%, transparent); }
-:root[data-mode='dark'][data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on] { --lg-tint: color-mix(in srgb, var(--bg-raised) 25%, transparent); }
+:root[data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, var(--bg-raised) 20%, transparent); }
+:root[data-mode='dark'][data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, var(--bg-raised) 25%, transparent); }
 /* The tabs' capsule is one of those panes: its own fill, line and groove step aside. */
 [data-tab-capsule] > [data-strip-glass] { inset: 0; border-radius: inherit; }
 :root[data-glass='liquid'] [data-tab-capsule]:has(> [data-strip-glass][data-lg-on]) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
@@ -1739,33 +1739,44 @@ html[data-rail='off'][data-glass='liquid']:is([data-glass-tier='full'], [data-gl
   right: auto; width: 122px; backdrop-filter: blur(9px); background: color-mix(in srgb, var(--bg) 50%, transparent);
   mask: linear-gradient(to right, #000 76%, transparent), linear-gradient(to bottom, #000 70%, transparent); mask-composite: intersect;
 }
-/* The chosen tab's pill clears as it sets off and fills as it lands, so becoming glass is never a jump. */
-[data-tab-capsule] [data-lg-sel][data-lg-on]::before { animation: lg-lift var(--lift, 900ms) ease both; }
-@keyframes lg-lift {
-  0%, 100% { background-color: var(--glass-fill-strong); }
-  22%, 62% { background-color: color-mix(in srgb, var(--glass-specular) 14%, transparent); }
-}
 /* New trade is the one tinted glass button on a screen; every other main button is clear glass with a bold name. */
 :root[data-glass='liquid'] .bar-ctl[data-bar='primary']:not([data-new-trade], [data-payout-close]) { background: var(--glass-fill); border-color: var(--glass-stroke); color: var(--text); box-shadow: none; --lg-tint: color-mix(in srgb, var(--bg-raised) 25%, transparent) !important; }
 :root[data-glass='liquid'] [data-new-trade] { text-shadow: none !important; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: color-mix(in srgb, var(--text) 9%, transparent); }
 /*
-  Settings: a thick frame of clear glass, and in it a solid panel. What you read and tap never has the page behind it,
-  and nothing on the panel is glass.
+  THE GLASS KIT (lib/glass/kit, docs/liquid-glass.md): the bars, New trade, the moving tab pill and the Settings window.
+  Its files are never edited; what this app needs different is here, and the fill is only ever changed through --lg-fill.
 */
-html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) [data-settings-window] { padding: 15px; }
-html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) [data-settings-panel] { border-radius: calc(17px * var(--rk)); box-shadow: 0 0 0 1px var(--glass-stroke), 0 1px 4px rgb(0 0 0 / 0.08); }
-[role='dialog'][data-settings-window][data-lg-on] { --lg-tint: transparent !important; }
-html[data-glass='liquid'] [role='dialog'][data-settings-window][data-lg-on]::before { --lg-ground: color-mix(in srgb, var(--bg-raised) 18%, transparent) !important; }
+html[data-glass='liquid'] .lg { --lg-fill: color-mix(in srgb, var(--bg-raised) 20%, transparent); }
+html[data-mode='dark'][data-glass='liquid'] .lg { --lg-fill: color-mix(in srgb, var(--bg-raised) 25%, transparent); }
+html[data-theme='smoke'][data-glass='liquid'] .lg { --lg-fill: color-mix(in srgb, color-mix(in srgb, var(--bg-raised) 70%, black) 25%, transparent); }
+html[data-glass='liquid'] .lg.lg-tint { --tint: rgb(var(--accent)); --lg-fill: color-mix(in srgb, var(--tint) 82%, transparent); color: var(--on-accent); }
+html[data-glass='liquid'] .lg.lg-sheet { --lg-fill: color-mix(in srgb, var(--bg-raised) 62%, transparent); color: var(--text); }
+/* The kit's own position and corner give way to an app's, but this app's utility classes sit in a layer, which gives way first. */
+.lg[data-settings-window] { position: fixed; border-radius: calc(32px * var(--rk)); }
+[data-tab-capsule] [data-lg-sel].lg { position: absolute; border-radius: 9999px; }
+.lg:focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
+/* The chosen tab: flat and quiet at rest, almost clear while it is a lens, and its fill comes back as it lands. */
+[data-tab-capsule] [data-lg-sel] { transition: background-color .35s, box-shadow .35s; }
+html[data-glass='liquid'] [data-tab-capsule] [data-lg-sel].lg { --lg-fill: rgb(255 255 255 / .03); box-shadow: 0 8px 22px rgb(0 0 0 / .22), inset 0 0 10px rgb(255 255 255 / .16) !important; }
+/* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
+html[data-glass='liquid'] .lg:is([data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
+/* Another program in front: the lit rims step back. */
+:root[data-away] .lg { --lg-edge: .35; }
+/* Settings: the names on the glass, the options on a calm solid panel, and nothing on either is glass. */
+html[data-glass='liquid'] .lg[data-settings-window] > [data-settings-panel] { background: transparent !important; }
+/* The names start past the bezel (38px): in it they would sit on the page's bent figures. */
+html[data-glass='liquid'] .lg[data-settings-window] nav { background: transparent !important; border-color: transparent !important; width: 15.5rem; padding: 34px 14px 30px 30px; }
+html[data-glass='liquid'] .lg[data-settings-window] [data-settings-options] { margin: 12px 12px 12px 0; border-radius: calc(20px * var(--rk)); overflow: hidden; background: var(--bg-raised); box-shadow: 0 0 0 1px var(--glass-stroke); }
 html[data-glass='liquid'] [data-settings-panel] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab'], [data-segmented-pill], [data-track]) { background-image: none !important; box-shadow: none !important; }
-html[data-glass='liquid'] [data-settings-panel] .ui-btn:not([data-variant='primary']) { background-color: color-mix(in srgb, var(--text) 7%, var(--bg-raised)) !important; border-color: transparent !important; }
+html[data-glass='liquid'] [data-settings-options] .ui-btn:not([data-variant='primary']) { background-color: color-mix(in srgb, var(--text) 7%, var(--bg-raised)) !important; border-color: transparent !important; }
 /* Only just washed behind Settings: the frame needs a page to bend. */
 [data-scrim='glass']:has(+ [data-settings-window]) { --lg-scrim: linear-gradient(rgb(0 0 0 / 0.10), rgb(0 0 0 / 0.10)), color-mix(in srgb, var(--bg) 22%, transparent); }
 /* A drawn button in a card or a window has nothing to frost. */
 :root[data-glass='liquid'] :is(.glass, [role='dialog'], [data-sheet]) .ui-btn:not([data-lg-on]) { backdrop-filter: none !important; }
 /* Another program in front: the lit rims and the shadows step back. Nothing is rebuilt. */
-[data-lg-on]::after { transition: opacity 220ms ease; }
-:root[data-away] [data-lg-on]:not([data-glass-drop])::after { opacity: 0.35; }
+[data-lg-on]:where(:not(.lg))::after { transition: opacity 220ms ease; }
+:root[data-away] [data-lg-on]:where(:not(.lg)):not([data-glass-drop])::after { opacity: 0.35; }
 
 /* The levels below Lens (lib/glass/tier): Solid takes the blur off every glass surface. */
 :root[data-glass='liquid'][data-glass-tier='solid'] { --glass-blur: none; }
@@ -1868,7 +1879,7 @@ html[data-glass='liquid'] [data-settings-panel] .ui-btn:not([data-variant='prima
   background: color-mix(in srgb, var(--glass-specular) 32%, transparent);
 }
 /* A moving selection pill that is a lens (tab strips, the glass choice): lifted, a touch of light in it. */
-[data-lg-sel][data-lg-on] { --lg-tint: color-mix(in srgb, var(--glass-specular) 34%, color-mix(in srgb, var(--glass-fill) 30%, transparent)); }
+[data-lg-sel][data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, var(--glass-specular) 34%, color-mix(in srgb, var(--glass-fill) 30%, transparent)); }
 
 /* Fields: grooves too — you write into the surface, not onto a raised tile. */
 :root[data-glass='liquid'] :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']), textarea, select):not([data-lg-on]) {
@@ -1947,3 +1958,11 @@ html:not([data-rail='icons'], [data-rail='labels']) [data-corner-clear] { paddin
 @keyframes rr-fade { to { opacity: 0; } }
 @keyframes rr-up { to { transform: translateY(-240px); opacity: 0; } }
 @keyframes rr-down { to { transform: translateY(240px); opacity: 0; } }
+
+/* Soft colour (the kit's backdrop) breathes: about ten small steps a second, so the glass over it is not redrawn on every frame. */
+@keyframes soft-drift { from { transform: none; } to { transform: translate(9vw, 7vh); } }
+.lg-backdrop i { animation: soft-drift 48s steps(480) infinite alternate; }
+.lg-backdrop i:nth-child(2) { animation-duration: 61s; animation-direction: alternate-reverse; }
+html[data-reduce-motion='true'] .lg-backdrop i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lg-backdrop i { animation: none; } }
+@media print { .lg-backdrop { display: none; } .lg { backdrop-filter: none !important; } }

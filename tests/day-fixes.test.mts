@@ -27,7 +27,7 @@ test('glass: a frosted pane keeps a clear rim, where the bend is seen, and never
   assert.equal(M.rimShare(0), 1);
   assert.equal(M.rimShare(M.BEND_PEAK_AT), 1, 'clear where it bends most');
   assert.equal(M.rimShare(1), 0);
-  for (const [spec, depth] of [[C.BAR_PANE, 14], [C.SETTINGS_PANE, 34]] as const) {
+  for (const [spec, depth] of [[C.BAR_PANE, 14]] as const) {
     const [bezel, refraction, , clear] = spec.split(',').map(Number);
     assert.ok(Math.abs(M.scaleFor(bezel, refraction) - depth) < 0.1, `${spec}: the depth asked for, under the folding limit`);
     assert.equal(clear, 1);

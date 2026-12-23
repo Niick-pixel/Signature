@@ -475,7 +475,7 @@ export function CheckInChip() {
           <span className="relative size-2 rounded-full" style={{ background: 'rgb(var(--accent))' }} />
         </span>
       )}
-      <span className="min-w-0 truncate">{done ? (line || 'Checked in') : 'Morning check-in'}</span>
+      <span className="min-w-0 truncate py-0.5 leading-[1.4]">{done ? (line || 'Checked in') : 'Morning check-in'}</span>
     </motion.button>
   );
 }

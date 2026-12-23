@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { BAR_PANE, DEFAULT_PARAMS, GlassSurface, type GlassParams } from '@/lib/glass/client';
+import { KitSurface, kitReady, kitRole, loadKit } from '@/lib/glass/kitSurface';
 import { currentTier, onTierChange } from '@/lib/glass/tierStore';
 import { initFlyFrost } from '@/lib/glass/flightWatch';
 
@@ -34,7 +35,7 @@ const onStrip = (el: HTMLElement) => el.matches(".bar-ctl:not([data-bar='primary
 /** A button inside a window of glass is drawn, not a second lens: no glass on glass. Moving pills and slider thumbs stay. */
 const inWindow = (el: HTMLElement) => el.matches('button, a') && !!el.closest('[data-sheet][data-liquid], [role="dialog"][data-liquid]');
 /** A control inside a page's card lies on paper, not above content: drawn too. The bar, the welcome and the payout are not pages. */
-const inCard = (el: HTMLElement) => el.matches('button, a, [data-strip-glass]') && !!el.parentElement?.closest('.glass, [data-drop-reveal]')
+const inCard = (el: HTMLElement) => el.matches('button, a, [data-strip-glass]') && !!el.parentElement?.closest('.glass, [data-drop-reveal], [data-today="open"]')
   && !el.closest('header.titlebar-drag, [data-daily-welcome], [data-payout-moment]');
 /** Inside the Settings window everything is a plain fill on a solid panel: the window is the glass. */
 const inSettings = (el: HTMLElement) => !!el.parentElement?.closest('[data-settings-window]');
@@ -78,7 +79,7 @@ function radiusOf(el: HTMLElement, w: number, h: number): number {
 export function LiquidEngine() {
   useEffect(() => {
     const root = document.documentElement;
-    const surfaces = new Map<HTMLElement, GlassSurface>();
+    const surfaces = new Map<HTMLElement, GlassSurface | KitSurface>();
     let tier = currentTier();
     root.dataset.glassTier = tier;
 
@@ -94,6 +95,7 @@ export function LiquidEngine() {
       const w = el.offsetWidth, h = el.offsetHeight;
       if (!w || !h) return;
       if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      if (s instanceof KitSurface) { s.fit(radiusOf(el, w, h), tier); return; }
       s.set(w, h, tier, paramsFor(el, h), undefined, radiusOf(el, w, h));
     };
 
@@ -106,7 +108,9 @@ export function LiquidEngine() {
       }
       for (const el of want) {
         if (surfaces.has(el)) continue;
-        surfaces.set(el, new GlassSurface(el));
+        const role = kitRole(el);
+        if (role && !kitReady()) continue; // loading: the scan after it takes these
+        surfaces.set(el, role ? new KitSurface(el, role) : new GlassSurface(el));
         markScroller(el);
         resize.observe(el);
         fit(el);
@@ -144,6 +148,8 @@ export function LiquidEngine() {
       later();
     });
     scan();
+    let left = false;
+    void loadKit().then(() => { if (!left) scan(); });
     initFlyFrost();
 
     // Typing: the window being typed into pauses its rim bend until the keys stop.
@@ -163,6 +169,7 @@ export function LiquidEngine() {
     window.addEventListener('blur', away); window.addEventListener('focus', back);
 
     return () => {
+      left = true;
       document.removeEventListener('input', onInput, true);
       window.removeEventListener('blur', away); window.removeEventListener('focus', back); back();
       for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }

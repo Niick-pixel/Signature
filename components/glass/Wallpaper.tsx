@@ -13,6 +13,7 @@ import {
   TURN_MS, disciplineTone, formAt, hslToUnit, nextScale, sessionLight, themePalette, wallpaperFps,
   type Hsl, type PlanState, type Wallpaper as Kind,
 } from '@/lib/glass/wallpaper';
+import { loadKit } from '@/lib/glass/kitSurface';
 import { FRAGMENT, VERTEX, type Form } from '@/lib/glass/wallpaperShaders';
 
 /** One turn into the next (Ribbon & Waves). */
@@ -68,7 +69,7 @@ export function Wallpaper() {
   const [form, setForm] = useState<Form>('ribbon');
   const [fading, setFading] = useState(false);
   useEffect(() => {
-    if (kind === 'plain') return;
+    if (kind === 'plain' || kind === 'soft') return;
     setForm(formAt(kind, Date.now()));
     if (kind !== 'both') return;
     let next = 0, swap = 0;
@@ -106,7 +107,7 @@ export function Wallpaper() {
 
   useEffect(() => {
     const el = canvas.current;
-    if (!on || !el) return;
+    if (!on || !el || kind === 'soft') return;
     const root = document.documentElement;
     const fps = wallpaperFps(tier, still);
     const rgb = (name: string): [number, number, number] => {
@@ -212,11 +213,32 @@ export function Wallpaper() {
     };
   }, [on, kind, form, tier, plan, still, epoch]);
 
-  if (!on) return null;
+  // Soft colour is the glass kit's backdrop: three pools of the theme's own colours, fainter on a dark theme.
+  useEffect(() => {
+    if (!on || kind !== 'soft') return;
+    const root = document.documentElement;
+    let gone = false; let el: HTMLElement | null = null; let was = '';
+    const paint = () => void loadKit().then((kit) => {
+      if (gone) return;
+      const dark = root.dataset.mode === 'dark';
+      const n = (getComputedStyle(root).getPropertyValue('--accent').match(/[\d.]+/g) ?? ['120', '120', '120']).map(Number);
+      const colours = themePalette([n[0], n[1], n[2]], dark).map((k) => `rgb(${hslToUnit(k).map((v) => Math.round(v * 255)).join(' ')})`);
+      const now = `${dark}|${colours.join()}`;
+      if (now === was) return;
+      was = now;
+      el = kit.backdrop(colours, dark ? 0.35 : 0.5);
+    });
+    paint();
+    const theme = new MutationObserver(paint);
+    theme.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-mode', 'style', 'class'] });
+    return () => { gone = true; theme.disconnect(); el?.remove(); };
+  }, [on, kind]);
+
+  if (!on || kind === 'soft') return null;
   return (
     <canvas ref={canvas} aria-hidden data-wallpaper={kind} data-wallpaper-fps={wallpaperFps(tier, still)}
       data-wallpaper-form={form}
-      className="pointer-events-none fixed inset-0 z-[-1] size-full transition-opacity ease-in-out print:hidden" style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE_MS}ms` }} />
+      className="fixed inset-0 z-[-1] size-full transition-opacity ease-in-out print:hidden" style={{ opacity: fading ? 0 : 1, transitionDuration: `${FADE_MS}ms` }} />
   );
 }
 
