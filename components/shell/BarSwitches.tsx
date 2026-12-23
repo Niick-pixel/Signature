@@ -2,8 +2,10 @@
 
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { press, spring } from '@/lib/motion';
+import { press, spring, springSnappy } from '@/lib/motion';
+import { useEffect, useState } from 'react';
 import { GlassStrip } from '@/components/glass/GlassStrip';
+import { LensPill } from '@/components/glass/LensPill';
 import type { Preferences } from '@/lib/preferences';
 import { AccountsMenu } from './AccountsMenu';
 import { usePreferences } from './PreferencesProvider';
@@ -33,20 +35,33 @@ export function BarSwitches({ compact = false }: { compact?: boolean }) {
   const at = WORLDS.findIndex(([k]) => k === prefs.dashWorld);
   const next = WORLDS[picked ? 0 : (at + 1) % WORLDS.length];
   const money = prefs.dashUnit === 'money';
+  // Side by side from 1500px (as the classes below): only there does the pill have somewhere to slide.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(min-width: 1500px)');
+    const sync = () => setWide(m.matches);
+    sync();
+    m.addEventListener('change', sync);
+    return () => m.removeEventListener('change', sync);
+  }, []);
+  const slides = wide && !compact;
   return (
     <GlassStrip className="flex shrink-0 items-center gap-1.5" data-bar-switches="">
       {scoped && (
         // Wide: the three side by side. Narrower, or beside the rail: one that steps through them. Then the accounts.
         <div className="bar-seg" role="group" aria-label="Which trades">
           {!compact && WORLDS.map(([k, label, title]) => (
-            <button key={k} type="button" className="bar-seg-opt !hidden min-[1500px]:!inline-flex" aria-pressed={!picked && prefs.dashWorld === k} onClick={() => pick(k)} title={title} data-bar-world={k}>{label}</button>
+            <button key={k} type="button" className="bar-seg-opt relative !hidden min-[1500px]:!inline-flex" aria-pressed={!picked && prefs.dashWorld === k} onClick={() => pick(k)} title={title} data-bar-world={k}>
+              {slides && !picked && prefs.dashWorld === k && <LensPill id="bar-world" drawn="bar" transition={springSnappy} />}
+              <span className="relative">{label}</span>
+            </button>
           ))}
           <motion.button type="button" whileTap={press} transition={spring} onClick={() => pick(next[0])} data-bar-world-next={next[0]} aria-pressed={!picked}
             className={`bar-seg-opt ${compact ? '' : 'min-[1500px]:!hidden'}`}
             title={`Showing ${picked ? 'the accounts picked' : WORLDS[at]?.[2].toLowerCase()}. Tap for ${next[1]}.`}>
             {picked ? 'All' : WORLDS[at]?.[1]}
           </motion.button>
-          <AccountsMenu align={compact ? 'right' : 'left'} />
+          <AccountsMenu align={compact ? 'right' : 'left'} pill={slides && picked} />
         </div>
       )}
       {units && (

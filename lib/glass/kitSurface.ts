@@ -38,6 +38,35 @@ export function kitRole(el: HTMLElement): Role | null {
   return { options: {}, classes: [] };
 }
 
+/*
+  A window's lens is drawn once for its size, and a big one takes the page a tenth of a second or two: right as New
+  trade landed. The sizes your windows had are kept, and drawn again while nothing is going on after the app opens.
+*/
+interface Size { w: number; h: number; options: GlassOptions }
+const SIZES = 'signature:glass-sizes';
+const KEEP = 8;
+const sizes = (): Size[] => { try { const v = JSON.parse(localStorage.getItem(SIZES) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+function remember(size: Size) {
+  const key = JSON.stringify(size);
+  const next = [size, ...sizes().filter((x) => JSON.stringify(x) !== key)].slice(0, KEEP);
+  try { localStorage.setItem(SIZES, JSON.stringify(next)); } catch { /* storage full: drawn as they open, as before */ }
+}
+/** Draws the remembered windows' lenses, one per quiet moment (Warmup). */
+export async function drawAhead(idle: (cb: () => void) => void) {
+  const k = await loadKit();
+  const todo = sizes();
+  const next = () => {
+    const s = todo.shift();
+    if (!s) return;
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed!important;left:-99999px;top:0;visibility:hidden;width:${s.w}px;height:${s.h}px`;
+    document.body.append(el);
+    try { k.glass(el, s.options).destroy(); } finally { el.remove(); }
+    idle(next);
+  };
+  idle(next);
+}
+
 export class KitSurface {
   private piece: Glass | null = null;
   private radius = -1;
@@ -82,6 +111,7 @@ export class KitSurface {
     if (this.gone || !kit) return;
     this.given = this.radius;
     this.piece = kit.glass(this.el, { ...this.role.options, radius: this.radius });
+    if (this.role.classes.includes('lg-sheet')) remember({ w: this.el.offsetWidth, h: this.el.offsetHeight, options: { ...this.role.options, radius: this.radius } });
   }
 
   /**

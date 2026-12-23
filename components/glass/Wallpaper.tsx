@@ -16,6 +16,7 @@ import {
 import { loadKit } from '@/lib/glass/kitSurface';
 import { FRAGMENT, type Form } from '@/lib/glass/wallpaperShaders';
 import { linkForm as link } from '@/lib/glass/wallpaperStill';
+import { WALLPAPER_DRAW } from '@/lib/glass/pageStill';
 
 /** One turn into the next (Ribbon & Waves). */
 const FADE_MS = 1800;
@@ -205,6 +206,9 @@ export function Wallpaper() {
     size();
     draw(performance.now());
     start();
+    // Its picture is about to be taken, for the cards under a window (lib/glass/pageStill).
+    const now = () => draw(last || performance.now());
+    window.addEventListener(WALLPAPER_DRAW, now);
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', start);
     el.addEventListener('webglcontextlost', onLost);
@@ -212,7 +216,7 @@ export function Wallpaper() {
     return () => {
       cancelAnimationFrame(raf);
       theme.disconnect();
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', resize); window.removeEventListener(WALLPAPER_DRAW, now);
       document.removeEventListener('visibilitychange', start);
       el.removeEventListener('webglcontextlost', onLost);
       el.removeEventListener('webglcontextrestored', onBack);

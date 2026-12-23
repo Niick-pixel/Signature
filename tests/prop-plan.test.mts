@@ -47,8 +47,8 @@ test('the A+ gallery: graded A+/A, every rule kept, with a chart — never chose
     grade_letter: 'A+', regrade: null, rubric_version: 2, setup_type: 'iFVG', direction: 'Long', screenshot_path: `s${n}.png`, deleted_at: null, ...x }) as never;
   const trades = [t({}), t({ outcome: 'Loss', r_multiple: -1 }), t({ grade_letter: 'B' }), t({ screenshot_path: '' }), t({ id: 'broke' }), t({ grade_letter: 'A', setup_type: 'Breaker' })];
   const clean = (x: { id: string }) => x.id !== 'broke';
-  const groups = G.galleryGroups(trades, clean);
-  assert.deepEqual(groups.map((g) => [g.setup, g.items.length, g.aplus]), [['iFVG', 2, 2], ['Breaker', 1, 0]], 'a clean A+ that lost stays; B, no chart and a broken rule do not');
+  const kept = G.galleryTrades(trades, clean) as unknown as Array<{ setup_type: string; grade_letter: string }>;
+  assert.deepEqual(['iFVG', 'Breaker'].map((s) => [s, kept.filter((x) => x.setup_type === s).length, kept.filter((x) => x.setup_type === s && x.grade_letter === 'A+').length]), [['iFVG', 2, 2], ['Breaker', 1, 0]], 'a clean A+ that lost stays; B, no chart and a broken rule do not');
   const near = G.compareAPlus(t({ id: 'draft', direction: 'Long' }), trades, clean, 3);
   assert.ok(near.every((x) => !('r' in x)), 'the peek carries no result');
 });

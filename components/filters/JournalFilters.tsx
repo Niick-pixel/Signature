@@ -108,7 +108,7 @@ export function JournalFilterPanel({ filter: j, accounts, unsupported = {} }: {
             ))}
           </FilterRow>
           <FilterRow label="Period" hint={off('period')}>
-            {DASH_PERIODS.map(([k, l]) => <FilterPill key={k} on={j.f.period === k} disabled={Boolean(off('period'))} onClick={() => j.setF({ period: k })}>{l}</FilterPill>)}
+            {DASH_PERIODS.map(([k, l]) => <FilterPill key={k} slide="filter-period" on={j.f.period === k} disabled={Boolean(off('period'))} onClick={() => j.setF({ period: k })}>{l}</FilterPill>)}
             {off('period') && <span className="text-[11px]" style={{ color: 'var(--text-faint)' }} data-filter-off="period">{off('period')}</span>}
           </FilterRow>
           <FilterRow label="Session" hint={off('session')}>
@@ -120,8 +120,8 @@ export function JournalFilterPanel({ filter: j, accounts, unsupported = {} }: {
             {DIRECTIONS.map((x) => <FilterPill key={x} on={j.f.dirs.includes(x)} disabled={Boolean(off('direction'))} onClick={() => j.setF({ dirs: j.flip(j.f.dirs, x) })}>{x}</FilterPill>)}
           </FilterRow>
           <FilterRow label="Grading" hint="Pre-graded: graded before the outcome was known.">
-            <FilterPill on={!j.f.pregraded} onClick={() => j.setF({ pregraded: false })}>Every trade</FilterPill>
-            <FilterPill on={j.f.pregraded} onClick={() => j.setF({ pregraded: true })} title="Only trades graded before the outcome was known">Pre-graded only</FilterPill>
+            <FilterPill slide="filter-grading" on={!j.f.pregraded} onClick={() => j.setF({ pregraded: false })}>Every trade</FilterPill>
+            <FilterPill slide="filter-grading" on={j.f.pregraded} onClick={() => j.setF({ pregraded: true })} title="Only trades graded before the outcome was known">Pre-graded only</FilterPill>
           </FilterRow>
         </div>
       </FilterRows>

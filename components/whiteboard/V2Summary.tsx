@@ -3,7 +3,7 @@
 import { recordedAll } from '@/lib/tradeCopies';
 import { answerText, gradeCustom } from '@/lib/customRubric';
 import { signed } from '@/lib/signed';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
   AUTO_MARKET_TAGS, DECISION_LABEL, ROWS, SCENARIO_LABEL, SINGULAR_GAP_LABEL, V2_ENTRIES, V2_LETTER_OF, V2_MEASURE, V2_TARGETS,
   gapOf, gradeV2, overTime, rulesFollowedV2, step1EditedAfterOutcome, v2ToFill,
@@ -284,10 +284,14 @@ export function V2Summary({ trade, plan, onChanged, words = true, split = false,
       {/* 4. The tags, as Step 2 asks them. */}
       {taken && tagged && (
         <Section title="Tags" data="tags">
-          <div className="grid gap-3 sm:grid-cols-[5fr_3fr_5fr]">
-            <div><p className="mb-1.5 text-[10.5px] font-semibold" style={faint}>ME · what I did wrong</p><Chips items={trade.mistake_tags} tone={LOSS} /></div>
-            <div><p className="mb-1.5 text-[10.5px] font-semibold" style={faint}>MARKET</p><Chips items={trade.market_tags ?? []} tone="var(--amber)" auto={AUTO_MARKET_TAGS} /></div>
-            <div><p className="mb-1.5 text-[10.5px] font-semibold" style={faint}>WORKED</p><Chips items={trade.worked_tags} tone={WIN} /></div>
+          {/* A row each, its tags beside its name: three narrow columns broke every tag over several lines. */}
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2">
+            {([['ME', 'what I did wrong', trade.mistake_tags, LOSS, []], ['MARKET', '', trade.market_tags ?? [], 'var(--amber)', AUTO_MARKET_TAGS], ['WORKED', '', trade.worked_tags, WIN, []]] as const).map(([name, about, items, tone, auto]) => (
+              <Fragment key={name}>
+                <p className="text-[10.5px] font-semibold" style={faint}>{name}{about && <span className="font-normal"> · {about}</span>}</p>
+                <Chips items={items} tone={tone} auto={auto} />
+              </Fragment>
+            ))}
           </div>
         </Section>
       )}

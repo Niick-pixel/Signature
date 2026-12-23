@@ -3581,6 +3581,75 @@ await check('Settings: the chosen category sits above its neighbours, so its gla
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Which trades: the chosen world is a glass pill that slides to the next one, in one colour all the way', async () => {
+  const { page, errors } = await open({ width: 1920, height: 1040 }, { nav: 'top', glassStyle: 'liquid', dashWorld: 'all', dashAccounts: [] });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-bar-world="all"] > [data-pill]');
+  await page.waitForTimeout(800);
+  const seen = await page.evaluate(async () => {
+    const out = [], strip = document.querySelector('[data-bar-world="all"]').parentElement;
+    document.querySelector('[data-bar-world="backtest"]').click();
+    for (const t0 = performance.now(); performance.now() - t0 < 1500;) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const p = strip.querySelector('[data-pill]'); if (p) out.push([Math.round(p.getBoundingClientRect().left), getComputedStyle(p).backgroundImage + getComputedStyle(p).backgroundColor]);
+    }
+    return { spots: new Set(out.map(([x]) => x)).size, fills: new Set(out.map(([, f]) => f)).size, home: strip.querySelector('[data-pill]').parentElement.dataset.barWorld };
+  });
+  expect(seen.spots >= 3 && seen.fills === 1 && seen.home === 'backtest', JSON.stringify(seen));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Dates: every date field opens the app\'s own calendar, a pick is saved like a typed one, and Escape closes only it', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  // A field of the page's own, with limits, in a window that closes on Escape.
+  await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.innerHTML = '<input id="e2e-d" type="date" min="2026-11-05" value="2026-11-14" style="position:fixed;left:300px;top:200px;z-index:99"><input id="e2e-t" type="datetime-local" value="2026-11-14T09:45" style="position:fixed;left:700px;top:200px;z-index:99">';
+    document.body.append(d);
+    window.__heard = []; for (const id of ['e2e-d', 'e2e-t']) document.getElementById(id).addEventListener('change', (e) => window.__heard.push(e.target.value));
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__escaped = true; });
+  });
+  await page.click('#e2e-d');
+  await page.waitForSelector('[data-date-picker] [data-pick-day="2026-11-14"][aria-pressed="true"]');
+  await page.waitForTimeout(900);
+  expect(await page.isDisabled('[data-pick-day="2026-11-04"]'), 'a day before the field\'s first is off');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-date-picker]', { state: 'detached' });
+  expect(!(await page.evaluate(() => window.__escaped)), 'Escape went no further');
+  await page.click('#e2e-d');
+  await page.waitForSelector('[data-date-picker]'); await page.waitForTimeout(900);
+  await page.click('[data-pick-on]'); await page.click('[data-pick-day="2026-12-03"]');
+  await page.waitForSelector('[data-date-picker]', { state: 'detached' });
+  await page.click('#e2e-t');
+  await page.waitForSelector('[data-date-picker] [data-pick-time]'); await page.waitForTimeout(900);
+  await page.click('[data-pick-hour="14"]'); await page.click('[data-pick-minute="30"]'); await page.click('[data-pick-done]');
+  await page.waitForSelector('[data-date-picker]', { state: 'detached' });
+  const heard = await page.evaluate(() => window.__heard);
+  expect(heard[0] === '2026-12-03' && heard.at(-1) === '2026-11-14T14:30', JSON.stringify(heard));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Under a big window the page\'s cards show a still instead of blurring live, and blur again when it closes', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:wallpaper', 'waves'); localStorage.setItem('signature:wallpaper-both', '1'); });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('canvas[data-wallpaper]', { state: 'attached' });
+  await page.waitForTimeout(1500);
+  const blurs = () => page.evaluate(() => [...document.querySelectorAll('.lg-card')].filter((e) => e.offsetWidth && !e.closest('[role="dialog"], .lg-sheet') && getComputedStyle(e).backdropFilter !== 'none').length);
+  const before = await blurs();
+  await page.locator('[aria-label="Settings"]:visible').first().click();
+  await page.waitForSelector('[data-held]', { timeout: 8000 });
+  expect(before > 3 && await blurs() === 0, `${before} cards blurred, none under the window`);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[data-held]'), null, { timeout: 8000 });
+  expect(await blurs() === before, 'and as before once it is gone');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('The glass kit: bars, New trade and Settings bend sharp at the rim over a frosted middle, the tab pill is a lens only while it moves, and Soft colour is its backdrop', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => localStorage.setItem('signature:wallpaper', 'soft'));

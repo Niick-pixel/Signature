@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { JournalFilterPanel, useJournalFilter, type FilterAccount } from '@/components/filters/JournalFilters';
+import { LensPill } from '@/components/glass/LensPill';
 import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { accountKeyLabel } from '@/lib/dashboard';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
@@ -15,7 +16,7 @@ import { usePreferences } from './PreferencesProvider';
  * and under them the rest of the journal's one filter (period, session, direction, grading). The button says
  * what is picked, so a filter is never on without showing.
  */
-export function AccountsMenu({ align = 'left' }: { align?: 'left' | 'right' }) {
+export function AccountsMenu({ align = 'left', pill = false }: { align?: 'left' | 'right'; /** The switch's sliding pill is here: accounts are picked. */ pill?: boolean }) {
   const { prefs } = usePreferences();
   const path = usePathname();
   const [accounts, setAccounts] = useState<FilterAccount[] | null>(null);
@@ -46,11 +47,12 @@ export function AccountsMenu({ align = 'left' }: { align?: 'left' | 'right' }) {
 
   return (
     <div ref={box} className="relative flex">
-      <button type="button" className="bar-seg-opt gap-1.5" aria-pressed={jf.n > 0} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}
+      <button type="button" className="bar-seg-opt relative gap-1.5" aria-pressed={jf.n > 0} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}
         data-filter-chip={jf.n} data-bar-accounts title={jf.n ? `Showing: ${jf.scope}` : 'Pick accounts, a period, a session, a direction'}>
-        <span className="max-w-[9rem] truncate">{label}</span>
-        {rest > 0 && <span className="tabular-nums" style={{ color: 'rgb(var(--accent))' }}>+{rest}</span>}
-        <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden className="shrink-0 transition-transform duration-200" style={{ transform: open ? 'rotate(180deg)' : undefined }}>
+        {pill && <LensPill id="bar-world" drawn="bar" transition={springSnappy} />}
+        <span className="relative max-w-[9rem] truncate">{label}</span>
+        {rest > 0 && <span className="relative tabular-nums" style={{ color: 'rgb(var(--accent))' }}>+{rest}</span>}
+        <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden className="relative shrink-0 transition-transform duration-200" style={{ transform: open ? 'rotate(180deg)' : undefined }}>
           <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>

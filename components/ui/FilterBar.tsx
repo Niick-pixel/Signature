@@ -1,6 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
+import { LensPill } from '@/components/glass/LensPill';
 import { press, spring, springSnappy } from '@/lib/motion';
 
 /*
@@ -33,22 +34,25 @@ export function FilterRow({ label, hint, children }: { label: string; hint?: str
 }
 
 /** One tap: a tinted pill when on, as everywhere else in the app. */
-export function FilterPill({ on, onClick, title, disabled, dim = false, children }: { on: boolean; onClick: () => void; title?: string; disabled?: boolean;
+export function FilterPill({ on, onClick, title, disabled, dim = false, slide, children }: { /** One choice of a row: the pill slides here from the one before. */ slide?: string; on: boolean; onClick: () => void; title?: string; disabled?: boolean;
   /** Offered but empty for now (an account with no trades yet): still pickable, quieter. */
   dim?: boolean; children: React.ReactNode }) {
   return (
     <motion.button type="button" onClick={onClick} title={title} disabled={disabled} aria-pressed={on} whileTap={press} transition={springSnappy}
-      // Picked, it is a lens tinted with the accent (Liquid glass); not picked, it lies flat in its groove.
-      data-liquid={on ? '8' : undefined} data-filter-pill
-      className="rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors hover:border-[rgb(var(--accent)/0.4)] disabled:pointer-events-none disabled:opacity-40"
+      data-filter-pill
+      className="relative rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors hover:border-[rgb(var(--accent)/0.4)] disabled:pointer-events-none disabled:opacity-40"
       style={{
-        borderColor: on ? 'rgb(var(--accent) / 0.45)' : 'var(--glass-stroke)',
-        background: on ? 'rgb(var(--accent) / 0.14)' : 'transparent',
-        color: on ? 'rgb(var(--accent))' : dim ? 'var(--text-faint)' : 'var(--text-dim)',
-        borderStyle: dim && !on ? 'dashed' : 'solid',
-        boxShadow: on ? 'inset 0 0 0 1px rgb(var(--accent) / 0.2)' : 'none',
+        borderColor: on ? 'transparent' : 'var(--glass-stroke)', background: 'transparent',
+        color: on ? 'var(--text)' : 'var(--text-dim)', fontWeight: on ? 600 : undefined, borderStyle: dim && !on ? 'dashed' : 'solid',
       }}>
-      {children}
+      {/* Picked, it is a pill of glass: sliding over in a row of one choice, growing in place where several can be on. */}
+      {on && slide && <LensPill id={slide} drawn="window" className="-inset-px rounded-full" transition={springSnappy} />}
+      {!slide && (
+        <AnimatePresence initial={false}>
+          {on && <motion.span key="on" aria-hidden data-pill="window" className="absolute -inset-px rounded-full" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={springSnappy} />}
+        </AnimatePresence>
+      )}
+      <span className="relative">{children}</span>
     </motion.button>
   );
 }

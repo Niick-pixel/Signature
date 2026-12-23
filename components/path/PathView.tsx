@@ -5,7 +5,8 @@ import { BarButton } from '@/components/ui/BarButton';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { Reveal } from '@/components/ui/Motion';
 import { openGoals } from '@/components/goals/GoalsSheet';
-import { useState } from 'react';
+import { foldedSteps } from '@/lib/pathFold';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { navigate } from '@/lib/nav';
@@ -52,6 +53,16 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
   const done = steps.filter((s) => s.status === 'done').length;
   // A free path has every open step active: none of them takes a whole row on its own.
   const wide = free ? steps.map(() => false) : wideSteps(steps);
+  // Two columns from 1280px, as the grid below. On the first paint it is taken for two.
+  const [columns, setColumns] = useState<1 | 2>(2);
+  useEffect(() => {
+    const m = window.matchMedia('(min-width: 1280px)');
+    const sync = () => setColumns(m.matches ? 2 : 1);
+    sync();
+    m.addEventListener('change', sync);
+    return () => m.removeEventListener('change', sync);
+  }, []);
+  const folded = foldedSteps(steps, wide, columns);
   const breaks = events.filter((e) => e.kind !== 'step_done');
   const trading = path.id === MAIN_PATH;
   const where = active ? (free ? <>{done} of {steps.length} done</> : <>Step {steps.indexOf(active) + 1} of {steps.length}: {active.title}</>) : 'Every step is done';
@@ -104,7 +115,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
           tracker beside it), and a step that would be left alone in a row takes it too — no holes in the grid. */}
       <ol className="grid items-stretch gap-3 xl:grid-cols-2">
         {steps.map((s, i) => (
-          <StepCard key={s.id} step={s} index={i + 1} total={steps.length} purchases={purchases} steps={steps} wide={wide[i]} mode={path.mode}
+          <StepCard key={s.id} step={s} index={i + 1} total={steps.length} purchases={purchases} steps={steps} wide={wide[i]} folded={folded[i]} mode={path.mode}
             onChanged={() => router.refresh()} />
         ))}
       </ol>
@@ -195,12 +206,27 @@ export function wideSteps(steps: ReadonlyArray<Pick<StepView, 'status'>>): boole
   return out;
 }
 
-function StepCard({ step, index, total, purchases, steps, onChanged, wide = false, mode = 'ordered' }: {
-  step: StepView; index: number; total: number; purchases: EvalPurchase[]; steps: StepView[]; onChanged: () => void; wide?: boolean; mode?: PathMeta['mode'];
+function StepCard({ step, index, total, purchases, steps, onChanged, wide = false, folded = false, mode = 'ordered' }: {
+  step: StepView; index: number; total: number; purchases: EvalPurchase[]; steps: StepView[]; onChanged: () => void; wide?: boolean; folded?: boolean; mode?: PathMeta['mode'];
 }) {
+  const [open, setOpen] = useState(false);
   const isActive = step.status === 'active';
   const locked = step.status === 'locked';
   const tracker = isDemoEvalStep(step) && step.status !== 'locked';
+  // Finished, and so is what sits beside it: one line, and a tap brings the whole step back.
+  if (folded && !open) {
+    return (
+      <li data-path-step={step.status} data-path-folded data-wide={wide || undefined} className={`glass lg-card rounded-[calc(18px*var(--rk))] ${wide ? 'xl:col-span-2' : ''}`}>
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={false} title="Show the whole step" className="flex w-full items-center gap-3 px-5 py-3 text-left" data-path-unfold>
+          <span className="grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums" style={{ background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }}>{index}</span>
+          <span className="shrink-0 text-[13.5px] font-semibold">{step.title}</span>
+          <span className="min-w-0 flex-1 truncate text-[12px]" style={{ color: 'var(--text-dim)' }}>{step.done_note ? `“${step.done_note}”` : ''}</span>
+          <StatusChip status={step.status} at={step.completed_at} />
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0" style={{ color: 'var(--text-dim)' }}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      </li>
+    );
+  }
   return (
     <li data-path-step={step.status} data-quiet={locked || undefined} data-wide={wide || undefined}
       className={`glass lg-card rounded-[calc(22px*var(--rk))] p-5 ${wide ? 'xl:col-span-2' : ''} ${isActive ? 'signature-path-active' : ''}`}
@@ -216,7 +242,12 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
             {step.why && <p className="mt-1 max-w-[52rem] text-[12.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>{step.why}</p>}
           </div>
         </div>
-        <span className="flex shrink-0 items-center gap-1.5"><DueChip step={step} /><StatusChip status={step.status} at={step.completed_at} /></span>
+        <span className="flex shrink-0 items-center gap-1.5"><DueChip step={step} /><StatusChip status={step.status} at={step.completed_at} />
+          {folded && (
+            <button type="button" onClick={() => setOpen(false)} aria-expanded title="Back to one line" aria-label="Back to one line" className="grid size-6 place-items-center rounded-full" style={{ color: 'var(--text-dim)' }} data-path-fold>
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 6.5 5 3.5 8 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          )}</span>
       </div>
 
       {/* A wide step with the demo tracker: the checklist on the left, the evaluation beside it. */}

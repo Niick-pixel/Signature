@@ -27,9 +27,34 @@ export function linkForm(gl: WebGLRenderingContext, fragment: string): WebGLProg
   return program;
 }
 
+/*
+  Building one costs a program for the graphics card, so the pictures are kept for the theme they were drawn in:
+  Settings → Personalization had to build every wallpaper each time it opened.
+*/
+const KEPT = 'signature:wallpaper-stills-1';
+let kept: { look: string; urls: Partial<Record<Wallpaper, string>> } | null = null;
+function look(): string {
+  const root = document.documentElement;
+  return [root.dataset.theme, root.dataset.mode, getComputedStyle(root).getPropertyValue('--accent').trim()].join('|');
+}
+export function keptStill(kind: Wallpaper): string | null {
+  if (!kept) { try { kept = JSON.parse(localStorage.getItem(KEPT) ?? 'null'); } catch { kept = null; } }
+  return kept?.look === look() ? kept.urls[kind] ?? null : null;
+}
+export function wallpaperStill(kind: Wallpaper): string | null {
+  const have = keptStill(kind);
+  if (have) return have;
+  const url = drawStill(kind);
+  if (!url) return null;
+  const now = look();
+  kept = { look: now, urls: { ...(kept?.look === now ? kept.urls : {}), [kind]: url } };
+  try { localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* storage full: drawn again next time */ }
+  return url;
+}
+
 /** One still picture of a wallpaper in the theme on screen, drawn small on this machine: what Settings shows to choose from. */
 let board: { el: HTMLCanvasElement; gl: WebGLRenderingContext } | null = null;
-export function wallpaperStill(kind: Wallpaper, w = 208, h = 128): string | null {
+function drawStill(kind: Wallpaper, w = 208, h = 128): string | null {
   if (kind === 'plain' || kind === 'soft') return null;
   const root = document.documentElement; const dark = root.dataset.mode === 'dark';
   if (!board || board.gl.isContextLost()) {

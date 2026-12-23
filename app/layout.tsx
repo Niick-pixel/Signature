@@ -28,6 +28,7 @@ import { Contained } from '@/components/shell/Contained';
 import { Shortcuts } from '@/components/shell/Shortcuts';
 import { NavTransitions } from '@/components/shell/NavTransitions';
 import { Tooltips } from '@/components/shell/Tooltips';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { SideRail } from '@/components/shell/SideRail';
 import { ConfirmProvider } from '@/components/ui/Confirm';
 import { BoardLayer } from '@/components/whiteboard/BoardLayer';
@@ -130,6 +131,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           </Chrome>
           {/* Every title="…" hint, drawn in the theme with a small spring. */}
           <Tooltips />
+          <DatePicker />
           </ConfirmProvider>
         </PreferencesProvider>
       </body>

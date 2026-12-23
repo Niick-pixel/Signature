@@ -805,18 +805,12 @@ input[type='range']::-moz-range-thumb {
 :root[data-mode='dark'] .lq-slider-thumb { background: #f4f3f1; }
 :root[data-glass='liquid'][data-mode='dark'] .lq-slider-thumb[data-lg-on]:where(:not(.lg)) { --lg-tint: rgb(244 243 241 / 0.78); }
 
-/* Native date pickers: make the calendar glyph match the theme instead of
-   staying black on a dark surface. */
-input[type='date']::-webkit-calendar-picker-indicator,
-input[type='datetime-local']::-webkit-calendar-picker-indicator {
-  opacity: 0.45;
-  cursor: pointer;
+/* Date and time fields: the browser's glyph stays, in the theme's tone, but what opens is the app's own calendar (components/ui/DatePicker). */
+input:is([type='date'], [type='datetime-local'], [type='time'])::-webkit-calendar-picker-indicator {
+  pointer-events: none; filter: none; opacity: 1; width: 13px; height: 13px; padding: 0; background: var(--text-dim);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'%3E%3Crect x='1.5' y='2.5' width='11' height='10' rx='2.5'/%3E%3Cpath d='M1.5 6h11M4.5 1.2v2.4M9.5 1.2v2.4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-:root[data-mode='dark'] input[type='date']::-webkit-calendar-picker-indicator,
-:root[data-mode='dark'] input[type='datetime-local']::-webkit-calendar-picker-indicator {
-  filter: invert(1);
-  opacity: 0.55;
-}
+input:is([type='date'], [type='datetime-local'], [type='time']) { cursor: pointer; }
 
 
 /* The desktop shell hides the native title bar; keep content clear of it and
@@ -1754,6 +1748,33 @@ button.lg:not(.bar-ctl):active { transform: none; }
 @property --lg-fill { syntax: '<color>'; inherits: true; initial-value: transparent; }
 [data-lg-sel][data-lg-rest] { transition: background-color .2s, box-shadow .2s; }
 html[data-glass='liquid'] [data-lg-sel].lg:not(.lg-tint) { transition: none; --lg-fill: rgb(255 255 255 / .03); box-shadow: 0 8px 22px rgb(0 0 0 / .22), inset 0 0 10px rgb(255 255 255 / .16) !important; }
+/*
+  THE CHOSEN PILL ([data-pill]): one look at rest and on the move, so nothing jumps as it sets off or lands. On the title bar it
+  is the cards' own colour: their fill over the wallpaper in their tone. In a window, whose glass is under it already, it is lighter than the window.
+*/
+:root { --card-tone: saturate(1.2) contrast(.55) brightness(1.12); --pill-window: rgb(255 255 255 / .62); }
+:root[data-mode='dark'] { --card-tone: saturate(1.9) contrast(.75) brightness(.62); --pill-window: rgb(255 255 255 / .13); }
+:root[data-theme='smoke'] { --card-tone: saturate(1.9) contrast(.75) brightness(.72); }
+[data-pill='bar'] { background: var(--glass-fill-strong); border: 1px solid var(--glass-stroke); }
+[data-pill='window'] { background: rgb(var(--accent) / 0.14); }
+.bar-seg-opt:has(> [data-pill]) { background: transparent !important; box-shadow: none !important; }
+:root[data-glass='liquid'] [data-pill], html[data-glass='liquid'] [data-pill][data-lg-sel].lg:not(.lg-tint) {
+  border: 0; background: var(--card-fill) !important;
+  box-shadow: 0 1px 4px rgb(20 30 60 / .16), inset 0 0 0 .5px rgb(20 30 60 / .1), inset 0 1.5px 2px rgb(255 255 255 / .8), inset 0 -5px 9px -6px rgb(20 30 60 / .18) !important;
+}
+:root[data-glass='liquid'][data-mode='dark'] [data-pill], html[data-glass='liquid'][data-mode='dark'] [data-pill][data-lg-sel].lg:not(.lg-tint) {
+  box-shadow: 0 2px 6px rgb(0 0 0 / .3), inset 0 1px 2px rgb(255 255 255 / .22) !important;
+}
+:root[data-glass='liquid'] [data-pill='window'], html[data-glass='liquid'] [data-pill='window'][data-lg-sel].lg:not(.lg-tint) { background: var(--pill-window) !important; }
+:root[data-glass='liquid'] [data-pill='bar'] { backdrop-filter: blur(8px) var(--card-tone); }
+html[data-glass='liquid'] [data-pill='bar'].lg { backdrop-filter: var(--lg-lens) var(--card-tone) !important; }
+:root[data-glass='liquid'] [data-pill]::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none; opacity: 1;
+  background: conic-gradient(from -45deg, #fff, rgb(255 255 255 / .35) 16%, rgb(255 255 255 / .12) 34%, rgb(255 255 255 / .85) 50%, rgb(255 255 255 / .12) 66%, rgb(255 255 255 / .35) 84%, #fff);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+:root[data-glass='liquid'][data-mode='dark'] [data-pill]::before { opacity: .45; }
+[data-settings-cat] > [data-pill].lg[data-lg-sel]:not(.lg-tint) { border-radius: 10px; }
 /* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
 html[data-glass='liquid'] .lg.lg-sheet { --lg-lens: blur(6px) saturate(1.4); }
 html[data-glass='liquid'] .lg:is([data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
@@ -1763,6 +1784,14 @@ html[data-glass='liquid'] .lg.lg-sheet[data-lg-quiet] { --lg-lens: blur(18px) sa
 html[data-under-window] :is(main, header) :is(.checkin-ping, .need-pulse) { animation-play-state: paused; }
 /* Bigger than the screen: no frost in flight (lib/glass/dropPlayer, flyClear). */
 html[data-glass='liquid'] .lg[data-glass-drop][data-fly-clear] { --lg-lens: none !important; --lg-fill: color-mix(in srgb, var(--bg-raised) 72%, transparent); }
+/*
+  A big window in flight has no drawn rim and no ground of its own: both were painted again at its full size on every frame,
+  which is what made New trade and the planner stutter while small menus flew. Its fill carries the ground; the rim fades in as it lands.
+*/
+html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop] { --lg-fill: color-mix(in srgb, var(--bg-raised) 84%, transparent); }
+html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::before, html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::after { display: none; }
+html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu):not([data-glass-drop])::before { animation: rim-in .3s ease-out; }
+@keyframes rim-in { from { opacity: 0; } }
 /* The rim stays a crisp ring at any size of the flight. */
 .lg[data-glass-drop]::before { --lg-ix: inherit; --lg-iy: inherit; padding: calc(1.4px * var(--lg-iy)) calc(1.4px * var(--lg-ix)); }
 /*
@@ -1840,6 +1869,8 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 /* The rim under the pointer is a little brighter; the card stays where it is. */
 .lg-card::before { transition: background-color .3s; }
 @media (hover: hover) { :root[data-glass='liquid'] .lg-card:hover::before { background-color: rgb(255 255 255 / .4); } }
+/* Under an open window a card shows a picture of the wallpaper behind it, blurred the same way, instead of blurring it on every frame (lib/glass/pageStill). */
+:root[data-glass='liquid'] .lg-card[data-held]:not(.lg) { backdrop-filter: none; background: var(--card-fill), var(--page-still) var(--still-at) no-repeat; }
 /* Never a card in a card, nor in a window: there it is a dip. */
 :root[data-glass='liquid'] :is(.lg-card, .lg-sheet, [role='dialog']) .lg-card { background: var(--card-inset); backdrop-filter: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), inset 0 1px 3px rgb(20 30 60 / .08); }
 :root[data-glass='liquid'] :is(.lg-card, .lg-sheet, [role='dialog']) .lg-card::before { display: none; }
@@ -2043,3 +2074,19 @@ html:not([data-rail='icons'], [data-rail='labels']) [data-corner-clear] { paddin
 html[data-reduce-motion='true'] .lg-backdrop i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .lg-backdrop i { animation: none; } }
 @media print { .lg-backdrop { display: none; } .lg { backdrop-filter: none !important; } }
+
+/* A trade, read: near solid, its quiet words no fainter than the rest. */
+[data-trade-window] { --text-faint: var(--text-dim); }
+:root[data-glass='liquid'] [data-trade-window] .lg-inset { background: linear-gradient(var(--tone, transparent), var(--tone, transparent)), color-mix(in srgb, var(--text) 4%, var(--bg-raised)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent); }
+/* The title bar goes under its dimmer: bright capsules bending a darkened page, with words made for a light one, read as washed out. */
+html[data-trade-open] header.titlebar-drag { z-index: 0 !important; }
+/* Its coloured words a shade further from the ground than elsewhere: they sit on tinted boxes here, and have to read at 4.5:1 there too. */
+:root[data-mode='light'] [data-trade-window] {
+  --grade-aplus: 10 94 63; --grade-a: 22 95 45; --grade-b: 112 70 0; --grade-c: 130 62 8; --grade-f: 145 34 27;
+  --outcome-win: 22 95 45; --outcome-loss: 145 34 27; --amber: 112 70 0;
+}
+:root[data-theme='smoke'] [data-trade-window] {
+  --text-dim: #f1efeb; --glass-fill: rgb(0 0 0 / .1); --glass-fill-strong: rgb(0 0 0 / .14);
+  --grade-aplus: 184 250 226; --grade-a: 206 250 214; --grade-f: 255 224 217; --outcome-win: 206 250 214; --outcome-loss: 255 224 217; --amber: 255 234 196;
+}
+html[data-glass] [data-trade-window] [data-help] > [role='button'][tabindex] { background: none !important; box-shadow: none !important; color: var(--text) !important; }

@@ -405,7 +405,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
                 style={{ color: 'var(--text-faint)' }}>
                 <span>{longDate(open.day)}</span>
                 <input
-                  type="date"
+                  type="date" required
                   value={open.day}
                   onChange={(e) => e.target.value && patch(open.id, { day: e.target.value })}
                   title="Change the date this page is about" aria-label="The date this page is about"

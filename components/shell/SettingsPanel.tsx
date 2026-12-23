@@ -4,6 +4,7 @@ import { GlassChoice } from './GlassChoice';
 import { openWhatsNew } from './WhatsNew';
 import { currentNote } from '@/lib/whatsNew';
 import { GlassLevel } from '@/components/glass/GlassLevel';
+import { LensPill } from '@/components/glass/LensPill';
 import { nyToLocal } from '@/lib/localTime';
 
 import { SwapIn } from '@/components/ui/Motion';
@@ -352,12 +353,10 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                         className="relative block w-full rounded-[10px] px-2.5 py-1.5 text-left text-[12.5px] font-medium"
                         // Above its neighbours, so the pill travels over their labels and bends them going up as well as down:
                         // without it the rows after it in the list were drawn on top of it.
-                        style={cat === c.id ? { color: 'rgb(var(--accent))', zIndex: 1 } : { color: 'var(--text-dim)' }}>
+                        style={cat === c.id ? { color: 'var(--text)', fontWeight: 600, zIndex: 1 } : { color: 'var(--text-dim)' }}>
                         {/* The chosen category: a glass pill that slides to the next one (a lens with Liquid glass). */}
                         {cat === c.id && (
-                          <motion.span layoutId="settings-cat" data-liquid="" data-lg-sel aria-hidden
-                            className="absolute inset-0 rounded-[10px]" style={{ background: 'rgb(var(--accent) / 0.13)' }}
-                            transition={spring} />
+                          <LensPill id="settings-cat" drawn="window" className="rounded-[10px]" transition={spring} />
                         )}
                         <span className="relative">{c.label}</span>
                       </button>

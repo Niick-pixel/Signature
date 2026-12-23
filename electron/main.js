@@ -256,8 +256,10 @@ function stopServer() {
 
 /** The window-button strip's height at 100%; it grows with the interface. */
 const TITLE_BAR_HEIGHT = 44;
-/** What the strip is painted with now, so a re-zoom can repaint it the same. */
+/** The theme's ground and the buttons' own colour, as last sent. */
 let titleBarPalette = null;
+/** The strip itself is clear: the page (its wallpaper, a window's scrim) runs behind the buttons. Only the buttons are drawn. */
+const overlay = () => ({ color: '#00000000', symbolColor: titleBarPalette.symbolColor, height: Math.round(TITLE_BAR_HEIGHT * scaled.zoom) });
 /** Fit to screen and the Text size, as the renderer last reported them. */
 let display = normalise(null);
 /** The zoom in force and the part of it that fitting contributed. */
@@ -266,7 +268,7 @@ let scaled = { fit: 1, zoom: 1 };
 function paintTitleBar() {
   if (process.platform === 'darwin' || !mainWindow || mainWindow.isDestroyed() || !titleBarPalette) return;
   try {
-    mainWindow.setTitleBarOverlay({ ...titleBarPalette, height: Math.round(TITLE_BAR_HEIGHT * scaled.zoom) });
+    mainWindow.setTitleBarOverlay(overlay());
   } catch {
     /* not every platform supports a title bar overlay */
   }
@@ -345,7 +347,7 @@ function createWindow(port) {
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     titleBarOverlay: process.platform === 'darwin'
       ? undefined
-      : { ...titleBarPalette, height: Math.round(TITLE_BAR_HEIGHT * scaled.zoom) },
+      : overlay(),
     trafficLightPosition: process.platform === 'darwin' ? { x: 18, y: 20 } : undefined,
     show: false,
     webPreferences: {

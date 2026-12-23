@@ -6,6 +6,7 @@ import { KitSurface, inLab, isWindow, kitReady, kitRole, loadKit } from '@/lib/g
 import { currentTier, onTierChange } from '@/lib/glass/tierStore';
 import { initFlyFrost } from '@/lib/glass/flightWatch';
 import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
+import { holdPage, releasePage } from '@/lib/glass/pageStill';
 
 /** The windows whose rim bend pauses while you type into them (globals.css, [data-typing]). */
 const TYPED_IN = "[data-sheet], [role='dialog'], [data-settings-window]";
@@ -38,7 +39,8 @@ const onStrip = (el: HTMLElement) => el.matches(".bar-ctl:not([data-bar='primary
 /** The daily welcome and the payout fill the screen: their pane and their one button are the glass there. */
 const onItsOwn = (el: HTMLElement) => !!el.closest('[data-daily-welcome], [data-payout-moment]');
 /** Whatever sits inside a window or a menu is a plain fill: the window is the glass, and glass never sits on glass. */
-const inWindow = (el: HTMLElement) => !isWindow(el) && !onItsOwn(el) && !!el.parentElement?.closest(`[data-motion-kind], [data-liquid="${WINDOW_LIQUID}"], [data-settings-window], [role="dialog"]`);
+/** Settings' category pill is the one exception, and only while it slides: it bends the names it passes over. */
+const inWindow = (el: HTMLElement) => !isWindow(el) && !el.matches('[data-settings-cat] > [data-lg-sel]') && !onItsOwn(el) && !!el.parentElement?.closest(`[data-motion-kind], [data-liquid="${WINDOW_LIQUID}"], [data-settings-window], [role="dialog"]`);
 /** A control inside a page's card lies on paper, not above content: drawn too. The bar, the welcome and the payout are not pages. */
 const inCard = (el: HTMLElement) => !isWindow(el) && !!el.parentElement?.closest('.glass:not([data-track]), [data-drop-reveal], [data-today="open"]')
   && !el.closest('header.titlebar-drag') && !onItsOwn(el);
@@ -121,8 +123,9 @@ export function LiquidEngine() {
         fit(el);
       }
       // A window is open: what moves behind it holds still, or its lens is drawn again on every frame (Settings crawled).
-      if ([...surfaces].some(([el, x]) => x instanceof KitSurface && isWindow(el) && el.offsetWidth >= 460)) root.dataset.underWindow = '';
-      else delete root.dataset.underWindow;
+      if ([...surfaces].some(([el, x]) => x instanceof KitSurface && isWindow(el) && el.offsetWidth >= 460)) {
+        if (root.dataset.underWindow == null) { root.dataset.underWindow = ''; holdPage(); }
+      } else if (root.dataset.underWindow != null) { delete root.dataset.underWindow; releasePage(); }
     };
 
     let frame = 0;
@@ -193,7 +196,7 @@ export function LiquidEngine() {
       window.removeEventListener('blur', away); window.removeEventListener('focus', back); back();
       document.removeEventListener('scroll', onMove, true);
       document.removeEventListener('pointerdown', onMove, true);
-      delete root.dataset.underWindow;
+      delete root.dataset.underWindow; releasePage();
       for (const [w, id] of quiet) { clearTimeout(id); delete w.dataset.lgQuiet; }
       for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }
       if (frame) cancelAnimationFrame(frame);

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { WALLPAPERS, WALLPAPER_ABOUT, WALLPAPER_LABEL, type Wallpaper } from '@/lib/glass/wallpaper';
-import { wallpaperStill } from '@/lib/glass/wallpaperStill';
+import { keptStill, wallpaperStill } from '@/lib/glass/wallpaperStill';
 import { onWallpaperChange, readWallpaper, setWallpaper } from '@/lib/glass/wallpaperStore';
 
 /**
@@ -15,24 +15,27 @@ export function WallpaperPicker() {
   const [wall, setW] = useState<Wallpaper>('both');
   const [stills, setStills] = useState<Partial<Record<Wallpaper, string>>>({});
   useEffect(() => { const sync = () => setW(readWallpaper()); sync(); return onWallpaperChange(sync); }, []);
-  // One a frame, so opening the page never waits for them; again when the theme changes.
+  // The ones kept from last time at once; any other after the page has slid in, one at a time. Again when the theme changes.
   useEffect(() => {
-    let raf = 0;
+    let timer = 0;
     const run = () => {
-      cancelAnimationFrame(raf);
-      let i = 0;
+      window.clearTimeout(timer);
+      const have = Object.fromEntries(WALLPAPERS.flatMap((w) => { const url = keptStill(w); return url ? [[w, url]] : []; }));
+      setStills(have);
+      const todo = WALLPAPERS.filter((w) => !have[w] && w !== 'plain' && w !== 'soft');
       const next = () => {
-        if (i >= WALLPAPERS.length) return;
-        const w = WALLPAPERS[i++]; const url = wallpaperStill(w);
+        const w = todo.shift();
+        if (!w) return;
+        const url = wallpaperStill(w);
         if (url) setStills((s) => ({ ...s, [w]: url }));
-        raf = requestAnimationFrame(next);
+        timer = window.setTimeout(next, 60);
       };
-      raf = requestAnimationFrame(next);
+      timer = window.setTimeout(next, 450);
     };
     run();
     const theme = new MutationObserver(run);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-mode'] });
-    return () => { cancelAnimationFrame(raf); theme.disconnect(); };
+    return () => { window.clearTimeout(timer); theme.disconnect(); };
   }, []);
   const shown = !prefs.background && prefs.glassStyle === 'liquid';
   return (

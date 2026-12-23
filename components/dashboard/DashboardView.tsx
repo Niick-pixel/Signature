@@ -113,7 +113,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
             </div>
           )}
           <DashRow slots={prefs.dashRow} d={d} money={money} builtIn={{
-            score: <Card title="Discipline score" note="Hover or tap an axis" grow delay={STEP * 6}><Score d={d} enabled={prefs.scoreAxes} /></Card>,
+            score: <Card title="Discipline score" note="Hover or tap an axis" delay={STEP * 6}><Score d={d} enabled={prefs.scoreAxes} /></Card>,
             recent: <Card title="Recent trades" grow delay={STEP * 7}><Recent d={d} money={money} openIn={prefs.openTradeIn} /></Card>,
             prop: <PropMini detail frame={(list) => <Card title="Prop accounts" grow onTitle={() => navigate('/prop')}>{list}</Card>} empty={null} />,
           }} />

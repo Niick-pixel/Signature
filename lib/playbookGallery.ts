@@ -17,12 +17,6 @@ import type { Trade } from './types';
 export const GALLERY_GRADES = ['A+', 'A'] as const;
 export type GalleryGrade = (typeof GALLERY_GRADES)[number];
 
-export interface GalleryItem {
-  id: string; date: string; account: string; world: 'real' | 'backtest'; setup: string; direction: string;
-  grade: GalleryGrade; r: number | null; outcome: string; shot: string; drawing: DrawItem[] | null;
-}
-export interface GalleryGroup { setup: string; items: GalleryItem[]; aplus: number }
-
 const shotOf = (t: Trade) => (t.screenshot_path && t.screenshot_path.trim() ? t.screenshot_path : null);
 
 /** A+ and A trades, taken, every rule kept, with a chart. Newest first. */
@@ -30,18 +24,6 @@ export function galleryTrades(trades: readonly Trade[], clean: (t: Trade) => boo
   return trades.filter((t) => !t.deleted_at && !isHypothetical(t.account) && isTaken(t.outcome) && t.status !== 'Planned'
     && shotOf(t) && (GALLERY_GRADES as readonly string[]).includes(effectiveGrade(t)) && clean(t))
     .sort((a, b) => b.date.localeCompare(a.date));
-}
-
-export function galleryGroups(trades: readonly Trade[], clean: (t: Trade) => boolean, drawings: Readonly<Record<string, { items: unknown[] }>> = {}): GalleryGroup[] {
-  const by = new Map<string, GalleryItem[]>();
-  for (const t of galleryTrades(trades, clean)) {
-    const shot = shotOf(t) as string;
-    const item: GalleryItem = { id: t.id, date: t.date.slice(0, 10), account: t.account, world: isBacktest(t.account) ? 'backtest' : 'real', setup: t.setup_type,
-      direction: t.direction, grade: effectiveGrade(t) as GalleryGrade, r: t.r_multiple, outcome: t.outcome, shot, drawing: (drawings[shot]?.items as DrawItem[] | undefined) ?? null };
-    by.set(t.setup_type, [...(by.get(t.setup_type) ?? []), item]);
-  }
-  return [...by].map(([setup, items]) => ({ setup, items, aplus: items.filter((i) => i.grade === 'A+').length }))
-    .sort((a, b) => b.items.length - a.items.length);
 }
 
 /** The `k` past A+ charts nearest to a draft being graded, in its own rubric family. Charts only. */

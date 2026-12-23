@@ -1,5 +1,6 @@
 'use client';
 
+import { FitScale } from './FitScale';
 import { accountsText, recordedAll } from '@/lib/tradeCopies';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { TradeWords, V2GradeBlock, V2Summary } from './V2Summary';
@@ -116,6 +117,12 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
   // side arrows step to other trades — the panel follows underneath.
   const [galleryAt, setGalleryAt] = useState<number | null>(null);
   const [shots, setShots] = useState<GalleryShot[]>([]);
+  const shown = trade != null;
+  useEffect(() => {
+    if (!shown) return;
+    document.documentElement.dataset.tradeOpen = '';
+    return () => { delete document.documentElement.dataset.tradeOpen; };
+  }, [shown]);
   useEffect(() => {
     if (!trade) { setShots([]); return; }
     let live = true;
@@ -216,14 +223,18 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, pointerEvents: 'none', transition: scrimExit }}
             transition={spring}
-            onClick={onClose}
+            onClick={(e) => {
+              onClose();
+              // The title bar is darkened with the page (globals.css, data-trade-open); a tap on one of its buttons still counts.
+              document.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest<HTMLElement>('header.titlebar-drag :is(button, a)')).find(Boolean)?.click();
+            }}
             className="fixed inset-0 z-40"
             // A modal scrim darkens in both themes — that is what makes the
             // panel read as lifted off the board.
             style={{ background: 'rgba(0,0,0,0.72)' /* no backdrop blur: see Overlay */ }}
           />
 
-          <div className="pointer-events-none fixed inset-0 z-50 grid grid-rows-[minmax(0,1fr)] place-items-center p-4 pt-14 sm:px-24">
+          <div className="pointer-events-none fixed inset-0 z-50 grid grid-rows-[minmax(0,1fr)] place-items-center p-4 pt-14 sm:px-20 min-[106.25rem]:px-[9.25rem]">
             {/* The trade before and after (← →): the same order as the charts' own arrows. */}
             {onStep && prevLabel != null && (
               <button type="button" aria-label="Previous trade" title="Previous trade (←)" onClick={() => onStep(-1)} data-detail-prev
@@ -242,13 +253,13 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
             <motion.div
               layoutId={`trade-${trade.id}`}
               transition={springSoft}
-              className="glass pointer-events-auto flex max-h-full w-full max-w-[104rem] flex-col lg:h-full rounded-[calc(28px*var(--rk))]"
+              data-trade-window="" className="glass pointer-events-auto flex max-h-full w-full max-w-[122rem] flex-col lg:h-full rounded-[calc(28px*var(--rk))]"
               style={{
                 borderColor: `rgb(${OUTCOME_COLOR[trade.outcome]} / 0.45)`,
                 boxShadow: `var(--shadow-panel), 0 0 60px -16px rgb(${OUTCOME_COLOR[trade.outcome]} / 0.5)`,
                 // A reading surface, not a window: the board behind this panel
                 // was bleeding through the explanation text.
-                background: 'color-mix(in srgb, var(--bg-raised) 88%, transparent)',
+                background: 'color-mix(in srgb, var(--bg-raised) 97%, transparent)',
               }}
             >
               {/* What it is and how it ended: fixed above, while the rest scrolls inside the window. */}
@@ -302,11 +313,11 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
               </header>
 
               {/* The panel holds still and its words scroll inside it: scrolling itself, it left its glass behind. */}
-              <div className="min-h-0 flex-1 overflow-y-auto" data-window-scroll>
+              <FitScale className="min-h-0 flex-1 overflow-y-auto" data-window-scroll="">
               <motion.div
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ ...spring, delay: 0.06 }}
-                className="grid items-start gap-5 px-6 py-4 lg:min-h-full lg:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1.7fr)]"
+                className="grid items-start gap-5 px-6 py-4 lg:min-h-full lg:grid-cols-2 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.75fr)]"
               >
                 {/* Left: what you saw and what you wrote. */}
                 <div className="@container flex min-w-0 flex-col gap-4 self-stretch" data-trade-left>
@@ -581,7 +592,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
 
                 </div>
               </motion.div>
-              </div>
+              </FitScale>
 
               {/* What you can do with it, always in reach. */}
               <footer className="flex flex-wrap items-center gap-3 border-t px-6 py-3" style={{ borderColor: 'var(--glass-stroke)' }} data-trade-actions>

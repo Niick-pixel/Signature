@@ -51,7 +51,7 @@ A time with no zone is refused, not guessed at. Rows with zero volume are closed
 `npm run fetch-bars -- --year 2025 --data "<journal folder>"`, from a clone, still works when Dukascopy lets
 it: they answer scripts with HTTP 429 often enough that Settings does not mention it.
 **Import a folder…** copies in what it, or another computer, wrote. The panel that opened PowerShell for it
-was removed (`db/barsFetch.ts` and `lib/bars/fetchPlan.ts` remain, with their tests).
+was removed.
 
 ## On disk
 

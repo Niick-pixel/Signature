@@ -140,16 +140,13 @@ export function TitleBar() {
     // and lands as the back catches up — keyframes sampled from two springs, played on the compositor.
     const start = { ...from, top: r.top, height: r.height }, end = { left: r.left, top: r.top, width: r.width, height: r.height };
     const { keyframes, duration } = slideKeyframes(start, end, pullFor(start, end));
-    // It lifts into glass for the move and lies flat again once it lands (LiquidEngine, atRest).
+    // It bends for the move and rests once it lands (LiquidEngine, atRest). Its colour is the same in both (globals.css, data-pill).
     const lift = (up: boolean) => {
       if (up) delete el.dataset.lgRest; else el.dataset.lgRest = '';
       window.dispatchEvent(new Event(GLASS_SCAN));
     };
     lift(true);
     const move = el.animate(keyframes, { duration, easing: 'linear' });
-    // Its fill clears as it sets off and is back as it lands, so becoming glass is never a jump.
-    const flat = 'var(--glass-fill-strong)', clear = 'rgb(255 255 255 / 0.03)';
-    el.animate({ '--lg-fill': [flat, clear, clear, flat], offset: [0, 0.14, 0.6, 1] } as PropertyIndexedKeyframes, { duration, easing: 'linear' });
     move.onfinish = () => { if (el.isConnected) lift(false); };
     // The icons between glide to their new places, and the new tab's name comes out from behind its icon.
     navRef.current?.querySelectorAll<HTMLElement>('[data-tab-in]').forEach((n) => {
@@ -267,8 +264,9 @@ export function TitleBar() {
                       data-liquid=""
                       data-lg-sel
                       data-lg-rest=""
+                      data-pill="bar"
                       className="absolute inset-0 rounded-full"
-                      style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)', transformOrigin: '0 0' }}
+                      style={{ transformOrigin: '0 0' }}
                     />
                   )}
                   <span className="relative flex items-center gap-1.5 whitespace-nowrap" data-tab-in={tab.href}>
