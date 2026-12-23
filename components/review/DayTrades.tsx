@@ -3,7 +3,7 @@ import { setupName } from '@/lib/decision';
 import Link from 'next/link';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { GRADE_COLOR } from '@/lib/grade';
-import { OUTCOME_COLOR } from '@/components/whiteboard/TradeNode';
+import { OUTCOME_COLOR } from '@/lib/outcomeColor';
 import type { Trade } from '@/lib/types';
 import { tradeTime } from '@/lib/when';
 import { signed, tradeR } from '@/lib/signed';

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Overlay } from '@/components/ui/Overlay';
 import { Button } from '@/components/ui/Button';
-import { OUTCOME_COLOR } from '@/components/whiteboard/TradeNode';
+import { OUTCOME_COLOR } from '@/lib/outcomeColor';
 import { spring, springSoft } from '@/lib/motion';
 import type { Trade } from '@/lib/types';
 import { tradeDay } from '@/lib/when';

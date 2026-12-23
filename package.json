@@ -21,7 +21,6 @@
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
-    "@xyflow/react": "^12.11.6",
     "electron-updater": "^6.8.9",
     "framer-motion": "^13.2.0",
     "klinecharts": "10.1.1",

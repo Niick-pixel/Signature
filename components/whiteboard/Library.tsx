@@ -20,7 +20,7 @@ import { OPEN_TRADE_KEY } from '@/components/stats/OpenOnBoard';
 import { tradeDay } from '@/lib/when';
 import { DetailPanel } from './DetailPanel';
 import { EMPTY_FILTERS, applyFilters, filtersActive, type Filters } from './Toolbar';
-import { OUTCOME_COLOR } from './TradeNode';
+import { OUTCOME_COLOR } from '@/lib/outcomeColor';
 import { RiskBanner } from './RiskBanner';
 import { DeleteTradeDialog } from './DeleteTradeDialog';
 import { navigate } from '@/lib/nav';

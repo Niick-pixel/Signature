@@ -3553,8 +3553,9 @@ await check('Home: Filters and Cards share one panel, the same size, one at a ti
   expect(JSON.stringify(f) === JSON.stringify(c), `the same place and size: ${JSON.stringify(f)} ${JSON.stringify(c)}`);
   expect(await page.locator('[data-drop-reveal]').count() === 1, 'one panel');
   expect(!(await page.locator('[data-journal-filters]').locator('button').first().isVisible()) && await page.locator('[data-dash-row-editor]').isVisible(), 'Cards shown, Filters put away');
-  await chip.click(); await page.waitForTimeout(400);
-  expect(!(await page.locator('[data-dash-row-editor]').isVisible()) && await page.locator('[data-journal-filters]').locator('button').first().isVisible(), 'and back');
+  await chip.click();
+  await page.waitForSelector('[data-dash-row-editor]', { state: 'hidden', timeout: 4000 });
+  expect(await page.locator('[data-journal-filters]').locator('button').first().isVisible(), 'and back');
   await chip.click();
   await page.waitForSelector('[data-drop-reveal]', { state: 'detached', timeout: 4000 });
   await page.context().close();
@@ -3570,6 +3571,43 @@ await check('The Calendar opens once: the server draws the saved filter, and no 
   await page.waitForSelector('[data-cal-grid]'); await page.waitForTimeout(1500);
   expect(asked.length === 1, `one page: ${asked.join(' | ')}`);
   expect(/Real accounts/.test(await page.locator('[data-merged-header], header').allInnerTexts().then((t) => t.join(' ')) + await page.locator('body').innerText()), 'on the saved filter');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('One focus: Home names the costliest mistake, one press starts its 20 trades, and before stands against after once they are in', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', dashRow: [{ id: 'fix', size: 1 }, { id: 'recent', size: 2 }] });
+  await page.evaluate(async () => { const c = await (await fetch('/api/focus')).json(); if (c.active) await fetch('/api/flaws', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', id: c.active.id, status: 'paused' }) }); });
+  await page.goto(`${BASE}/dashboard`); await page.waitForSelector('[data-focus="pick"]');
+  const named = await page.locator('[data-focus="pick"] > div').first().innerText();
+  await page.click('[data-focus-go="start"]');
+  await page.waitForSelector('[data-focus="running"] [data-focus-squares="0"]', { timeout: 8000 });
+  expect((await page.locator('[data-focus="running"]').innerText()).includes(named), 'the one it named is the one worked on');
+  expect(await page.locator('[data-focus-sides]').count() === 0, 'no before and after while the trades are not in');
+  const running = await page.evaluate(() => fetch('/api/focus').then((r) => r.json()));
+  expect(running.next?.key !== running.active.key, 'one at a time: the next is another');
+  await page.evaluate((id) => fetch('/api/flaws', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', id, status: 'paused' }) }), running.active.id);
+  // Twenty trades later (the counting itself: tests/focus-run).
+  await page.route('**/api/focus', (r) => r.fulfill({ json: { ...running, active: { ...running.active, run: { squares: Array.from({ length: 20 }, (_, i) => i === 3), left: 0, before: { hits: 12, of: 30 }, after: { hits: 1, of: 20 }, verdict: 'less' } } } }));
+  await page.goto(`${BASE}/dashboard`); await page.waitForSelector('[data-focus="less"]');
+  expect(/40%[\s\S]*12 of 30[\s\S]*5%[\s\S]*1 of 20/.test(await page.locator('[data-focus-sides]').innerText()), 'before against after');
+  expect(await page.locator('[data-focus-go="again"]').isVisible(), 'and what next is yours');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Executions: "Log it" opens New trade with the facts of the import, and only those', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 }, { nav: 'top' });
+  await page.goto(`${BASE}/executions`); await page.waitForSelector('[data-executions-page]');
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'fills.csv', mimeType: 'text/csv', buffer: Buffer.from('Fill Time,B/S,filledQty,avgPrice,Contract\n03/10/2026 09:45:00,Sell,2,21000,NQH6\n03/10/2026 09:50:00,Buy,2,20990,NQH6') });
+  await page.waitForSelector('[data-preview="1"]');
+  await page.locator('[data-preview] button', { hasText: 'Log it' }).click();
+  await page.waitForSelector('[data-from-execution]', { timeout: 8000 });
+  const said = await page.locator('[data-from-execution]').innerText();
+  expect(/Short/.test(said) && /NQ/.test(said), `the import is named: ${said}`);
+  // For that one form only.
+  await page.goto(`${BASE}/new`); await page.waitForSelector('[data-sheet]'); await page.waitForTimeout(500);
+  expect(await page.locator('[data-from-execution]').count() === 0, 'the next New trade is empty');
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

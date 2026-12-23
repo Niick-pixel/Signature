@@ -424,6 +424,6 @@ unexamined.
 ## Stack
 
 Next.js (App Router) + TypeScript · SQLite via `node:sqlite` (built into Node —
-no native addon) · Tailwind CSS · Framer Motion · @xyflow/react · Electron.
+no native addon) · Tailwind CSS · Framer Motion · Electron.
 No auth, no cloud, no telemetry (Next's own anonymous telemetry is disabled
 too). One user.

@@ -11,7 +11,7 @@ import { hasOpenFlags } from '@/lib/flags';
 import type { Trade } from '@/lib/types';
 import { press, spring, springBouncy } from '@/lib/motion';
 import { useGlowState } from '@/components/ui/Field';
-import { OUTCOME_COLOR } from './TradeNode';
+import { OUTCOME_COLOR } from '@/lib/outcomeColor';
 import { Slider } from '@/components/ui/Slider';
 
 export interface Filters {

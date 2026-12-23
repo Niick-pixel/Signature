@@ -66,8 +66,6 @@
   --glass-specular: rgba(255, 255, 255, 0.95);
   /* None, on purpose — see .glass. The originals are translucent, not frosted. */
   --glass-blur: none;
-  /* Glass on the whiteboard, where there is no blur — see .react-flow__node below. */
-  --node-fill: rgba(251, 247, 238, 0.94);
 
   /*
     Layered shadows: one tight, one soft. Never a single flat one.
@@ -114,7 +112,6 @@
   --glass-fill-strong: rgba(255, 238, 210, 0.10);
   --glass-stroke: rgba(255, 226, 178, 0.15);
   --glass-specular: rgba(255, 240, 214, 0.44);
-  --node-fill: rgba(36, 30, 22, 0.94);
 
   --shadow-card:
     0 1px 2px rgba(0, 0, 0, 0.55),
@@ -260,7 +257,6 @@
   --glass-stroke: rgba(60, 45, 25, 0.24);
   --glass-specular: transparent;
   --glass-blur: none;
-  --node-fill: rgba(251, 247, 238, 0.98);
   --shadow-card: 0 1px 0 rgba(60, 42, 22, 0.10);
   --shadow-panel: 0 1px 0 rgba(60, 42, 22, 0.12), 0 12px 28px -18px rgba(60, 42, 22, 0.28);
   --accent: 128 34 34;
@@ -302,7 +298,6 @@
   --glass-stroke: rgba(60, 80, 45, 0.14);
   --glass-specular: rgba(255, 255, 250, 0.9);
   --glass-blur: blur(14px) saturate(130%);
-  --node-fill: rgba(247, 247, 237, 0.95);
   --shadow-card: 0 2px 4px rgba(45, 60, 35, 0.06), 0 8px 18px -10px rgba(45, 60, 35, 0.24);
   --shadow-panel: 0 4px 10px rgba(45, 60, 35, 0.08), 0 44px 96px -30px rgba(45, 60, 35, 0.28);
   --accent: 66 98 52;
@@ -332,7 +327,6 @@
   --glass-stroke: rgba(120, 58, 28, 0.22);
   --glass-specular: rgba(255, 250, 242, 0.7);
   --glass-blur: none;
-  --node-fill: rgba(248, 239, 226, 0.98);
   --shadow-card: 0 2px 0 rgba(120, 58, 28, 0.14);
   --shadow-panel: 0 3px 0 rgba(120, 58, 28, 0.16), 0 20px 40px -24px rgba(120, 58, 28, 0.3);
   --accent: 158 62 30;
@@ -365,7 +359,6 @@
   --glass-stroke: rgba(226, 204, 160, 0.15);
   --glass-specular: rgba(240, 226, 196, 0.4);
   --glass-blur: blur(22px) saturate(160%);
-  --node-fill: rgba(24, 30, 46, 0.95);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.6), 0 6px 18px -8px rgba(0, 0, 0, 0.62);
   --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.62), 0 40px 96px -24px rgba(0, 0, 0, 0.85);
   --accent: 218 174 96;
@@ -395,7 +388,6 @@
   --glass-stroke: rgba(22, 30, 42, 0.1);
   --glass-specular: rgba(255, 255, 255, 0.95);
   --glass-blur: blur(16px) saturate(120%);
-  --node-fill: rgba(255, 255, 255, 0.97);
   --shadow-card: 0 1px 2px rgba(20, 28, 40, 0.05), 0 8px 20px -12px rgba(20, 28, 40, 0.18);
   --shadow-panel: 0 4px 10px rgba(20, 28, 40, 0.06), 0 44px 96px -30px rgba(20, 28, 40, 0.22);
   --accent: 47 93 124;
@@ -424,7 +416,6 @@
   --glass-stroke: rgba(30, 32, 38, 0.1);
   --glass-specular: rgba(255, 255, 255, 0.9);
   --glass-blur: blur(18px) saturate(110%);
-  --node-fill: rgba(247, 247, 248, 0.96);
   --shadow-card: 0 2px 4px rgba(25, 27, 32, 0.05), 0 10px 22px -12px rgba(25, 27, 32, 0.2);
   --shadow-panel: 0 4px 10px rgba(25, 27, 32, 0.06), 0 44px 96px -30px rgba(25, 27, 32, 0.24);
   --accent: 59 59 59;
@@ -453,7 +444,6 @@
   --glass-stroke: rgba(236, 238, 242, 0.12);
   --glass-specular: rgba(240, 242, 246, 0.35);
   --glass-blur: blur(20px) saturate(120%);
-  --node-fill: rgba(30, 32, 35, 0.96);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.6), 0 6px 18px -8px rgba(0, 0, 0, 0.6);
   --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.6), 0 40px 96px -24px rgba(0, 0, 0, 0.82);
   --accent: 200 205 212;
@@ -486,7 +476,6 @@
   --glass-stroke: rgba(251, 250, 248, 0.17);
   --glass-specular: rgba(252, 251, 249, 0.42);
   --glass-blur: blur(20px) saturate(112%);
-  --node-fill: rgba(94, 98, 105, 0.97);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.20), 0 6px 18px -8px rgba(0, 0, 0, 0.30);
   --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.20), 0 40px 96px -24px rgba(0, 0, 0, 0.40);
   --accent: 250 234 206;
@@ -660,45 +649,6 @@ h1, h2, h3 { letter-spacing: -0.022em; }
   box-shadow: var(--shadow-card);
 }
 /*
-  No backdrop blur on the whiteboard.
-
-  A backdrop-filter has to re-read and re-blur whatever is behind it every time
-  that changes — and on the board, panning or dragging changes it on every
-  frame, for every card, badge, chip and region at once. Thirty-nine of them
-  took a pan to about twelve frames a second. Inside the canvas the glass is a
-  near-opaque fill instead: it reads as the same frosted surface at rest, and
-  moves as a flat texture. Everywhere outside the board keeps real glass.
-*/
-.react-flow__node .glass,
-.react-flow__node [class*='backdrop-blur'],
-.react-flow__node [style*='backdrop-filter'] {
-  /*
-    Unprefixed only. Written as a prefixed/unprefixed pair, the CSS compiler
-    collapsed the two into just -webkit-backdrop-filter — which Chromium does
-    not read — and the whole override silently did nothing. Electron is
-    Chromium, so the unprefixed property is the one that counts.
-  */
-  backdrop-filter: none !important;
-}
-.react-flow__node .glass {
-  background: var(--node-fill);
-}
-
-/*
-  The board as one moving picture, but only while it moves.
-
-  Promoted to its own layer, a pan slides the already-drawn board instead of
-  repainting it: about a quarter of the paint per frame. Left on permanently,
-  though, the browser keeps the board at the resolution it was first drawn at,
-  and text goes soft after zooming in — so data-moving is set on the canvas
-  while a pan, zoom or drag is under way and cleared the moment it stops, when
-  the board is redrawn crisp at whatever zoom it landed on.
-*/
-[data-moving] .react-flow__viewport {
-  will-change: transform;
-}
-
-/*
   An explicit position beats the glass's own.
 
   .glass sits outside any cascade layer, and unlayered CSS beats every Tailwind
@@ -866,30 +816,6 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
   opacity: 0.55;
 }
 
-/*
-  React Flow's attribution. It stays visible — the library is free to use on the
-  condition that it is — but its default styling is a hardcoded #999 on a
-  50%-white slab, which lands as a pale grey block in dark mode and is close to
-  illegible in both (roughly 1.4:1 against its own background).
-
-  This restyles it into the app's own language and, importantly, raises the
-  contrast rather than lowering it: the point of keeping the credit is that
-  somebody can read it.
-*/
-.react-flow__attribution {
-  background: transparent !important;
-  padding: 4px 10px !important;
-}
-.react-flow__attribution a {
-  color: var(--text-dim) !important;
-  font-size: 10px;
-  letter-spacing: 0.02em;
-  text-decoration: none;
-}
-.react-flow__attribution a:hover {
-  color: var(--text) !important;
-  text-decoration: underline;
-}
 
 /* The desktop shell hides the native title bar; keep content clear of it and
    give the empty strip a drag region so the window still moves. */
@@ -968,9 +894,6 @@ header nav[data-tabs]::-webkit-scrollbar { display: none; }
 [data-reduce-motion='true'] .checkin-ping { animation: none; opacity: 0; }
 /* Motion follows Settings → Reduce motion only (html[data-reduce-motion]), not the OS: Windows reports "reduce" whenever its animation effects are off. */
 
-/* Held invisible while the board regroups, until each card's glide begins. */
-[data-regrouping] .react-flow__node-trade { opacity: 0; }
-
 /*
   Micro-interactions, everywhere.
 
@@ -989,11 +912,11 @@ header nav[data-tabs]::-webkit-scrollbar { display: none; }
 }
 
 /* Every button and link compresses a touch on press and springs back. */
-:where(button, [role='button'], a[href], summary):not(:disabled):not([aria-disabled='true']):not(.react-flow__node *):not([data-no-press]) {
+:where(button, [role='button'], a[href], summary):not(:disabled):not([aria-disabled='true']):not([data-no-press]) {
   transition: transform 260ms var(--ease-bounce), background-color 180ms ease, border-color 180ms ease,
     color 180ms ease, box-shadow 220ms ease, opacity 180ms ease;
 }
-:where(button, [role='button'], a[href], summary):not(:disabled):not([aria-disabled='true']):not(.react-flow__node *):not([data-no-press]):active {
+:where(button, [role='button'], a[href], summary):not(:disabled):not([aria-disabled='true']):not([data-no-press]):active {
   transform: scale(0.965);
   transition-duration: 90ms;
 }
@@ -1004,8 +927,8 @@ header nav[data-tabs]::-webkit-scrollbar { display: none; }
   Both at once meant every Framer frame restarted a CSS transition: forty
   toolbar chips doing that through the tab fade was the switch's stutter.
 */
-:where(button, [role='button'], a[href], summary):not(:disabled):not([aria-disabled='true']):not(.react-flow__node *):not([data-no-press])[style*='border-color'],
-:where(button, [role='button'], a[href], summary):not(:disabled):not([aria-disabled='true']):not(.react-flow__node *):not([data-no-press])[style*='background'] {
+:where(button, [role='button'], a[href], summary):not(:disabled):not([aria-disabled='true']):not([data-no-press])[style*='border-color'],
+:where(button, [role='button'], a[href], summary):not(:disabled):not([aria-disabled='true']):not([data-no-press])[style*='background'] {
   transition-property: transform, box-shadow, opacity;
 }
 

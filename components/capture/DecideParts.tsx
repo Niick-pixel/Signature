@@ -17,6 +17,9 @@ import { INSTRUMENTS, SESSIONS, SHOT_SLOTS, accountLabel, type Account } from '@
 export const LAST_ACCOUNT_KEY = 'signature.lastAccount';
 export const LAST_INSTRUMENT_KEY = 'signature.lastInstrument';
 export const ACCOUNTS: readonly Account[] = ['Backtest (FX Replay)', 'Demo', 'Live', 'Eval', 'Funded'];
+/** The account a trade from an imported execution opens on: the last one used, but never the backtests — it was really traded. */
+export const executionAccount = (last: string | null | undefined): Account =>
+  (last !== ACCOUNTS[0] && (ACCOUNTS as readonly string[]).includes(last ?? '') ? last as Account : 'Live');
 export const faint = { color: 'var(--text-faint)' } as const;
 export const dim = { color: 'var(--text-dim)' } as const;
 export const read = (k: string) => { try { return window.localStorage.getItem(k); } catch { return null; } };

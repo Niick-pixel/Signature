@@ -18,7 +18,7 @@ import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
 import { OPEN_TRADE_KEY } from '@/components/stats/OpenOnBoard';
 import { ShotGallery } from '@/components/whiteboard/ShotGallery';
 import { EntryLine } from './EntryLine';
-import { OUTCOME_COLOR } from '@/components/whiteboard/TradeNode';
+import { OUTCOME_COLOR } from '@/lib/outcomeColor';
 import { outcomeLabel, CONTEXT_FLAG_LIST, SWEEP_TIER_SPEC } from '@/lib/domain';
 import { PLAN_LABEL, type PlanMatch } from '@/lib/planMatch';
 import { tradeWhen } from '@/lib/when';

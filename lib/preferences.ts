@@ -262,7 +262,7 @@ export const DASH_CARD_INFO: Record<DashCard, { label: string; hint: string }> =
   process: { label: 'Process', hint: 'Twelve weeks of process rings as a heatmap, today against its rings, and the streak.' },
   study: { label: 'Study', hint: 'Minutes today, the study streak, flashcards due.' },
   goals: { label: 'Goals', hint: 'Each goal, its streak, and today.' },
-  fix: { label: 'Fix first', hint: 'What costs you most right now, from Analytics. Information, never a signal.' },
+  fix: { label: 'One focus', hint: 'The mistake that costs you most, worked on for 20 trades, then before against after. Information, never a signal.' },
   month: { label: 'This month', hint: 'Every day of the month, by what it made or lost.' },
   news: { label: "Today's news", hint: 'High and medium releases today, in your currencies.' },
   quote: { label: "Today's line", hint: 'The quote of the day, as a card.' },

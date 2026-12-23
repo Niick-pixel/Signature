@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { JournalFilterChip, JournalFilterPanel, useAdoptFromUrl, useJournalFilter, type FilterAccount } from '@/components/filters/JournalFilters';
+import { readPreferences } from '@/lib/preferences';
 import { CALENDAR_KEYS, calendarFilter, type CalendarFilter } from '@/lib/calendarFilter';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 
@@ -23,15 +24,25 @@ export function CalendarFilters({ accounts, title, sub, drawn }: { accounts: Fil
   const path = usePathname();
   const want: Partial<Record<string, string>> = calendarFilter(jf.chosen, jf.world, jf.f);
   const key = JSON.stringify(want);
+  const drawnKey = JSON.stringify(drawn);
+  const synced = useRef(false);
   useEffect(() => {
-    if (adopting()) return;
-    const differs = CALENDAR_KEYS.some((k) => (want[k] ?? '') !== (drawn[k] ?? ''));
-    if (!differs) return;
+    if (adopting()) { synced.current = true; return; }
+    // On a fresh load the saved filter is read after this first runs: until then, what is "wanted" is only the default.
+    if (!synced.current) {
+      const p = readPreferences();
+      if (JSON.stringify(calendarFilter(p.dashAccounts, p.dashWorld, p.dashFilters)) !== key) return;
+      synced.current = true;
+    }
     const q = new URLSearchParams(params.toString());
     for (const k of CALENDAR_KEYS) { const v = want[k]; if (v) q.set(k, v); else q.delete(k); }
-    router.replace(`${path}?${q.toString()}`, { scroll: false });
+    const to = `${path}?${q.toString()}`;
+    if (CALENDAR_KEYS.some((k) => (want[k] ?? '') !== (drawn[k] ?? ''))) router.replace(to, { scroll: false });
+    // Drawn right already: the address says so too, without asking for the page again.
+    else if (q.toString() !== params.toString()) window.history.replaceState(null, '', to);
+    // Again when the page arrives: if the filter changed while it was on its way, the newer one is asked for.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, drawnKey]);
   const chip = <JournalFilterChip filter={jf} open={open} onToggle={() => setOpen((o) => !o)} />;
   return (
     <>

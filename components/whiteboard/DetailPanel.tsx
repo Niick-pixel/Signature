@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
 import { GradeBadge } from '@/components/ui/GradeBadge';
 import { Select } from '@/components/ui/Select';
-import { OUTCOME_COLOR } from './TradeNode';
+import { OUTCOME_COLOR } from '@/lib/outcomeColor';
 import { FlagList } from './FlagList';
 import { TradeRules } from '@/components/review/TradeRules';
 import { History } from './History';

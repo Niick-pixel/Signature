@@ -23,10 +23,9 @@ export function FilterChip({ open, count, onClick, title = 'Filter what this pag
 }
 
 /** The panel: rows of taps, and Clear when anything is filtered. */
-export function FilterPanel({ open, onClear, count, children, className = '', beside }: { open: boolean; onClear?: () => void; count: number; children: React.ReactNode; className?: string;
-  /** Another panel of the same header (Home's Cards): one box holds both, always as tall as the taller, showing one at a time. */
-  beside?: { open: boolean; node: React.ReactNode } }) {
-  const other = Boolean(beside?.open);
+export function FilterPanel({ open, onClear, count, children, className = '', frame }: { open: boolean; onClear?: () => void; count: number; children: React.ReactNode; className?: string;
+  /** A page whose panel holds more than its filters (Home's Cards) draws the box itself, around these rows. */
+  frame?: (filters: React.ReactNode) => React.ReactNode }) {
   const filters = (
     <div className={`grid content-start gap-x-6 gap-y-2.5 px-4 py-3 sm:grid-cols-[auto_1fr] ${className}`}>
       {children}
@@ -38,21 +37,13 @@ export function FilterPanel({ open, onClear, count, children, className = '', be
       )}
     </div>
   );
-  return (
-    // Opens out of the Filters chip, as every menu (DropReveal).
-    <DropReveal open={open || other} card="mb-3 rounded-[calc(18px*var(--rk))]" data-filter-panel={other ? undefined : ''} data-dash-arrange={other ? '' : undefined}>
-      {beside ? (
-        <div className="grid">
-          <Half on={!other}>{filters}</Half>
-          <Half on={other}><div className="px-4 py-3">{beside.node}</div></Half>
-        </div>
-      ) : filters}
-    </DropReveal>
-  );
+  if (frame) return <>{frame(filters)}</>;
+  // Opens out of the Filters chip, as every menu (DropReveal).
+  return <DropReveal open={open} card="mb-3 rounded-[calc(18px*var(--rk))]" data-filter-panel="">{filters}</DropReveal>;
 }
 
-/** One of two panels in the same place: the one not shown still holds its height, out of sight and out of reach. */
-function Half({ on, children }: { on: boolean; children: React.ReactNode }) {
+/** One of two panels in the same grid cell: the one not shown still holds its height, out of sight and out of reach. */
+export function Half({ on, children }: { on: boolean; children: React.ReactNode }) {
   return (
     <div inert={!on} aria-hidden={!on} className="min-w-0 transition-[opacity,visibility] duration-200 [grid-area:1/1]" style={{ opacity: on ? 1 : 0, visibility: on ? 'visible' : 'hidden' }}>
       {children}

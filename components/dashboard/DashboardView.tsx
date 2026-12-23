@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { ReplayDayControl } from '@/components/replay/ReplayPlan';
 import { BarButton } from '@/components/ui/BarButton';
+import { Half } from '@/components/ui/FilterBar';
+import { DropReveal } from '@/components/ui/Motion';
 import { JournalFilterChip, JournalFilterPanel, useJournalFilter } from '@/components/filters/JournalFilters';
 import { useEffect, useState } from 'react';
 import { QuoteOfDay } from '@/components/personal/QuoteOfDay';
@@ -93,7 +95,13 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
       {/* In the title bar there is no room for the quote of the day: it heads the page instead. */}
       {merged && prefs.quoteOnDashboard && <QuoteOfDay inline className="mb-2 max-w-[44rem]" />}
 
-      <JournalFilterPanel filter={jf} accounts={accounts} open={open} beside={{ open: arranging, node: <DashRowEditor /> }} />
+      <JournalFilterPanel filter={jf} accounts={accounts} open={open} frame={(filters) => (
+        // One box for both, always as tall as the taller of the two.
+        <DropReveal open={panel !== null} card="mb-3 rounded-[calc(18px*var(--rk))]" inner="grid" data-filter-panel={arranging ? undefined : ''} data-dash-arrange={arranging ? '' : undefined}>
+          <Half on={!arranging}>{filters}</Half>
+          <Half on={arranging}><div className="px-4 py-3"><DashRowEditor /></div></Half>
+        </DropReveal>
+      )} />
 
       {d.total.trades === 0 ? (
         <div className="glass rounded-[calc(24px*var(--rk))] p-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }} data-dash-empty>

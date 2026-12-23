@@ -17,6 +17,7 @@ import { addDays, mondayOf, RINGS, type DayRings, type Streak } from '@/lib/cons
 import { DASH_CARDS, DASH_CARD_INFO, DASH_ROW_MAX, type DashCard, type DashSlot } from '@/lib/preferences';
 import type { DashboardData } from '@/lib/dashboard';
 import { Card } from './Card';
+import { FocusCard } from './FocusCard';
 import { StudyMeter } from '@/components/study/StudyMeter';
 import type { StudyTotals } from '@/lib/study';
 import { useLiveTick } from '@/lib/useLive';
@@ -44,7 +45,7 @@ export function DashRow({ slots, builtIn, d, money }: {
       case 'process': return <ProcessCard />;
       case 'study': return <StudyCard />;
       case 'goals': return <GoalsCard />;
-      case 'fix': return <FixCard />;
+      case 'fix': return <FocusCard />;
       case 'month': return <MonthCard d={d} money={money} />;
       case 'news': return <NewsCard />;
       case 'quote': return <QuoteCard />;
@@ -368,27 +369,6 @@ function GoalsCard() {
             </motion.li>
           ))}
         </ul>
-      )}
-    </Card>
-  );
-}
-
-/** Fix first: the leak from Stats. Information about a habit — never a setup to take. */
-function FixCard() {
-  const [p, setP] = useState<{ leak: { label: string; clear: boolean; costR: number; n: number; experiment: string | null } | null; trades: number } | null>(null);
-  const live = useLiveTick();
-  useEffect(() => { void getJson<NonNullable<typeof p>>('/api/study/plan').then(setP); }, [live]);
-  if (!p) return null;
-  return (
-    <Card title="Fix first" note={p.leak ? (p.leak.clear ? 'from Analytics' : 'not proven yet') : undefined} onTitle={() => navigate('/study')}>
-      {!p.leak ? <Empty>{p.trades < 5 ? 'Shows up after a few settled trades.' : 'Nothing costs you clearly more than the rest.'}</Empty> : (
-        <div data-dash-fix>
-          <div className="text-[13.5px] font-semibold leading-snug">{p.leak.label}</div>
-          <div className="mt-0.5 text-[11.5px]" style={{ color: 'var(--text-dim)' }}>
-            about <span style={{ color: 'rgb(var(--outcome-loss))' }}>{Math.abs(p.leak.costR).toFixed(2)}R</span> each time · {p.leak.n} trades
-          </div>
-          {p.leak.experiment && <p className="mt-1.5 line-clamp-2 text-[11.5px]" style={faint}>{p.leak.experiment}</p>}
-        </div>
       )}
     </Card>
   );

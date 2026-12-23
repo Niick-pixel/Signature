@@ -17,7 +17,7 @@ import { ShotWithDrawing } from '@/components/drawing/ShotWithDrawing';
 import type { DrawItem } from '@/lib/drawing';
 import { HonestyCard, Rotator, TradeNotes } from './TradeNotes';
 import { ExplanationField } from './ExplanationField';
-import { ACCOUNTS, CAUTION, CONFIDENCES, CloseButton, CloseDialog, DecideButton, FreshButton, HeaderStrip, Key, LAST_ACCOUNT_KEY, LAST_INSTRUMENT_KEY, LETTER_TONE, LOSS, NEUTRAL, RubricRow, SetupContext, Timer, TradeCharts, WIN, confidenceTone, dim, directionTone, faint, localNow, noop, pad, read, write, type Keep } from './DecideParts';
+import { executionAccount, ACCOUNTS, CAUTION, CONFIDENCES, CloseButton, CloseDialog, DecideButton, FreshButton, HeaderStrip, Key, LAST_ACCOUNT_KEY, LAST_INSTRUMENT_KEY, LETTER_TONE, LOSS, NEUTRAL, RubricRow, SetupContext, Timer, TradeCharts, WIN, confidenceTone, dim, directionTone, faint, localNow, noop, pad, read, write, type Keep } from './DecideParts';
 import { CustomDecideStep, LockedCustomStep1 } from './CustomDecide';
 import { AnswerLines, RubricSwitch } from './CustomSteps';
 import { gradeCustom, type CustomRubric } from '@/lib/customRubric';
@@ -33,6 +33,7 @@ import { scenarioLine as prepLine } from '@/lib/prep';
 import { PLAN_ACCOUNTS, PLAN_PREFILL, noBiasCap, planPrefill, prepPrefill, replayTradeDate, type PlanPrefillEvent, type PlanSource } from '@/lib/replay';
 import { closeCapture } from '@/lib/nav';
 import { clearCarry, readCarry, writeCarry } from '@/lib/backtestSession';
+import { clearExecution, readExecution, type FromExecution } from '@/lib/fromExecution';
 import { press, spring, springSoft, riseIn } from '@/lib/motion';
 import {
   BACKTEST, BACKTEST_REASON, INSTRUMENTS, MANAGEMENTS, SHOT_SLOTS,
@@ -55,7 +56,7 @@ import {
   New trade, rubric v2 (4 rows): Step 1 decides against a clock, Step 2
   writes the outcome. The record is saved at Step 1; Step 2 can follow now
   or later (an outcome-pending trade counts nowhere until it is written).
-  Old trades keep the old form (NewTradeForm).
+  Old trades are edited on their own form (OldTradeForm).
 */
 
 // Built once: a list made inside the component is a new array every tick of the clock.
@@ -90,6 +91,10 @@ export function DecisionFlow({ trade, onNext, rubrics = [], activeRubric = null 
   const switcher = (go: (then: () => void) => void, keep: Keep) => (
     <RubricSwitch rubrics={rubrics} value={rubric?.id ?? null} onPick={(id) => go(() => { setRubricId(id); restart(keep); })} />
   );
+  // "Log it" on an imported execution: what the platform knows. Starting fresh drops it.
+  const [imported] = useState<FromExecution | null>(() => (trade || typeof window === 'undefined' ? null : readExecution()));
+  useEffect(() => { clearExecution(); }, []);
+  const facts = fresh.n === 0 ? imported : null;
   // Inside the sheet (or arriving through an animated navigation) the entrance is played for the card —
   // as glass, by the drop's flight, which moves this very element: a rise-in of its own would fight it for
   // the transform every frame (a flicker) and fade the glass off what it refracts. As NewTradeForm.
@@ -99,16 +104,21 @@ export function DecisionFlow({ trade, onNext, rubrics = [], activeRubric = null 
     <motion.div {...riseIn} initial={entered ? false : riseIn.initial} transition={springSoft} data-sheet data-decision-flow={saved ? view : 'decide'}
       // Fills the window below the title bar: the columns stretch to the bottom instead of stopping short.
       className="glass mx-auto flex flex-col rounded-[calc(28px*var(--rk))] p-5 sm:p-6 lg:min-h-[calc(100dvh-var(--titlebar-h,2.75rem)-2rem)]">
+      {facts && !saved && (
+        <p className="mb-2 text-[11.5px]" style={{ color: 'var(--text-dim)' }} data-from-execution>
+          From your import: {facts.date.replace('T', ' ')} · {facts.instrument} {facts.direction} · {facts.contracts} contract{facts.contracts === '1' ? '' : 's'}. Check the account; the size{facts.pnl ? ' and P&L are' : ' is'} filled in on Step 2.
+        </p>
+      )}
       {saved ? (
         <>
           {view === 'locked' && (saved.rubric_record ? <LockedCustomStep1 trade={saved} onForward={() => setView('outcome')} onEdited={setSaved} />
             : <LockedStep1 trade={saved} onForward={() => setView('outcome')} onEdited={setSaved} />)}
           <div className={view === 'locked' ? 'hidden' : 'flex flex-1 flex-col'}>
-            <OutcomeStep trade={saved} onNext={onNext} onBack={() => setView('locked')} />
+            <OutcomeStep trade={saved} imported={facts} onNext={onNext} onBack={() => setView('locked')} />
           </div>
         </>
-      ) : rubric ? <CustomDecideStep key={fresh.n} rubric={rubric} keep={fresh.keep} onSaved={setSaved} onFresh={restart} switcher={switcher} />
-        : <DecideStep key={fresh.n} keep={fresh.keep} onSaved={setSaved} onFresh={restart} switcher={rubrics.length ? switcher : undefined} />}
+      ) : rubric ? <CustomDecideStep key={fresh.n} imported={facts} rubric={rubric} keep={fresh.keep} onSaved={setSaved} onFresh={restart} switcher={switcher} />
+        : <DecideStep key={fresh.n} imported={facts} keep={fresh.keep} onSaved={setSaved} onFresh={restart} switcher={rubrics.length ? switcher : undefined} />}
     </motion.div>
   );
 }
@@ -116,7 +126,7 @@ export function DecisionFlow({ trade, onNext, rubrics = [], activeRubric = null 
 /* ═════════════════════════ Step 1 — Decide ═════════════════════════ */
 
 
-function DecideStep({ onSaved, onFresh, keep, switcher }: { onSaved: (t: Trade) => void; onFresh: (keep: Keep) => void; keep: Keep | null;
+function DecideStep({ onSaved, onFresh, keep, switcher, imported }: { imported: FromExecution | null; onSaved: (t: Trade) => void; onFresh: (keep: Keep) => void; keep: Keep | null;
   /** The rubric picker, when there is a rubric of your own to pick. */
   switcher?: (go: (then: () => void) => void, keep: Keep) => React.ReactNode }) {
   const { prefs } = usePreferences();
@@ -139,18 +149,19 @@ function DecideStep({ onSaved, onFresh, keep, switcher }: { onSaved: (t: Trade) 
     if (planAsk?.source === 'replay') return BACKTEST;
     const asked = query.get('account');
     if (planAsk?.source === 'prep' && asked && (PLAN_ACCOUNTS as readonly string[]).includes(asked)) return asked as Account;
+    if (imported) return executionAccount(read(LAST_ACCOUNT_KEY));
     // ?test=1: opened from a strategy's page to log a backtest of it.
     const last = keep?.account ?? (query.get('test') === '1' ? BACKTEST : null) ?? carry?.account ?? read(LAST_ACCOUNT_KEY);
     return (ACCOUNTS as readonly string[]).includes(last ?? '') ? last as Account : BACKTEST;
   });
   const backtest = account === BACKTEST;
   const [instrument, setInstrument] = useState(() => {
-    const last = keep?.instrument ?? carry?.instrument ?? read(LAST_INSTRUMENT_KEY);
+    const last = keep?.instrument ?? imported?.instrument ?? carry?.instrument ?? read(LAST_INSTRUMENT_KEY);
     return (INSTRUMENTS as readonly string[]).includes(last ?? '') ? last! : 'NQ';
   });
   // NY AM unless "Save & next" carried the replay's session over.
   const [session, setSession] = useState<string>(() => keep?.session ?? carry?.session ?? 'NY AM');
-  const [direction, setDirection] = useState<'Long' | 'Short' | null>(null);
+  const [direction, setDirection] = useState<'Long' | 'Short' | null>(imported?.direction ?? null);
   const [picked, setPicked] = useState<Scenario | null>(null);
   const [leg, setLeg] = useState<LegLocation | null>(null);
   // The singular-gap gate: no default, tapped every time (true = one gap).
@@ -305,7 +316,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher }: { onSaved: (t: Trade) 
     const reason = backtest ? BACKTEST_REASON : grade.letter === 'A+' || grade.letter === 'A' ? 'Rules-based (A+ setup)' : 'Rules-based (B setup)';
     const payload = {
       // On a replay day the trade carries the replayed date, at the session's usual time.
-      date: day ? replayTradeDate(day.replay_date, session) : localNow(), undated: false, replay_day_id: day?.id ?? null, instrument, direction: direction ?? 'Long', session,
+      date: day ? replayTradeDate(day.replay_date, session) : imported?.date ?? localNow(), undated: false, replay_day_id: day?.id ?? null, instrument, direction: direction ?? 'Long', session,
       macro_time: false, macro_time_auto: true, reason, setup_type: carry?.setupType ?? 'iFVG',
       htf_bias: scenario === 'A' ? 'With bias' : scenario === 'B' ? 'Against bias' : 'No bias defined',
       premium_discount: leg === 'EQ' || !leg ? 'Equilibrium' : leg,
@@ -341,7 +352,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher }: { onSaved: (t: Trade) 
       setSaving(false);
       setError(e instanceof Error ? e.message : 'Could not save the decision.');
     }
-  }, [alsoOn, startedAt, timed, limit, grade, scoredAt, backtest, instrument, direction, session, carry, scenario, leg, target, rows, plannedR, entry, confidence, account, slots, onSaved, gap, htfOrigin, day]);
+  }, [alsoOn, startedAt, timed, limit, grade, scoredAt, backtest, instrument, direction, session, carry, scenario, leg, target, rows, plannedR, entry, confidence, account, slots, onSaved, gap, htfOrigin, day, imported]);
 
   const owedText = owed.join(', ');
   const decide = useCallback((choice: 'take' | 'pass') => {
@@ -672,7 +683,7 @@ const V2_MANAGEMENTS = MANAGEMENTS.filter((m) => m !== 'Other');
 const NOT_REGRADED = 'none';
 const num = (s: string) => (s.trim() === '' || !Number.isFinite(Number(s)) ? null : Number(s));
 
-function OutcomeStep({ trade, onNext, onBack }: { trade: Trade; onNext?: () => void; onBack: () => void }) {
+function OutcomeStep({ trade, onNext, onBack, imported }: { trade: Trade; imported: FromExecution | null; onNext?: () => void; onBack: () => void }) {
   const decision = (trade.decision ?? 'take') as Decision;
   const taken = decision === 'take';
   // When and where, put right here (Step 1 is a rush): the account it was really on, and when it really happened.
@@ -693,8 +704,8 @@ function OutcomeStep({ trade, onNext, onBack }: { trade: Trade; onNext?: () => v
   const first = trade.outcome_at == null;
   const [ended, setEnded] = useState<Ended | null>(trade.outcome_at && taken ? (trade.outcome === 'Win' && trade.partial_win ? 'Partial win' : trade.outcome as Ended) : null);
   const [r, setR] = useState(trade.r_multiple != null && taken ? String(trade.r_multiple) : '');
-  const [pnl, setPnl] = useState(trade.pnl_dollars != null ? String(trade.pnl_dollars) : '');
-  const [contracts, setContracts] = useState(trade.contracts != null ? String(trade.contracts) : '');
+  const [pnl, setPnl] = useState(trade.pnl_dollars != null ? String(trade.pnl_dollars) : imported?.pnl ?? '');
+  const [contracts, setContracts] = useState(trade.contracts != null ? String(trade.contracts) : imported?.contracts ?? '');
   const [mfe, setMfe] = useState(trade.mfe_r != null ? String(trade.mfe_r) : '');
   // No longer asked on Step 2: a trade that had it keeps it.
   const [reached1R] = useState<boolean | null>(trade.reached_1r);

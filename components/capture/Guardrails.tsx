@@ -89,31 +89,6 @@ export function ConfidenceNotice({ confidence, ctx, taken, onPass }: {
   );
 }
 
-export function LateNotice({ ctx, backtest, compact = false }: { ctx: GuardContext | null; backtest: boolean; compact?: boolean }) {
-  const late = backtest && new Date().getHours() >= 21;
-  if (!late) return null;
-  const n = ctx?.lateNight;
-  const day = n ? new Date(`${n.day}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : null;
-  // A pill beside the Path banner: in sight, without pushing the form down.
-  if (compact) {
-    return (
-      <span data-notice="late-replay" className="glass inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[11px]"
-        title={n ? `Your ${day} night had ${n.breaks} rule break${n.breaks === 1 ? '' : 's'} in ${n.trades} trade${n.trades === 1 ? '' : 's'}.` : 'Tired replays are where the rules slip.'}
-        style={{ borderColor: 'rgb(var(--amber) / 0.45)', color: 'rgb(var(--amber))' }}>
-        <span aria-hidden>☾</span>
-        <span className="truncate">Late replay{n ? ` · ${day}: ${n.breaks} break${n.breaks === 1 ? '' : 's'} / ${n.trades}` : ''}</span>
-      </span>
-    );
-  }
-  return (
-    <Notice id="late-replay">
-      <b>Late replays.</b>{' '}
-      {n ? `Your ${day} night had ${n.breaks} rule break${n.breaks === 1 ? '' : 's'} in ${n.trades} trade${n.trades === 1 ? '' : 's'}.`
-        : 'Tired replays are where the rules slip.'}
-    </Notice>
-  );
-}
-
 /* ---------------------------------------------------------- target check */
 
 export interface TargetCheckState {

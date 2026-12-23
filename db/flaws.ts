@@ -92,7 +92,7 @@ export interface Deck {
     split: ReturnType<typeof coverSplit>;
     verdict: string;
   };
-  active: { work: FlawWork; flaw: DeckFlaw | null; title: string; progress: Progress } | null;
+  active: { work: FlawWork; flaw: DeckFlaw | null; title: string; progress: Progress; /** Every trade logged since it started, oldest first: did the flaw show? */ run: boolean[] } | null;
   flaws: DeckFlaw[];
   gaps: DeckGap[];
   done: Array<{ key: string; title: string; status: WorkStatus; ended_at: string | null; before: number | null; after: number | null; snoozeLeft: number | null }>;
@@ -163,7 +163,8 @@ function flawDeckUncached(source: DeckSource): Deck {
   let activeCard: Deck['active'] = null;
   if (active) {
     const f = found.find((x) => x.key === active.flaw_key);
-    activeCard = { work: active, flaw: f ? deckFlaw(f) : null, title: f?.title ?? titleOf(active.flaw_key), progress: progress(active, byLogged, hitTest(active.flaw_key, inputs)) };
+    activeCard = { work: active, flaw: f ? deckFlaw(f) : null, title: f?.title ?? titleOf(active.flaw_key), progress: progress(active, byLogged, hitTest(active.flaw_key, inputs)),
+      run: byLogged.filter((t) => t.created_at >= active.started_at).map(hitTest(active.flaw_key, inputs)) };
   }
 
   const recent = settled.slice(-30);

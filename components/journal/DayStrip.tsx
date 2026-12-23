@@ -3,7 +3,7 @@
 import { V2Mark } from '@/components/ui/V2Mark';
 import Link from 'next/link';
 import { GRADE_COLOR } from '@/lib/grade';
-import { OUTCOME_COLOR } from '@/components/whiteboard/TradeNode';
+import { OUTCOME_COLOR } from '@/lib/outcomeColor';
 import type { Outcome } from '@/lib/domain';
 import type { GradeLetter } from '@/lib/grade';
 import { signed, tradeR } from '@/lib/signed';

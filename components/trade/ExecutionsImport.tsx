@@ -11,7 +11,7 @@ import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { SETTINGS_TOGGLE } from '@/components/shell/Shortcuts';
 import { useConfirm } from '@/components/ui/Confirm';
 import { PLATFORMS, PLATFORM_LABEL, SOURCE_ZONES, SOURCE_ZONE_LABEL, type ExecutionRow, type Platform, type RoundTrip, type SourceZone } from '@/lib/executions';
-import { hasRealDraft, seedDraft } from '@/lib/draft';
+import { writeExecution } from '@/lib/fromExecution';
 import { navigate } from '@/lib/nav';
 
 interface PreviewTrip extends RoundTrip { known: boolean; linkedTo: string | null; suggestion: { tradeId: string; minutes: number } | null }
@@ -83,15 +83,9 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
     router.refresh();
   };
 
-  const logIt = async (e: { entryAt: string; instrument: string; direction: string; qty: number; gross: number | null; fees: number | null }) => {
-    if (hasRealDraft() && !(await confirm({
-      title: 'Use the half-written trade?', body: 'Its time, instrument, direction, size and P&L will be set from this execution. What you wrote stays.', action: 'Fill it in', danger: false,
-    }))) return;
+  const logIt = (e: { entryAt: string; instrument: string; direction: string; qty: number; gross: number | null; fees: number | null }) => {
     const net = e.gross == null ? null : e.gross - (prefs.importPnlAfterFees ? e.fees ?? 0 : 0);
-    seedDraft({
-      date: e.entryAt.slice(0, 16), undated: false, instrument: e.instrument, direction: e.direction,
-      contracts: String(e.qty), ...(net != null ? { pnlDollars: net.toFixed(2), outcome: net > 0 ? 'Win' : net < 0 ? 'Loss' : 'Breakeven' } : {}),
-    }, net != null ? ['instrument', 'direction', 'outcome'] : ['instrument', 'direction']);
+    writeExecution({ date: e.entryAt.slice(0, 16), instrument: e.instrument, direction: e.direction === 'Short' ? 'Short' : 'Long', contracts: String(e.qty), pnl: net == null ? null : net.toFixed(2) });
     navigate('/new');
   };
 

@@ -20,6 +20,7 @@ import { useReplay } from '@/components/replay/ReplayPlan';
 import { replayTradeDate } from '@/lib/replay';
 import { closeCapture } from '@/lib/nav';
 import { clearCarry, readCarry } from '@/lib/backtestSession';
+import type { FromExecution } from '@/lib/fromExecution';
 import { press, spring } from '@/lib/motion';
 import { BACKTEST, BACKTEST_REASON, INSTRUMENTS, SHOT_SLOTS, type Account } from '@/lib/domain';
 import { playChime } from '@/lib/chime';
@@ -30,12 +31,13 @@ import { CAPTURE_OUTSIDE } from './CaptureSheet';
 import { ShotSlots, type SlotFiles } from './ShotSlots';
 import { TradeNotes } from './TradeNotes';
 import { CustomGradeChip, FactFields, GradedSteps, gradedSteps } from './CustomSteps';
-import {
+import { executionAccount,
   ACCOUNTS, CAUTION, CONFIDENCES, CloseButton, CloseDialog, DecideButton, FreshButton, HeaderStrip, Key, LAST_ACCOUNT_KEY, LAST_INSTRUMENT_KEY, LOSS,
   SetupContext, Timer, TradeCharts, WIN, confidenceTone, dim, directionTone, faint, localNow, noop, read, write, type Keep,
 } from './DecideParts';
 
-export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher }: {
+export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher, imported }: {
+  imported: FromExecution | null;
   rubric: CustomRubric; onSaved: (t: Trade) => void; onFresh: (keep: Keep) => void; keep: Keep | null;
   /** The rubric picker; picking calls back, and the step asks first when something is answered. */
   switcher: (go: (then: () => void) => void, keep: Keep) => React.ReactNode;
@@ -50,16 +52,17 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher }: {
   // ?test=1: opened from a strategy's page to log a backtest of it.
   const testing = useSearchParams().get('test') === '1';
   const [account, setAccount] = useState<Account>(() => {
+    if (imported) return executionAccount(read(LAST_ACCOUNT_KEY));
     const last = keep?.account ?? (testing ? BACKTEST : null) ?? carry?.account ?? read(LAST_ACCOUNT_KEY);
     return (ACCOUNTS as readonly string[]).includes(last ?? '') ? last as Account : BACKTEST;
   });
   const backtest = account === BACKTEST;
   const [instrument, setInstrument] = useState<string>(() => {
-    const last = keep?.instrument ?? carry?.instrument ?? read(LAST_INSTRUMENT_KEY);
+    const last = keep?.instrument ?? imported?.instrument ?? carry?.instrument ?? read(LAST_INSTRUMENT_KEY);
     return (INSTRUMENTS as readonly string[]).includes(last ?? '') ? last! : 'NQ';
   });
   const [session, setSession] = useState<string>(() => keep?.session ?? carry?.session ?? 'NY AM');
-  const [direction, setDirection] = useState<'Long' | 'Short' | null>(null);
+  const [direction, setDirection] = useState<'Long' | 'Short' | null>(imported?.direction ?? null);
   const [planned, setPlanned] = useState<string | null>(null);
   const [confidence, setConfidence] = useState<number | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
@@ -117,7 +120,7 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher }: {
     const end = Date.now();
     const reason = backtest ? BACKTEST_REASON : grade.letter === 'A+' || grade.letter === 'A' ? 'Rules-based (A+ setup)' : 'Rules-based (B setup)';
     const payload = {
-      date: day ? replayTradeDate(day.replay_date, session) : localNow(), undated: false, replay_day_id: day?.id ?? null,
+      date: day ? replayTradeDate(day.replay_date, session) : imported?.date ?? localNow(), undated: false, replay_day_id: day?.id ?? null,
       instrument, direction: direction ?? 'Long', session, macro_time: false, macro_time_auto: true, reason,
       setup_type: 'Other', htf_bias: 'No bias defined', premium_discount: 'Equilibrium', target_type: 'Other',
       planned_rr: planned, confidence_at_entry: confidence,
