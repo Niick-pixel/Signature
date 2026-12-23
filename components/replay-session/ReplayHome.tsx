@@ -59,7 +59,7 @@ export function ReplayHome({ overview, days, error, onStart, onOpen, onChanged }
           <ReplaySetup files={files} over={over} days={days} />
         </>
       ) : (
-        <section className="rounded-[calc(20px*var(--rk))] border p-7 text-center" style={card}>
+        <section className="glass rounded-[calc(20px*var(--rk))] p-7 text-center">
           <h2 className="text-[24px] font-semibold tracking-tight">{overview?.open ? `Session #${overview.open.number} is waiting` : overview ? `Session #${overview.played + 1}` : 'Replay'}</h2>
           <p className="mt-1.5 text-[13px]" style={dim}>{overview?.open ? 'It picks up on the minute you left it.' : 'A real day, picked at random. No date until it ends.'}</p>
           <div className="mt-5 flex justify-center">

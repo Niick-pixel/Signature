@@ -1,4 +1,5 @@
 'use client';
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { BarButton } from '@/components/ui/BarButton';
 
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
@@ -73,7 +74,7 @@ export function DailyReviewForm({ day, existing, tradesOnDay }: {
 
   // The header's actions, once: in the title bar (side rail) or in the page's own header row.
   const headActions = (<>
-        <div className="flex shrink-0 gap-2">
+        <GlassStrip className="mr-[3px] flex shrink-0 gap-2">
           <BarButton kind="icon" title="The day before" onClick={() => shift(-1)}>←</BarButton>
           <BarButton kind="icon" title="The day after" onClick={() => shift(1)}>→</BarButton>
           {/*
@@ -93,7 +94,7 @@ export function DailyReviewForm({ day, existing, tradesOnDay }: {
           >
             Close
           </BarButton>
-        </div>
+        </GlassStrip>
   </>);
   return (
     <motion.div {...riseIn} transition={spring} className="glass rounded-[calc(28px*var(--rk))] p-7 sm:p-9">

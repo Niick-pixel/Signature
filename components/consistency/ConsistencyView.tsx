@@ -1,5 +1,6 @@
 'use client';
 
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 
 import { SwapIn } from '@/components/ui/Motion';
@@ -55,13 +56,13 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
 
   // The header's actions, once: in the title bar (side rail) or in the page's own header row.
   const headActions = (<>
-        <div className="flex items-center gap-1.5 text-[12px]">
+        <GlassStrip className="mr-[3px] flex items-center gap-1.5 text-[12px]">
           <NavButton onClick={() => setMonday(addDays(monday, -7))} label="Previous week">‹</NavButton>
           <span className="min-w-[9.5rem] text-center font-medium tabular-nums" data-consistency-week={monday}>
             {monday === thisWeek ? 'This week' : `${fmt(monday)} – ${fmt(addDays(monday, 4))}`}
           </span>
           <NavButton onClick={() => setMonday(addDays(monday, 7))} label="Next week" disabled={monday >= thisWeek}>›</NavButton>
-        </div>
+        </GlassStrip>
   </>);
   return (
     <div data-consistency>

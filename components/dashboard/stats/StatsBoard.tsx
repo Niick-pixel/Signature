@@ -1,5 +1,6 @@
 'use client';
 
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -320,10 +321,12 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
               <span className="text-[11.5px]" style={{ color: ed.status.kind === 'error' ? 'rgb(var(--outcome-loss))' : 'var(--text-faint)' }} data-save-status>
                 {ed.status.kind === 'saving' ? 'Saving…' : ed.status.kind === 'saved' ? 'Saved' : ed.status.kind === 'error' ? ed.status.text : 'Drag to move · corner to resize · drop on a tile to stack'}
               </span>
+              <GlassStrip className="flex items-center gap-1.5">
               <BarButton kind="window" on={panel === 'gallery'} onClick={() => setPanel(panel === 'gallery' ? null : 'gallery')} data-open-gallery>Add widget</BarButton>
               <BarButton kind="icon" onClick={ed.undo} disabled={!ed.canUndo} title="Undo (Ctrl+Z)" className="disabled:opacity-40" data-undo>↶</BarButton>
               <BarButton kind="icon" onClick={ed.redo} disabled={!ed.canRedo} title="Redo (Ctrl+Shift+Z)" className="disabled:opacity-40" data-redo>↷</BarButton>
               <BarButton kind="window" on={panel === 'board'} onClick={() => setPanel(panel === 'board' ? null : 'board')} data-open-board-settings>Board</BarButton>
+              </GlassStrip>
               <BarButton kind="primary" onClick={() => { setEditing(false); setPanel(null); setSelected(null); router.refresh(); }} data-done>Done</BarButton>
   </>);
   // The journal's one filter (components/filters/JournalFilters), the same rows as the Dashboard and the Calendar.
@@ -381,8 +384,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
             {!editing && hubTabs}
             {(page.boards.length > 1 || editing) && boardTabs}
             <div className="ml-auto flex min-w-0 items-center gap-1.5 [&_[data-save-status]]:max-w-[16rem] [&_[data-save-status]]:truncate">
-              {editing ? editTools : <>{sourceAndPeriod}{editButton}</>}
-              <Menu items={editing ? menu : mergedMenu} />
+              {editing ? <>{editTools}<Menu items={menu} /></> : <GlassStrip className="mr-[3px] flex items-center gap-1.5">{sourceAndPeriod}{editButton}<Menu items={mergedMenu} /></GlassStrip>}
               {importInput}
             </div>
           </div>
@@ -394,14 +396,14 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         {/* One board needs no tabs: they show once there is a second one, or while editing (to add or rename). */}
         {(page.boards.length > 1 || editing) && boardTabs}
         <div className="ml-auto flex flex-wrap items-center gap-2 text-[12px]">
-          {editing ? editTools : (
-            <>
+          {editing ? <>{editTools}<Menu items={menu} /></> : (
+            <GlassStrip className="flex flex-wrap items-center gap-2">
               {sourceAndPeriod}
               <BarLink kind="window" href={href({ open: 'report-compare' })} scroll={false} title="Reports and analytics: compare, breakdowns, time of day, psychology, what if…" data-deep-dives>Deep dives</BarLink>
               {editButton}
-            </>
+              <Menu items={menu} />
+            </GlassStrip>
           )}
-          <Menu items={menu} />
           {importInput}
         </div>
       </header>

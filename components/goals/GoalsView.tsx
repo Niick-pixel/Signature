@@ -4,12 +4,11 @@ import { BarButton } from '@/components/ui/BarButton';
 
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 
-import { AnimatePresence, motion } from 'framer-motion';
-import { exitQuick, spring } from '@/lib/motion';
 import { Reveal } from '@/components/ui/Motion';
 import { useLive } from '@/lib/useLive';
 import { useEffect, useState } from 'react';
 import { CloseX } from '@/components/review/CloseX';
+import { Overlay } from '@/components/ui/Overlay';
 import { useConfirm } from '@/components/ui/Confirm';
 import { localDay } from '@/lib/day';
 import { MISTAKE_TAGS, SESSIONS } from '@/lib/domain';
@@ -107,7 +106,9 @@ export function GoalsView() {
         </div>
       )}
 
-      <AnimatePresence>{adding && <AddGoal key="add" onClose={() => setAdding(false)} onAdded={() => { setAdding(false); load(); }} />}</AnimatePresence>
+      <Overlay open={adding} onClose={() => setAdding(false)} className="w-[34rem] max-w-full max-h-[90vh] overflow-y-auto rounded-[calc(22px*var(--rk))] p-6" surface="var(--bg-raised)">
+        <AddGoal onClose={() => setAdding(false)} onAdded={() => { setAdding(false); load(); }} />
+      </Overlay>
     </div>
   );
 }
@@ -213,9 +214,10 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
   const [busy, setBusy] = useState(false);
   const pick = (k: GoalKind) => { setKind(k); setParams(GOAL_KINDS.find((x) => x.kind === k)!.defaults); };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[data-goal-dialog] [aria-expanded="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); onClose(); } };
+    // Before the Goals window's own Escape, which would close both.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
   const add = async () => {
     setBusy(true);
@@ -226,11 +228,7 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
   const fieldStyle = { background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)', color: 'var(--text)' };
 
   return (
-    <motion.div className="fixed inset-0 z-[70] grid place-items-center p-4" style={{ background: 'rgba(0,0,0,0.35)' }} onClick={onClose}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: exitQuick }}>
-      <motion.div role="dialog" aria-label="New goal" className="w-[34rem] max-w-full rounded-[calc(22px*var(--rk))] p-6" style={{ background: 'var(--bg-raised)', boxShadow: 'var(--shadow-panel)' }}
-        initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.98, transition: exitQuick }} transition={spring}
-        onClick={(e) => e.stopPropagation()} data-goal-dialog>
+    <div role="group" aria-label="New goal" data-goal-dialog>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-[17px] font-semibold tracking-tight">New goal</h2>
           <CloseX onClick={onClose} label="Close (Esc)" />
@@ -239,7 +237,7 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
           {GOAL_KINDS.map((k) => (
             <button key={k.kind} type="button" onClick={() => pick(k.kind)} data-goal-kind={k.kind}
               className="rounded-[calc(12px*var(--rk))] px-3 py-2 text-left"
-              style={kind === k.kind ? { background: 'var(--text)', color: 'var(--bg)' } : { background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
+              style={kind === k.kind ? { background: 'rgb(var(--accent) / 0.16)', border: '1px solid rgb(var(--accent) / 0.55)', color: 'var(--text)' } : { background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
               <div className="text-[12.5px] font-semibold">{k.label}</div>
               <div className="text-[10.5px] opacity-75">{k.hint}</div>
             </button>
@@ -253,7 +251,7 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
                 const on = (params.sessions ?? []).includes(s);
                 return (
                   <button key={s} type="button" onClick={() => setParams({ ...params, sessions: on ? (params.sessions ?? []).filter((x) => x !== s) : [...(params.sessions ?? []), s] })}
-                    className="rounded-full px-3 py-1 text-[11.5px]" style={on ? { background: 'var(--text)', color: 'var(--bg)' } : fieldStyle}>{s}</button>
+                    className="rounded-full px-3 py-1 text-[11.5px]" style={on ? { background: 'rgb(var(--accent) / 0.16)', border: '1px solid rgb(var(--accent) / 0.55)', color: 'var(--text)' } : fieldStyle}>{s}</button>
                 );
               })}
             </div>
@@ -293,9 +291,8 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
         <div className="mt-5 flex items-center justify-between gap-3">
           <span className="text-[12px]" style={{ color: 'var(--text-dim)' }}>“{spec.title(params)}”</span>
           <button type="button" onClick={add} disabled={busy} data-goal-save
-            className="rounded-full px-4 py-2 text-[12.5px] font-semibold" style={{ background: 'var(--text)', color: 'var(--bg)' }}>{busy ? 'Adding…' : 'Add goal'}</button>
+            className="rounded-full px-4 py-2 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent, var(--bg))' }}>{busy ? 'Adding…' : 'Add goal'}</button>
         </div>
-      </motion.div>
-    </motion.div>
+    </div>
   );
 }

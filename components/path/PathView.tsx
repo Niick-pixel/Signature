@@ -1,4 +1,5 @@
 'use client';
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { BarButton } from '@/components/ui/BarButton';
 
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
@@ -64,25 +65,25 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
     <div className="space-y-6">
       <InTitleBar
         merged={<MergedHeader title={tabs.length > 1 ? path.name : 'Path'} data="path" sub={where}>
-        <div className="flex gap-2">
+        <GlassStrip className="mr-[3px] flex gap-2">
           <BarButton kind="window" onClick={openGoals} data-path-goals title="Goals (G)">Goals</BarButton>
           {/* The prop hub's home now the tab is off by default: evals are a step of the path. */}
           <BarButton kind="action" onClick={() => navigate('/prop')} data-path-prop title="Your prop and eval accounts (6)">Prop accounts</BarButton>
           <BarButton kind="action" onClick={() => setEditing(true)} data-path-edit>Edit path</BarButton>
           <BarButton kind="window" onClick={() => setCreating(true)} data-path-new-bar title="Start another path">New path</BarButton>
-        </div>
+        </GlassStrip>
         </MergedHeader>}
         inline={
       <header>
         {/* The actions sit beside the title, clear of the cards below (they used to sit on the subtitle's line, on the first card). */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[22px] font-semibold tracking-tight">{tabs.length > 1 ? path.name : 'Path'}</h1>
-          <div className="flex gap-2" data-path-actions>
+          <GlassStrip className="mr-[3px] flex gap-2" data-path-actions="">
             <BarButton kind="window" onClick={openGoals} data-path-goals title="Goals (G)">Goals</BarButton>
             {/* The prop hub's home now the tab is off by default: evals are a step of the path. */}
             <BarButton kind="action" onClick={() => navigate('/prop')} data-path-prop title="Your prop and eval accounts (6)">Prop accounts</BarButton>
             <BarButton kind="action" onClick={() => setEditing(true)} data-path-edit>Edit path</BarButton>
-          </div>
+          </GlassStrip>
         </div>
         <p className="mt-1 max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }}>
           {active

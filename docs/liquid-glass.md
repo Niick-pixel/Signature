@@ -443,4 +443,7 @@ no torn frames at 100% and 125%, and the lenses bend live throughout.
 8. A window's words sit on a nearly solid ground (90% of `--bg-raised`, `--lg-ground`), drawn over the Motion Lab's tint, never
    instead of it. Buttons inside a window are drawn, not lenses; moving pills and slider thumbs keep theirs.
 
-Applied so far: Home, the title bar and every window.
+9. A control inside a page's card is drawn too (`inCard`, LiquidEngine). Menus and pickers sit on the same ground as windows.
+10. The daily welcome keeps two pieces: the big pane and Start trading.
+
+Applied to every screen, window, menu, Settings page and the daily welcome.

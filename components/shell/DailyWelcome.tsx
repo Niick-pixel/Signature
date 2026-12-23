@@ -303,8 +303,9 @@ export function DailyWelcome() {
                 ['Trades', String(Math.round(trades)), 'var(--text)', 'this month'],
                 ['Green days', String(Math.round(streak)), data.greenStreak ? 'rgb(var(--outcome-win))' : 'var(--text)', 'in a row'],
               ].map(([label, value, color, sub], i) => (
-                <motion.div key={label} {...item(4 + i * 0.6)} className={`rounded-[calc(18px*var(--rk))] px-4 py-3.5 ${liquid ? '' : 'border'}`} data-liquid={liquid ? '16,1.6' : undefined}
-                  style={liquid ? undefined : { borderColor: 'var(--glass-stroke)', background: 'color-mix(in srgb, var(--bg-raised) 70%, transparent)', backdropFilter: 'blur(14px)' }}>
+                <motion.div key={label} {...item(4 + i * 0.6)} className={`rounded-[calc(18px*var(--rk))] px-4 py-3.5 ${liquid ? '' : 'border'}`} data-welcome-tile=""
+                  // The small figures are calm: only the big pane and Start trading are glass.
+                  style={liquid ? { background: 'color-mix(in srgb, var(--bg-raised) 86%, transparent)', boxShadow: 'var(--lq-rim), var(--lq-lift)' } : { borderColor: 'var(--glass-stroke)', background: 'color-mix(in srgb, var(--bg-raised) 70%, transparent)', backdropFilter: 'blur(14px)' }}>
                   <div className="text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--text-faint)' }}>{label}</div>
                   <div className="mt-1 text-[clamp(20px,2vw,28px)] font-semibold tabular-nums" style={{ color }}>{value}</div>
                   {sub && <div className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{sub}</div>}

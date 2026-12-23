@@ -1701,8 +1701,8 @@ html[data-glass='liquid'] [data-glass-drop][data-fly-clear]:not([data-lg-on]) { 
   (the Motion Lab's, untouched). It comes up with the tint as the drop grows (--lg-clear), so the flight is
   the same flight and nothing changes on landing. The rim, the bend at the edge and the shadow stay.
 */
-:is([data-capture-root] [data-sheet], [role='dialog'])[data-lg-on]::before,
-html[data-glass='liquid'] :is([data-capture-root] [data-sheet], [role='dialog'])[data-glass-drop][data-lg-on]::before {
+:is([data-capture-root] [data-sheet], [role='dialog'], [role='menu'], [role='listbox'])[data-lg-on]::before,
+html[data-glass='liquid'] :is([data-capture-root] [data-sheet], [role='dialog'], [role='menu'], [role='listbox'])[data-glass-drop][data-lg-on]::before {
   --lg-ground: color-mix(in srgb, var(--bg-raised) calc(90% - var(--lg-clear) * 70%), transparent);
   background: linear-gradient(var(--lg-ground), var(--lg-ground)), color-mix(in srgb, var(--lg-tint) calc(100% - var(--lg-clear) * 78%), transparent);
 }
@@ -1783,10 +1783,20 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 [data-strip]:has(> [data-strip-glass][data-lg-on]) :is(.bar-ctl:not([data-bar='primary']), .bar-seg) { border-color: transparent; background: transparent; box-shadow: none; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:not([data-bar='primary']):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: rgb(var(--accent) / 0.14); }
+/* Smoke's gray is mid-tone: the same ground, a step darker. */
+:root[data-theme='smoke'][data-glass='liquid'][data-wallpaper] :is([data-strip-glass], .bar-ctl:not([data-bar='primary'], [data-on]))[data-lg-on] { --lg-tint: color-mix(in srgb, color-mix(in srgb, var(--bg-raised) 78%, black) 74%, transparent); }
+/* Accent words on an accent fill fell under 4.5:1, also in the moment before the lens is on. */
+[data-strip] .bar-ctl[data-on]:not([data-bar='primary']) { color: var(--text); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:focus-visible { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.6); }
-/* Home's cards are paper: a soft edge and a shadow, no blur, so the numbers sit on one even ground. */
-:root[data-glass='liquid'] [data-dashboard] .glass:not([data-lg-on], [data-drop-reveal]) { backdrop-filter: none; }
-:root[data-glass='liquid'][data-wallpaper] [data-dashboard] .glass:not([data-lg-on], [data-drop-reveal]) { background: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
+/* A page's cards are paper: a soft edge and a shadow, no blur, so the numbers sit on one even ground. What floats keeps its frost. */
+:root[data-glass='liquid'] .glass:not([data-lg-on], [data-liquid], [data-drop-reveal], [data-track], [role], button, a, header, .absolute, .fixed, .pointer-events-auto) { backdrop-filter: none; }
+:root[data-glass='liquid'][data-wallpaper] .glass:not([data-lg-on], [data-liquid], [data-drop-reveal], [data-track], [role], button, a, header, .absolute, .fixed, .pointer-events-auto) { background: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
+/* The welcome's big pane is glass over RICH / RISK: a softer ground keeps the letters behind the figures. */
+[data-welcome-pane][data-lg-on]::before { background: linear-gradient(color-mix(in srgb, var(--bg-raised) 62%, transparent), color-mix(in srgb, var(--bg-raised) 62%, transparent)), var(--lg-tint); }
+/* Over a wallpaper a page's strips and single controls carry more of the theme's ground: their words must read on its darkest fold. */
+:root[data-glass='liquid'][data-wallpaper] :is([data-strip-glass], .bar-ctl:not([data-bar='primary'], [data-on]))[data-lg-on] { --lg-tint: color-mix(in srgb, var(--bg-raised) 68%, transparent); }
+/* A drawn button in a card or a window has nothing to frost. */
+:root[data-glass='liquid'] :is(.glass, [role='dialog'], [data-sheet]) .ui-btn:not([data-lg-on]) { backdrop-filter: none !important; }
 /* Another program in front: the lit rims and the shadows step back. Nothing is rebuilt. */
 [data-lg-on]::after { transition: opacity 220ms ease; }
 :root[data-away] [data-lg-on]:not([data-glass-drop])::after { opacity: 0.35; }
@@ -1848,7 +1858,7 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
     box-shadow 260ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 /* A toolbar control inside a widget's masked scroll box can't be a lens: the same rim, drawn. */
-:root[data-glass='liquid'] [data-scrollbox] .bar-ctl:not(:disabled) {
+:root[data-glass='liquid'] :is([data-scrollbox], .glass, [data-drop-reveal], [role='dialog']) .bar-ctl:not(:disabled, [data-lg-on], [data-bar='primary']) {
   --glass-fill: color-mix(in srgb, var(--lq-fill) 34%, transparent);
   --glass-stroke: color-mix(in srgb, var(--lq-stroke) 55%, transparent);
   box-shadow: var(--lq-rim), var(--lq-lift);

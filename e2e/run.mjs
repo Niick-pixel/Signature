@@ -3287,6 +3287,39 @@ await check('Strategies: customised, given a rubric, tested on it, duplicated an
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Glass rules on every screen: at most six pieces, none on another, calm cards; menus on a calm ground', async () => {
+  const { page } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
+  const wrong = [];
+  for (const u of ['/', '/analytics', '/analytics?tab=time', '/calendar', '/journal', '/path', '/study', '/prop', '/strategy', '/replay', '/goals', '/consistency', '/playbook', '/review', '/review/week', '/executions', '/trash', '/day']) {
+    await page.goto(`${BASE}${u}`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-strip-glass][data-lg-on]', { timeout: 10000 });
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(() => {
+      const seen = (e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && b.bottom > 0 && b.top < innerHeight; };
+      const on = [...document.querySelectorAll('[data-lg-on]')].filter(seen);
+      return { n: on.length, nested: on.filter((e) => e.parentElement.closest('[data-lg-on]')).length,
+        frosted: [...document.querySelectorAll('.glass:not([data-lg-on], .absolute, .fixed)')].filter((e) => seen(e) && getComputedStyle(e).backdropFilter !== 'none').length };
+    });
+    if (r.n > 6 || r.nested || r.frosted) wrong.push(`${u} ${JSON.stringify(r)}`);
+  }
+  expect(!wrong.length, wrong.join(' | '));
+  await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  await page.locator('[role="combobox"]:visible').first().click();
+  await page.waitForSelector('[role="listbox"][data-lg-on]:not([data-glass-drop])', { timeout: 15000 });
+  const g = await page.evaluate(() => getComputedStyle(document.querySelector('[role="listbox"][data-lg-on]'), '::before').backgroundImage);
+  expect(/\/ 0\.9/.test(g), `a menu's ground: ${g.slice(0, 160)}`);
+  // New goal opens over Goals: Escape closes one window at a time.
+  await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  await page.evaluate(() => window.dispatchEvent(new Event('signature:goals-open')));
+  await page.locator('[data-goals-sheet] [data-goal-add]').click();
+  await page.waitForSelector('[data-goal-dialog]');
+  await page.waitForTimeout(1200);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-goal-dialog]', { state: 'detached', timeout: 10000 });
+  expect(await page.locator('[data-goals-sheet]').count() === 1, 'Escape closed Goals along with New goal');
+  await page.context().close();
+});
+
 await check('Glass rules in windows: words on a calm ground, and no button is glass on glass', async () => {
   for (const theme of ['cream', 'smoke']) {
     const { page } = await open(undefined, { nav: 'top' });

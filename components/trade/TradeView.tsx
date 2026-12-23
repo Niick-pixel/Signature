@@ -1,4 +1,5 @@
 'use client';
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { TradeAccounts } from '@/components/accounts/TradeAccounts';
 import { accountsText, pnlAll } from '@/lib/tradeCopies';
 import { gradeCustom } from '@/lib/customRubric';
@@ -109,23 +110,26 @@ export function TradeView(p: TradeViewProps) {
       <InTitleBar
         merged={<MergedHeader data="trade" title={<>{setupName(t)} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: 'var(--text-faint)' }}>· {t.instrument}</span></>}
           sub={tradeWhen(t, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}>
+          <GlassStrip className="mr-[3px] flex gap-2">
           <NavArrow href={p.prev} label="Previous trade (←)">←</NavArrow>
           <NavArrow href={p.next} label="Next trade (→)">→</NavArrow>
-          <div className="flex gap-2">
+          
 
             <HeadButton onClick={() => navigate(`/new?edit=${t.id}`)} title="Edit (E)">Edit</HeadButton>
             <HeadButton onClick={openOnBoard}>On the board</HeadButton>
             <ShareTradeButton id={t.id} />
             <HeadButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'trades' } }))}>Customize</HeadButton>
-          </div>
+          </GlassStrip>
         </MergedHeader>}
         inline={<>
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2 text-[11px]" style={{ color: 'var(--text-faint)' }}>
-            <NavArrow href={p.prev} label="Previous trade (←)">←</NavArrow>
-            <NavArrow href={p.next} label="Next trade (→)">→</NavArrow>
+            <GlassStrip className="ml-[3px] mr-[3px] flex items-center gap-2">
+              <NavArrow href={p.prev} label="Previous trade (←)">←</NavArrow>
+              <NavArrow href={p.next} label="Next trade (→)">→</NavArrow>
+            </GlassStrip>
             <span>{tradeWhen(t, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
           </div>
           <h1 className="truncate text-[24px] font-semibold tracking-tight">
@@ -142,12 +146,12 @@ export function TradeView(p: TradeViewProps) {
         <div className="text-right">
           <div className="text-[40px] font-semibold leading-none tracking-tight tabular-nums" style={{ color: tone(t.r_multiple) }}>{rr(t.r_multiple)}</div>
           <div className="mt-1 text-[14px] font-medium tabular-nums" style={{ color: tone(money) }} data-money="">{usd(money)}</div>
-          <div className="mt-3 flex justify-end gap-2">
+          <div className="mt-3 flex justify-end"><GlassStrip className="mr-[3px] flex gap-2">
             <HeadButton onClick={() => navigate(`/new?edit=${t.id}`)} title="Edit (E)">Edit</HeadButton>
             <HeadButton onClick={openOnBoard}>On the board</HeadButton>
             <ShareTradeButton id={t.id} />
             <HeadButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'trades' } }))}>Customize</HeadButton>
-          </div>
+          </GlassStrip></div>
         </div>
       </div>
 

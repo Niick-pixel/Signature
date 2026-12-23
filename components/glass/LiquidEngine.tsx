@@ -32,7 +32,10 @@ const TARGETS = '.bar-ctl, [data-liquid]';
 /** A control on a shared strip (GlassStrip) lies flat on the strip's glass: glass never sits on glass. */
 const onStrip = (el: HTMLElement) => el.matches(".bar-ctl:not([data-bar='primary'])") && !!el.closest('[data-strip]');
 /** A button inside a window of glass is drawn, not a second lens: no glass on glass. Moving pills and slider thumbs stay. */
-const inWindow = (el: HTMLElement) => el.tagName === 'BUTTON' && !!el.closest('[data-sheet][data-liquid], [role="dialog"][data-liquid]');
+const inWindow = (el: HTMLElement) => el.matches('button, a') && !!el.closest('[data-sheet][data-liquid], [role="dialog"][data-liquid]');
+/** A control inside a page's card lies on paper, not above content: drawn too. The bar, the welcome and the payout are not pages. */
+const inCard = (el: HTMLElement) => el.matches('button, a, [data-strip-glass]') && !!el.parentElement?.closest('.glass, [data-drop-reveal]')
+  && !el.closest('header.titlebar-drag, [data-daily-welcome], [data-payout-moment]');
 /**
  * The box this lens scrolls in is moved as one piece (globals.css, [data-lg-scroller]). Left to itself the
  * browser moves the glass and the previews at once and repaints the text around them a frame later, so they
@@ -90,7 +93,7 @@ export function LiquidEngine() {
     const resize = new ResizeObserver((entries) => { for (const e of entries) fit(e.target as HTMLElement); });
 
     const scan = () => {
-      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]') && !onStrip(el) && !inWindow(el))) : new Set<HTMLElement>();
+      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]') && !onStrip(el) && !inWindow(el) && !inCard(el))) : new Set<HTMLElement>();
       for (const [el, s] of surfaces) {
         if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); resize.unobserve(el); }
       }

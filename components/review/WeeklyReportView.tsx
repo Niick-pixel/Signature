@@ -1,5 +1,6 @@
 'use client';
 
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { signed as signedNum } from '@/lib/signed';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { useEffect, useRef, useState } from 'react';
@@ -74,13 +75,13 @@ export function WeeklyReportView({ report: w, note, noTrade = [], reviewedIds, t
   const range = `${shortDay(w.monday)} – ${shortDay(w.sunday)}`;
   const plannedOf = w.plan.in + w.plan.off;
   const head = (
-    <div className="flex items-center gap-1.5" data-noprint>
+    <GlassStrip className="mr-[3px] flex items-center gap-1.5" data-noprint="">
       <Link href={`/review/week?week=${addDays(w.monday, -7)}`} className="bar-ctl" data-bar="icon" aria-label="Previous week" title="Previous week">‹</Link>
       {!thisWeek && <Link href={`/review/week?week=${addDays(w.monday, 7)}`} className="bar-ctl" data-bar="icon" aria-label="Next week" title="Next week">›</Link>}
       <Link href={`/review?week=${w.monday}`} className="bar-ctl" data-bar="action">Walk through the trades</Link>
       <CopyWeekForDiscussion week={w.monday} note={text} />
       <BarButton kind="window" onClick={() => void savePdf()} data-report-pdf>Save as PDF</BarButton>
-    </div>
+    </GlassStrip>
   );
 
   return (
