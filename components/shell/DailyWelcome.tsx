@@ -338,7 +338,7 @@ export function DailyWelcome() {
                 data-liquid={liquid ? '18,1.6' : undefined} data-lg-sel={liquid ? '' : undefined}
                 className="rounded-full px-10 py-4 text-[17px] font-semibold"
                 style={liquid
-                  ? { '--lg-tint': 'color-mix(in srgb, rgb(var(--accent)) 78%, transparent)', color: 'var(--on-accent)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.7)' } as React.CSSProperties
+                  ? { color: 'var(--on-accent)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.7)' }
                   : { background: 'rgb(var(--accent))', color: 'var(--on-accent)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.85)' }}>
                 Start trading
               </motion.button>

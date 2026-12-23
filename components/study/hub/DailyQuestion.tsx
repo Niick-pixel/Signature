@@ -77,7 +77,6 @@ export function DailyQuestion() {
                 style={{
                   borderColor: ink ? `rgb(${ink} / 0.55)` : 'var(--glass-stroke)',
                   background: ink ? `rgb(${ink} / ${tone ? 0.1 : 0.08})` : 'var(--glass-fill)',
-                  ['--lg-tint' as string]: ink ? `rgb(${ink} / ${tone ? 0.16 : 0.14})` : undefined,
                   cursor: done ? 'default' : undefined,
                 }}>
                 <span className="grid size-6 shrink-0 place-items-center rounded-full text-[11.5px] font-semibold"

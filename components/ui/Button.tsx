@@ -51,13 +51,12 @@ export function Button({
       transition={spring}
       className={`ui-btn relative select-none rounded-[calc(14px*var(--rk))] border px-5 py-2.5 text-[13px] font-medium
         outline-none disabled:pointer-events-none disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
-      // With Liquid glass every button is a lens (components/glass/LiquidEngine). A primary keeps its colour
-      // as the glass's tint, a danger button a breath of red; a plain one is clear.
+      // With Liquid glass a button above the page is the kit's glass (components/glass/LiquidEngine); in a window or
+      // a card it is drawn.
       data-liquid="" data-variant={variant}
       style={{
         background: isPrimary ? `rgb(${accent})` : 'var(--glass-fill)',
         backdropFilter: isPrimary ? undefined : 'var(--glass-blur)',
-        ['--lg-tint' as string]: isPrimary ? `rgb(${accent} / 0.88)` : isDanger ? 'rgb(248 113 113 / 0.10)' : undefined,
       }}
       {...rest}
     >

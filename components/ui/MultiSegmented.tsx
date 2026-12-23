@@ -46,7 +46,7 @@ export function MultiSegmented<T extends string>({
           >
             {active && (
               // Each pick is a lens tinted with its colour (Liquid glass), as the one moving pill of a Segmented is.
-              <motion.span aria-hidden data-liquid="8" style={{ ['--lg-tint' as string]: `rgb(${accent} / ${strong ? 0.26 : 0.14})` }}
+              <motion.span aria-hidden data-liquid="8"
                 className="absolute inset-0 rounded-[calc(12px*var(--rk))] border" initial={{ opacity: 0 }}
                 animate={{ opacity: 1, background: `rgb(${accent} / ${strong ? 0.3 : 0.16})`, borderColor: `rgb(${accent} / ${strong ? 0.85 : 0.5})`, boxShadow: `0 0 18px rgb(${accent} / 0.22)` }}
                 transition={springSoft} />

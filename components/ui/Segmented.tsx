@@ -67,12 +67,11 @@ export function Segmented<T extends string>({
           ref={pill}
           aria-hidden
           data-segmented-pill
-          // Liquid glass (components/glass/LiquidEngine): the pill is a lens tinted with its colour.
+          // Liquid glass (components/glass/LiquidEngine): drawn, in its colour; the bar it lies on is the glass.
           data-liquid="8"
           className="pointer-events-none absolute rounded-[calc(12px*var(--rk))] border"
           style={{
             transformOrigin: '0 0',
-            ['--lg-tint' as string]: `rgb(${accent} / ${strong ? 0.26 : 0.14})`,
             background: `rgb(${accent} / ${strong ? 0.3 : 0.16})`,
             borderColor: `rgb(${accent} / ${strong ? 0.85 : 0.5})`,
             boxShadow: `0 0 18px rgb(${accent} / 0.22)`,

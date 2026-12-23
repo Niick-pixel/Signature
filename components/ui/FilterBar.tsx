@@ -47,7 +47,6 @@ export function FilterPill({ on, onClick, title, disabled, dim = false, children
         color: on ? 'rgb(var(--accent))' : dim ? 'var(--text-faint)' : 'var(--text-dim)',
         borderStyle: dim && !on ? 'dashed' : 'solid',
         boxShadow: on ? 'inset 0 0 0 1px rgb(var(--accent) / 0.2)' : 'none',
-        ['--lg-tint' as string]: on ? 'rgb(var(--accent) / 0.16)' : undefined,
       }}>
       {children}
     </motion.button>

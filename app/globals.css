@@ -1405,7 +1405,8 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
 @media (prefers-reduced-motion: reduce) { .chart-candle-in { animation: none; } }
 
 /*
-  LIQUID GLASS — the lens (docs/liquid-glass.md, Phase 1; lib/glass/client, components/glass/LiquidEngine).
+  LIQUID GLASS — the app's own lens (lib/glass/client), kept for the Glass Lab and the Motion Lab, which tune it.
+  Everything else is the kit's (THE GLASS KIT, further down): these rules are written :not(.lg) and never touch it.
 
   An element with [data-lg-on] is drawn as glass by two layers that reach past it by --lg-m, so the rim can
   see what sits next to it:
@@ -1443,15 +1444,8 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   little more ground than a control on the page: a placeholder never sits on a row of figures.
 */
 :is([role='dialog'], [data-sheet], [data-settings-window])[data-lg-on] { --text-faint: var(--text-dim); }
-:where([role='dialog'], [data-sheet], [data-settings-window])[data-lg-on]:where(:not(.lg)) [data-lg-on]:where(:not(.lg)):where(:not([data-lg-sel])) {
-  --lg-tint: color-mix(in srgb, var(--glass-fill-strong, var(--glass-fill)) 46%, transparent);
-}
 [role='listbox'][data-lg-on]:where(:not(.lg)) { --lg-tint: var(--lg-menu-tint); }
-[data-capture-root] [data-sheet][data-lg-on]:where(:not(.lg)), [role='dialog'][data-lg-on]:where(:not(.lg)) { --lg-tint: var(--lg-window-tint); }
-/* The Settings window keeps a window's shadow, not a button's. */
-/* The Settings window keeps a window's shadow, not a button's, and is read for long: more ground under the
-   text (at a New trade window's 62% the rows behind ghosted through the settings). */
-[data-settings-window][data-lg-on]:where(:not(.lg)) { box-shadow: var(--shadow-panel) !important; --lg-tint: color-mix(in srgb, var(--bg-raised) 90%, transparent); }
+[role='dialog'][data-lg-on]:where(:not(.lg)) { --lg-tint: var(--lg-window-tint); }
 
 [data-lg-on]:where(:not(.lg)) {
   /* Clear: a breath of tint, so the glass is the bending and the light on it, not a fill. */
@@ -1482,9 +1476,6 @@ html[data-glass='liquid'] :has([data-lg-on]) { backdrop-filter: none !important;
     linear-gradient(180deg, color-mix(in srgb, var(--glass-specular) 14%, transparent), transparent 44%),
     color-mix(in srgb, var(--bg-raised) 86%, transparent);
 }
-/* A panel that opens in the page (Filters, Cards) is wide enough to hold a wallpaper's brightest streak, where the light
-   menu tint left white words on white (Smoke): with a wallpaper it takes a window's tint. */
-:root[data-glass='liquid'][data-wallpaper] [data-drop-reveal][data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, var(--bg-raised) 80%, transparent) !important; }
 /*
   Legibility on clear glass. A control's label sits on whatever the lens is bending — a bright wallpaper
   blob one moment, a dark row the next. A soft halo in the page's own ground keeps it readable over both,
@@ -1621,7 +1612,7 @@ html[data-glass='liquid'] [data-glass-drop][data-fly-clear]:not([data-lg-on]) { 
   while keys are going (data-typing, set by LiquidEngine and cleared 0.8 s after the last key): the window
   keeps the same frost and tint, drops only the bend at its rim, and bends again as soon as you pause.
 */
-:is([data-sheet], [role='dialog'], [data-settings-window])[data-lg-on]:where(:not(.lg))[data-typing]::before {
+[role='dialog'][data-lg-on]:where(:not(.lg))[data-typing]::before {
   backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important;
 }
 /*
@@ -1629,8 +1620,8 @@ html[data-glass='liquid'] [data-glass-drop][data-fly-clear]:not([data-lg-on]) { 
   (the Motion Lab's, untouched). It comes up with the tint as the drop grows (--lg-clear), so the flight is
   the same flight and nothing changes on landing. The rim, the bend at the edge and the shadow stay.
 */
-:is([data-capture-root] [data-sheet], [role='dialog'], [role='menu'], [role='listbox'])[data-lg-on]:where(:not(.lg))::before,
-html[data-glass='liquid'] :is([data-capture-root] [data-sheet], [role='dialog'], [role='menu'], [role='listbox'])[data-glass-drop][data-lg-on]:where(:not(.lg))::before {
+:is([role='dialog'], [role='listbox'])[data-lg-on]:where(:not(.lg))::before,
+html[data-glass='liquid'] :is([role='dialog'], [role='listbox'])[data-glass-drop][data-lg-on]:where(:not(.lg))::before {
   --lg-ground: color-mix(in srgb, var(--bg-raised) calc(90% - var(--lg-clear) * 70%), transparent);
   background: linear-gradient(var(--lg-ground), var(--lg-ground)), color-mix(in srgb, var(--lg-tint) calc(100% - var(--lg-clear) * 78%), transparent);
 }
@@ -1696,11 +1687,7 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 /* Hover: the glass "energises with light" (WWDC25) — a little brighter, never filled in. */
 [data-lg-on]:where(:not(.lg)):where(:not([role='dialog'], [role='listbox'], [data-sheet])):hover { --lg-tint: color-mix(in srgb, var(--glass-fill) 34%, transparent); }
 [data-lg-on]:where(:not(.lg)):focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
-/* The title bar's controls: the selected one and the primary keep their colour, as tinted glass. */
 .bar-ctl { position: relative; }
-.bar-ctl[data-on][data-lg-on]:where(:not(.lg)) { --lg-tint: rgb(var(--accent) / 0.16); }
-.bar-ctl[data-bar='primary'][data-lg-on]:where(:not(.lg)) { --lg-tint: rgb(var(--accent) / 0.86); --lg-glow: rgb(255 255 255 / 0.16); }
-.bar-ctl[data-bar='primary'][data-lg-on]:where(:not(.lg)):hover { --lg-tint: rgb(var(--accent) / 0.94); }
 
 /*
   Glass rules (docs/liquid-glass.md). A strip is one piece of glass under a group of controls (GlassStrip); the
@@ -1711,8 +1698,6 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 [data-strip]:has(> [data-strip-glass][data-lg-on]) :is(.bar-ctl:not([data-bar='primary']), .bar-seg) { border-color: transparent; background: transparent; box-shadow: none; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:not([data-bar='primary']):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: rgb(var(--accent) / 0.14); }
-/* Smoke's gray is mid-tone: the same ground, a step darker. */
-:root[data-theme='smoke'][data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, color-mix(in srgb, var(--bg-raised) 70%, black) 25%, transparent); }
 /* Accent words on an accent fill fell under 4.5:1, also in the moment before the lens is on. */
 [data-strip] .bar-ctl[data-on]:not([data-bar='primary']) { color: var(--text); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:focus-visible { box-shadow: 0 0 0 2px rgb(var(--accent) / 0.6); }
@@ -1722,14 +1707,6 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 /* A panel drawn without the card class (Replay, Cold Read, a strategy's boxes): as solid as a card once a wallpaper is behind it. */
 :root { --panel: var(--glass-fill); }
 :root[data-glass='liquid'][data-wallpaper] { --panel: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
-/* The welcome's big pane is glass over RICH / RISK: a softer ground keeps the letters behind the figures. */
-[data-welcome-pane][data-lg-on]:where(:not(.lg))::before { background: linear-gradient(color-mix(in srgb, var(--bg-raised) 62%, transparent), color-mix(in srgb, var(--bg-raised) 62%, transparent)), var(--lg-tint); }
-/*
-  The bar, a page's toolbar and its single controls: a fifth of ground, no more. At 68% (and over a strip of the page
-  already blurred by the bar) they bent something you could no longer see, and read as frosted plastic.
-*/
-:root[data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, var(--bg-raised) 20%, transparent); }
-:root[data-mode='dark'][data-glass='liquid'] :is([data-strip-glass], .bar-ctl:not([data-bar='primary']))[data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, var(--bg-raised) 25%, transparent); }
 /* The tabs' capsule is one of those panes: its own fill, line and groove step aside. */
 [data-tab-capsule] > [data-strip-glass] { inset: 0; border-radius: inherit; }
 :root[data-glass='liquid'] [data-tab-capsule]:has(> [data-strip-glass][data-lg-on]) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
@@ -1740,7 +1717,7 @@ html[data-rail='off'][data-glass='liquid']:is([data-glass-tier='full'], [data-gl
   mask: linear-gradient(to right, #000 76%, transparent), linear-gradient(to bottom, #000 70%, transparent); mask-composite: intersect;
 }
 /* New trade is the one tinted glass button on a screen; every other main button is clear glass with a bold name. */
-:root[data-glass='liquid'] .bar-ctl[data-bar='primary']:not([data-new-trade], [data-payout-close]) { background: var(--glass-fill); border-color: var(--glass-stroke); color: var(--text); box-shadow: none; --lg-tint: color-mix(in srgb, var(--bg-raised) 25%, transparent) !important; }
+:root[data-glass='liquid'] .bar-ctl[data-bar='primary']:not([data-new-trade], [data-payout-close]) { background: var(--glass-fill); border-color: var(--glass-stroke); color: var(--text); box-shadow: none; }
 :root[data-glass='liquid'] [data-new-trade] { text-shadow: none !important; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: color-mix(in srgb, var(--text) 9%, transparent); }
 /*
@@ -1903,8 +1880,6 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 :root[data-glass='liquid'] .bar-seg-opt:is([aria-current='page'], [aria-pressed='true']) {
   background: color-mix(in srgb, var(--glass-specular) 32%, transparent);
 }
-/* A moving selection pill that is a lens (tab strips, the glass choice): lifted, a touch of light in it. */
-[data-lg-sel][data-lg-on]:where(:not(.lg)) { --lg-tint: color-mix(in srgb, var(--glass-specular) 34%, color-mix(in srgb, var(--glass-fill) 30%, transparent)); }
 
 /* Fields: grooves too — you write into the surface, not onto a raised tile. */
 :root[data-glass='liquid'] :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']), textarea, select):not([data-lg-on]) {
