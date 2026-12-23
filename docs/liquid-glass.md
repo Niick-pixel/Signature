@@ -440,4 +440,7 @@ no torn frames at 100% and 125%, and the lenses bend live throughout.
 6. Nothing that holds glass may have its own frost, filter, opacity, mask or blend mode (an e2e check walks every screen).
 7. Another program in front (`html[data-away]`): the lit rims step back.
 
-Applied so far: Home and the title bar.
+8. A window's words sit on a nearly solid ground (90% of `--bg-raised`, `--lg-ground`), drawn over the Motion Lab's tint, never
+   instead of it. Buttons inside a window are drawn, not lenses; moving pills and slider thumbs keep theirs.
+
+Applied so far: Home, the title bar and every window.

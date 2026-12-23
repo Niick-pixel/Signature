@@ -351,7 +351,7 @@ await check('Analytics: Overview is your board, Time is a tab to read; tabs by c
   await page.waitForURL(/[?&]src=all/);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('signature:preferences') || '{}').dashWorld) === 'all', 'the saved filter kept');
   expect(await page.locator('[data-hub-tab]').count() === 2, 'two tabs: Overview and Time');
-  expect(await page.locator('[data-hub-tab][aria-selected="true"]').getAttribute('data-hub-tab') === 'overview', 'Overview first');
+  expect(await page.locator('[data-hub-tab][aria-selected="true"]:visible').getAttribute('data-hub-tab') === 'overview', 'Overview first');
   expect(await page.locator('[data-edit]:visible').count() === 1, 'Overview is your board: Edit board is on it');
   expect(await page.locator('a[href="/stats"]').count() === 0, 'no separate Stats tab any more');
   // Measured once the tab has settled (its tiles come up with a short entrance), and saying what overflowed if it does.
@@ -380,7 +380,7 @@ await check('Analytics: Overview is your board, Time is a tab to read; tabs by c
   expect(await fits(), `time fits: ${overflow}`);
   for (const old of ['risk', 'insights', 'psychology', 'habits', 'performance', 'tilt', 'whatif']) {
     await page.goto(`${BASE}/analytics?tab=${old}`); await page.waitForSelector('[data-stats-board] [data-tile]');
-    expect(await page.locator('[data-hub-tab][aria-selected="true"]').getAttribute('data-hub-tab') === 'overview', `?tab=${old} lands on Overview`);
+    expect(await page.locator('[data-hub-tab][aria-selected="true"]:visible').getAttribute('data-hub-tab') === 'overview', `?tab=${old} lands on Overview`);
   }
   await page.goto(`${BASE}/analytics?tab=time`); await page.waitForSelector('[data-analytics-hub="time"] [data-tile]');
   await page.click('[data-hub-tab="overview"]');
@@ -2183,7 +2183,7 @@ await check('Journal: a template page closes its day\'s Journal ring, and the pa
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Glass: Liquid by default — frosted, a card lifts and lights under the pointer; Solid and Classic from Settings, kept on reload', async () => {
+await check('Glass: Liquid by default — calm cards, a card lifts and lights under the pointer; Solid and Classic from Settings, kept on reload', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
   await page.goto(`${BASE}/dashboard`);
   await page.waitForSelector('[data-dash-tile="pf"]');
@@ -2194,7 +2194,7 @@ await check('Glass: Liquid by default — frosted, a card lifts and lights under
   await page.waitForTimeout(800);
   const hovered = await tile.evaluate((e) => ({ t: getComputedStyle(e).translate, mx: e.style.getPropertyValue('--mx'), glow: Number(getComputedStyle(e, '::after').opacity) }));
   expect(hovered.t === '0px -2px' && Math.abs(parseFloat(hovered.mx) - 80) <= 2 && hovered.glow > 0.2 && hovered.glow < 0.4, `lift and light: ${JSON.stringify(hovered)}`);
-  expect(/blur/.test(await page.evaluate(() => getComputedStyle(document.querySelector('[data-dash-hero]')).backdropFilter)), 'frosted');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-dash-hero]')).backdropFilter) === 'none', 'a calm card: no frost');
 
   await page.locator('[aria-label="Settings"]').first().click();
   await page.fill('[data-settings-search]', 'glass');
@@ -3285,6 +3285,24 @@ await check('Strategies: customised, given a rubric, tested on it, duplicated an
   await page.evaluate((r) => fetch(`/api/rubrics/${r}`, { method: 'DELETE' }), rubric);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
+});
+
+await check('Glass rules in windows: words on a calm ground, and no button is glass on glass', async () => {
+  for (const theme of ['cream', 'smoke']) {
+    const { page } = await open(undefined, { nav: 'top' });
+    await page.evaluate((t) => localStorage.setItem('signature:theme', t), theme);
+    for (const [name, show] of [['check-in', () => page.evaluate(() => window.dispatchEvent(new CustomEvent('signature:checkin-open', { detail: 'morning' })))], ['Theme studio', () => page.keyboard.press('l')], ['New trade', () => page.locator('[data-new-trade]:visible').first().click()]]) {
+      await page.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle' });
+      await show();
+      const sel = ':is([role="dialog"], [data-capture-root] [data-sheet])[data-lg-on]:not([data-glass-drop])';
+      await page.waitForSelector(sel, { timeout: 15000 });
+      const r = await page.evaluate((q) => { const w = document.querySelector(q);
+        return { bg: getComputedStyle(w, '::before').backgroundImage, buttons: w.querySelectorAll('button[data-lg-on]').length }; }, sel);
+      const alpha = Math.max(...[...r.bg.matchAll(/\/ ([\d.]+)\)/g)].map((m) => Number(m[1])), 0);
+      expect(alpha >= 0.88 && r.buttons === 0, `${theme} ${name}: ${alpha} ${r.buttons} ${r.bg.slice(0, 160)}`);
+    }
+    await page.context().close();
+  }
 });
 
 await check('Glass rules on Home: at most six pieces of glass at rest, none on another, calm cards, and quiet rims behind another program', async () => {

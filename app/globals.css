@@ -1697,6 +1697,16 @@ html[data-glass='liquid'] [data-glass-drop][data-fly-clear]:not([data-lg-on]) { 
   backdrop-filter: blur(var(--lg-fly-frost, 3px)) saturate(1.4) !important;
 }
 /*
+  A window is read and typed in, so its words sit on a calm ground: nearly solid, over the glass's own tint
+  (the Motion Lab's, untouched). It comes up with the tint as the drop grows (--lg-clear), so the flight is
+  the same flight and nothing changes on landing. The rim, the bend at the edge and the shadow stay.
+*/
+:is([data-capture-root] [data-sheet], [role='dialog'])[data-lg-on]::before,
+html[data-glass='liquid'] :is([data-capture-root] [data-sheet], [role='dialog'])[data-glass-drop][data-lg-on]::before {
+  --lg-ground: color-mix(in srgb, var(--bg-raised) calc(90% - var(--lg-clear) * 70%), transparent);
+  background: linear-gradient(var(--lg-ground), var(--lg-ground)), color-mix(in srgb, var(--lg-tint) calc(100% - var(--lg-clear) * 78%), transparent);
+}
+/*
   Scrolling: a box that holds lenses (marked by LiquidEngine) scrolls as one layer, so its text, its previews
   and its glass move in the same frame and every lens bends what passes behind it live. Not `transform`: that
   would make the box the containing block of anything fixed inside it.
