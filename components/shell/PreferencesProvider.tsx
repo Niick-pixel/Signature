@@ -1,11 +1,12 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import {
   DEFAULT_PREFERENCES, applyPreferences, readPreferences, stepTextScale, writePreferences,
   type Preferences,
 } from '@/lib/preferences';
+import { restoreTheme } from '@/lib/themes';
 
 interface Ctx {
   prefs: Preferences;
@@ -30,6 +31,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
   // it must merge into what is current, never into the defaults it was created with.
   const latest = useRef(prefs);
   useEffect(() => { latest.current = prefs; }, [prefs]);
+
+  // Before paint, so a page React had to rebuild never shows the default theme.
+  useLayoutEffect(() => { if (restoreTheme()) applyPreferences(readPreferences()); }, []);
 
   // Everything rendered after this point arrived by navigation, not with the
   // page — see CountUp, which only counts figures that arrive.

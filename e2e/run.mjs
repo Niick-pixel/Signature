@@ -3320,6 +3320,42 @@ await check('Glass rules on every screen: at most six pieces, none on another, c
   await page.context().close();
 });
 
+await check('A page rebuilt because its language differs keeps the theme; Goals has its New goal button with the side rail; Home tiles never overlap their figure', async () => {
+  const other = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-CR', timezoneId: 'Asia/Tokyo' });
+  await other.addInitScript(() => { localStorage.setItem('signature:theme', 'nightfall'); localStorage.setItem('signature:welcome-day', new Date().toLocaleDateString('en-CA')); });
+  const lost = [];
+  for (const u of ['/path', '/consistency', '/day', '/calendar', '/review']) {
+    const p = await other.newPage();
+    await p.goto(`${BASE}${u}`, { waitUntil: 'networkidle' });
+    const got = await p.evaluate(() => `${document.documentElement.dataset.theme} ${document.documentElement.dataset.mode}`);
+    if (got !== 'nightfall dark') lost.push(`${u}: ${got}`);
+    await p.close();
+  }
+  await other.close();
+  expect(!lost.length, lost.join(' | '));
+  for (const nav of ['side', 'top']) {
+    const { page } = await open({ width: 1440, height: 900 }, { nav, glassStyle: 'liquid' });
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.dispatchEvent(new Event('signature:goals-open')));
+    await page.locator('[data-goals-sheet] [data-goal-add]').click();
+    await page.waitForSelector('[data-goal-dialog]');
+    await page.context().close();
+  }
+  for (const width of [1440, 1100, 900, 760, 640]) {
+    const { page } = await open({ width, height: 900 }, { nav: 'top', glassStyle: 'liquid', dashWorld: 'all' });
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1200);
+    const bad = await page.evaluate(() => [...document.querySelectorAll('[data-dash-tile="ratio"], [data-dash-tile="winrate"], [data-dash-tile="pf"]')].flatMap((t) => {
+      const v = t.querySelector('.tabular-nums.leading-none'), b = v.parentElement.nextElementSibling?.getBoundingClientRect(), c = t.getBoundingClientRect();
+      if (!b) return [];
+      const range = document.createRange(); range.selectNodeContents(v); const w = range.getBoundingClientRect();
+      return (w.right > b.left + 0.5 && w.left < b.right && w.bottom > b.top + 0.5 && w.top < b.bottom) || b.right > c.right || b.bottom > c.bottom ? [t.dataset.dashTile] : [];
+    }));
+    expect(!bad.length, `Home tiles at ${width}: ${bad.join(', ')}`);
+    await page.context().close();
+  }
+});
+
 await check('Glass rules in windows: words on a calm ground, and no button is glass on glass', async () => {
   for (const theme of ['cream', 'smoke']) {
     const { page } = await open(undefined, { nav: 'top' });

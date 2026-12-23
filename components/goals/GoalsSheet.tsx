@@ -24,7 +24,7 @@ export function GoalsSheet() {
     <Overlay open={open} onClose={() => setOpen(false)} className="relative w-[60rem] max-w-full max-h-[88vh] overflow-y-auto rounded-[calc(26px*var(--rk))] p-7"
       surface="color-mix(in srgb, var(--bg-raised) 96%, transparent)">
       <div className="absolute right-4 top-4 z-10"><CloseX onClick={() => setOpen(false)} label="Close goals" /></div>
-      <div data-goals-sheet className="pt-5"><GoalsView /></div>
+      <div data-goals-sheet className="pt-5"><GoalsView inWindow /></div>
     </Overlay>
   );
 }

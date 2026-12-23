@@ -37,8 +37,10 @@ function delta(now: number | null, before: number | null, kind: 'pct' | 'x') {
 }
 
 /** A figure tile: label and the 30-day change on top, the number left, its picture right. */
-function Tile({ label, value, sub, d, children, data, money, delay = 0 }: {
+function Tile({ label, value, sub, d, children, data, money, wrap, delay = 0 }: {
   label: string; value: React.ReactNode; sub?: React.ReactNode; d?: { up: boolean; text: string } | null; children?: React.ReactNode; data: string; money?: boolean; delay?: number;
+  /** The drawing goes under the figure when both don't fit side by side. */
+  wrap?: boolean;
 }) {
   return (
     <motion.section initial={{ opacity: 0, y: 10, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...springSoft, delay }}
@@ -51,8 +53,8 @@ function Tile({ label, value, sub, d, children, data, money, delay = 0 }: {
           </span>
         )}
       </div>
-      <div className="mt-1 flex min-h-0 flex-1 items-center justify-between gap-3">
-        <div className="min-w-0">
+      <div className={`mt-1 flex min-h-0 flex-1 items-center justify-between gap-x-3 ${wrap ? 'flex-wrap gap-y-1.5' : ''}`}>
+        <div className={wrap ? '' : 'min-w-0'}>
           <div className="text-[24px] font-semibold leading-none tracking-tight tabular-nums" data-money={money ? '' : undefined}>{typeof value === 'string' ? <CountUp text={value} duration={900} /> : value}</div>
           {sub && <div className="mt-1.5 truncate text-[11px] tabular-nums" style={faint} data-money={money ? '' : undefined}>{sub}</div>}
         </div>
@@ -166,7 +168,7 @@ export function Tiles({ d, money }: { d: DashboardData; money: boolean }) {
   const wShare = avgW != null && avgL != null && avgW + avgL > 0 ? avgW / (avgW + avgL) : 0.5;
   return (
     <>
-      <Tile label="Win rate" data="winrate" delay={STEP} value={pct(a.winRate)} d={delta(n.winRate, p.winRate, 'pct')}
+      <Tile label="Win rate" data="winrate" delay={STEP} value={pct(a.winRate)} d={delta(n.winRate, p.winRate, 'pct')} wrap
         sub={`${d.total.wins + d.total.losses} decided`}>
         <WinGauge w={d.total.wins} be={be} l={d.total.losses} />
       </Tile>
@@ -174,7 +176,7 @@ export function Tiles({ d, money }: { d: DashboardData; money: boolean }) {
         sub={money && a.grossWin != null ? `${usd0(a.grossWin)} won · ${usd0(-(a.grossLoss ?? 0))} lost` : `${a.grossWinR.toFixed(1)}R won · ${a.grossLossR.toFixed(1)}R lost`}>
         <PfRing won={won} lost={lost} />
       </Tile>
-      <Tile label="Avg win / loss" data="ratio" delay={STEP * 3} value={ratio == null ? '—' : ratio.toFixed(2)} d={delta(ratioOf(n), ratioOf(p), 'x')} money={money}>
+      <Tile label="Avg win / loss" data="ratio" delay={STEP * 3} value={ratio == null ? '—' : ratio.toFixed(2)} d={delta(ratioOf(n), ratioOf(p), 'x')} money={money} wrap>
         <div className="w-[118px]" data-dash-ratio title="Average win against average loss">
           <div className="flex h-[7px] overflow-hidden rounded-full" style={{ background: 'var(--glass-stroke)' }}>
             {avgW != null && <motion.div initial={{ width: 0 }} animate={{ width: `${wShare * 100}%` }} transition={springSoft} style={{ background: WIN }} />}

@@ -24,7 +24,7 @@ const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(unde
  * ticking boxes — and once a week you add a word: how it went, 1 to 5, and
  * what got in the way. A goal never blocks a trade; it only keeps the count.
  */
-export function GoalsView() {
+export function GoalsView({ inWindow = false }: { inWindow?: boolean } = {}) {
   const confirm = useConfirm();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [checkins, setCheckins] = useState<GoalCheckin[]>([]);
@@ -50,14 +50,7 @@ export function GoalsView() {
   const headActions = (<>
         <BarButton kind="primary" onClick={() => setAdding(true)} data-goal-add>+ New goal</BarButton>
   </>);
-  return (
-    <div data-goals>
-      <InTitleBar
-        merged={<MergedHeader title={<>Goals</>} sub={<>Habits, not P&amp;L. The journal checks each one from your trades, prep and study on its own; once a week you say how it felt.
-            A goal never stops a trade from being logged.</>} data="goals">
-        {headActions}
-        </MergedHeader>}
-        inline={<>
+  const header = (
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[26px] font-semibold tracking-tight">Goals</h1>
@@ -68,7 +61,16 @@ export function GoalsView() {
         </div>
         {headActions}
       </div>
-        </>} />
+  );
+  return (
+    <div data-goals>
+      {/* In a window the header stays in the window: the title bar is behind it. */}
+      {inWindow ? header : <InTitleBar
+        merged={<MergedHeader title={<>Goals</>} sub={<>Habits, not P&amp;L. The journal checks each one from your trades, prep and study on its own; once a week you say how it felt.
+            A goal never stops a trade from being logged.</>} data="goals">
+        {headActions}
+        </MergedHeader>}
+        inline={header} />}
 
       {rows && !live.length && (
         <div className="glass rounded-[calc(20px*var(--rk))] px-6 py-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }}>

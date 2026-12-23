@@ -148,6 +148,22 @@ export function applyTheme(id: string, origin?: { x: number; y: number }) {
   }).catch(() => { /* a transition that could not start still applied the theme */ });
 }
 
+/**
+ * Puts the stored theme back when <html> has lost it: a page whose server and browser text differ (another
+ * language or clock) is rebuilt by React, attributes and all. True when it had to.
+ */
+export function restoreTheme(): boolean {
+  const root = document.documentElement;
+  if (root.dataset.theme) return false;
+  let stored: string | null = null;
+  try { stored = localStorage.getItem(THEME_KEY); } catch { /* the cookie below */ }
+  stored ??= document.cookie.match(new RegExp(`(?:^|; )${THEME_COOKIE}=([^;]+)`))?.[1] ?? null;
+  const theme = resolveTheme(stored);
+  root.dataset.theme = theme.id;
+  root.dataset.mode = theme.mode;
+  return true;
+}
+
 /** The pre-paint script: set the theme before React hydrates, so there is no flash. */
 export const THEME_BOOTSTRAP = `(() => {
   try {
