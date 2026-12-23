@@ -11,6 +11,8 @@ import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
 const TYPED_IN = "[data-sheet], [role='dialog'], [data-settings-window]";
 /** How long after the last key the rim bends again (ms). */
 export const TYPING_IDLE = 800;
+/** How long after the last scroll or press inside a window its lens comes back (ms). */
+const QUIET_IDLE = 260;
 
 /**
  * Liquid glass on the controls (docs/liquid-glass.md, Phase 1). Every element matching TARGETS gets a
@@ -118,6 +120,9 @@ export function LiquidEngine() {
         resize.observe(el);
         fit(el);
       }
+      // A window is open: what moves behind it holds still, or its lens is drawn again on every frame (Settings crawled).
+      if ([...surfaces].some(([el, x]) => x instanceof KitSurface && isWindow(el) && el.offsetWidth >= 460)) root.dataset.underWindow = '';
+      else delete root.dataset.underWindow;
     };
 
     let frame = 0;
@@ -165,6 +170,17 @@ export function LiquidEngine() {
       typing.set(w, window.setTimeout(() => { delete w.dataset.typing; typing.delete(w); }, TYPING_IDLE));
     };
     document.addEventListener('input', onInput, true);
+    // Scrolling or pressing inside a window redraws it frame after frame: its lens waits as plain frost until that stops.
+    const quiet = new Map<HTMLElement, number>();
+    const onMove = (e: Event) => {
+      const w = (e.target as Element | null)?.closest?.<HTMLElement>('.lg-sheet');
+      if (!w) return;
+      clearTimeout(quiet.get(w));
+      w.dataset.lgQuiet = '';
+      quiet.set(w, window.setTimeout(() => { delete w.dataset.lgQuiet; quiet.delete(w); }, QUIET_IDLE));
+    };
+    document.addEventListener('scroll', onMove, true);
+    document.addEventListener('pointerdown', onMove, true);
 
     // Another program in front: the glass goes quiet (globals.css, [data-away]).
     const away = () => { root.dataset.away = ''; };
@@ -175,6 +191,10 @@ export function LiquidEngine() {
       left = true;
       document.removeEventListener('input', onInput, true);
       window.removeEventListener('blur', away); window.removeEventListener('focus', back); back();
+      document.removeEventListener('scroll', onMove, true);
+      document.removeEventListener('pointerdown', onMove, true);
+      delete root.dataset.underWindow;
+      for (const [w, id] of quiet) { clearTimeout(id); delete w.dataset.lgQuiet; }
       for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener(GLASS_SCAN, scan);

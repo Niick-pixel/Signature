@@ -216,7 +216,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
             style={{ background: 'rgba(0,0,0,0.72)' /* no backdrop blur: see Overlay */ }}
           />
 
-          <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-6 sm:px-24">
+          <div className="pointer-events-none fixed inset-0 z-50 grid grid-rows-[minmax(0,1fr)] place-items-center p-4 pt-14 sm:px-24">
             {/* The trade before and after (← →): the same order as the charts' own arrows. */}
             {onStep && prevLabel != null && (
               <button type="button" aria-label="Previous trade" title="Previous trade (←)" onClick={() => onStep(-1)} data-detail-prev

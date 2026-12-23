@@ -18,6 +18,8 @@ import { FRAGMENT, VERTEX, type Form } from '@/lib/glass/wallpaperShaders';
 
 /** One turn into the next (Ribbon & Waves). */
 const FADE_MS = 1800;
+/** How long a wallpaper chosen in Settings moves before it rests under the window (ms). */
+const SHOW_MS = 5000;
 
 /**
  * The living wallpaper behind the screens (lib/glass/wallpaper), for the liquid glass to bend. One WebGL
@@ -146,6 +148,7 @@ export function Wallpaper() {
     const soft = !!info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
     const rate = soft ? Math.min(fps, 8) : fps;
     let scale = soft ? 0.25 : 1;
+    const began = performance.now();
     let frame = 0; let raf = 0; let last = 0; let lost = false;
     // Where in its wandering it starts: by the clock, so a tab switch or a restart never shows the same opening frame.
     const t0 = performance.now() - (Date.now() % 3_600_000);
@@ -179,6 +182,8 @@ export function Wallpaper() {
       raf = requestAnimationFrame(tick);
       // Still while the New trade window is open: nothing should move behind a form you are filling in.
       if (now - last < 1000 / rate - 2 || root.dataset.capture !== undefined) return;
+      // And under any other window: its lens would be drawn again with every frame. A wallpaper just chosen shows itself first.
+      if (root.dataset.underWindow !== undefined && now - began > SHOW_MS) return;
       last = now;
       if (frame > 2 && frame < 40 && frame % 4 === 0) measured(now); else draw(now);
     };

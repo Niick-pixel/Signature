@@ -1750,6 +1750,10 @@ html[data-glass='liquid'] [data-lg-sel].lg:not(.lg-tint) { transition: none; --l
 /* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
 html[data-glass='liquid'] .lg.lg-sheet { --lg-lens: blur(6px) saturate(1.4); }
 html[data-glass='liquid'] .lg:is([data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
+/* Scrolled or pressed, a window is its own frost for that moment (LiquidEngine, data-lg-quiet): the same blur as its lens, so only the rim's bend rests. */
+html[data-glass='liquid'] .lg.lg-sheet[data-lg-quiet] { --lg-lens: blur(18px) saturate(1.4) !important; }
+/* What pulses on the page holds still under an open window. */
+html[data-under-window] :is(main, header) :is(.checkin-ping, .need-pulse) { animation-play-state: paused; }
 /* Bigger than the screen: no frost in flight (lib/glass/dropPlayer, flyClear). */
 html[data-glass='liquid'] .lg[data-glass-drop][data-fly-clear] { --lg-lens: none !important; --lg-fill: color-mix(in srgb, var(--bg-raised) 72%, transparent); }
 /* The rim stays a crisp ring at any size of the flight. */
