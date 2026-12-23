@@ -1,3 +1,4 @@
+import { StrategyViews } from '@/components/shell/PageViews';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { listPlaybooks } from '@/db/reviews';
 import { listTrades } from '@/db/trades';
@@ -29,9 +30,11 @@ export default function PlaybookPage() {
           <InTitleBar
             merged={<MergedHeader title={<>Playbook</>} sub={<>Name the setups you actually trade, then find out which of them pay. A setup with
               fewer than twenty trades behind it is a hypothesis, not an edge.</>} data="playbook">
+              <StrategyViews on="playbook" />
             </MergedHeader>}
             inline={<>
           <header className="mb-6">
+            <div className="float-right"><StrategyViews on="playbook" /></div>
             <h1 className="text-[22px] font-semibold tracking-tight">Playbook</h1>
             <p className="mt-1 text-[13px]" style={{ color: 'var(--text-dim)' }}>
               Name the setups you actually trade, then find out which of them pay. A setup with

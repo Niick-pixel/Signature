@@ -3,6 +3,7 @@ import { GlassStrip } from '@/components/glass/GlassStrip';
 import { BarButton } from '@/components/ui/BarButton';
 
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
+import { WeekViews } from '@/components/shell/PageViews';
 
 import { outcomeLabel } from '@/lib/domain';
 import { useState } from 'react';
@@ -78,7 +79,8 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
 
   // The header's actions, once: in the title bar (side rail) or in the page's own header row.
   const headActions = (<>
-        <GlassStrip className="mr-[3px] flex shrink-0 gap-2">
+        <GlassStrip className="mr-[3px] flex shrink-0 items-center gap-2">
+          <WeekViews week={week} on="trades" />
           <BarButton kind="icon" title="The week before" onClick={() => shift(-1)}>←</BarButton>
           <BarButton kind="icon" title="The week after" onClick={() => shift(1)}>→</BarButton>
           <BarButton kind="action" onClick={() => { window.location.href = '/'; }}>Close</BarButton>

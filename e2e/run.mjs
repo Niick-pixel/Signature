@@ -3612,6 +3612,26 @@ await check('Executions: "Log it" opens New trade with the facts of the import, 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('The week is one screen with three views on the same week; Playbook sits beside Strategies', async () => {
+  for (const nav of ['top', 'side']) {
+    const { page, errors } = await open({ width: 1360, height: 900 }, { nav });
+    const week = '2026-03-09';
+    await page.goto(`${BASE}/review/week?week=${week}`);
+    for (const [label, path] of [['Trades', '/review'], ['Process', '/consistency'], ['Report', '/review/week']]) {
+      await page.locator('[data-page-views]:visible a', { hasText: label }).click();
+      await page.waitForURL((u) => u.pathname === path && u.searchParams.get('week') === week, { timeout: 8000 });
+      await page.waitForFunction((l) => document.querySelector('[data-page-views] [aria-current="page"]')?.textContent === l, label, { timeout: 8000 });
+      const over = await page.evaluate(() => { const v = [...document.querySelectorAll('[data-page-views]')].find((e) => e.offsetParent)?.getBoundingClientRect(); return !v || v.left < 0 || v.right > innerWidth; });
+      expect(!over, `${nav} ${label}: the switch is on the screen`);
+    }
+    await page.goto(`${BASE}/strategy`);
+    await page.locator('[data-page-views]:visible a', { hasText: 'Playbook' }).click();
+    await page.waitForURL(/\/playbook/, { timeout: 8000 });
+    await page.context().close();
+    expect(!errors.length, errors.join(' | '));
+  }
+});
+
 await check('Start trading: Home is asked for at once and the welcome parts to show it', async () => {
   const { page, errors } = await open({ width: 1500, height: 950 }, { nav: 'top', __welcome: true });
   await page.evaluate(() => localStorage.removeItem('signature:welcome-day'));

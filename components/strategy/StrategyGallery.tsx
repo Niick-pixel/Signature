@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
+import { StrategyViews } from '@/components/shell/PageViews';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { useConfirm } from '@/components/ui/Confirm';
 import { navigate } from '@/lib/nav';
@@ -47,11 +48,12 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
     navigate(`/strategy/${made.id}?edit=1`);
   };
   const add = cards.length > 0 && <Button variant={choosing ? 'ghost' : 'primary'} onClick={() => setChoosing((v) => !v)} className="!px-4 !py-1.5 !text-[12.5px]" data-new-strategy>{choosing ? 'Cancel' : '+ New strategy'}</Button>;
+  const views = <StrategyViews on="strategies" />;
   const sub = 'What it is, how you trade it, and whether it works.';
   return (
     <div data-strategies={cards.length}>
-      <InTitleBar merged={<MergedHeader data="strategies" title="Strategies" sub={sub}>{add}</MergedHeader>}
-        inline={<div className="mb-5 flex items-end justify-between gap-4"><div><h1 className="text-[24px] font-semibold tracking-tight">Strategies</h1><p className="mt-0.5 text-[12.5px]" style={faint}>{sub}</p></div>{add}</div>} />
+      <InTitleBar merged={<MergedHeader data="strategies" title="Strategies" sub={sub}>{views}{add}</MergedHeader>}
+        inline={<div className="mb-5 flex items-end justify-between gap-4"><div><h1 className="text-[24px] font-semibold tracking-tight">Strategies</h1><p className="mt-0.5 text-[12.5px]" style={faint}>{sub}</p></div><div className="flex items-center gap-2">{views}{add}</div></div>} />
 
       {error && <p role="alert" className="mb-3 text-[12px]" style={{ color: 'rgb(var(--grade-f))' }}>{error}</p>}
       {open && (

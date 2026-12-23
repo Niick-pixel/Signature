@@ -1,0 +1,65 @@
+name: Check the installed app
+
+# After each release: download the published installer, install it on a clean Windows machine, and use the app the way
+# a person does (scripts/check-installed.mjs). It never holds a release back; a red run says the newest one is broken.
+
+on:
+  workflow_run:
+    workflows: ['Build Windows portable']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installed:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Get Playwright only
+        shell: bash
+        run: |
+          version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
+          mkdir ../check && cp scripts/check-installed.mjs ../check/ && cd ../check
+          npm init -y > /dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-audit --no-fund "playwright@$version"
+
+      - name: Download the newest release and check its checksum
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
+          gh release download "$tag" --pattern 'Signature-Setup-*.exe' --pattern SHA256SUMS.txt --dir ../check
+          cd ../check && grep 'Signature-Setup-' SHA256SUMS.txt | sha256sum -c -
+
+      - name: Install it, silently
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem ../check/Signature-Setup-*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Signature.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Write-Error 'The installer finished, but there is no Signature.exe.'; exit 1 }
+          Get-Process Signature -ErrorAction SilentlyContinue | Stop-Process -Force
+          "EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+
+      - name: Use it
+        shell: bash
+        run: cd ../check && node check-installed.mjs --exe "$EXE" --version "$VERSION" --out shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Installed app ${{ env.VERSION }}
+          path: ../check/shots
+          retention-days: 14
+          if-no-files-found: ignore

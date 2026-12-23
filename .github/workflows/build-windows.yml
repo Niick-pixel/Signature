@@ -18,7 +18,7 @@ name: Build Windows portable
 on:
   push:
     branches: [main]
-    paths-ignore: ['README.md', 'brand/**']
+    paths-ignore: ['README.md', 'brand/**', '.github/workflows/check-installed.yml', 'scripts/check-installed.mjs']
   workflow_dispatch:
 
 jobs:

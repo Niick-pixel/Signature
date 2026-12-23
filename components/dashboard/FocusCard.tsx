@@ -44,7 +44,7 @@ export function FocusCard() {
   if (a) {
     const { run } = a;
     return (
-      <Card title={title} note={run.verdict ? `${FOCUS_TRADES} trades done` : `${run.after.of} of ${FOCUS_TRADES} trades`} onTitle={() => navigate('/stats')}>
+      <Card title={title} note={`${run.after.of}/${FOCUS_TRADES}`} onTitle={() => navigate('/stats')}>
         <div data-dash-fix data-focus={run.verdict ?? 'running'}>
           <div className="text-[13.5px] font-semibold leading-snug">{a.title}</div>
           <Squares run={run} />
@@ -76,11 +76,11 @@ export function FocusCard() {
             {d.next.costPer != null && d.next.costPer < 0 && <>about <span style={{ color: 'rgb(var(--outcome-loss))' }}>{Math.abs(d.next.costPer).toFixed(2)}R</span> each time · </>}
             {d.next.recent} of your last 20
           </div>
-          <div className="mt-2"><Go busy={busy} main onClick={() => void start(d.next!.key, d.next!.drill)} title={d.next.drill} data="start">Work on it for {FOCUS_TRADES} trades</Go></div>
+          <div className="mt-2"><Go busy={busy} main onClick={() => void start(d.next!.key, d.next!.drill)} title={`Work on it for ${FOCUS_TRADES} trades: ${d.next.drill}`} data="start">Start {FOCUS_TRADES} trades</Go></div>
         </div>
       )}
       {d.last && d.last.before != null && d.last.after != null && (
-        <p className="mt-2 truncate text-[11px]" style={faint} data-focus-last>Fixed: {d.last.title}, {d.last.before.toFixed(1)} → {d.last.after.toFixed(1)} in 10 trades</p>
+        <p className="mt-2 line-clamp-3 text-[11px] leading-snug" style={faint} data-focus-last>Fixed: {d.last.title}, {d.last.before.toFixed(1)} → {d.last.after.toFixed(1)} in 10 trades</p>
       )}
     </Card>
   );
