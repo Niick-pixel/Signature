@@ -1,5 +1,6 @@
 'use client';
 
+import { LensPill } from '@/components/glass/LensPill';
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { SHOWN_TABS, HUB_TAB_BLURB, HUB_TAB_LABEL, type HubTab } from '@/lib/dashboard/hub';
@@ -47,7 +48,7 @@ export function HubTabs({ tab, onGo, reduce }: { tab: HubTab; onGo: (t: HubTab, 
           className="relative inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition-colors duration-150"
           style={{ color: t === tab ? 'var(--text)' : 'var(--text-dim)', zIndex: t === tab ? 1 : undefined }}>
           {t === tab && (
-            <motion.span layoutId="hub-tab" data-liquid="" data-lg-sel aria-hidden className="absolute inset-0 rounded-full" transition={reduce ? { duration: 0 } : springSnappy}
+            <LensPill id="hub-tab" transition={reduce ? { duration: 0 } : springSnappy}
               style={{ background: 'var(--bg-raised)', boxShadow: 'var(--shadow-card)' }} />
           )}
           <span className="relative">{HUB_TAB_LABEL[t]}</span>

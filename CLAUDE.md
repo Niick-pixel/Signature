@@ -72,3 +72,11 @@ Also from earlier sessions:
   (`components/shell/TitleSlot`). A new tab page does the same.
 - Saved boards are versioned (`LAYOUT_SCHEMA`, `lib/dashboard/schema.ts`): never break a
   user's layout — migrate it (`WIDGET_RENAMES` for a renamed widget).
+- Glass is the kit in `lib/glass/kit/` (never edited; `lib/glass/kitSurface.ts` applies it, `docs/liquid-glass.md` explains it).
+  Glass is only for what floats above content: bars, the main button, the moving tab pill, windows and menus. Cards, lists,
+  charts and forms get none.
+  - Never glass on glass; controls inside a window are plain fills. At most six pieces visible; New trade is the one tinted one.
+  - Change a fill only through `--lg-fill` (10 to 30%, up to 65% for a window with text). No other background, border or shadow on it.
+  - No parent of a glass element may have a filter, backdrop-filter, opacity, mask, clip-path or blend mode.
+  - Glass needs something behind it to bend. It is done when stripes behind it visibly curl at the rim and `glassDoctor()`
+    says ok, and you have looked at the picture.

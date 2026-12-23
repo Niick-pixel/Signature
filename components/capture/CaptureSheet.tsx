@@ -84,7 +84,8 @@ export function CaptureSheet({ children }: { children: ReactNode }) {
       className="fixed inset-x-0 bottom-0 top-11 z-[55] overflow-y-auto"
       // A tint of the ground, not a backdrop blur: the board stays visibly
       // there behind the form, and nothing has to be re-blurred per frame.
-      style={{ background: 'color-mix(in srgb, var(--bg) 74%, transparent)' }}
+      // With Liquid glass it is lighter: the window's frame needs a page to bend (globals.css).
+      style={{ background: 'var(--capture-wash, color-mix(in srgb, var(--bg) 74%, transparent))' }}
     >
       {/* Same column as the full page (app/new/page.tsx) — see the note there. */}
       <div className="mx-auto w-full max-w-[var(--page-form)] px-4 pb-20 pt-4 sm:px-6 lg:pb-4" data-capture-column>

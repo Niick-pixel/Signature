@@ -143,7 +143,7 @@ export function PayoutMoment() {
               {m.account} · {new Date(`${m.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}
               {m.gross != null && <span data-money=""> · {usd(m.gross)} before the split</span>}
             </motion.p>
-            <motion.div {...rise(5)} className={`mx-auto mt-[5vh] grid w-fit max-w-full rounded-[calc(24px*var(--rk))] ${liquid ? '' : 'glass'}`} data-liquid={liquid ? '18,1.6' : undefined} data-payout-facts
+            <motion.div {...rise(5)} className={`mx-auto mt-[5vh] grid w-fit max-w-full rounded-[calc(24px*var(--rk))] ${liquid ? '' : 'glass'}`} data-payout-pane={liquid ? '' : undefined} data-liquid={liquid ? '18,1.6' : undefined} data-payout-facts
               style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>
               {facts.map(([v, l], i) => (
                 <div key={l} className="px-7 py-4" style={{ borderLeft: i ? '1px solid var(--glass-stroke)' : undefined }}>

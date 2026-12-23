@@ -450,8 +450,8 @@ no torn frames at 100% and 125%, and the lenses bend live throughout.
 6. Nothing that holds glass may have its own frost, filter, opacity, mask or blend mode (an e2e check walks every screen).
 7. Another program in front (`html[data-away]`): the lit rims step back.
 
-8. A window's words sit on a nearly solid ground (90% of `--bg-raised`, `--lg-ground`), drawn over the Motion Lab's tint, never
-   instead of it. Buttons inside a window are drawn, not lenses; moving pills and slider thumbs keep theirs.
+8. A window's words sit on a calm ground: 60% of `--bg-raised` over the sheet's own 62%, so 85% solid, ending softly before
+   the rim (`.lg-read::after`). Everything inside a window is drawn: no pill, thumb or button in one is a lens.
 
 9. A control inside a page's card is drawn too (`inCard`, LiquidEngine). Menus and pickers sit on the same ground as windows.
 10. The daily welcome keeps two pieces: the big pane and Start trading.
@@ -461,17 +461,21 @@ Applied to every screen, window, menu, Settings page and the daily welcome.
 ## The glass kit
 
 `lib/glass/kit/glass.js` and `glass.css` are the kit's own files, version 2. They are never edited: a new version replaces both.
-`lib/glass/kitSurface.ts` puts it on the title bar's capsules, every toolbar strip, New trade, the moving tab pill and the
-Settings window; `LiquidEngine` still decides when (the setting, the level, the theme). Everything else keeps the app's own lens for now.
+`lib/glass/kitSurface.ts` puts it on every piece of glass: bars and strips, single toolbar buttons, New trade, the tab pills, windows,
+menus, the daily welcome and the payout. `LiquidEngine` still decides which pieces are glass, and when (the setting, the level, the
+theme). Only the Glass Lab and the Motion Lab keep the app's own lens, because tuning it is what they are for.
 
-- Numbers: bars and New trade take the kit's defaults; Settings is depth 46, bezel 38, blur 18; the pill is the kit's thumb.
-- Change a fill only through `--lg-fill`: bars 20 to 25%, Settings 62%, New trade its tint.
+- Numbers: bars and buttons take the kit's defaults; a window is depth 46, bezel 38, blur 18; a menu (under 460px wide) depth 22,
+  bezel 14, blur 14, because its rows run close to its edge; a pill is the kit's thumb.
+- Change a fill only through `--lg-fill`: bars 20 to 25%, windows and menus 62%, the welcome's pane 50%, New trade its tint.
 - The app's own lens rules are written `[data-lg-on]:where(:not(.lg))`, so they never draw on the kit's pieces.
 - The kit's `position` and `border-radius` have no priority, but the app's utility classes sit in a layer and lose to them.
   Whatever becomes a kit piece states both in `globals.css`.
-- The tab pill is glass only while it moves. The tabs stay links, so the kit's switch (radio buttons) is not used, only its lens.
+- A tab pill is glass only while it moves (`TitleBar`, `LensPill`). The tabs stay links, so the kit's switch (radio buttons) is not used, only its lens.
 - Settings: the names sit on the glass past the 38px bezel, the options on a solid panel, and nothing inside is glass.
-- A window in flight or being typed in is frost alone; its lens forms when it lands.
+- A window in flight or being typed in is frost alone; its lens is built (30 to 100 ms) and forms once it has landed.
+- The page behind a window is only lightly washed (`--lg-scrim`, `--capture-wash`): a rim over fog has nothing to bend.
+- To run the doctor or the stripes, expose the kit for the moment (`window.glassKit = kit` in `loadKit`) and take it out again.
 - Done means: `stripes()` visibly curl at every rim, `glassDoctor()` says `ok: true`, and you have looked at the picture. The doctor
   does not notice a window that is off its place.
 - A screenshot cropped to a small piece loses the lens: take the whole page and crop it.

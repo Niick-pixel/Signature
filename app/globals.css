@@ -1006,7 +1006,7 @@ html[data-capture] header.titlebar-drag { z-index: 56; }
   of the dozens of glass surfaces was re-blurred per frame. Under Sage and
   Nightfall that was frames of 200–300ms; without it, the opening holds.
 */
-[data-capture-root] [data-sheet],
+[data-capture-root] [data-sheet]:not(.lg),
 [data-capture-root] [data-sheet] * {
   backdrop-filter: none !important;
 }
@@ -1744,7 +1744,7 @@ html[data-rail='off'][data-glass='liquid']:is([data-glass-tier='full'], [data-gl
 :root[data-glass='liquid'] [data-new-trade] { text-shadow: none !important; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: color-mix(in srgb, var(--text) 9%, transparent); }
 /*
-  THE GLASS KIT (lib/glass/kit, docs/liquid-glass.md): the bars, New trade, the moving tab pill and the Settings window.
+  THE GLASS KIT (lib/glass/kit, docs/liquid-glass.md): every piece of glass in the app but the two labs.
   Its files are never edited; what this app needs different is here, and the fill is only ever changed through --lg-fill.
 */
 html[data-glass='liquid'] .lg { --lg-fill: color-mix(in srgb, var(--bg-raised) 20%, transparent); }
@@ -1754,13 +1754,37 @@ html[data-glass='liquid'] .lg.lg-tint { --tint: rgb(var(--accent)); --lg-fill: c
 html[data-glass='liquid'] .lg.lg-sheet { --lg-fill: color-mix(in srgb, var(--bg-raised) 62%, transparent); color: var(--text); }
 /* The kit's own position and corner give way to an app's, but this app's utility classes sit in a layer, which gives way first. */
 .lg[data-settings-window] { position: fixed; border-radius: calc(32px * var(--rk)); }
-[data-tab-capsule] [data-lg-sel].lg { position: absolute; border-radius: 9999px; }
+.lg:is(.lg-read, .lg-pane, button:not(.bar-ctl)) { border-radius: revert-layer; }
+[data-lg-sel].lg:not(.lg-tint) { position: absolute; border-radius: 9999px; }
+/* The kit's button is 48px tall; this app's toolbar buttons keep their own size, words and movement. */
+button.lg.bar-ctl { min-height: 0; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 1; }
+button.lg.bar-ctl[data-bar='icon'] { padding: 0; }
+button.lg.bar-ctl[data-bar='menu'] { padding-right: 8px; }
+button.lg.bar-ctl[data-bar='primary'] { font-weight: 600; }
+button.lg:not(.bar-ctl) { min-height: 0; padding: revert-layer; border: 1px solid transparent; font: revert-layer; transition: background .35s, color .35s, box-shadow .35s; }
+button.lg:not(.bar-ctl):active { transform: none; }
 .lg:focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
 /* The chosen tab: flat and quiet at rest, almost clear while it is a lens, and its fill comes back as it lands. */
 @property --lg-fill { syntax: '<color>'; inherits: true; initial-value: transparent; }
-html[data-glass='liquid'] [data-tab-capsule] [data-lg-sel].lg { transition: none; --lg-fill: rgb(255 255 255 / .03); box-shadow: 0 8px 22px rgb(0 0 0 / .22), inset 0 0 10px rgb(255 255 255 / .16) !important; }
+[data-lg-sel][data-lg-rest] { transition: background-color .2s, box-shadow .2s; }
+html[data-glass='liquid'] [data-lg-sel].lg:not(.lg-tint) { transition: none; --lg-fill: rgb(255 255 255 / .03); box-shadow: 0 8px 22px rgb(0 0 0 / .22), inset 0 0 10px rgb(255 255 255 / .16) !important; }
 /* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
+html[data-glass='liquid'] .lg.lg-sheet { --lg-lens: blur(6px) saturate(1.4); }
 html[data-glass='liquid'] .lg:is([data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
+/* Bigger than the screen: no frost in flight (lib/glass/dropPlayer, flyClear). */
+html[data-glass='liquid'] .lg[data-glass-drop][data-fly-clear] { --lg-lens: none !important; --lg-fill: color-mix(in srgb, var(--bg-raised) 72%, transparent); }
+/* The rim stays a crisp ring at any size of the flight. */
+.lg[data-glass-drop]::before { --lg-ix: inherit; --lg-iy: inherit; padding: calc(1.4px * var(--lg-iy)) calc(1.4px * var(--lg-ix)); }
+/*
+  What is read and typed in sits on a calm ground: 85% solid with the sheet under it, soft at its edge. The curve of the
+  glass stays clear all round it. (It is the kit's press light, which a whole window has no use for.)
+*/
+html[data-glass='liquid'] .lg.lg-read::after {
+  --ground: color-mix(in srgb, var(--bg-raised) 60%, transparent);
+  inset: 16px; border-radius: calc(16px * var(--rk)); opacity: 1; background: var(--ground); box-shadow: 0 0 8px 6px var(--ground);
+}
+html[data-glass='liquid'] .lg.lg-read.lg-menu::after { inset: 8px; border-radius: calc(10px * var(--rk)); box-shadow: 0 0 5px 3px var(--ground); }
+html[data-glass='liquid'] .lg.lg-sheet.lg-pane { --lg-fill: color-mix(in srgb, var(--bg-raised) 50%, transparent); }
 /* Another program in front: the lit rims step back. */
 :root[data-away] .lg { --lg-edge: .35; }
 /* Settings: the names on the glass, the options on a calm solid panel, and nothing on either is glass. */
@@ -1770,8 +1794,9 @@ html[data-glass='liquid'] .lg[data-settings-window] nav { background: transparen
 html[data-glass='liquid'] .lg[data-settings-window] [data-settings-options] { margin: 12px 12px 12px 0; border-radius: calc(20px * var(--rk)); overflow: hidden; background: var(--bg-raised); box-shadow: 0 0 0 1px var(--glass-stroke); }
 html[data-glass='liquid'] [data-settings-panel] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab'], [data-segmented-pill], [data-track]) { background-image: none !important; box-shadow: none !important; }
 html[data-glass='liquid'] [data-settings-options] .ui-btn:not([data-variant='primary']) { background-color: color-mix(in srgb, var(--text) 7%, var(--bg-raised)) !important; border-color: transparent !important; }
-/* Only just washed behind Settings: the frame needs a page to bend. */
-[data-scrim='glass']:has(+ [data-settings-window]) { --lg-scrim: linear-gradient(rgb(0 0 0 / 0.10), rgb(0 0 0 / 0.10)), color-mix(in srgb, var(--bg) 22%, transparent); }
+/* Only just washed behind a window: its frame needs a page to bend. */
+html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) { --capture-wash: color-mix(in srgb, var(--bg) 38%, transparent); }
+html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb(0 0 0 / 0.10), rgb(0 0 0 / 0.10)), color-mix(in srgb, var(--bg) 22%, transparent); }
 /* A drawn button in a card or a window has nothing to frost. */
 :root[data-glass='liquid'] :is(.glass, [role='dialog'], [data-sheet]) .ui-btn:not([data-lg-on]) { backdrop-filter: none !important; }
 /* Another program in front: the lit rims and the shadows step back. Nothing is rebuilt. */

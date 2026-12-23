@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect } from 'react';
-import { BAR_PANE, DEFAULT_PARAMS, GlassSurface, type GlassParams } from '@/lib/glass/client';
-import { KitSurface, kitReady, kitRole, loadKit } from '@/lib/glass/kitSurface';
+import { DEFAULT_PARAMS, GlassSurface, type GlassParams } from '@/lib/glass/client';
+import { KitSurface, inLab, isWindow, kitReady, kitRole, loadKit } from '@/lib/glass/kitSurface';
 import { currentTier, onTierChange } from '@/lib/glass/tierStore';
 import { initFlyFrost } from '@/lib/glass/flightWatch';
+import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
 
 /** The windows whose rim bend pauses while you type into them (globals.css, [data-typing]). */
 const TYPED_IN = "[data-sheet], [role='dialog'], [data-settings-window]";
@@ -32,13 +33,15 @@ export const TYPING_IDLE = 800;
 const TARGETS = '.bar-ctl, [data-liquid]';
 /** A control on a shared strip (GlassStrip) lies flat on the strip's glass: glass never sits on glass. */
 const onStrip = (el: HTMLElement) => el.matches(".bar-ctl:not([data-bar='primary'])") && !!el.closest('[data-strip]');
-/** A button inside a window of glass is drawn, not a second lens: no glass on glass. Moving pills and slider thumbs stay. */
-const inWindow = (el: HTMLElement) => el.matches('button, a') && !!el.closest('[data-sheet][data-liquid], [role="dialog"][data-liquid]');
+/** The daily welcome and the payout fill the screen: their pane and their one button are the glass there. */
+const onItsOwn = (el: HTMLElement) => !!el.closest('[data-daily-welcome], [data-payout-moment]');
+/** Whatever sits inside a window or a menu is a plain fill: the window is the glass, and glass never sits on glass. */
+const inWindow = (el: HTMLElement) => !isWindow(el) && !onItsOwn(el) && !!el.parentElement?.closest(`[data-motion-kind], [data-liquid="${WINDOW_LIQUID}"], [data-settings-window], [role="dialog"]`);
 /** A control inside a page's card lies on paper, not above content: drawn too. The bar, the welcome and the payout are not pages. */
-const inCard = (el: HTMLElement) => el.matches('button, a, [data-strip-glass]') && !!el.parentElement?.closest('.glass, [data-drop-reveal], [data-today="open"]')
-  && !el.closest('header.titlebar-drag, [data-daily-welcome], [data-payout-moment]');
-/** Inside the Settings window everything is a plain fill on a solid panel: the window is the glass. */
-const inSettings = (el: HTMLElement) => !!el.parentElement?.closest('[data-settings-window]');
+const inCard = (el: HTMLElement) => !isWindow(el) && !!el.parentElement?.closest('.glass:not([data-track]), [data-drop-reveal], [data-today="open"]')
+  && !el.closest('header.titlebar-drag') && !onItsOwn(el);
+/** A choice in a row of choices is drawn, never a lens at rest: only the pills that say so (data-lg-rest) lift, for the move. */
+const isChoice = (el: HTMLElement) => el.matches('[data-track] *') && !el.matches('[data-lg-sel], [data-strip-glass]');
 /** A selection pill at rest is drawn; it is a lens only while it moves (TitleBar). */
 const atRest = (el: HTMLElement) => el.dataset.lgRest != null;
 /** Asks for a new look at which elements are lenses (a pill set off, or came to rest). */
@@ -56,7 +59,7 @@ function markScroller(el: HTMLElement) {
 }
 
 function paramsFor(el: HTMLElement, h: number): GlassParams {
-  const [bezel, refraction, frost, clear] = (el.dataset.liquid ?? (el.matches('.bar-ctl') ? BAR_PANE : '')).split(',').map((v) => (v === '' ? NaN : Number(v)));
+  const [bezel, refraction, frost, clear] = (el.dataset.liquid ?? '').split(',').map((v) => (v === '' ? NaN : Number(v)));
   return {
     ...DEFAULT_PARAMS,
     // A capsule curves all the way across its height, as a drop does: the bezel is half of it.
@@ -102,7 +105,7 @@ export function LiquidEngine() {
     const resize = new ResizeObserver((entries) => { for (const e of entries) fit(e.target as HTMLElement); });
 
     const scan = () => {
-      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]') && !onStrip(el) && !inWindow(el) && !inCard(el) && !inSettings(el) && !atRest(el))) : new Set<HTMLElement>();
+      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]') && ((inLab(el) && !el.matches('button, a')) || (!onStrip(el) && !inWindow(el) && !inCard(el) && !isChoice(el) && !atRest(el))))) : new Set<HTMLElement>();
       for (const [el, s] of surfaces) {
         if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); resize.unobserve(el); }
       }

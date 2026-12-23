@@ -574,13 +574,14 @@ await check('Dashboard: the pointer resting on the daily curve while the data sh
   await page.locator('text=Skip today').click({ timeout: 3000 }).catch(() => {});
   // Open the filters first, then park the pointer on the curve's last point and switch the period from the
   // keyboard: the data reloads with fewer days while the pointer never moves (what a fresh morning does).
-  await page.locator('[data-dash-accounts] button:has-text("Filters")').first().click();
+  await page.locator('[data-filter-chip]:visible').first().click();
+  await page.waitForSelector('[data-filter-panel]');
   const curve = page.locator('[data-dash-curve] svg').first();
   await curve.waitFor();
   const box = await curve.boundingBox();
   await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
   await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2);
-  await page.locator('[data-dashboard] button', { hasText: /^London$/ }).first().evaluate((el) => el.focus());
+  await page.locator('[data-filter-panel] button', { hasText: /^London$/ }).first().evaluate((el) => el.focus());
   const before = await page.locator('[data-dash-curve] path').first().getAttribute('d');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(1500);
@@ -1488,9 +1489,9 @@ await check('Liquid glass: the title bar controls refract; Classic and the Frost
   await page.goto(`${BASE}/dashboard`);
   await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 3, null, { timeout: 10000 });
   const glass = await page.evaluate(() => [...document.querySelectorAll('[data-lg-on]')].map((e) => ({
-    filter: getComputedStyle(e, '::before').backdropFilter, mask: getComputedStyle(e, '::before').maskImage,
-    radius: parseFloat(getComputedStyle(e, '::before').borderTopLeftRadius), shape: e.dataset.lgShape ?? null,
-    bg: getComputedStyle(e).backgroundColor, id: (getComputedStyle(e, '::before').backdropFilter.match(/#(lg\d+)/) || [])[1] })));
+    filter: getComputedStyle(e).backdropFilter, mask: getComputedStyle(e).maskImage,
+    radius: parseFloat(getComputedStyle(e).borderTopLeftRadius), shape: e.dataset.lgShape ?? null,
+    bg: getComputedStyle(e).backgroundColor, id: (getComputedStyle(e).backdropFilter.match(/#(lg-\d+)/) || [])[1] })));
   // A rounded control is a vector surface: the lens is clipped by its own corner, never a bitmap (sharp at any size).
   expect(glass.every((g) => /url\(/.test(g.filter) && g.mask === 'none' && g.radius > 0 && !g.shape), `every control is glass, clipped by its own corner: ${JSON.stringify(glass.slice(0, 2))}`);
   expect(await page.evaluate((ids) => ids.every((id) => document.getElementById(id)?.querySelector('feDisplacementMap')), glass.map((g) => g.id)), 'each filter refracts (a displacement map)');
@@ -1505,11 +1506,11 @@ await check('Liquid glass: the title bar controls refract; Classic and the Frost
   await page.reload(); await page.waitForTimeout(1500);
   expect(await page.locator('[data-lg-on]').count() === 0, 'Frost: no refraction');
   expect(await page.evaluate(() => document.documentElement.dataset.glassTier) === 'frost', 'the level is on the page');
-  // Lens: refraction without dispersion (one displacement, not three).
+  // Lens: the same glass (the kit has one kind).
   await page.evaluate(() => localStorage.setItem('signature:glass-tier', 'lens'));
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('[data-lg-on]').length >= 3, null, { timeout: 10000 });
-  expect(await page.evaluate(() => { const id = (getComputedStyle(document.querySelector('[data-lg-on]'), '::before').backdropFilter.match(/#(lg\d+)/) || [])[1]; return document.getElementById(id).querySelectorAll('feDisplacementMap').length; }) === 1, 'Lens: one channel');
+  expect(await page.evaluate(() => { const id = (getComputedStyle(document.querySelector('[data-lg-on]')).backdropFilter.match(/#(lg-\d+)/) || [])[1]; return document.getElementById(id).querySelectorAll('feDisplacementMap').length; }) === 3, 'Lens: it bends');
   await page.evaluate(() => localStorage.removeItem('signature:glass-tier'));
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
@@ -3016,14 +3017,14 @@ await check('Liquid glass: a window that opened as a drop lands with its lens bu
   const r = await page.evaluate(async () => {
     const el = document.querySelector('[data-settings-window][data-lg-on]') ?? [...document.querySelectorAll('[data-lg-on]')].sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0];
     if (!el) return null;
-    const id = el.style.getPropertyValue('--lg-filter').match(/#(\w+)/)?.[1];
+    const id = el.style.getPropertyValue('--lg-lens').match(/#(lg-\d+)/)?.[1];
     const href = id && document.getElementById(id)?.querySelector('feImage')?.getAttribute('href');
     if (!href) return null;
     const img = new Image(); img.src = href; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
     const g = c.getContext('2d'); g.drawImage(img, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height).data;
-    const m = Math.ceil(24 * img.width / el.offsetWidth);
+    const m = Math.ceil(38 * img.width / el.offsetWidth); // its bezel
     let bent = 0;
     for (let y = m; y < c.height - m; y++) for (let x = m; x < c.width - m; x++) { const k = (y * c.width + x) * 4; if (Math.abs(d[k] - 128) > 2 || Math.abs(d[k + 1] - 128) > 2) bent++; }
     return { bent, flying: el.dataset.glassDrop ?? null, held: el.dataset.lgRadius ?? null };
@@ -3207,16 +3208,15 @@ await check('Strategies: a page from a starter saves as you type, takes charts, 
 });
 
 await check('Scrolling: a box that holds lenses moves as one piece, and its glass keeps bending while it scrolls', async () => {
-  const { page, errors } = await open({ width: 1500, height: 900 }, { glassStyle: 'liquid', glassTier: 'full' });
+  const { page, errors } = await open({ width: 1500, height: 620 }, { nav: 'top', glassStyle: 'liquid', glassTier: 'full' });
   await page.waitForTimeout(500);
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('signature:settings-toggle', { detail: { cat: 'appearance' } })));
-  await page.waitForSelector('[data-settings-window] [data-lg-scroller] [data-lg-on]');
-  await page.waitForFunction(() => !document.querySelector('[data-glass-drop]'));
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-lg-scroller] [data-lg-on]');
   const s = await page.evaluate(async () => {
-    const box = [...document.querySelectorAll('[data-settings-window] [data-lg-scroller]')].find((x) => x.scrollHeight > x.clientHeight + 200); const lens = box.querySelector('[data-lg-on]');
+    const box = [...document.querySelectorAll('[data-lg-scroller]')].find((x) => x.scrollHeight > x.clientHeight + 120 && x.querySelector('[data-lg-on]')); const lens = box.querySelector('[data-lg-on]');
     box.style.scrollBehavior = 'auto'; box.scrollTop = 60;
     const seen = [];
-    for (let i = 0; i < 4; i++) { await new Promise((r) => requestAnimationFrame(r)); box.scrollTop += 10; seen.push(getComputedStyle(lens, '::before').backdropFilter); }
+    for (let i = 0; i < 4; i++) { await new Promise((r) => requestAnimationFrame(r)); box.scrollTop += 10; seen.push(getComputedStyle(lens).backdropFilter); }
     return { moved: box.scrollTop > 60, will: getComputedStyle(box).willChange, seen };
   });
   expect(s.moved && s.will === 'scroll-position', `it moves as one: ${s.will}`);
@@ -3491,7 +3491,7 @@ await check('Glass rules on Home: at most six pieces of glass at rest, none on a
         frosted: [...document.querySelectorAll('[data-dashboard] .glass')].filter((e) => getComputedStyle(e).backdropFilter !== 'none').length };
     });
     expect(r.n <= 6 && r.nested === 0 && r.flat && r.frosted === 0, `${nav}: ${JSON.stringify(r)}`);
-    const rim = (test, why) => page.waitForFunction(`(${test})(Number(getComputedStyle(document.querySelector('[data-strip-glass][data-lg-on]'), '::after').opacity))`, null, { timeout: 5000 }).catch(() => expect(false, why));
+    const rim = (test, why) => page.waitForFunction(`(${test})(Number(getComputedStyle(document.querySelector('[data-strip-glass][data-lg-on]'), '::before').opacity))`, null, { timeout: 5000 }).catch(() => expect(false, why));
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     await rim('(o) => o < 0.4', 'the rims step back behind another program');
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -3570,6 +3570,29 @@ await check('The glass kit: bars, New trade and Settings bend sharp at the rim o
   expect(set.bends === 3 && set.rim && !set.blind && set.position === 'fixed', `Settings: ${JSON.stringify(set)}`);
   const inside = await page.evaluate(() => { const w = document.querySelector('[data-settings-window]').getBoundingClientRect(), o = document.querySelector('[data-settings-options]'); const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(o).backgroundColor; c.fillRect(0, 0, 1, 1); return { alpha: c.getImageData(0, 0, 1, 1).data[3], glass: document.querySelectorAll('[data-settings-panel] :is(.lg, [data-lg-on])').length, names: document.querySelector('[data-settings-window] h2').getBoundingClientRect().left + 10 - w.left }; });
   expect(inside.alpha === 255 && inside.glass === 0 && inside.names >= 38, `the options are on a solid panel, nothing in the window is glass, and the names clear its bent rim: ${JSON.stringify(inside)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('The glass kit on windows and menus: each bends at its rim round a calm ground, stays in its place, and holds no other glass', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  for (const [name, show, sel] of [
+    ['check-in', () => page.evaluate(() => window.dispatchEvent(new CustomEvent('signature:checkin-open', { detail: 'morning' }))), '[role="dialog"][data-motion-kind]'],
+    ['Theme studio', () => page.keyboard.press('l'), '[data-theme-studio]'],
+    ['accounts', () => page.locator('[data-filter-chip]:visible').first().click(), '[data-filter-panel]'],
+    ['New trade', () => page.locator('[data-new-trade]:visible').first().click(), '[data-capture-root] [data-sheet]'],
+  ]) {
+    await page.goto(`${BASE}/dashboard`); await page.waitForTimeout(900);
+    await show();
+    // Landed, and its lens built.
+    await page.waitForFunction((q) => { const e = document.querySelector(q); return e?.matches('.lg.lg-sheet.lg-read:not([data-glass-drop])') && /#lg-/.test(getComputedStyle(e).backdropFilter); }, sel, { timeout: 15000 }).catch(() => expect(false, `${name}: no lens at rest`));
+    const r = await page.evaluate((q) => {
+      const e = document.querySelector(q), b = e.getBoundingClientRect(), g = getComputedStyle(e, '::after');
+      const c = document.createElement('canvas').getContext('2d'); c.fillStyle = g.backgroundColor; c.fillRect(0, 0, 1, 1);
+      return { seen: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.width > 200, ground: c.getImageData(0, 0, 1, 1).data[3] / 255, shown: g.opacity, inside: e.querySelectorAll('.lg, [data-lg-on]').length };
+    }, sel);
+    expect(r.seen && r.ground > 0.55 && r.shown === '1' && r.inside === 0, `${name}: ${JSON.stringify(r)}`);
+  }
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

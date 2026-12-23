@@ -52,7 +52,8 @@ export function Tooltips() {
       el.removeAttribute('title');
       owner.current = { el, title };
       timer.current = window.setTimeout(() => {
-        if (owner.current?.el !== el || !el.isConnected) return;
+        // A button whose menu is open says nothing: its hint would sit on the menu.
+        if (owner.current?.el !== el || !el.isConnected || el.matches('[aria-expanded="true"]')) return;
         const r = el.getBoundingClientRect();
         // A list (a dropdown's options) gets its hints at the side, so the
         // hint for one option never covers the option above it.

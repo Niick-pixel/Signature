@@ -1,5 +1,6 @@
 'use client';
 
+import { GlassStrip } from '@/components/glass/GlassStrip';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { useEffect } from 'react';
 import Link from 'next/link';
@@ -39,10 +40,10 @@ export function PropHub() {
           <h1 className="text-[24px] font-semibold tracking-tight">Prop firms</h1>
           <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>Where each account stands against its rules, worked out from the trades you log on it. A reading, never a gate.</p>
         </div>
-        <div className="flex gap-2">
+        <GlassStrip className="flex gap-2">
           <PillButton kind="window" onClick={() => window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: 'prop' } }))}>Customize</PillButton>
           <PillButton accent onClick={() => openAccountWizard('prop-eval')}>Add account</PillButton>
-        </div>
+        </GlassStrip>
       </div>
         } />
 
