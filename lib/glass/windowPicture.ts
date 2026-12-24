@@ -17,8 +17,10 @@ import { windowGlass } from './perf';
 /** The page as the desktop app hands it over: 4 bytes a pixel, blue first, and an eighth-size copy. */
 export interface PagePicture { width: number; height: number; data: Uint8Array; small: { width: number; height: number; data: Uint8Array } }
 
-/** The windows drawn this way. */
+/** The windows drawn this way whatever opened them. Any other big one is too, when what was pressed asked for a picture. */
 export const PICTURED = '[data-sheet], [data-settings-window]';
+/** From this width on a window has the big lens (kitSurface, kitRole): a smaller one keeps its own, live. */
+const BIG = 460;
 /**
  * How long a window that is ready to open waits for its picture (ms), when there is no earlier one to use. Rarely all of
  * it, and then once: a late start is over at once, a live lens is slow for as long as the window is open.
@@ -187,7 +189,8 @@ function colourOf(css: string): Wash {
 }
 /** What the window lays over the page it opens on, which the picture was taken without. */
 function washOf(el: HTMLElement): Wash {
-  const veil = el.closest<HTMLElement>('[data-capture-root]') ?? (el.previousElementSibling as HTMLElement | null);
+  // A dialog's tint lies beside the box that centres it (components/ui/Overlay).
+  const veil = el.closest<HTMLElement>('[data-capture-root]') ?? ((el.previousElementSibling ?? el.parentElement?.previousElementSibling) as HTMLElement | null);
   if (!veil?.matches('[data-capture-root], [data-scrim]')) return [0, 0, 0, 0];
   const s = getComputedStyle(veil);
   const over = s.backgroundImage.match(/(?:rgba?|color)\([^)]*\)/)?.[0];
@@ -203,7 +206,8 @@ function frosted(page: PagePicture, view: { w: number }, more = ''): HTMLCanvasE
   for (let i = 0; i < data.length; i += 4) { rgb[i] = data[i + 2]; rgb[i + 1] = data[i + 1]; rgb[i + 2] = data[i]; rgb[i + 3] = 255; }
   raw.getContext('2d')!.putImageData(new ImageData(rgb, width, height), 0, 0);
   const out = document.createElement('canvas'); out.width = width; out.height = height;
-  const g = out.getContext('2d')!;
+  // Said to be solid: what lies under the window is then not drawn at all while it flies.
+  const g = out.getContext('2d', { alpha: false })!;
   g.filter = `blur(${(WINDOW_LENS.blur * width / view.w).toFixed(2)}px)${more}`;
   // Its edge carried on past the edge, or the blur fades it out there.
   g.drawImage(raw, -6, -6, width + 12, height + 12); g.drawImage(raw, 0, 0);
@@ -277,8 +281,8 @@ function dress(el: HTMLElement, page: PagePicture, radius: number): boolean {
  * It is measured and dressed before it is shown.
  */
 export function givePicture(el: HTMLElement, radius: number): Promise<boolean> | null {
-  if (!el.matches(PICTURED) || shown.has(el)) return null;
-  if (!wanted()) return null;
+  if (shown.has(el) || !wanted()) return null;
+  if (!el.matches(PICTURED) && !(asked && performance.now() - asked.at < FRESH && el.matches("[role='dialog']") && el.offsetWidth >= BIG)) return null;
   const key = pageKey();
   const kept = last?.key === key ? last.page : null;
   const picture = asked && performance.now() - asked.at < FRESH ? asked.picture : kept ? Promise.resolve(kept) : take(key);

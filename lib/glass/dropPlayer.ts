@@ -48,8 +48,8 @@ function oneLook(): { pick: AppliedMotion | null; params: OneDropParams } {
 export const WINDOW_GLASS = { bezel: 24, refraction: 1.4, frost: 3.5 } as const;
 export const WINDOW_LIQUID = `${WINDOW_GLASS.bezel},${WINDOW_GLASS.refraction},${WINDOW_GLASS.frost}`;
 
-/** The buttons that open the two windows drawn from a picture of the page. */
-const OPENS_BIG = '[data-new-trade]:not([data-closes]), button[aria-label="Settings"]';
+/** The buttons that open the windows drawn from a picture of the page: New trade, Settings and a toolbar's window buttons. */
+const OPENS_BIG = '[data-new-trade]:not([data-closes]), button[aria-label="Settings"], button.bar-ctl[data-bar="window"]';
 
 /** How long a closing window or menu stays mounted for its flight back (ms). */
 export const CLOSE_MS = Math.ceil(flightSeconds(CLOSE) * 1000) + 30;
@@ -239,6 +239,7 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   const glass = pictureLayers(panel);
   const still: Keyframe[] = [], rim: Keyframe[] = [];
   const flips: [number, boolean][] = [];
+  let held: { r: Pose['r']; v: ReturnType<typeof styleOf> } | null = null;
   let wasDroplet: boolean | null = null;
   for (let i = 0; i <= n; i++) {
     const t = (i / n) * T, offset = i / n;
@@ -248,7 +249,9 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     if (b > 0) { const k = b * b * (3 - 2 * b); pose = { x: pose.x + (exact.x - pose.x) * k, y: pose.y + (exact.y - pose.y) * k, w: pose.w + (exact.w - pose.w) * k, h: pose.h + (exact.h - pose.h) * k, r: pose.r + (exact.r - pose.r) * k, content: pose.content + (exact.content - pose.content) * k }; }
     const v = styleOf(home, pose);
     move.push({ offset, transform: v.transform });
-    shape.push({ offset, borderRadius: v.borderRadius, '--lg-ix': v.ix, '--lg-iy': v.iy } as Keyframe);
+    // The corner is painted, at the window's full size, each time it changes: a change nobody can see (a third of a pixel) waits.
+    if (!held || i === n || Math.abs((held.r / held.v.sx) * v.sx - pose.r) > 0.35 || Math.abs((held.r / held.v.sy) * v.sy - pose.r) > 0.35 || v.droplet) held = { r: pose.r, v };
+    shape.push({ offset, borderRadius: held.v.borderRadius, '--lg-ix': held.v.ix, '--lg-iy': held.v.iy } as Keyframe);
     kids.push({ offset, transform: v.even, opacity: pose.content.toFixed(3) });
     fade.push({ offset, opacity: pose.content.toFixed(3) });
     if (glass) {
