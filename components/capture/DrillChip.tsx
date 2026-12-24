@@ -123,7 +123,7 @@ export function DrillChip({ drillKey, value, onChange, draft, onJump, compact = 
                 return (
                   <button key={o.v} type="button" role="radio" aria-checked={on} title={o.means}
                     onClick={() => onChange(info.key, on ? null : o.v)}
-                    className="rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold transition-colors"
+                    className="ui-chip ui-tone"
                     style={on ? { borderColor: o.tone, color: o.tone, background: `color-mix(in srgb, ${o.tone} 12%, transparent)` } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
                     {o.label}
                   </button>

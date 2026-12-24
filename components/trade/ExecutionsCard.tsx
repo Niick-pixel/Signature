@@ -58,7 +58,7 @@ export function ExecutionsCard({ trade, exec }: { trade: Trade; exec: ExecutionR
                   {loose.map((e) => (
                     <li key={e.id} className="flex items-center justify-between gap-3">
                       <span className="tabular-nums">{e.entry_at.slice(11, 16)} · {e.symbol} {e.direction} {e.qty} · {e.entry_price} → {e.exit_price}</span>
-                      <button type="button" disabled={busy} onClick={() => link(e.id)} className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                      <button type="button" disabled={busy} onClick={() => link(e.id)} className="ui-btn ui-raw" data-variant="ghost" data-size="small"
                         style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>Link</button>
                     </li>
                   ))}

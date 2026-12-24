@@ -258,9 +258,9 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher, imp
                       style={{ background: 'color-mix(in srgb, rgb(var(--grade-f)) 6%, var(--bg-raised))', borderColor: 'rgb(var(--grade-f) / 0.7)' }}>
                       <p className="flex min-w-0 flex-1 items-center text-[12.5px] font-semibold leading-tight" style={{ color: 'rgb(var(--grade-f))' }}>{OVERRIDE_PROMPT}</p>
                       <button type="button" onClick={() => { setAsking(false); void save('take', true); }} data-override-take
-                        className="shrink-0 rounded-[calc(13px*var(--rk))] px-4 py-2.5 text-[14px] font-semibold" style={{ background: 'rgb(var(--grade-f))', color: 'var(--on-accent)' }}>Take anyway</button>
+                        className="ui-btn ui-raw shrink-0" data-variant="tone" style={{ background: 'rgb(var(--grade-f))', color: 'var(--on-accent)' }}>Take anyway</button>
                       <button type="button" onClick={() => setAsking(false)} data-override-back
-                        className="shrink-0 rounded-[calc(13px*var(--rk))] border px-4 py-2.5 text-[14px] font-medium" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)' }}>Back</button>
+                        className="ui-btn ui-raw shrink-0" data-variant="ghost" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)' }}>Back</button>
                     </motion.div>
                   ) : (
                     <motion.div key="decide" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={spring} className="grid grid-cols-2 gap-2">
@@ -353,7 +353,7 @@ export function LockedCustomStep1({ trade, onForward, onEdited }: { trade: Trade
             <Button variant="primary" onClick={() => void saveEdit()} disabled={saving || !changed} data-save-step1>Save the edit</Button>
           </> : <>
             {!trade.step1_edited_at && <Button onClick={() => setAsking(true)} data-edit-step1>Edit Step 1 · once</Button>}
-            <motion.button type="button" onClick={onForward} whileTap={press} transition={spring} data-forward className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold"
+            <motion.button type="button" onClick={onForward} whileTap={press} transition={spring} data-forward className="ui-btn ui-raw" data-variant="primary" data-size="small"
               style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Step 2 →</motion.button>
           </>}
         </div>

@@ -231,7 +231,7 @@ function CheckBars({ days, onLook }: { days: string[]; onLook: (day: string) => 
           <span>Short:</span>
           {c.short.slice(0, 8).map((d) => (
             <button key={d.day} type="button" data-liquid="" disabled={!playable.has(d.day)} onClick={() => onLook(d.day)} title={`${n(d.bars)} bars, usually about ${n(d.usual)}`}
-              className="rounded-full border px-2 py-0.5 text-[10.5px] tabular-nums disabled:opacity-60" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text)' }}>{longDay(d.day)}</button>
+              className="ui-btn ui-raw tabular-nums disabled:opacity-60" data-variant="tone" data-size="small" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text)' }}>{longDay(d.day)}</button>
           ))}
           {c.short.length > 8 && <span>and {n(c.short.length - 8)} more</span>}
           <span className="w-full">Usually the first or last day of a file. A file that covers the whole day fills it in.</span>

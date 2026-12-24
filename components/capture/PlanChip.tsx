@@ -41,12 +41,12 @@ export function PlanChip({ day, value, onChange }: {
     <div className="rounded-[calc(14px*var(--rk))] border px-3 py-2" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-plan-chip={value ?? 'unset'}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="min-w-0 flex-1 text-[12.5px]"><b className="font-semibold">This morning’s plan:</b> <span style={{ color: 'var(--text-dim)' }}>which one was this trade?</span></span>
-        <div role="radiogroup" aria-label="Which plan this trade was" className="flex gap-1">
+        <div data-groove role="radiogroup" aria-label="Which plan this trade was" className="flex gap-1">
           {OPTIONS.filter((o) => o.v === 'none' || o.line || value === o.v).map((o) => {
             const on = value === o.v; const c = `rgb(var(${o.tone}))`;
             return (
               <button key={o.v} type="button" role="radio" aria-checked={on} title={o.line ?? undefined} onClick={() => onChange(on ? null : o.v)}
-                className="rounded-full border px-2.5 py-[3px] text-[11.5px] font-semibold transition-colors"
+                className="ui-chip ui-tone"
                 style={on ? { borderColor: c, color: c, background: `rgb(var(${o.tone}) / 0.12)` } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
                 {o.label}
               </button>

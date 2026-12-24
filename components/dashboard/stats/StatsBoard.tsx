@@ -438,7 +438,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         {!layout.tiles.length && (
           <div className="absolute inset-x-6 top-10 grid place-items-center rounded-[20px] border-2 border-dashed py-16 text-center" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
             <p className="text-[14px] font-medium">An empty board.</p>
-            <button type="button" onClick={() => { setEditing(true); setPanel('gallery'); }} className="mt-2 rounded-full px-3 py-1 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Add widgets</button>
+            <button type="button" onClick={() => { setEditing(true); setPanel('gallery'); }} className="ui-btn ui-raw mt-2" data-variant="primary" data-size="small" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Add widgets</button>
           </div>
         )}
         {overflow && !editing && (
@@ -448,7 +448,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         )}
       </div>
       {/* A deep dive opened from a link: large, over the board, with its siblings one tap away. */}
-      <Overlay open={diving} onClose={closeDive} className="flex h-[min(88vh,860px)] w-[min(1240px,94vw)] flex-col p-6"
+      <Overlay open={diving} onClose={closeDive} className="flex h-[min(88vh,860px)] w-[min(1240px,94vw)] flex-col rounded-[var(--radius-card,22px)] p-6"
         // Something to read and work in: solid enough that the board behind stays behind.
         surface="color-mix(in srgb, var(--bg-raised) 96%, transparent)">
         {page.open && (() => {
@@ -460,13 +460,13 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
               <div className="flex items-center gap-3">
                 <h2 className="text-[16px] font-semibold tracking-tight">{info.title}</h2>
                 <button type="button" onClick={() => { const w = page.open!.widget; router.push(href({ open: undefined, edit: '1' }), { scroll: false }); addAt(w, null); }}
-                  className="ml-auto rounded-full border px-3 py-1 text-[12px] font-medium" style={pill(false)} title="Put this widget on the board" data-open-pin>Add to the board</button>
+                  className="ui-btn ui-raw ml-auto" data-variant="ghost" data-size="small" style={pill(false)} title="Put this widget on the board" data-open-pin>Add to the board</button>
               </div>
               <p className="mt-0.5 text-[12px]" style={{ color: 'var(--text-dim)' }}>{info.help}</p>
               {dives.some((d) => d.id === info.id) && (
-                <nav className="mt-3 flex flex-wrap gap-1.5" aria-label="Deep dives" data-dive-tabs>
+                <nav data-groove className="mt-3 flex flex-wrap" aria-label="Deep dives" data-dive-tabs>
                   {dives.map((d) => (
-                    <Link key={d.id} href={href({ open: d.id })} scroll={false} prefetch={false} className="rounded-full border px-2.5 py-1 text-[12px] font-medium" style={pill(d.id === info.id)}>{d.title}</Link>
+                    <Link key={d.id} href={href({ open: d.id })} scroll={false} prefetch={false} className="ui-chip" aria-current={d.id === info.id ? 'page' : undefined} data-on={d.id === info.id || undefined}>{d.title}</Link>
                   ))}
                 </nav>
               )}

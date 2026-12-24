@@ -125,7 +125,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
 
         <L label="Accent">
           <div className="flex flex-wrap items-center gap-2" data-accents>
-            <button type="button" onClick={() => update({ accent: null })} className="rounded-full border px-2.5 py-1 text-[11px]"
+            <button type="button" onClick={() => update({ accent: null })} className="ui-chip" data-on={(!prefs.accent) || undefined}
               style={{ borderColor: !prefs.accent ? 'rgb(var(--accent))' : 'var(--glass-stroke)' }}>The theme&apos;s</button>
             {ACCENT_PRESETS.map((c) => (
               <button key={c} type="button" onClick={() => update({ accent: c })} aria-label={`Accent ${ACCENT_NAMES[c] ?? c}`} title={ACCENT_NAMES[c]} className="size-7 rounded-full border-2"
@@ -162,7 +162,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
             <input value={lookName} onChange={(e) => setLookName(e.target.value)} placeholder="Name this look" aria-label="Look name"
               className="w-44 rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
             <Button onClick={saveLook}>Save this look</Button>
-            <Button onClick={() => { window.dispatchEvent(new Event(SETTINGS_TOGGLE)); openThemeStudio(); }} data-personal-studio>Open the theme studio</Button>
+            <Button opens="window" onClick={() => { window.dispatchEvent(new Event(SETTINGS_TOGGLE)); openThemeStudio(); }} data-personal-studio>Open the theme studio</Button>
           </div>
         </L>
 

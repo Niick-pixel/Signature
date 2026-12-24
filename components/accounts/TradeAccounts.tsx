@@ -68,7 +68,7 @@ export function TradeAccounts({ trade, frame }: { trade: Trade; frame: (body: Re
           <span className="text-[11.5px]" style={faint}>{copies.length ? 'Add' : unnamed(trade, options) ? 'Taken on' : 'Also taken on'}</span>
           {more.map((o) => (
             <button key={accountId(o)} type="button" data-trade-account-add={accountId(o)} onClick={() => void save([...copies, { account: o.account, account_label: o.account_label, contracts: null, pnl_dollars: null }])}
-              className="rounded-full border px-2.5 py-1 text-[11.5px] font-medium" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>{o.name}</button>
+              className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>{o.name}</button>
           ))}
         </div>
       )}

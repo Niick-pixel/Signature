@@ -195,7 +195,7 @@ function PageHead({ index, page, heatmap, note }: { index: number; page: (typeof
       </div>
       {heatmap && prefs.heatmapUrl && (
         <a href={prefs.heatmapUrl} target="_blank" rel="noreferrer" data-heatmap-link
-          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-medium"
+          className="ui-btn ui-raw" data-variant="ghost" data-size="small"
           style={{ borderColor: 'rgb(var(--accent) / 0.45)', background: 'rgb(var(--accent) / 0.1)', color: 'rgb(var(--accent))' }}>
           Open the heatmap
           <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden>
@@ -330,7 +330,7 @@ function FieldView({ field, value, onChange, hide = [], notes = {}, inline = tru
       {field.kind === 'text' ? (
         <TextAnswer value={typeof value === 'string' ? value : ''} placeholder={field.placeholder} long={field.long} label={field.label} onChange={(v) => onChange(v.trim() ? v : null)} />
       ) : (
-        <div className="glass flex flex-wrap gap-0.5 rounded-[calc(14px*var(--rk))] p-1">
+        <div data-groove className="glass flex flex-wrap gap-0.5 rounded-[calc(14px*var(--rk))] p-1">
           {field.options.filter((o) => !hide.includes(o) || o === value).map((o) => {
             const on = field.kind === 'many' ? Array.isArray(value) && value.includes(o) : value === o;
             const tone = TONE[o] ?? 'var(--accent)';
@@ -349,7 +349,7 @@ function FieldView({ field, value, onChange, hide = [], notes = {}, inline = tru
                   boxShadow: on ? `inset 0 0 0 1px rgb(${tone} / 0.4)` : 'inset 0 0 0 1px rgb(0 0 0 / 0)',
                 }}
                 transition={spring}
-                className="flex-[1_0_auto] whitespace-nowrap rounded-[calc(10px*var(--rk))] px-2.5 py-1 text-[11.5px] font-medium">
+                className="ui-chip ui-tone flex-[1_0_auto] whitespace-nowrap">
                 {field.clock === 'ny' ? localizeNy(o) : o}
                 {notes[o] && on && <span className="ml-1.5 text-[10px] font-normal opacity-70" data-carried={o}>{notes[o]}</span>}
               </motion.button>

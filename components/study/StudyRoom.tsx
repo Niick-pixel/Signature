@@ -138,7 +138,7 @@ export function StudyRoom() {
           ) : (
             <button type="button" onClick={() => startTimer(null, 'Studying')} className="bar-ctl" data-bar="primary">Start timer</button>
           )}
-          <button type="button" onClick={() => openFocus(selected)} className="rounded-full border px-3 py-1.5 text-[12px] font-medium" style={ST}>Close the door</button>
+          <button type="button" onClick={() => openFocus(selected)} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ST}>Close the door</button>
         </div>
       </div>
         } />
@@ -167,7 +167,7 @@ export function StudyRoom() {
             return (
               <button key={t} type="button" onClick={() => go(t)} data-study-tab={t} aria-current={on}
                 className="relative rounded-full px-3.5 py-1.5 text-[12.5px] font-medium" style={{ color: on ? 'var(--text)' : 'var(--text-dim)', zIndex: on ? 1 : undefined }}>
-                {on && <LensPill id="study-tab" transition={springSnappy} style={{ background: 'var(--glass-fill-strong)', border: '1px solid var(--glass-stroke)' }} />}
+                {on && <LensPill id="study-tab" transition={springSnappy} />}
                 <span className="relative">{TAB_LABEL[t]}{n ? <span className="ml-1.5 rounded-full px-1.5 text-[10.5px] tabular-nums" style={{ background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' }}>{n}</span> : null}</span>
               </button>
             );
@@ -188,9 +188,9 @@ export function StudyRoom() {
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
           <aside className="glass lg-card flex max-h-[calc(100dvh-14rem)] min-h-[24rem] flex-col rounded-[calc(20px*var(--rk))] p-3" data-card>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search notes" aria-label="Search notes" className={INPUT} style={ST} />
-            <div className="mt-2 flex flex-wrap gap-1">
+            <div data-groove className="mt-2 flex flex-wrap gap-1">
               {(['all', ...STUDY_KINDS] as const).map((k) => (
-                <button key={k} type="button" onClick={() => setFilter(k)} className="rounded-full px-2 py-0.5 text-[11px]"
+                <button key={k} type="button" onClick={() => setFilter(k)} className="ui-chip" data-on={(filter === k) || undefined}
                   style={filter === k ? { background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' } : { color: 'var(--text-faint)' }}>{k === 'all' ? 'All' : STUDY_KIND_LABEL[k]}</button>
               ))}
             </div>
@@ -209,7 +209,7 @@ export function StudyRoom() {
               {notes && !notes.length && <li className="px-2 py-3 text-[11.5px]" style={{ color: 'var(--text-faint)' }}>Nothing yet. Start with a playbook for the setup you trade most — the steps, in your words, with an A+ example and one that failed.</li>}
             </ul>
             <div className="mt-2 grid grid-cols-3 gap-1">
-              {STUDY_KINDS.map((k) => <button key={k} type="button" onClick={() => create(k)} className="rounded-full border px-2 py-1 text-[11px] font-medium" style={ST}>+ {k === 'video' ? 'Video' : STUDY_KIND_LABEL[k]}</button>)}
+              {STUDY_KINDS.map((k) => <button key={k} type="button" onClick={() => create(k)} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ST}>+ {k === 'video' ? 'Video' : STUDY_KIND_LABEL[k]}</button>)}
             </div>
           </aside>
           {selected ? <Editor key={selected} id={selected} onChanged={loadNotes} onDeleted={() => {
@@ -283,17 +283,17 @@ function Editor({ id, onChanged, onDeleted }: { id: string; onChanged: () => voi
   return (
     <section className="glass lg-card min-w-0 rounded-[calc(20px*var(--rk))] px-6 py-5" data-card data-study-editor={n.kind}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1">
+        <div data-groove className="flex gap-1">
           {STUDY_KINDS.map((k) => (
-            <button key={k} type="button" onClick={() => void patch({ kind: k }).then(load)} className="rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+            <button key={k} type="button" onClick={() => void patch({ kind: k }).then(load)} className="ui-chip" data-on={(n.kind === k) || undefined}
               style={n.kind === k ? { background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' } : { color: 'var(--text-faint)' }}>{STUDY_KIND_LABEL[k]}</button>
           ))}
         </div>
         <div className="flex items-center gap-2 text-[11px]">
           <span style={{ color: 'var(--text-faint)' }}>{saved === 'saving' ? 'Saving…' : saved === 'saved' ? 'Saved' : ''}</span>
-          <button type="button" onClick={() => void patch({ pinned: !n.pinned }).then(load)} className="rounded-full border px-2.5 py-0.5" style={ST}>{n.pinned ? 'Unpin' : 'Pin'}</button>
-          {prefs.studyClock === 'app' && <button type="button" onClick={() => startTimer(n.id, n.title || 'Studying')} className="rounded-full border px-2.5 py-0.5" style={ST} data-study-this>Study this</button>}
-          <button type="button" onClick={() => { if (prefs.studyClock === 'app') startTimer(n.id, n.title || 'Studying'); openFocus(n.id); }} className="rounded-full border px-2.5 py-0.5" style={ST}>Close the door</button>
+          <button type="button" onClick={() => void patch({ pinned: !n.pinned }).then(load)} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ST}>{n.pinned ? 'Unpin' : 'Pin'}</button>
+          {prefs.studyClock === 'app' && <button type="button" onClick={() => startTimer(n.id, n.title || 'Studying')} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ST} data-study-this>Study this</button>}
+          <button type="button" onClick={() => { if (prefs.studyClock === 'app') startTimer(n.id, n.title || 'Studying'); openFocus(n.id); }} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ST}>Close the door</button>
           <button type="button" onClick={remove} style={{ color: 'rgb(var(--outcome-loss))' }}>Delete</button>
         </div>
       </div>
@@ -367,8 +367,8 @@ function TradePicker({ noteId, linked, onAdded }: { noteId: string; linked: Set<
             <li key={t.id} className="flex items-center justify-between gap-2 text-[11.5px]">
               <span className="truncate">{t.undated ? 'Backtest' : t.date.slice(0, 16).replace('T', ' ')} · {setupName(t)} {t.direction} · {t.account} · <span style={{ color: tone(t.r_multiple) }}>{signedR(t.r_multiple)}</span></span>
               <span className="flex shrink-0 gap-1">
-                <button type="button" onClick={() => add(t.id, 'example')} className="rounded-full border px-2 py-0.5" style={ST}>Example</button>
-                <button type="button" onClick={() => add(t.id, 'counter')} className="rounded-full border px-2 py-0.5" style={ST}>Failed</button>
+                <button type="button" onClick={() => add(t.id, 'example')} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ST}>Example</button>
+                <button type="button" onClick={() => add(t.id, 'counter')} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ST}>Failed</button>
               </span>
             </li>
           ))}
@@ -394,7 +394,7 @@ function VideoPanel({ note, url, onUrl, marks, reload }: { note: StudyNote; url:
     <div className="mt-4 rounded-[calc(14px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)' }} data-video-panel>
       <div className="flex gap-2">
         <input value={url} onChange={(e) => onUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" aria-label="Video link" className={INPUT} style={ST} />
-        {link && <a href={link} target="_blank" rel="noreferrer" className="shrink-0 rounded-full border px-3 py-1.5 text-[11.5px] font-medium" style={ST}>Open ↗</a>}
+        {link && <a href={link} target="_blank" rel="noreferrer" className="ui-btn ui-raw shrink-0" data-variant="ghost" data-size="small" style={ST}>Open ↗</a>}
       </div>
       <ul className="mt-3 space-y-1.5" data-marks={marks.length}>
         {marks.map((m) => (
@@ -410,7 +410,7 @@ function VideoPanel({ note, url, onUrl, marks, reload }: { note: StudyNote; url:
       <div className="mt-2 flex gap-2">
         <input value={at} onChange={(e) => setAt(e.target.value)} placeholder="12:30" aria-label="Time in the video" className={`${INPUT} w-20 shrink-0`} style={ST} />
         <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(); } }} placeholder="What happens here" aria-label="Mark" className={INPUT} style={ST} />
-        <button type="button" onClick={add} className="shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Mark</button>
+        <button type="button" onClick={add} className="ui-btn ui-raw shrink-0" data-variant="primary" data-size="small" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Mark</button>
       </div>
       {err && <p className="mt-1 text-[11px]" style={{ color: 'rgb(var(--outcome-loss))' }}>{err}</p>}
       <p className="mt-2 text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Videos open in your browser at the moment you marked; the notes stay here, offline.</p>

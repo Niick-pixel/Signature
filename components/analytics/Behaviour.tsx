@@ -29,8 +29,8 @@ function Card({ title, note, children }: { title?: string; note?: React.ReactNod
 function SincePicker() {
   const { prefs, update } = usePreferences();
   return (
-    <div className="flex rounded-full border p-0.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
-      {SINCE.map((o) => <button key={o.id} type="button" onClick={() => update({ behaviourSince: o.id })} className="rounded-full px-2.5 py-0.5 text-[11.5px] font-medium"
+    <div data-groove className="flex rounded-full border p-0.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
+      {SINCE.map((o) => <button key={o.id} type="button" onClick={() => update({ behaviourSince: o.id })} className="ui-chip" data-on={(prefs.behaviourSince === o.id) || undefined}
         style={prefs.behaviourSince === o.id ? { background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' } : { color: 'var(--text-faint)' }}>{o.label}</button>)}
     </div>
   );
@@ -95,7 +95,7 @@ export function MistakesTab({ m }: { m: MistakeCost }) {
                       <p className="mb-1.5">{r.line}</p>
                       <div className="flex flex-wrap gap-1">
                         {r.tradeIds.slice(0, 12).map((id, i) => (
-                          <button key={id} type="button" onClick={() => openTrade(id, prefs.openTradeIn)} className="rounded-full border px-2 py-0.5 text-[11px]"
+                          <button key={id} type="button" onClick={() => openTrade(id, prefs.openTradeIn)} className="ui-btn ui-raw" data-variant="ghost" data-size="small"
                             style={{ borderColor: 'var(--glass-stroke)' }}>Trade {i + 1}</button>
                         ))}
                         {r.tradeIds.length > 12 && <span className="text-[11px]">+{r.tradeIds.length - 12} more</span>}
@@ -133,10 +133,10 @@ export function WhatIfTab() {
   return (
     <div className="space-y-4" data-whatif>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex max-w-[50rem] flex-wrap gap-1.5">
+        <div data-groove className="flex max-w-[50rem] flex-wrap gap-1.5">
           {WHAT_IF_RULES.map((r) => (
             <button key={r.id} type="button" onClick={() => toggle(r.id)} title={r.hint} data-whatif-rule={r.id}
-              className="rounded-full border px-3 py-1 text-[12px] font-medium"
+              className="ui-chip" data-on={(rules.includes(r.id)) || undefined}
               style={rules.includes(r.id) ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
               {r.label}
             </button>

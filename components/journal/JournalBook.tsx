@@ -537,10 +537,10 @@ function PageSide({ page, trades, onInsert }: { page: JournalPage; trades: numbe
     <aside className="flex shrink-0 flex-col gap-4 lg:w-[17rem] lg:overflow-y-auto lg:border-l lg:pl-5" style={{ borderColor: 'var(--glass-stroke)' }} data-page-side>
       <div>
         <div className={label} style={{ color: 'var(--text-faint)' }}>Write about</div>
-        <div className="mt-2 flex flex-wrap gap-1" role="tablist">
+        <div data-groove className="mt-2 flex flex-wrap gap-1" role="tablist">
           {Object.keys(PROMPTS).map((g) => (
             <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setGroup(g)}
-              className="rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
+              className="ui-chip"
               style={group === g ? { borderColor: 'rgb(var(--accent) / 0.6)', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.1)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
               {g}
             </button>
@@ -570,7 +570,7 @@ function PageSide({ page, trades, onInsert }: { page: JournalPage; trades: numbe
             ['Divider', '<hr><p><br></p>'],
           ].map(([l, html]) => (
             <button key={l} type="button" onClick={() => onInsert(html)}
-              className="rounded-[calc(10px*var(--rk))] border px-2 py-1.5 text-[11.5px] font-medium transition-colors hover:border-[rgb(var(--accent)/0.5)]"
+              className="ui-btn ui-raw hover:border-[rgb(var(--accent)/0.5)]" data-variant="ghost" data-size="small"
               style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>{l}</button>
           ))}
         </div>

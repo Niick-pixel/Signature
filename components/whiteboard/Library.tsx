@@ -243,21 +243,21 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
         <div className="flex flex-wrap items-center gap-2" data-library-bar>
           <Pick label="Account" value={filters.account} options={['All', ...ACCOUNT_VALUES] as const} labelFor={(a) => (a === 'All' ? 'All accounts' : accountLabel(a))}
             onChange={(a) => setFilters({ ...filters, account: a })} data="account" />
-          <div className="flex flex-wrap gap-1" data-library-outcomes>
+          <div data-groove className="flex flex-wrap" data-library-outcomes>
             {OUTCOMES.map((o) => (
               <Chip key={o} on={filters.outcomes.includes(o)} color={OUTCOME_COLOR[o]} onClick={() => setFilters({ ...filters, outcomes: flip<Outcome>(filters.outcomes, o) })}>
                 {o === 'Not taken' ? 'Passed' : o}
               </Chip>
             ))}
           </div>
-          <div className="flex flex-wrap gap-1" data-library-sessions>
+          <div data-groove className="flex flex-wrap" data-library-sessions>
             {SESSIONS.map((s) => (
               <Chip key={s} on={filters.sessions.includes(s)} onClick={() => setFilters({ ...filters, sessions: flip<Session>(filters.sessions, s) })}>{s}</Chip>
             ))}
           </div>
           <Pick label="Grade" value={String(filters.minGrade)} options={['0', '50', '60', '70', '80', '90'] as const}
             labelFor={(g) => (g === '0' ? 'Any grade' : `${gradeLetter(Number(g))} or better`)} onChange={(g) => setFilters({ ...filters, minGrade: Number(g) })} data="grade" />
-          <label className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-faint)' }}>
+          <label className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-dim)' }}>
             From <input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="From"
               className="rounded-[9px] border bg-transparent px-1.5 py-0.5 text-[11px] outline-none" style={{ borderColor: 'var(--glass-stroke)', color: filters.from ? 'var(--text)' : 'var(--text-faint)' }} />
             to <input type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} aria-label="To"
@@ -271,7 +271,7 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
           )}
           {!inTitle && onTrades && discuss}
         </div>
-        <div className="mt-2 flex items-center gap-3 text-[11.5px]" style={{ color: 'var(--text-faint)' }}>
+        <div className="mt-2 flex items-center gap-3 text-[11.5px]" style={{ color: 'var(--text-dim)' }}>
           <span data-library-count>{visible.length} of {trades.filter((t) => !t.deleted_at).length} trades · {groups.length} group{groups.length === 1 ? '' : 's'}</span>
           {active && <button type="button" className="underline underline-offset-2" onClick={() => { setQ(''); setFilters({ ...EMPTY_FILTERS, account: filters.account }); }} data-library-clear>Clear filters</button>}
           {groups.length > 1 && (
@@ -343,11 +343,11 @@ function Unfinished({ trades, onDelete }: { trades: Trade[]; onDelete: (t: Trade
               style={{ color: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']})`, background: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']} / 0.14)` }}>{t.grade_letter ?? '—'}<V2Mark t={t} /></span>
             <span className="ml-auto flex gap-1.5">
               <button type="button" onClick={() => navigate(`/new?edit=${t.id}`)} data-unfinished-continue
-                className="rounded-full px-3 py-1 text-[12px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
+                className="ui-btn ui-raw" data-variant="primary" data-size="small" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
                 Continue
               </button>
               <button type="button" onClick={() => onDelete(t)} data-unfinished-delete
-                className="rounded-full border px-3 py-1 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
+                className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
                 Delete
               </button>
             </span>
@@ -390,7 +390,7 @@ function Group({ g, folded, onToggle, onOpen, onPeek }: {
       )}
       {!folded && g.trades.length > limit && (
         <div className="mt-3 flex gap-2 text-[12px]">
-          <button type="button" onClick={() => setLimit((l) => l + PAGE)} data-library-more className="rounded-full border px-3 py-1 font-medium"
+          <button type="button" onClick={() => setLimit((l) => l + PAGE)} data-library-more className="ui-btn ui-raw" data-variant="ghost" data-size="small"
             style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
             Show {Math.min(PAGE, g.trades.length - limit)} more
           </button>
@@ -419,7 +419,7 @@ function Pick<T extends string>({ label, value, options, labelFor, onChange, dat
 }) {
   return (
     <div className="flex items-center gap-1.5 text-[11.5px]" data-library-pick={data}>
-      <span style={{ color: 'var(--text-faint)' }}>{label}</span>
+      <span style={{ color: 'var(--text-dim)' }}>{label}</span>
       <div className="min-w-[8.5rem]">
         <Select compact value={value} options={options} labelFor={labelFor} onChange={onChange} />
       </div>
@@ -430,7 +430,7 @@ function Pick<T extends string>({ label, value, options, labelFor, onChange, dat
 function Chip({ on, color, onClick, children }: { on: boolean; color?: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
-      className="rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
+      className="ui-chip ui-tone"
       style={on
         ? { borderColor: `rgb(${color ?? 'var(--accent)'} / 0.6)`, background: `rgb(${color ?? 'var(--accent)'} / 0.14)`, color: `rgb(${color ?? 'var(--accent)'})` }
         : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>

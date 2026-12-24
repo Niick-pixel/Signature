@@ -142,7 +142,7 @@ export function TradeReview() {
             {before.map((q) => <Ask key={q.id} q={q} value={given[q.id]} locked={Boolean(done)} onPick={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} then={q.id === 'grade' ? t.grade_letter : null} />)}
             {!showResult && (
               <motion.button type="button" whileTap={press} transition={spring} disabled={!beforeDone} onClick={() => setRevealed(true)} data-review-reveal
-                className="w-full rounded-full px-4 py-2 text-[13px] font-semibold disabled:opacity-40" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
+                className="ui-btn ui-raw w-full disabled:opacity-40" data-variant="primary" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
                 Show the result
               </motion.button>
             )}
@@ -153,7 +153,7 @@ export function TradeReview() {
                   className="w-full rounded-[10px] border px-2.5 py-1.5 text-[12.5px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)', color: 'var(--text)' }} />
                 {error && <p className="text-[12px]" style={{ color: 'rgb(var(--outcome-loss))' }} role="alert">{error}</p>}
                 <motion.button type="button" whileTap={press} transition={spring} disabled={saving || !allDone} onClick={() => void save()} data-review-save
-                  className="w-full rounded-full px-4 py-2 text-[13px] font-semibold disabled:opacity-40" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
+                  className="ui-btn ui-raw w-full disabled:opacity-40" data-variant="primary" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
                   Save today’s review
                 </motion.button>
               </>
@@ -199,10 +199,10 @@ function Ask({ q, value, onPick, locked, then }: { q: ReviewQuestion; value?: st
   return (
     <div data-review-q={q.id}>
       <div className="mb-1.5 text-[12.5px] font-medium leading-snug">{q.q}{q.hint && <span className="ml-1 text-[11px] font-normal" style={faint}>{q.hint}</span>}</div>
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={q.q}>
+      <div data-groove className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={q.q}>
         {q.options.map((o) => (
           <button key={o} type="button" role="radio" aria-checked={value === o} disabled={locked} onClick={() => onPick(o)} data-review-option={o}
-            className="rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors disabled:cursor-default"
+            className="ui-chip disabled:cursor-default"
             style={value === o ? { borderColor: 'rgb(var(--accent) / 0.7)', background: 'rgb(var(--accent) / 0.16)', color: 'rgb(var(--accent))' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)', opacity: locked ? 0.5 : 1 }}>
             {o}{then === o && <span className="ml-1 text-[10px]" style={faint}>· then</span>}
           </button>

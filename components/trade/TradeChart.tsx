@@ -181,7 +181,7 @@ export function TradeChart({ tradeId, bars, trade, exec, pad, zone: defaultZone 
   const picker = (
     <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
       <input ref={file} type="file" accept=".csv,.txt,text/csv" className="hidden" data-chart-file onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }} />
-      <button type="button" disabled={busy} onClick={() => file.current?.click()} className="rounded-full border px-3 py-1 font-medium" style={ctlStyle} data-chart-add>
+      <button type="button" disabled={busy} onClick={() => file.current?.click()} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ctlStyle} data-chart-add>
         {busy ? 'Reading…' : bars ? 'Replace price file' : 'Add a price file'}
       </button>
       <label className="flex items-center gap-1.5" style={{ color: 'var(--text-faint)' }}>

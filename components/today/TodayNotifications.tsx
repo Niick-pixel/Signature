@@ -105,7 +105,7 @@ export function TodayNotifications() {
 function Pill({ children, onClick, strong = false, data }: { children: React.ReactNode; onClick: () => void; strong?: boolean; data: string }) {
   return (
     <motion.button type="button" onClick={onClick} whileTap={{ scale: 0.95 }} transition={soft} data-notification-action={data}
-      className="rounded-full border px-2 py-0.5 font-medium"
+      className="ui-btn ui-raw" data-variant={strong ? 'primary' : 'ghost'} data-size="small"
       style={strong ? { borderColor: 'rgb(var(--accent) / 0.45)', background: 'rgb(var(--accent) / 0.12)', color: 'rgb(var(--accent))' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
       {children}
     </motion.button>

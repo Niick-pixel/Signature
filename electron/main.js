@@ -22,7 +22,8 @@ const { isSafeExternal } = require('./safe-external');
 */
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('enable-gpu-rasterization');
-app.commandLine.appendSwitch('force-gpu-mem-available-mb', '1024');
+app.commandLine.appendSwitch('force-gpu-mem-available-mb', '2048');
+app.commandLine.appendSwitch('num-raster-threads', '4');
 
 const isDev = !app.isPackaged;
 const ROOT = path.join(__dirname, '..');

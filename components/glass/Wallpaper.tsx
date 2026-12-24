@@ -16,6 +16,7 @@ import {
 import { loadKit } from '@/lib/glass/kitSurface';
 import { FRAGMENT, type Form } from '@/lib/glass/wallpaperShaders';
 import { linkForm as link } from '@/lib/glass/wallpaperStill';
+import { carries, report } from '@/lib/glass/power';
 import { WALLPAPER_DRAW, wallpaperDrawn } from '@/lib/glass/cardGlass';
 
 /** One turn into the next (Ribbon & Waves). */
@@ -24,11 +25,13 @@ const FADE_MS = 1800;
 const SHOW_MS = 5000;
 /** Frames a second while another program is in front. */
 const AWAY_FPS = 6;
+/** How fast the forms wander: at 1 a fold took over two minutes to cross, and read as standing still. */
+const TEMPO = 1.7;
 
 /**
  * The living wallpaper behind the screens (lib/glass/wallpaper), for the liquid glass to bend. One WebGL
- * canvas, at most 30 frames a second, fewer on the slower glass levels and with fewer pixels on a machine that
- * draws slowly, still under Reduce motion, stopped while the window is hidden or the New trade window is open.
+ * canvas: at the screen's own pace and sharpness on a real graphics card (lib/glass/power), else at most 30 frames a
+ * second, fewer on the slower glass levels and with fewer pixels on a machine that draws slowly, still under Reduce motion, stopped while the window is hidden or the New trade window is open.
  * Not behind your own background, which wins, or in the Glass Lab. Without WebGL
  * it is a still wash of the same colours.
  */
@@ -149,6 +152,9 @@ export function Wallpaper() {
     // Drawing on the processor (no graphics card, a remote desktop): start small. Otherwise full detail, measured below.
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const soft = !!info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+    // A real card draws every frame the screen shows, at its full sharpness; it is timed, and goes back to 30 if that is too much.
+    let strong = fps > 0 && !soft && carries('wallpaper');
+    let pace: number[] = [];
     const rate = soft ? Math.min(fps, 8) : fps;
     let scale = soft ? 0.25 : 1;
     const began = performance.now();
@@ -157,8 +163,9 @@ export function Wallpaper() {
     // It is its own clock: it stops when the drawing stops, so what comes back is where it was, never a jump.
     let clock = Date.now() % 3_600_000; let drawnAt = performance.now();
     const size = () => {
-      el.width = Math.max(2, Math.round(window.innerWidth * scale));
-      el.height = Math.max(2, Math.round(window.innerHeight * scale));
+      const sharp = strong ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
+      el.width = Math.max(2, Math.round(window.innerWidth * scale * sharp));
+      el.height = Math.max(2, Math.round(window.innerHeight * scale * sharp));
       gl.viewport(0, 0, el.width, el.height);
     };
     const draw = (now: number) => {
@@ -167,7 +174,7 @@ export function Wallpaper() {
       if (now - colourAt > 20_000) { colours = palette(); bg = ground(); colourAt = now; }
       gl.uniform2f(u.res, el.width, el.height);
       clock += Math.min(Math.max(now - drawnAt, 0), 250); drawnAt = Math.max(now, drawnAt);
-      gl.uniform1f(u.t, (clock / 1000) * colours.speed);
+      gl.uniform1f(u.t, (clock / 1000) * colours.speed * TEMPO);
       gl.uniform1f(u.dark, root.dataset.mode === 'dark' ? 1 : 0);
       gl.uniform3fv(u.g, bg);
       gl.uniform3fv(u.a, hslToUnit(colours.c[0])); gl.uniform3fv(u.b, hslToUnit(colours.c[1])); gl.uniform3fv(u.c, hslToUnit(colours.c[2]));
@@ -188,9 +195,14 @@ export function Wallpaper() {
       raf = requestAnimationFrame(tick);
       // Still while the New trade window is open: nothing should move behind a form you are filling in.
       // Slower while another program is in front (your charts): the graphics card is theirs.
-      if (now - last < 1000 / (root.dataset.away !== undefined ? Math.min(rate, AWAY_FPS) : rate) - 2 || root.dataset.capture !== undefined) return;
+      const away = root.dataset.away !== undefined;
+      if ((away || !strong) && now - last < 1000 / (away ? Math.min(rate, AWAY_FPS) : rate) - 2 || root.dataset.capture !== undefined) return;
       // And under any other window: its lens would be drawn again with every frame. A wallpaper just chosen shows itself first.
       if (root.dataset.underWindow !== undefined && now - began > SHOW_MS) return;
+      if (strong && !away) {
+        if (now - last < 200) pace.push(now - last);
+        if (pace.length >= 240) { if (report('wallpaper', pace)) { strong = false; size(); } pace = []; }
+      }
       last = now;
       if (frame > 2 && frame < 40 && frame % 4 === 0) measured(now); else draw(now);
     };

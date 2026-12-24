@@ -220,7 +220,7 @@ export function NotificationBell() {
                     </button>
                     <div className="mt-1.5 flex gap-1.5 text-[10.5px]">
                       <button type="button" onClick={() => act(n, 'done')} data-bell-done
-                        className="rounded-full px-2.5 py-0.5 font-semibold" style={{ background: 'rgb(var(--accent) / 0.14)', color: 'rgb(var(--accent))' }}>✓ Done</button>
+                        className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ background: 'rgb(var(--accent) / 0.14)', color: 'rgb(var(--accent))' }}>✓ Done</button>
                       {!snoozed && <>
                         <Mini onClick={() => act(n, 'snooze', 15)}>15 min</Mini>
                         <Mini onClick={() => act(n, 'snooze', 60)}>1 hour</Mini>
@@ -241,7 +241,7 @@ export function NotificationBell() {
 
 function Mini({ children, onClick, ...rest }: { children: React.ReactNode; onClick: () => void } & Record<`data-${string}`, boolean | string | undefined>) {
   return (
-    <button type="button" onClick={onClick} {...rest} className="rounded-full border px-2 py-0.5"
+    <button type="button" onClick={onClick} {...rest} className="ui-btn ui-raw" data-variant="ghost" data-size="small"
       style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>{children}</button>
   );
 }

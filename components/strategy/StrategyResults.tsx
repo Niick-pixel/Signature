@@ -18,7 +18,6 @@ const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
 export const rText = (v: number | null | undefined) => (v == null ? '—' : `${signed(v, 2)}R`);
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v * 100)}%`);
-const small = '!px-3 !py-1 !text-[11.5px]';
 
 function World({ title, w, sample }: { title: string; w: WorldResult; sample: number | null }) {
   const { m } = w; const state = sampleState(m.n, sample);
@@ -80,7 +79,7 @@ export function StrategyResults({ page, sample, onLink, onUseChart }: {
       <div className="mb-2.5 flex items-center justify-between gap-3">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={faint}>Results
           <Help>Closed trades with an R. The small print under a number is the range it could really be with this few trades. Backtests and real accounts are never added together.</Help></span>
-        <Button className={small} onClick={() => setAdding(true)} data-link-trades>Add trades</Button>
+        <Button size="small" onClick={() => setAdding(true)} data-link-trades>Add trades</Button>
       </div>
       <div className="grid gap-3 md:grid-cols-2"><World title="Backtest" w={results.backtest} sample={sample} /><World title="Real accounts" w={results.real} sample={sample} /></div>
       <p className="mt-2.5 text-[11.5px]" style={faint}>
@@ -101,11 +100,11 @@ export function StrategyResults({ page, sample, onLink, onUseChart }: {
       <Overlay open={adding} onClose={() => setAdding(false)} className="flex max-h-[min(40rem,calc(100dvh-3rem))] w-[min(42rem,calc(100vw-2rem))] flex-col rounded-[calc(24px*var(--rk))] p-6">
         <div className="mb-3 flex items-start justify-between gap-4">
           <div><h2 className="text-[16px] font-semibold">Add trades to this strategy</h2><p className="text-[12px]" style={faint}>Your latest taken trades that are on no strategy. A trade belongs to one.</p></div>
-          <Button className={small} onClick={() => setAdding(false)}>Done</Button>
+          <Button size="small" onClick={() => setAdding(false)}>Done</Button>
         </div>
         <div className="shrink-0"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by date, setup, account…" aria-label="Search trades" /></div>
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto" data-loose-trades={found.length}>
-          {found.map((t) => <TradeLine key={t.id} t={t}><Button className={small} onClick={() => void onLink(t.id, true)} data-add-trade={t.id}>Add</Button></TradeLine>)}
+          {found.map((t) => <TradeLine key={t.id} t={t}><Button size="small" onClick={() => void onLink(t.id, true)} data-add-trade={t.id}>Add</Button></TradeLine>)}
           {!found.length && <p className="py-6 text-center text-[12px]" style={faint}>{loose.length ? 'None match.' : 'Every trade is on a strategy already.'}</p>}
         </div>
       </Overlay>

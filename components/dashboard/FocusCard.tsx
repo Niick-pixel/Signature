@@ -118,7 +118,6 @@ function Sides({ run }: { run: FocusRun }) {
 function Go({ children, onClick, busy, main = false, title, data }: { children: React.ReactNode; onClick: () => void; busy: boolean; main?: boolean; title?: string; data: string }) {
   return (
     <button type="button" onClick={onClick} disabled={busy} title={title} data-focus-go={data}
-      className="rounded-full border px-3 py-1 text-[11.5px] font-semibold disabled:opacity-60"
-      style={main ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)', borderColor: 'transparent' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{children}</button>
+      className="ui-btn ui-raw" data-size="small" data-variant={main ? 'primary' : 'ghost'}>{children}</button>
   );
 }

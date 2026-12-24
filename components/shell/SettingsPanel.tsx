@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { press, spring, springSoft, exitQuick } from '@/lib/motion';
+import { press, spring, springSnappy, springSoft, exitQuick } from '@/lib/motion';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { TogglePill } from '@/components/ui/TogglePill';
@@ -356,7 +356,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                         style={cat === c.id ? { color: 'var(--text)', fontWeight: 600, zIndex: 1 } : { color: 'var(--text-dim)' }}>
                         {/* The chosen category: a glass pill that slides to the next one (a lens with Liquid glass). */}
                         {cat === c.id && (
-                          <LensPill id="settings-cat" drawn="window" className="rounded-[10px]" transition={spring} />
+                          <LensPill id="settings-cat" drawn="window" className="rounded-[10px]" transition={springSnappy} />
                         )}
                         <span className="relative">{c.label}</span>
                       </button>
@@ -401,7 +401,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               </Section>
             )}
             <Section title="Accounts" hint="A prop evaluation or funded account with its firm's rules, your own money, a demo or backtesting — one question at a time.">
-              <Button data-settings-add-account onClick={() => { onClose(); openAccountWizard(); }}>Add an account</Button>
+              <Button opens="window" data-settings-add-account onClick={() => { onClose(); openAccountWizard(); }}>Add an account</Button>
             </Section>
             <Section title="Path" hint="The steps toward a funded account, their criteria, your commitments and the eval budget.">
               <Button data-settings-path onClick={() => { onClose(); navigate('/path?edit=1'); }}>Edit the path</Button>
@@ -442,7 +442,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             >
               <ThemeGrid />
               <div className="mt-3 flex items-center gap-3">
-                <Button data-settings-studio onClick={() => { onClose(); openThemeStudio(); }}>Open the theme studio</Button>
+                <Button opens="window" data-settings-studio onClick={() => { onClose(); openThemeStudio(); }}>Open the theme studio</Button>
                 <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>Theme, accent, glass, type and size side by side, with a sample and your saved looks. Or press L.</span>
               </div>
             </Section>
@@ -570,7 +570,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               title="Keyboard"
               hint="Single keys move you around: N new trade, M the morning, 0 the Dashboard, 1–7 the tabs, J and K through the board's trades."
             >
-              <Button title="Lists every keyboard shortcut in the app — or press ? anywhere" onClick={() => { onClose(); window.dispatchEvent(new Event(SHEET_OPEN)); }}>
+              <Button opens="window" title="Lists every keyboard shortcut in the app — or press ? anywhere" onClick={() => { onClose(); window.dispatchEvent(new Event(SHEET_OPEN)); }}>
                 Show every shortcut <span className="ml-1.5 opacity-60">?</span>
               </Button>
             </Section>
@@ -741,7 +741,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                           <span style={{ color: 'var(--text-faint)' }}> · {p.source === 'folder' ? 'second copy, with charts' : 'journal only'}{p.sealed ? ' · sealed' : ''} · {(p.bytes / 1024 / 1024).toFixed(1)} MB</span>
                         </span>
                         <button type="button" onClick={() => void restorePoint(p)} disabled={backingUp} data-restore={p.name}
-                          className="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                          className="ui-btn ui-raw shrink-0" data-variant="ghost" data-size="small"
                           style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
                           Restore
                         </button>
@@ -755,7 +755,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             </>)}
             {cat === 'updates' && (<>
             <Section title={`What's new in ${currentNote()?.line ?? 'this version'}`} hint="The notes shown once after updating, again whenever you want them.">
-              <Button onClick={openWhatsNew} data-whats-new-open>Read what&rsquo;s new</Button>
+              <Button opens="window" onClick={openWhatsNew} data-whats-new-open>Read what&rsquo;s new</Button>
             </Section>
             {upd ? (
               <Section

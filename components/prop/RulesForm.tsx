@@ -38,10 +38,10 @@ export function RulesForm({ value, onChange, phase }: { value: RulesDraft; onCha
     <div className="space-y-4" data-rules-form>
       <div>
         <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Drawdown type</span>
-        <div className="flex flex-wrap gap-1.5">
+        <div data-groove className="flex flex-wrap gap-1.5">
           {(Object.keys(DRAWDOWN_LABEL) as DrawdownType[]).map((d) => (
             <button key={d} type="button" onClick={() => set('drawdown_type', d)}
-              className="rounded-full border px-3 py-1 text-[11.5px] font-medium"
+              className="ui-chip" data-on={(value.drawdown_type === d) || undefined}
               style={value.drawdown_type === d ? { background: 'rgb(var(--accent) / 0.15)', borderColor: 'rgb(var(--accent) / 0.5)', color: 'rgb(var(--accent))' }
                 : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{DRAWDOWN_LABEL[d]}</button>
           ))}

@@ -12,7 +12,6 @@ import { MAX_ITEMS, SECTIONS, emptyDoc, newItemId, placedSections, type PlacedSe
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
-const small = '!px-3 !py-1 !text-[11.5px]';
 const caps = 'text-[10.5px] font-semibold uppercase tracking-[0.08em]';
 const round = 'grid size-7 shrink-0 place-items-center rounded-full text-[11px] disabled:opacity-30';
 
@@ -52,7 +51,7 @@ export function StrategyCustomize({ open, onClose, doc, shots, change, onRemoveO
         <div className="flex items-start justify-between gap-4">
           <div><h2 className="text-[17px] font-semibold tracking-tight">Customize this page</h2>
             <p className="mt-0.5 text-[12px]" style={faint}>Only this strategy changes. It saves as you go.</p></div>
-          <Button onClick={onClose} className={small} data-customize-done>Done</Button>
+          <Button onClick={onClose} size="small" data-customize-done>Done</Button>
         </div>
         <div className="-mx-2 mt-4 min-h-0 flex-1 space-y-6 overflow-y-auto px-2 pb-1">
           <section>
@@ -87,8 +86,8 @@ export function StrategyCustomize({ open, onClose, doc, shots, change, onRemoveO
           )}
         </div>
         <div className="mt-4 flex items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--glass-stroke)' }}>
-          <Button onClick={onDuplicate} className={small} title="A copy of the page and its charts, without its trades or rubric" data-duplicate-strategy>Duplicate strategy</Button>
-          <Button variant="danger" onClick={onDelete} className={small} data-delete-strategy>Delete strategy</Button>
+          <Button onClick={onDuplicate} size="small" title="A copy of the page and its charts, without its trades or rubric" data-duplicate-strategy>Duplicate strategy</Button>
+          <Button variant="danger" onClick={onDelete} size="small" data-delete-strategy>Delete strategy</Button>
         </div>
       </div>
     </Overlay>
@@ -109,8 +108,8 @@ function Row({ s, i, count, name, usual, written, onMove, onName, onShow, onRemo
       <span aria-hidden onPointerDown={(e) => { e.preventDefault(); drag.start(e); }} className="cursor-grab touch-none select-none px-1 text-[13px] active:cursor-grabbing" style={faint}>⠿</span>
       <input value={name} maxLength={60} placeholder={usual} aria-label={`Name of ${s.title}`} onChange={(e) => onName(e.target.value)}
         className={`min-w-0 flex-1 bg-transparent py-1 text-[13px] font-medium outline-none ${s.own ? 'placeholder:text-[color:var(--text-faint)]' : 'placeholder:text-[color:var(--text)]'}`} style={{ opacity: s.hidden ? 0.45 : 1 }} />
-      {sure ? <><Button variant="danger" className={small} onClick={onRemove} data-section-remove-yes>Remove it</Button><Button className={small} onClick={() => setSure(false)}>Keep</Button></> : <>
-        <button type="button" role="switch" aria-checked={!s.hidden} onClick={onShow} data-section-show className="rounded-full px-2.5 py-1 text-[11.5px] font-medium" style={s.hidden ? fill : { background: 'rgb(var(--accent) / 0.14)', color: 'rgb(var(--accent))' }}>{s.hidden ? 'Hidden' : 'Shown'}</button>
+      {sure ? <><Button variant="danger" size="small" onClick={onRemove} data-section-remove-yes>Remove it</Button><Button size="small" onClick={() => setSure(false)}>Keep</Button></> : <>
+        <button type="button" role="switch" aria-checked={!s.hidden} onClick={onShow} data-section-show className="ui-chip">{s.hidden ? 'Hidden' : 'Shown'}</button>
         <button type="button" className={round} style={fill} disabled={i === 0} onClick={() => onMove(-1)} aria-label={`Move ${s.title} up`}>↑</button>
         <button type="button" className={round} style={fill} disabled={i === count - 1} onClick={() => onMove(1)} aria-label={`Move ${s.title} down`}>↓</button>
         {onRemove && <button type="button" className={round} style={fill} onClick={() => (written ? setSure(true) : onRemove())} aria-label={`Remove ${s.title}`}>✕</button>}

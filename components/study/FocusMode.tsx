@@ -60,7 +60,7 @@ export function FocusMode() {
           <div className="flex items-center justify-between px-6 py-4" data-wco-pad>
             <span className="text-[11px] uppercase tracking-[0.12em]" style={{ color: 'var(--text-faint)' }}>The door is closed</span>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setOpen(false)} className="rounded-full border px-3.5 py-1.5 text-[12px] font-medium"
+              <button type="button" onClick={() => setOpen(false)} className="ui-btn ui-raw" data-variant="ghost" data-size="small"
                 style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-focus-exit>Open the door · Esc</button>
               <CloseX onClick={() => setOpen(false)} label="Open the door (Esc)" />
             </div>
@@ -72,7 +72,7 @@ export function FocusMode() {
                 <div className="mt-1 text-[56px] font-semibold leading-none tracking-tight">{prefs.cubeMinutes} min</div>
                 <p className="mt-2 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>Set it, start it, and come back when it rings.</p>
                 <button type="button" disabled={logged === 'busy'} onClick={async () => { setLogged('busy'); await logBlock(prefs.cubeMinutes, note?.id ?? null, note?.title || null); setBlocks((b) => b + 1); setLogged('done'); }}
-                  className="mt-4 rounded-full px-5 py-2 text-[13px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }} data-focus-log>
+                  className="ui-btn ui-raw mt-4" data-variant="primary" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }} data-focus-log>
                   It rang — log {prefs.cubeMinutes} minutes
                 </button>
                 {blocks > 0 && <p className="mt-2 text-[11.5px]" style={{ color: 'rgb(var(--outcome-win))' }}>{blocks} block{blocks === 1 ? '' : 's'} logged this sitting.</p>}
@@ -82,10 +82,10 @@ export function FocusMode() {
               <div className="text-[56px] font-semibold tabular-nums leading-none tracking-tight" data-focus-clock>{clock(ms)}</div>
               <div className="mt-3 flex justify-center gap-2">
                 <button type="button" onClick={() => (running ? pauseTimer() : startTimer(note?.id ?? null, note?.title || null))}
-                  className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
+                  className="ui-btn ui-raw" data-variant="primary" data-size="small" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
                   {running ? 'Pause' : ms ? 'Resume' : 'Start'}
                 </button>
-                {ms > 0 && <button type="button" onClick={() => void saveAndStop()} className="rounded-full border px-4 py-1.5 text-[12.5px] font-medium" style={{ borderColor: 'var(--glass-stroke)' }}>Stop and save</button>}
+                {ms > 0 && <button type="button" onClick={() => void saveAndStop()} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)' }}>Stop and save</button>}
               </div>
               {prefs.studyTimerLength > 0 && <p className="mt-2 text-[11px]" style={{ color: 'var(--text-faint)' }}>A soft chime at {prefs.studyTimerLength} minutes{prefs.studyChime ? '' : ' (chime off)'}.</p>}
             </div>

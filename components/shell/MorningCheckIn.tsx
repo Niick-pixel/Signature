@@ -6,7 +6,8 @@ import type { PathSummary } from '@/lib/pathSummary';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Collapse } from '@/components/ui/Collapse';
-import { press, spring, springSoft, exitQuick } from '@/lib/motion';
+import { LensPill } from '@/components/glass/LensPill';
+import { press, spring, springSnappy, springSoft, exitQuick } from '@/lib/motion';
 import { localDay } from '@/lib/day';
 import { BIAS_DIRECTIONS, NEWS_LEVELS, type BiasDirection, type NewsLevel } from '@/lib/domain';
 import type { DailyReview } from '@/lib/types';
@@ -174,8 +175,7 @@ export function MorningCheckIn() {
           return (
             <button key={t} type="button" role="tab" aria-selected={on} data-checkin-tab={t} onClick={() => setTab(t)}
               className="relative flex-1 rounded-full px-3 py-1.5 text-[12px] font-medium" style={{ zIndex: on ? 1 : undefined }}>
-              {on && <motion.span layoutId="checkin-tab" data-liquid="" data-lg-sel transition={springSoft} className="absolute inset-0 rounded-full"
-                style={{ background: 'var(--bg-raised)', boxShadow: 'var(--shadow-card)' }} />}
+              {on && <LensPill id="checkin-tab" transition={springSnappy} />}
               <span className="relative" style={{ color: on ? 'var(--text)' : 'var(--text-dim)' }}>{label}</span>
             </button>
           );
@@ -355,12 +355,12 @@ function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }
                 </div>
               )}
               <Field label={path?.step ? 'Or tap an intention' : 'Today I’m working on'} group>
-                <div className="flex flex-wrap gap-1.5" data-checkin-intentions>
+                <div data-groove className="flex flex-wrap gap-1.5" data-checkin-intentions>
                   {INTENTIONS.map((x) => {
                     const on = hasIntention(workingOn, x);
                     return (
                       <button key={x} type="button" aria-pressed={on} onClick={() => setWorkingOn((w) => toggleIntention(w, x))}
-                        className="rounded-full border px-3 py-1.5 text-[12px] font-medium"
+                        className="ui-chip"
                         style={{ borderColor: on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.16)' : 'var(--glass-fill)', color: on ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
                         {x}
                       </button>

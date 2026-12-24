@@ -12,6 +12,7 @@ import { SessionTally } from './SessionTally';
 import { PathBanner } from '@/components/path/PathBanner';
 import { TRADE_SAVED } from '@/components/review/SavedNotice';
 import { press, spring } from '@/lib/motion';
+import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { INSTRUMENTS, SESSIONS, SHOT_SLOTS, accountLabel, type Account } from '@/lib/domain';
 
 export const LAST_ACCOUNT_KEY = 'signature.lastAccount';
@@ -63,14 +64,14 @@ export function SetupContext({ account, instrument, session, onAccount, onInstru
   accountOnly?: boolean;
 }) {
   const group = (label: string, title: string, options: readonly string[], value: string, on: ((v: string) => void) | undefined, labelFor?: (v: string) => string, data?: string) => (
-    <div role="radiogroup" aria-label={label} title={title} data-context={data}
+    <div data-groove role="radiogroup" aria-label={label} title={title} data-context={data}
       className="glass flex items-center gap-0.5 rounded-full p-0.5 text-[11.5px]">
       {options.map((o) => {
         const on2 = o === value;
         return (
           <motion.button key={o} type="button" role="radio" aria-checked={on2} data-option={o} disabled={readOnly && !on2}
             onClick={() => !readOnly && on?.(o)} whileTap={readOnly ? undefined : press} transition={spring}
-            className="whitespace-nowrap rounded-full px-2.5 py-1 font-medium disabled:cursor-default"
+            className="ui-chip whitespace-nowrap disabled:cursor-default"
             style={on2 ? { background: 'rgb(var(--accent) / 0.14)', color: 'rgb(var(--accent))', boxShadow: 'inset 0 0 0 1px rgb(var(--accent) / 0.35)' } : { color: readOnly ? 'var(--text-faint)' : 'var(--text-dim)', opacity: readOnly ? 0.55 : 1 }}>
             {labelFor ? labelFor(o) : o}
           </motion.button>
@@ -171,10 +172,7 @@ export function RubricRow({ row, value, focused, late, onFocus, onPick, flash = 
 export function DecideButton({ label, k, tone, disabled, onClick, data }: { label: string; k: string; tone: 'win' | 'dim'; disabled: boolean; onClick: () => void; data: string }) {
   return (
     <motion.button type="button" onClick={onClick} disabled={disabled} whileTap={press} transition={spring} data-decide-button={data}
-      className="flex items-center justify-center gap-2 rounded-[calc(16px*var(--rk))] px-4 py-3 text-[15px] font-semibold disabled:opacity-40"
-      style={tone === 'win'
-        ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)', boxShadow: '0 8px 22px -10px rgb(var(--accent) / 0.8)' }
-        : { background: 'var(--glass-fill-strong)', color: 'var(--text)', border: '1px solid var(--glass-stroke)' }}>
+      className="ui-btn ui-raw" data-size="large" data-variant={tone === 'win' ? 'primary' : 'ghost'}>
       {label}<span className="rounded-[5px] border px-1 text-[10px] font-medium opacity-70" style={{ borderColor: 'currentColor' }}>{k}</span>
     </motion.button>
   );
@@ -183,7 +181,7 @@ export function DecideButton({ label, k, tone, disabled, onClick, data }: { labe
 export function FreshButton({ onClick }: { onClick: () => void }) {
   return (
     <motion.button type="button" onClick={onClick} whileTap={press} transition={spring} data-start-fresh title="Start fresh — clear the answers and restart the clock" aria-label="Start fresh"
-      className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px]"
+      className="ui-btn ui-raw" data-variant="ghost" data-size="small"
       style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
       <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden><path d="M2 6a4 4 0 1 0 1.2-2.85M2 1.8v2.4h2.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
       Start fresh
@@ -191,10 +189,13 @@ export function FreshButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/** Only beside the rail: with the tabs on top, the New trade button itself is Close while the window is open (TitleBar). */
 export function CloseButton({ onClick, title }: { onClick: () => void; title: string }) {
+  const { prefs } = usePreferences();
+  if (prefs.nav !== 'side') return null;
   return (
     <motion.button type="button" onClick={onClick} whileTap={press} transition={spring} data-close title={title} aria-label="Close"
-      className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px]"
+      className="ui-btn ui-raw" data-variant="ghost" data-size="small"
       style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
       Close
       <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
@@ -236,12 +237,7 @@ export function CloseDialog({ open, title, body, actions, onCancel }: {
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               {actions.map((a, i) => (
                 <button key={a.data} type="button" onClick={a.onClick} data-close-action={a.data} autoFocus={i === 0}
-                  className="rounded-full border px-4 py-2 text-[12.5px] font-semibold"
-                  style={a.primary
-                    ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' }
-                    : a.danger
-                      ? { borderColor: 'rgb(var(--outcome-loss) / 0.55)', color: 'rgb(var(--outcome-loss))' }
-                      : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
+                  className="ui-btn ui-raw" data-variant={a.primary ? 'primary' : a.danger ? 'danger' : 'ghost'}>
                   {a.label}{i === 0 && <span className="ml-1.5 opacity-60">↵</span>}
                 </button>
               ))}

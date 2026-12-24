@@ -126,9 +126,9 @@ function SomedayTab({ s, run, refresh }: { s: HorizonsSummary; run: Run; refresh
 
       <section className="space-y-3" data-funds>
         <Header title="Funds" sub={`Virtual: Signature never moves money. Phase ${s.phase} — ${s.phase === 'A' ? 'filling the Buffer first' : 'the Buffer is full'}.`}>
-          <Button variant="primary" onClick={() => setPayoutOpen(true)} data-log-payout>Log a payout</Button>
-          <Button onClick={() => setPlanOpen(true)} data-plan-open>Payout plan</Button>
-          <Button onClick={() => setSpendOpen(true)}>Spent</Button>
+          <Button opens="window" variant="primary" onClick={() => setPayoutOpen(true)} data-log-payout>Log a payout</Button>
+          <Button opens="window" onClick={() => setPlanOpen(true)} data-plan-open>Payout plan</Button>
+          <Button opens="window" onClick={() => setSpendOpen(true)}>Spent</Button>
         </Header>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {s.funds.map((f) => (
@@ -155,7 +155,7 @@ function SomedayTab({ s, run, refresh }: { s: HorizonsSummary; run: Run; refresh
 
       <section className="space-y-3" data-someday>
         <Header title="Someday" sub="Earned, not bought. Each unlocks when all its conditions are true, and stays unlocked.">
-          <Button onClick={() => setEditing('new')} data-new-item>New item</Button>
+          <Button opens="window" onClick={() => setEditing('new')} data-new-item>New item</Button>
         </Header>
         {locked.map((i) => <Item key={i.id} item={i} s={s} run={run} onEdit={() => setEditing(i)} />)}
         {unlocked.length > 0 && <h3 className="pt-2 text-[11px] font-semibold uppercase tracking-[0.08em]" style={faint}>Unlocked</h3>}

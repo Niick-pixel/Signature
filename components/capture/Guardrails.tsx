@@ -77,7 +77,7 @@ export function ConfidenceNotice({ confidence, ctx, taken, onPass }: {
             </span>
             {taken && (
               <button type="button" data-log-as-passed onClick={onPass}
-                className="rounded-full border px-3 py-1 text-[11.5px] font-medium"
+                className="ui-btn ui-raw" data-variant="ghost" data-size="small"
                 style={{ borderColor: 'rgb(var(--accent) / 0.55)', color: 'rgb(var(--accent))' }}>
                 Log as Passed
               </button>

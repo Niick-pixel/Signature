@@ -1,5 +1,6 @@
 import type { Glass, GlassOptions } from './kit/glass';
 import { WINDOW_LIQUID } from './dropPlayer';
+import { carries } from './power';
 
 /**
  * The glass kit (lib/glass/kit, the author's files) on everything in the app that is glass.
@@ -46,8 +47,11 @@ interface Size { w: number; h: number; options: GlassOptions }
 const SIZES = 'signature:glass-sizes';
 const KEEP = 8;
 const sizes = (): Size[] => { try { const v = JSON.parse(localStorage.getItem(SIZES) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+/** The windows' lenses drawn since the app opened: one of these is ready at once. */
+const drawn = new Set<string>();
 function remember(size: Size) {
   const key = JSON.stringify(size);
+  drawn.add(key);
   const next = [size, ...sizes().filter((x) => JSON.stringify(x) !== key)].slice(0, KEEP);
   try { localStorage.setItem(SIZES, JSON.stringify(next)); } catch { /* storage full: drawn as they open, as before */ }
 }
@@ -61,7 +65,7 @@ export async function drawAhead(idle: (cb: () => void) => void) {
     const el = document.createElement('div');
     el.style.cssText = `position:fixed!important;left:-99999px;top:0;visibility:hidden;width:${s.w}px;height:${s.h}px`;
     document.body.append(el);
-    try { k.glass(el, s.options).destroy(); } finally { el.remove(); }
+    try { k.glass(el, s.options).destroy(); drawn.add(JSON.stringify(s)); } finally { el.remove(); }
     idle(next);
   };
   idle(next);
@@ -85,7 +89,8 @@ export class KitSurface {
     if (first) {
       if (!lit) { lit = true; kit.light(); }
       this.dress(tier);
-      if (el.dataset.glassDrop != null) this.buildOnLanding(); else this.build();
+      // A real graphics card flies it as the glass it is, when that is drawn already; nothing changes as it lands.
+      if (el.dataset.glassDrop != null && !this.ready()) this.buildOnLanding(); else this.build();
     } else if (this.piece && radius !== this.given) { this.given = radius; this.piece.set({ radius }); }
   }
   private given = -1;
@@ -107,11 +112,16 @@ export class KitSurface {
     this.names.observe(el, { attributes: true, attributeFilter: ['class'] });
   }
 
+  private size(): Size { return { w: this.el.offsetWidth, h: this.el.offsetHeight, options: { ...this.role.options, radius: this.radius } }; }
+
+  /** Whether this window may fly as the glass it is: a real graphics card, and a lens of its size drawn already. */
+  private ready() { return carries('flight') && drawn.has(JSON.stringify(this.size())); }
+
   private build() {
     if (this.gone || !kit) return;
     this.given = this.radius;
     this.piece = kit.glass(this.el, { ...this.role.options, radius: this.radius });
-    if (this.role.classes.includes('lg-sheet')) remember({ w: this.el.offsetWidth, h: this.el.offsetHeight, options: { ...this.role.options, radius: this.radius } });
+    if (this.role.classes.includes('lg-sheet')) remember(this.size());
   }
 
   /**
@@ -123,7 +133,11 @@ export class KitSurface {
     this.waiting = true;
     const look = () => {
       if (this.gone) return;
-      if (this.el.dataset.glassDrop != null) { requestAnimationFrame(look); return; }
+      if (this.el.dataset.glassDrop != null) {
+        // It can grow a little as its contents arrive, into the size it had last time.
+        if (this.ready()) this.build(); else requestAnimationFrame(look);
+        return;
+      }
       this.build();
       this.piece?.appear();
     };

@@ -36,7 +36,7 @@ export function Lessons() {
             className="min-w-[14rem] flex-1 rounded-[calc(10px*var(--rk))] border px-3 py-1.5 text-[12.5px] outline-none"
             style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
           {(['all', 'losses'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => setOnly(k)} className="rounded-full px-2.5 py-1 text-[11.5px]"
+            <button key={k} type="button" onClick={() => setOnly(k)} className="ui-chip" data-on={(only === k) || undefined}
               style={only === k ? { background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' } : { color: 'var(--text-dim)' }}>{k === 'all' ? 'All' : 'Losses only'}</button>
           ))}
         </div>

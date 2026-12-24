@@ -28,7 +28,7 @@ export function StudyTimerWidget() {
       <motion.div key={mini ? 'mini' : 'full'} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: exitQuick }} transition={springSoft}
         className="fixed bottom-4 left-1/2 z-[45] -translate-x-1/2" data-study-timer={running ? 'running' : 'paused'}>
         {mini ? (
-          <button type="button" onClick={() => setMini(false)} title="Study timer — open" className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12px] font-semibold tabular-nums"
+          <button type="button" onClick={() => setMini(false)} title="Study timer — open" className="ui-btn ui-raw tabular-nums" data-variant="tone"
             style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-card)', color: done ? 'rgb(var(--outcome-win))' : 'var(--text)' }}>
             <span className="size-2 rounded-full" style={{ background: running ? 'rgb(var(--accent))' : 'var(--text-faint)' }} />{clock(ms)}
           </button>
@@ -40,10 +40,10 @@ export function StudyTimerWidget() {
                 {state.topic ?? 'Studying'}{goal ? ` · ${done ? 'goal reached' : `of ${prefs.studyTimerLength} min`}` : ''}
               </div>
             </div>
-            <button type="button" onClick={() => (running ? pauseTimer() : startTimer(null, null))} className="rounded-full border px-2.5 py-1 text-[11px] font-medium" style={{ borderColor: 'var(--glass-stroke)' }}>
+            <button type="button" onClick={() => (running ? pauseTimer() : startTimer(null, null))} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)' }}>
               {running ? 'Pause' : 'Resume'}
             </button>
-            <button type="button" onClick={() => openFocus(state.noteId)} title="Close the door: everything else hidden" className="rounded-full border px-2.5 py-1 text-[11px] font-medium" style={{ borderColor: 'var(--glass-stroke)' }}>Focus</button>
+            <button type="button" onClick={() => openFocus(state.noteId)} title="Close the door: everything else hidden" className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)' }}>Focus</button>
             <CloseX kind="minimize" onClick={() => setMini(true)} label="Minimize" />
             <CloseX onClick={() => void saveAndStop()} label="Stop and save the time" />
           </div>

@@ -31,6 +31,11 @@ import { closeNewTrade, dropsAllowed } from './glass/dropPlayer';
 
 const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
 
+/** A tab was pressed: the title bar's pill sets off for it (detail: its path). */
+export const HEADING = 'signature:heading';
+/** The New trade window has set off back to its button. */
+export const CAPTURE_LEAVING = 'signature:capture-leaving';
+
 type Push = (href: string) => void;
 type Kind = 'page' | 'open' | 'close';
 
@@ -207,6 +212,7 @@ export function navigate(href: string): void {
   */
   if (kind === 'page') {
     const dir = direction(from, to);
+    window.dispatchEvent(new CustomEvent(HEADING, { detail: to }));
     entering = to; enterDir = dir;
     exit(from, dir);
     /*
@@ -276,6 +282,7 @@ function closeSheet(): Promise<void> {
   // Closing: it no longer takes a click (a New trade press during the flight reaches the button), and the
   // move away happens even if an animation never reports back.
   root.style.pointerEvents = 'none';
+  window.dispatchEvent(new Event(CAPTURE_LEAVING));
   const cap = new Promise<void>((r) => window.setTimeout(r, 900));
   return Promise.race([closing(root), cap]);
 }

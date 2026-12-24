@@ -337,9 +337,9 @@ function Payouts({ data, reload }: { data: AccountData; reload: () => void }) {
           <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Date</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} style={INPUT_STYLE} aria-label="Payout date" /></label>
           <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Amount requested ($)</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={INPUT} style={INPUT_STYLE} aria-label="Payout amount" /></label>
           <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Received ($) — empty: {a.payout_split ? `${Math.round(a.payout_split * 100)}% split` : 'the amount'}</span><input inputMode="decimal" value={received} onChange={(e) => setReceived(e.target.value)} className={INPUT} style={INPUT_STYLE} aria-label="Received" /></label>
-          <div className="flex gap-1.5">
+          <div data-groove className="flex gap-1.5">
             {(['requested', 'paid'] as const).map((st) => (
-              <button key={st} type="button" onClick={() => setStatus(st)} className="rounded-full border px-3 py-1 text-[11.5px]"
+              <button key={st} type="button" onClick={() => setStatus(st)} className="ui-chip" data-on={(status === st) || undefined}
                 style={status === st ? { background: 'rgb(var(--accent) / 0.15)', borderColor: 'rgb(var(--accent) / 0.5)', color: 'rgb(var(--accent))' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
                 {st === 'requested' ? 'Requested' : 'Already paid'}
               </button>
@@ -390,9 +390,9 @@ function Costs({ data, reload }: { data: AccountData; reload: () => void }) {
       </Card>
       <Card title="Log a cost">
         <div className="space-y-3" data-log-cost>
-          <div className="flex flex-wrap gap-1.5">
+          <div data-groove className="flex flex-wrap gap-1.5">
             {PURCHASE_KINDS.map((k) => (
-              <button key={k} type="button" onClick={() => setKind(k)} className="rounded-full border px-2.5 py-0.5 text-[11px]"
+              <button key={k} type="button" onClick={() => setKind(k)} className="ui-chip" data-on={(kind === k) || undefined}
                 style={kind === k ? { background: 'rgb(var(--accent) / 0.15)', borderColor: 'rgb(var(--accent) / 0.5)', color: 'rgb(var(--accent))' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{PURCHASE_KIND_LABEL[k]}</button>
             ))}
           </div>

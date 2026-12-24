@@ -1213,8 +1213,59 @@ html[data-rail='icons'] [data-inline-header], html[data-rail='labels'] [data-inl
 .bar-seg-opt { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--text-dim); transition: color 150ms ease, background-color 150ms ease; }
 .bar-seg-opt:hover { color: var(--text); }
 .bar-seg-opt[aria-current='page'], .bar-seg-opt[aria-pressed='true'] { background: var(--bg-raised); color: var(--text); box-shadow: var(--shadow-card); }
+/*
+  EVERY OTHER BUTTON, the same family (components/ui/Button): a capsule in three sizes, and what it is follows from what it does.
+    .ui-btn    does something     quiet glass; filled = the main thing here; red words = takes something away;
+                                  a window glyph in front = opens a window, a chevron behind = opens a list
+    .ui-chip   picks something    in a groove ([data-groove], [data-track]) the picked one is raised, as the strips above are
+    .ui-switch turns on and off   carries a small switch, as on the title bar
+  Written twice (.ui-btn.ui-btn) to stand above the glass kit's own button size.
+*/
+.ui-btn.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; height: auto; padding: 4px 14px;
+  border-radius: 999px; border-width: 1px; border-style: solid; font-size: 12.5px; font-weight: 500; line-height: 1.2;
+}
+.ui-btn.ui-btn[data-size='small'] { min-height: 24px; padding: 2px 11px; font-size: 11.5px; }
+.ui-btn.ui-btn[data-size='large'] { min-height: 42px; padding: 6px 20px; font-size: 14px; font-weight: 600; }
+.ui-btn.ui-btn[data-variant='primary'] { font-weight: 600; color: var(--on-accent); }
+.ui-btn.ui-btn[data-variant='primary'].lg:not(.lg-tint) { color: var(--text); }
+.ui-raw { transition: border-color .15s ease, background-color .15s ease; }
+.ui-raw[data-variant='ghost'] { background-color: var(--glass-fill) !important; border-color: var(--glass-stroke) !important; color: var(--text) !important; }
+.ui-raw[data-variant='primary'] { background-color: rgb(var(--accent)) !important; border-color: transparent !important; color: var(--on-accent) !important; }
+.ui-raw[data-variant='danger'] { background-color: var(--glass-fill) !important; border-color: var(--glass-stroke) !important; color: rgb(var(--outcome-loss)) !important; }
+.ui-raw[data-variant='ghost']:hover { border-color: color-mix(in srgb, var(--text) 28%, var(--glass-stroke)) !important; }
+.ui-raw:disabled { opacity: .45; }
+.ui-btn .bar-chev { margin-left: 0; }
+.ui-chip.ui-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 24px; height: auto; padding: 2px 10px;
+  border-radius: 999px; border: 1px solid var(--glass-stroke); font-size: 11.5px; font-weight: 500; line-height: 1.2;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.ui-chip:not(.ui-tone) { background-color: transparent !important; color: var(--text-dim) !important; border-color: var(--glass-stroke) !important; }
+.ui-chip:not(.ui-tone):hover { color: var(--text) !important; }
+.ui-chip.ui-chip:is([data-on], [aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) { font-weight: 600; }
+.ui-chip:not(.ui-tone):is([data-on], [aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
+  background-color: color-mix(in srgb, var(--text) 13%, transparent) !important; color: var(--text) !important; border-color: color-mix(in srgb, var(--text) 34%, transparent) !important;
+}
+[data-groove] { width: fit-content; max-width: 100%; gap: 2px; padding: 3px; border-radius: 16px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+/* Straight on the page, over the wallpaper: enough of the cards' own colour behind the words to read them. */
+[data-library-bar] :is([data-groove], input[type="date"]) { background: var(--card-fill, var(--glass-fill)); }
+[data-library-bar] .ui-chip:not([aria-pressed='true']) { color: var(--text) !important; }
+[data-groove] > .ui-chip.ui-chip, [data-track] > .ui-chip.ui-chip { border-color: transparent !important; }
+:is([data-groove], [data-track]) > .ui-chip:not(.ui-tone):is([data-on], [aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
+  background-color: var(--pill-window) !important; box-shadow: 0 1px 4px rgb(20 30 60 / .16), inset 0 1px 1px rgb(255 255 255 / .5) !important;
+}
+.ui-switch.ui-switch {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 32px; padding: 4px 14px 4px 10px; border-radius: 999px;
+  border: 1px solid var(--glass-stroke); background-color: var(--glass-fill); color: var(--text-dim); font-size: 12.5px; font-weight: 500; line-height: 1.2;
+}
+.ui-switch[aria-checked='true'] { color: var(--text); }
+.ui-switch .bar-switch { width: 26px; height: 15px; border: 0; opacity: 1; background: color-mix(in srgb, var(--text) 24%, transparent); transition: background-color .2s ease; }
+.ui-switch .bar-switch > span { top: 2px; left: 2px; width: 11px; height: 11px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+.ui-switch .bar-switch[data-on] { background: rgb(var(--accent)); }
+.ui-switch .bar-switch[data-on] > span { transform: translateX(11px); }
 /* Buttons a page puts in the title bar take the same shape (components/shell/TitleSlot MergedHeader). */
-[data-merged-header] .ui-btn { height: 28px; padding: 0 12px; font-size: 12px; font-weight: 500; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; box-shadow: none !important; }
+[data-merged-header] .ui-btn.ui-btn { min-height: 0; height: 28px; padding: 0 12px; font-size: 12px; font-weight: 500; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; box-shadow: none !important; }
 /* Top tabs chosen: the rail (drawn by the server for the default) is gone from the first paint. */
 html[data-rail='off'] [data-side-rail] { display: none; }
 
@@ -1736,14 +1787,15 @@ html[data-glass='liquid'] .lg.lg-tint { --tint: rgb(var(--accent)); --lg-fill: c
 html[data-glass='liquid'] .lg.lg-sheet { --lg-fill: color-mix(in srgb, var(--bg-raised) 62%, transparent); color: var(--text); }
 /* The kit's own position and corner give way to an app's, but this app's utility classes sit in a layer, which gives way first. */
 .lg[data-settings-window] { position: fixed; border-radius: calc(32px * var(--rk)); }
-.lg:is(.lg-read, .lg-pane, button:not(.bar-ctl)) { border-radius: revert-layer; }
+.lg:is(.lg-read, .lg-pane, button:not(.bar-ctl, .ui-btn, .ui-switch)) { border-radius: revert-layer; }
 [data-lg-sel].lg:not(.lg-tint) { position: absolute; border-radius: 9999px; }
 /* The kit's button is 48px tall; this app's toolbar buttons keep their own size, words and movement. */
 button.lg.bar-ctl { min-height: 0; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 1; }
 button.lg.bar-ctl[data-bar='icon'] { padding: 0; }
 button.lg.bar-ctl[data-bar='menu'] { padding-right: 8px; }
 button.lg.bar-ctl[data-bar='primary'] { font-weight: 600; }
-button.lg:not(.bar-ctl) { min-height: 0; padding: revert-layer; border: 1px solid transparent; font: revert-layer; transition: background .35s, color .35s, box-shadow .35s; }
+button.lg:not(.bar-ctl, .ui-btn, .ui-switch) { min-height: 0; padding: revert-layer; font: revert-layer; }
+button.lg:not(.bar-ctl) { border: 1px solid transparent; transition: background .35s, color .35s, box-shadow .35s; }
 button.lg:not(.bar-ctl):active { transform: none; }
 .lg:focus-visible { outline: 2px solid rgb(var(--accent) / 0.55); outline-offset: 2px; }
 /* The chosen tab: flat and quiet at rest, almost clear while it is a lens, and its fill comes back as it lands. */
@@ -1751,8 +1803,9 @@ button.lg:not(.bar-ctl):active { transform: none; }
 [data-lg-sel][data-lg-rest] { transition: background-color .2s, box-shadow .2s; }
 html[data-glass='liquid'] [data-lg-sel].lg:not(.lg-tint) { transition: none; --lg-fill: rgb(255 255 255 / .03); box-shadow: 0 8px 22px rgb(0 0 0 / .22), inset 0 0 10px rgb(255 255 255 / .16) !important; }
 /*
-  THE CHOSEN PILL ([data-pill]): one look at rest and on the move, so nothing jumps as it sets off or lands. On the title bar it
-  is the cards' own colour: their fill over the wallpaper in their tone. In a window, whose glass is under it already, it is lighter than the window.
+  THE CHOSEN PILL ([data-pill]), one in every strip and choice of the app: frosted at rest, a clear lens on the move, and it frosts
+  over again as it lands (lib/glass/pill). On the title bar its frost is the cards' own colour. Lying on something, it is lighter than that.
+  A choice that means something (a win, a loss, a grade) keeps its colour in it: --pill-tone.
 */
 :root { --card-tone: saturate(1.2) contrast(.55) brightness(1.12); --pill-window: rgb(255 255 255 / .62); }
 :root[data-mode='dark'] { --card-tone: saturate(1.9) contrast(.75) brightness(.62); --pill-window: rgb(255 255 255 / .13); }
@@ -1760,16 +1813,27 @@ html[data-glass='liquid'] [data-lg-sel].lg:not(.lg-tint) { transition: none; --l
 [data-pill='bar'] { background: var(--glass-fill-strong); border: 1px solid var(--glass-stroke); }
 [data-pill='window'] { background: rgb(var(--accent) / 0.14); }
 .bar-seg-opt:has(> [data-pill]) { background: transparent !important; box-shadow: none !important; }
-:root[data-glass='liquid'] [data-pill], html[data-glass='liquid'] [data-pill][data-lg-sel].lg:not(.lg-tint) {
+:root[data-glass='liquid'] [data-pill]:not(.lg) {
   border: 0; background: var(--card-fill) !important;
   box-shadow: 0 1px 4px rgb(20 30 60 / .16), inset 0 0 0 .5px rgb(20 30 60 / .1), inset 0 1.5px 2px rgb(255 255 255 / .8), inset 0 -5px 9px -6px rgb(20 30 60 / .18) !important;
 }
-:root[data-glass='liquid'][data-mode='dark'] [data-pill], html[data-glass='liquid'][data-mode='dark'] [data-pill][data-lg-sel].lg:not(.lg-tint) {
+:root[data-glass='liquid'][data-mode='dark'] [data-pill]:not(.lg) {
   box-shadow: 0 2px 6px rgb(0 0 0 / .3), inset 0 1px 2px rgb(255 255 255 / .22) !important;
 }
-:root[data-glass='liquid'] [data-pill='window'], html[data-glass='liquid'] [data-pill='window'][data-lg-sel].lg:not(.lg-tint) { background: var(--pill-window) !important; }
-:root[data-glass='liquid'] [data-pill='bar'] { backdrop-filter: blur(8px) var(--card-tone); }
-html[data-glass='liquid'] [data-pill='bar'].lg { backdrop-filter: var(--lg-lens) var(--card-tone) !important; }
+:root[data-glass='liquid'] [data-pill='window']:not(.lg) { background: var(--pill-window) !important; }
+:root[data-glass='liquid'] [data-pill='window'][data-tone]:not(.lg) { background: color-mix(in srgb, rgb(var(--pill-tone)) 20%, var(--pill-window)) !important; }
+html[data-glass='liquid'] [data-pill].lg { border: 0; }
+html[data-glass='liquid'] [data-pill][data-tone].lg:not(.lg-tint) { --lg-fill: rgb(var(--pill-tone) / .12); }
+:root[data-glass='liquid'] [data-pill][data-lg-rest] { transition: background-color .28s ease, box-shadow .28s ease; }
+:root[data-glass='liquid'] [data-pill='bar']:not(.lg) { backdrop-filter: blur(8px) var(--card-tone); }
+/* New trade is open: the capsule folds to its icons with none lit, and opens out as the window leaves (TitleBar). */
+[data-tab-capsule] [data-tab-name] { max-width: 90px; }
+[data-tab-capsule][data-bending] .tab-item { transition: width .44s cubic-bezier(.22, 1, .36, 1), color .3s ease; }
+[data-tab-capsule][data-bending] :is([data-tab-in], [data-tab-name]) { transition: gap .44s cubic-bezier(.22, 1, .36, 1), max-width .44s cubic-bezier(.22, 1, .36, 1), opacity .24s ease; }
+[data-tab-capsule][data-bending] [data-pill] { transition: opacity .3s ease, scale .44s cubic-bezier(.22, 1, .36, 1); }
+[data-tab-capsule][data-folded] [data-tab-on] [data-tab-in] { gap: 0; }
+[data-tab-capsule][data-folded] [data-tab-name] { max-width: 0; opacity: 0; overflow: hidden; }
+[data-tab-capsule][data-folded] [data-pill] { opacity: 0; scale: .5; }
 :root[data-glass='liquid'] [data-pill]::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none; opacity: 1;
   background: conic-gradient(from -45deg, #fff, rgb(255 255 255 / .35) 16%, rgb(255 255 255 / .12) 34%, rgb(255 255 255 / .85) 50%, rgb(255 255 255 / .12) 66%, rgb(255 255 255 / .35) 84%, #fff);
@@ -1806,20 +1870,28 @@ html[data-glass='liquid'] .lg[data-lg-sizing] { --lg-lens: blur(8px) saturate(1.
 :root[data-glass='liquid'] [data-titlebar-space] + * [data-strip] .bar-ctl:not([data-bar='primary']) { color: var(--text); }
 /* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
 html[data-glass='liquid'] .lg.lg-sheet { --lg-lens: blur(6px) saturate(1.4); }
-html[data-glass='liquid'] .lg:is([data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
+html[data-glass='liquid']:not([data-power~='flight']) .lg[data-glass-drop], html[data-glass='liquid'] .lg:is(.lg-menu[data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
 /* Scrolled or pressed, a window is its own frost for that moment (LiquidEngine, data-lg-quiet): the same blur as its lens, so only the rim's bend rests. */
 html[data-glass='liquid'] .lg.lg-sheet[data-lg-quiet] { --lg-lens: blur(18px) saturate(1.4) !important; }
 /* What pulses on the page holds still under an open window. */
 html[data-under-window] :is([data-titlebar-space] + *, header) :is(.checkin-ping, .need-pulse) { animation-play-state: paused; }
 /* Bigger than the screen: no frost in flight (lib/glass/dropPlayer, flyClear). */
-html[data-glass='liquid'] .lg[data-glass-drop][data-fly-clear] { --lg-lens: none !important; --lg-fill: color-mix(in srgb, var(--bg-raised) 72%, transparent); }
+html[data-glass='liquid']:not([data-power~='flight']) .lg[data-glass-drop][data-fly-clear] { --lg-lens: none !important; --lg-fill: color-mix(in srgb, var(--bg-raised) 72%, transparent); }
 /*
   A big window in flight has no drawn rim and no ground of its own: both were painted again at its full size on every frame,
   which is what made New trade and the planner stutter while small menus flew. Its fill carries the ground; the rim fades in as it lands.
 */
+/*
+  A real graphics card (lib/glass/power) carries the glass itself through the flight: the same fill and the same frost from the
+  first frame to the last, and nothing to change as it lands but the drawn rim. Elsewhere it flies nearly solid, and clears once down.
+*/
 /* Nor a blur: under a fill this solid it is hardly seen, and it was most of what each frame of the flight cost. */
-html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop] { --lg-fill: color-mix(in srgb, var(--bg-raised) 97%, transparent); --lg-lens: none !important; }
-html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::before, html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::after { display: none; }
+html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet:not(.lg-menu)[data-glass-drop] { --lg-fill: color-mix(in srgb, var(--bg-raised) 97%, transparent); --lg-lens: none !important; }
+html[data-glass='liquid'][data-power~='flight'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop] { --lg-lens: blur(18px) saturate(1.4); transition: none; }
+html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet:not(.lg-menu):not([data-glass-drop]) { transition: background-color .3s ease; }
+/* Landed, its rim not drawn yet: the same frost, so the middle never changes. */
+html[data-glass='liquid'][data-power~='flight'] .lg.lg-sheet:not(.lg-menu, [data-glass-drop]) { --lg-lens: blur(18px) saturate(1.4); }
+html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::before, html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::after { display: none; }
 html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu):not([data-glass-drop])::before { animation: rim-in .3s ease-out; }
 @keyframes rim-in { from { opacity: 0; } }
 /* The rim stays a crisp ring at any size of the flight. */
@@ -1843,8 +1915,8 @@ html[data-glass='liquid'] .lg[data-settings-window] nav { background: transparen
 html[data-glass='liquid'] .lg[data-settings-window] [data-settings-options] { margin: 12px 12px 12px 0; border-radius: calc(20px * var(--rk)); overflow: hidden; background: var(--bg-raised); box-shadow: 0 0 0 1px var(--glass-stroke); }
 html[data-glass='liquid'] [data-settings-panel] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab'], [data-segmented-pill], [data-track]) { background-image: none !important; box-shadow: none !important; }
 html[data-glass='liquid'] [data-settings-options] .ui-btn:not([data-variant='primary']) { background-color: color-mix(in srgb, var(--text) 7%, var(--bg-raised)) !important; border-color: transparent !important; }
-/* Only just washed behind a window: its frame needs a page to bend. */
-html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) { --capture-wash: color-mix(in srgb, var(--bg) 38%, transparent); }
+/* No wash behind New trade: it began under the title bar and read as fog. The page is there as it is, and the window's frame bends it. */
+html[data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) { --capture-wash: transparent; }
 html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb(0 0 0 / 0.10), rgb(0 0 0 / 0.10)), color-mix(in srgb, var(--bg) 22%, transparent); }
 /* A drawn button in a card or a window has nothing to frost. */
 :root[data-glass='liquid'] :is(.glass, [role='dialog'], [data-sheet]) .ui-btn:not([data-lg-on]) { backdrop-filter: none !important; }

@@ -7,6 +7,8 @@ import { currentTier, onTierChange } from '@/lib/glass/tierStore';
 import { initFlyFrost } from '@/lib/glass/flightWatch';
 import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
 import { startCardGlass, stopCardGlass } from '@/lib/glass/cardGlass';
+import { GLASS_SCAN } from '@/lib/glass/pill';
+import { carries, mark, timeRun } from '@/lib/glass/power';
 
 /** The windows whose rim bend pauses while you type into them (globals.css, [data-typing]). */
 const TYPED_IN = "[data-sheet], [role='dialog'], [data-settings-window]";
@@ -39,17 +41,15 @@ const onStrip = (el: HTMLElement) => el.matches(".bar-ctl:not([data-bar='primary
 /** The daily welcome and the payout fill the screen: their pane and their one button are the glass there. */
 const onItsOwn = (el: HTMLElement) => !!el.closest('[data-daily-welcome], [data-payout-moment]');
 /** Whatever sits inside a window or a menu is a plain fill: the window is the glass, and glass never sits on glass. */
-/** Settings' category pill is the one exception, and only while it slides: it bends the names it passes over. */
-const inWindow = (el: HTMLElement) => !isWindow(el) && !el.matches('[data-settings-cat] > [data-lg-sel]') && !onItsOwn(el) && !!el.parentElement?.closest(`[data-motion-kind], [data-liquid="${WINDOW_LIQUID}"], [data-settings-window], [role="dialog"]`);
+/** The pill of a choice is the one exception, and only while it slides: it bends the names it passes over. */
+const inWindow = (el: HTMLElement) => !isWindow(el) && !el.matches('[data-pill][data-lg-sel]') && !onItsOwn(el) && !!el.parentElement?.closest(`[data-motion-kind], [data-liquid="${WINDOW_LIQUID}"], [data-settings-window], [role="dialog"]`);
 /** A control inside a page's card lies on paper, not above content: drawn too. The bar, the welcome and the payout are not pages. */
-const inCard = (el: HTMLElement) => !isWindow(el) && !!el.parentElement?.closest('.glass:not([data-track]), [data-drop-reveal], [data-today="open"]')
+const inCard = (el: HTMLElement) => !isWindow(el) && !el.matches('[data-pill][data-lg-sel]') && !!el.parentElement?.closest('.glass:not([data-track]), [data-drop-reveal], [data-today="open"]')
   && !el.closest('header.titlebar-drag') && !onItsOwn(el);
 /** A choice in a row of choices is drawn, never a lens at rest: only the pills that say so (data-lg-rest) lift, for the move. */
 const isChoice = (el: HTMLElement) => el.matches('[data-track] *') && !el.matches('[data-lg-sel], [data-strip-glass]');
 /** A selection pill at rest is drawn; it is a lens only while it moves (TitleBar). */
 const atRest = (el: HTMLElement) => el.dataset.lgRest != null;
-/** Asks for a new look at which elements are lenses (a pill set off, or came to rest). */
-export const GLASS_SCAN = 'signature:glass-scan';
 /**
  * The box this lens scrolls in is moved as one piece (globals.css, [data-lg-scroller]). Left to itself the
  * browser moves the glass and the previews at once and repaints the text around them a frame later, so they
@@ -89,6 +89,7 @@ export function LiquidEngine() {
     const surfaces = new Map<HTMLElement, GlassSurface | KitSurface>();
     let tier = currentTier();
     root.dataset.glassTier = tier;
+    mark();
 
     // High contrast and forced colours (Windows contrast themes) want plain, solid surfaces: no glass at all.
     const contrast = window.matchMedia('(prefers-contrast: more), (forced-colors: active)');
@@ -114,7 +115,7 @@ export function LiquidEngine() {
 
     const scan = () => {
       cards();
-      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]') && ((inLab(el) && !el.matches('button, a')) || (!onStrip(el) && !inWindow(el) && !inCard(el) && !isChoice(el) && !atRest(el))))) : new Set<HTMLElement>();
+      const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => (!el.closest('[data-scrollbox]') || el.matches('[data-pill][data-lg-sel]')) && ((inLab(el) && !el.matches('button, a')) || (!onStrip(el) && !inWindow(el) && !inCard(el) && !isChoice(el) && !atRest(el))))) : new Set<HTMLElement>();
       for (const [el, s] of surfaces) {
         if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); resize.unobserve(el); }
       }
@@ -159,6 +160,7 @@ export function LiquidEngine() {
     const offTier = onTierChange(() => {
       tier = currentTier();
       root.dataset.glassTier = tier;
+      mark();
       for (const s of surfaces.values()) s.dispose();
       surfaces.clear();
       later();
@@ -172,17 +174,26 @@ export function LiquidEngine() {
     const typing = new Map<HTMLElement, number>();
     const onInput = (e: Event) => {
       const w = (e.target as Element | null)?.closest?.<HTMLElement>(TYPED_IN);
-      if (!w) return;
+      if (!w || carries('scroll')) return;
       clearTimeout(typing.get(w));
       w.dataset.typing = '';
       typing.set(w, window.setTimeout(() => { delete w.dataset.typing; typing.delete(w); }, TYPING_IDLE));
     };
     document.addEventListener('input', onInput, true);
-    // Scrolling or pressing inside a window redraws it frame after frame: its lens waits as plain frost until that stops.
+    // Scrolling or pressing inside a window redraws it frame after frame. A real graphics card keeps the lens on and is timed
+    // while it does (lib/glass/power); elsewhere the lens waits as plain frost until that stops.
+    let rolled: (() => void) | null = null, rolledAt = 0;
     const quiet = new Map<HTMLElement, number>();
     const onMove = (e: Event) => {
       const w = (e.target as Element | null)?.closest?.<HTMLElement>('.lg-sheet');
       if (!w) return;
+      if (carries('scroll')) {
+        if (e.type !== 'scroll') return;
+        rolled ??= timeRun('scroll');
+        clearTimeout(rolledAt);
+        rolledAt = window.setTimeout(() => { rolled?.(); rolled = null; }, 120);
+        return;
+      }
       clearTimeout(quiet.get(w));
       w.dataset.lgQuiet = '';
       quiet.set(w, window.setTimeout(() => { delete w.dataset.lgQuiet; quiet.delete(w); }, QUIET_IDLE));
@@ -204,6 +215,7 @@ export function LiquidEngine() {
       delete root.dataset.underWindow; stopCardGlass();
       for (const [w, id] of quiet) { clearTimeout(id); delete w.dataset.lgQuiet; }
       for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }
+      clearTimeout(rolledAt); rolled?.();
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener(GLASS_SCAN, scan);
       dom.disconnect(); attrs.disconnect(); resize.disconnect(); offTier();

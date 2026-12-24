@@ -129,7 +129,7 @@ function Card({ title, note, children, className = '' }: { title?: string; note?
   );
 }
 function Pill({ children, onClick, accent, disabled }: { children: React.ReactNode; onClick?: () => void; accent?: boolean; disabled?: boolean }) {
-  return <button type="button" onClick={onClick} disabled={disabled} className="rounded-full border px-3 py-1 text-[11.5px] font-medium disabled:opacity-50"
+  return <button type="button" onClick={onClick} disabled={disabled} className="ui-btn ui-raw disabled:opacity-50" data-variant={accent ? 'primary' : 'ghost'} data-size="small"
     style={accent ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }}>{children}</button>;
 }
 function Seg<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: readonly T[]; label: (v: T) => string }) {
@@ -485,10 +485,10 @@ function Ask() {
         <form onSubmit={(e) => { e.preventDefault(); void send(q); }} className="flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Where am I losing the most?" aria-label="Ask your journal" autoFocus
             className="min-w-0 flex-1 rounded-full border px-4 py-2 text-[13px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
-          <button type="submit" disabled={busy} className="rounded-full px-4 py-2 text-[12.5px] font-semibold disabled:opacity-60" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>{busy ? '…' : 'Ask'}</button>
+          <button type="submit" disabled={busy} className="ui-btn ui-raw disabled:opacity-60" data-variant="primary" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>{busy ? '…' : 'Ask'}</button>
         </form>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {suggestions.map((s) => <button key={s} type="button" onClick={() => void send(s)} className="rounded-full border px-2.5 py-1 text-[11px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{s}</button>)}
+          {suggestions.map((s) => <button key={s} type="button" onClick={() => void send(s)} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{s}</button>)}
         </div>
         <p className="mt-3 text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Worked out on this computer from your trades and your own writing — no AI service, nothing sent anywhere.</p>
       </Card>
@@ -527,7 +527,7 @@ function Answer({ asked, a, onAsk }: { asked: string; a: AskAnswer; onAsk: (q: s
       )}
       {a.follow.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-1.5">
-          {a.follow.map((f) => <button key={f} type="button" onClick={() => onAsk(f)} className="rounded-full border px-2.5 py-0.5 text-[11px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }}>{f}</button>)}
+          {a.follow.map((f) => <button key={f} type="button" onClick={() => onAsk(f)} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }}>{f}</button>)}
         </div>
       )}
     </Card>

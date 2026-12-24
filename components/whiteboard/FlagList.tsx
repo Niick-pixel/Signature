@@ -90,9 +90,9 @@ export function FlagList({ trade, onChanged }: { trade: Trade; onChanged: () => 
 
                 <div className="shrink-0">
                   {isDismissed ? (
-                    <Button className="!px-3 !py-1 !text-[12px]" onClick={() => restore(flag.key)} disabled={busy === flag.key}>Undo</Button>
+                    <Button size="small" onClick={() => restore(flag.key)} disabled={busy === flag.key}>Undo</Button>
                   ) : (
-                    <Button className="!px-3 !py-1 !text-[12px]"
+                    <Button size="small"
                       onClick={() => { setDrafting(flag.key); setReason(''); void dismiss(flag.key); }}
                       disabled={busy === flag.key}
                       title="Dismisses it now. You can say why straight after."

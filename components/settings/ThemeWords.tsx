@@ -42,7 +42,7 @@ export function ThemeWords() {
           </Choice>
           {theme === '__new' && <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Theme name" className={`${input} w-36`} style={st} />}
           <input value={phrase} onChange={(e) => setPhrase(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} placeholder="didn't wait" className={`${input} w-40`} style={st} data-theme-phrase />
-          <button type="button" onClick={add} className="rounded-full border px-3 py-1 text-[12px] font-medium" style={st}>Add</button>
+          <button type="button" onClick={add} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={st}>Add</button>
         </div>
         {err && <p className="text-[11.5px]" style={{ color: 'rgb(var(--outcome-loss))' }}>{err}</p>}
         <div className="flex flex-wrap gap-1.5">

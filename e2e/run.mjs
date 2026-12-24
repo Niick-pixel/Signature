@@ -3725,6 +3725,91 @@ await check('Cards show a drawn piece of the wallpaper: none blurs live, each ke
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('On a real graphics card New trade flies as liquid glass, one fill all the way and no fog behind it; the tabs fold with none lit and open out again', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
+  await page.goto(`${BASE}/analytics`);
+  await page.waitForSelector('html[data-power~="flight"]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('[data-tab-capsule] > [data-strip-glass].lg', { timeout: 10000 });
+  const wide = await page.evaluate(() => document.querySelector('[data-tab-capsule]').offsetWidth);
+  const button = page.locator('[data-new-trade]:visible').first();
+  // The first time its lens is drawn on landing; from then on it is there for the flight.
+  for (const round of [1, 2]) {
+    await page.evaluate(() => {
+      window.__seen = { fills: new Set(), lens: new Set(), frames: 0 };
+      const until = performance.now() + 9000;
+      (function look() {
+        const s = document.querySelector('[data-sheet].lg');
+        if (s?.dataset.glassDrop === 'open') { const g = getComputedStyle(s); window.__seen.fills.add(g.backgroundColor); window.__seen.lens.add(g.backdropFilter.includes('url(') ? 'lens' : g.backdropFilter); window.__seen.frames += 1; }
+        if (performance.now() < until && !(s && s.dataset.glassDrop == null && window.__seen.frames)) requestAnimationFrame(look);
+      })();
+    });
+    await button.click();
+    await page.waitForFunction(() => { const s = document.querySelector('[data-sheet].lg'); return s && s.dataset.glassDrop == null && getComputedStyle(s).backdropFilter.includes('url('); }, null, { timeout: 15000 });
+    const f = await page.evaluate(() => ({ fills: window.__seen.fills.size, lens: [...window.__seen.lens], frames: window.__seen.frames, wash: getComputedStyle(document.querySelector('[data-sheet]').closest('.fixed')).backgroundColor }));
+    expect(f.frames > 3 && f.fills === 1, `one fill all the way: ${JSON.stringify(f)}`);
+    expect(f.lens.every((x) => x === 'lens' || x.startsWith('blur(18px)')) && (round === 1 || f.lens.includes('lens')), `its own frost, then its lens: ${JSON.stringify(f)}`);
+    expect(/, 0\)$|^transparent$/.test(f.wash), `nothing laid over the page: ${f.wash}`);
+    await page.waitForFunction((w) => document.querySelector('[data-tab-capsule]').offsetWidth < w - 60, wide, { timeout: 4000 });
+    expect(await page.locator('[data-tab][aria-current]').count() === 0, 'no tab is lit');
+    expect(await page.locator('[data-sheet] [data-close]').count() === 0, 'the button in the title bar is the one Close');
+    await button.click();
+    await page.waitForFunction((w) => !document.querySelector('[data-sheet]') && document.querySelector('[data-tab-capsule]').offsetWidth === w && document.querySelector('[data-tab="/analytics"][aria-current="page"]'), wide, { timeout: 8000 });
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('On a real graphics card the Settings window stays liquid while it scrolls; every pill is a clear lens on the way and frosted where it lands', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
+  await page.goto(`${BASE}/study`);
+  await page.waitForSelector('html[data-power~="scroll"]', { state: 'attached', timeout: 10000 });
+  await page.waitForTimeout(1200);
+  const slides = async (box, click) => {
+    await page.evaluate((b) => {
+      window.__pill = { lens: false };
+      const until = performance.now() + 2500;
+      (function look() { const p = document.querySelector(`${b} [data-pill]:not([data-lg-rest])`); if (p?.classList.contains('lg')) window.__pill.lens = true; if (performance.now() < until) requestAnimationFrame(look); })();
+    }, box);
+    await click();
+    await page.waitForFunction(() => window.__pill.lens, null, { timeout: 5000 });
+    await page.waitForFunction((b) => { const p = document.querySelector(`${b} [data-pill]`); return p && p.dataset.lgRest != null && !p.classList.contains('lg'); }, box, { timeout: 5000 });
+  };
+  await slides('[data-tab-capsule]', () => page.locator('[data-tab="/analytics"]').click());
+  await page.locator('[aria-label="Settings"]:visible').first().click();
+  await page.waitForFunction(() => { const w = document.querySelector('[data-settings-window].lg'); return w && w.dataset.glassDrop == null && getComputedStyle(w).backdropFilter.includes('url('); }, null, { timeout: 12000 });
+  await slides('[data-settings-window]', () => page.locator('[data-settings-cat]').filter({ hasText: 'Personalization' }).first().click());
+  await page.waitForTimeout(700);
+  const seen = await page.evaluate(async () => {
+    const w = document.querySelector('[data-settings-window]');
+    const box = [...w.querySelectorAll('*')].find((e) => e.scrollHeight > e.clientHeight + 60 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+    const out = new Set();
+    for (let i = 0; box && i < 12; i++) { box.scrollBy(0, 20); await new Promise((f) => setTimeout(f, 40)); out.add(getComputedStyle(w).backdropFilter.includes('url(') && w.dataset.lgQuiet == null); }
+    return { moved: box?.scrollTop ?? 0, liquid: [...out] };
+  });
+  expect(seen.moved > 40 && seen.liquid.length === 1 && seen.liquid[0], `liquid all the way: ${JSON.stringify(seen)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Buttons are one family on every tab: a capsule of the same few sizes, and what is picked in a row is the raised one, never a filled one', async () => {
+  const { page, errors } = await open({ width: 1700, height: 1000 }, { nav: 'top', glassStyle: 'liquid' });
+  for (const u of ['/', '/calendar', '/path', '/study', '/strategy', '/consistency', '/reports']) {
+    await page.goto(`${BASE}${u}`);
+    await page.waitForTimeout(900);
+    const odd = await page.evaluate(() => [...document.querySelectorAll('.ui-btn, .ui-chip, .ui-switch')].filter((e) => e.offsetWidth).flatMap((e) => {
+      const g = getComputedStyle(e), line = e.scrollHeight < 48, h = e.offsetHeight, name = `${e.textContent.trim().slice(0, 24)} ${h}px ${g.fontSize}`;
+      if (line && ![24, 28, 32, 42].some((x) => Math.abs(h - x) <= 1)) return [name];
+      if (parseFloat(g.borderTopLeftRadius) < Math.min(h, e.offsetWidth) / 2 - 1) return [`${name} corner ${g.borderTopLeftRadius}`];
+      return [];
+    }));
+    expect(!odd.length, `${u}: ${odd.slice(0, 5).join(' ; ')}`);
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('New trade opens over the screen you are on: its tab and switches stay, the button says Close and closes, the clock moves by itself', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => localStorage.setItem('signature.lastAccount', 'Backtest (FX Replay)'));

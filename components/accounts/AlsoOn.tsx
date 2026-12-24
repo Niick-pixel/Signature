@@ -40,7 +40,7 @@ export function AlsoOn({ own, picked, onChange }: { own: { account: string; acco
         return (
           <motion.button key={id} type="button" aria-pressed={active} data-also={id} whileTap={press} transition={spring}
             onClick={() => onChange(active ? picked.filter((x) => accountId(x) !== id) : [...picked, o])}
-            className="whitespace-nowrap rounded-full px-2.5 py-1 font-medium"
+            className="ui-chip whitespace-nowrap"
             style={active ? { background: 'rgb(var(--accent) / 0.14)', color: 'rgb(var(--accent))', boxShadow: 'inset 0 0 0 1px rgb(var(--accent) / 0.35)' } : { color: 'var(--text-dim)' }}>
             {o.name}
           </motion.button>

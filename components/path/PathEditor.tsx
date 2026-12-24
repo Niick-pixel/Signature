@@ -55,12 +55,12 @@ function Chips<T extends string>({ all, picked, onChange, label = (v: T) => v }:
 }) {
   const set = new Set(picked ?? []);
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div data-groove className="flex flex-wrap gap-1.5">
       {all.map((v) => {
         const on = set.has(v);
         return (
           <button key={v} type="button" aria-pressed={on} onClick={() => { if (on) set.delete(v); else set.add(v); onChange([...set]); }}
-            className="rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors" style={chipStyle(on)}>
+            className="ui-chip" style={chipStyle(on)}>
             {on ? '✓ ' : ''}{label(v)}
           </button>
         );
@@ -73,7 +73,7 @@ function Chips<T extends string>({ all, picked, onChange, label = (v: T) => v }:
 function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} title={hint}
-      className="rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors" style={chipStyle(on)}>
+      className="ui-chip" style={chipStyle(on)}>
       {on ? '✓ ' : ''}{label}
     </button>
   );
@@ -82,7 +82,6 @@ function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
 const small = 'glass rounded-[calc(10px*var(--rk))] px-2.5 py-1.5 text-[12px] outline-none';
 const caps = 'text-[10.5px] font-semibold uppercase tracking-[0.08em]';
 const linkBtn = 'text-[11.5px] font-medium';
-const tight = '!px-3 !py-1.5 !text-[12px]';
 
 /** A labelled line inside a criterion: the label on the left, what it sets on the right. */
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -292,8 +291,8 @@ export function PathEditor({ steps, path, onDone }: { steps: StepView[]; path?: 
             className="pointer-events-none sticky bottom-4 z-20 flex justify-center" data-path-savebar>
             <div className="glass pointer-events-auto flex items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5 text-[12px]" style={{ boxShadow: 'var(--shadow-panel)' }}>
               <span style={{ color: 'var(--text-dim)' }}>{drafts.length} step{drafts.length === 1 ? '' : 's'} · not saved yet</span>
-              <Button onClick={onDone} className={tight}>Discard</Button>
-              <Button variant="primary" onClick={() => void save()} disabled={saving} className={tight}>{saving ? 'Saving…' : 'Save path'}</Button>
+              <Button onClick={onDone} size="small">Discard</Button>
+              <Button variant="primary" onClick={() => void save()} disabled={saving} size="small">{saving ? 'Saving…' : 'Save path'}</Button>
             </div>
           </motion.div>
         )}
@@ -319,10 +318,10 @@ function StepCard({ d, index, count, hidden, patch, onMove, onRemove, onReopen, 
           Step {index + 1} of {count}{d.completed_at ? ' · done' : ''}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button onClick={() => onMove(-1)} disabled={index === 0} aria-label="Move up" className={tight}>↑ Earlier</Button>
-          <Button onClick={() => onMove(1)} disabled={index === count - 1} aria-label="Move down" className={tight}>↓ Later</Button>
-          {onReopen && <Button onClick={onReopen} className={tight}>Reopen</Button>}
-          <Button variant="danger" onClick={onRemove} disabled={count === 1} className={tight}>Remove step</Button>
+          <Button onClick={() => onMove(-1)} disabled={index === 0} aria-label="Move up" size="small">↑ Earlier</Button>
+          <Button onClick={() => onMove(1)} disabled={index === count - 1} aria-label="Move down" size="small">↓ Later</Button>
+          {onReopen && <Button onClick={onReopen} size="small">Reopen</Button>}
+          <Button variant="danger" onClick={onRemove} disabled={count === 1} size="small">Remove step</Button>
         </div>
       </div>
 
@@ -423,7 +422,7 @@ function StepCard({ d, index, count, hidden, patch, onMove, onRemove, onReopen, 
         <span className="text-[11.5px]" style={{ color: hints.length ? 'rgb(var(--accent))' : 'var(--text-faint)' }} data-path-step-hints>
           {hints.length ? hints.join(' · ') : 'This step is set up.'}
         </span>
-        <Button onClick={onNext} className={tight}>{last ? '+ Add the next step' : 'Next step →'}</Button>
+        <Button onClick={onNext} size="small">{last ? '+ Add the next step' : 'Next step →'}</Button>
       </div>
     </section>
   );

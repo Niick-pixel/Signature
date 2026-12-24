@@ -24,6 +24,7 @@ import {
 import { REGRADE_HINT, regradeOptions } from '@/lib/grade';
 import { CURRENT_RUBRIC, GATES_SINCE, MODEL_GATE_MESSAGE, gradeUnder } from '@/lib/rubric';
 import { macroWindowFor } from '@/lib/macro';
+import { CloseButton } from './DecideParts';
 import { press, spring, springSoft, riseIn, exitQuick } from '@/lib/motion';
 import { reasonAccent } from '@/lib/layout';
 import { MIN_EXPLANATION, MIN_LESSON, type Trade } from '@/lib/types';
@@ -602,28 +603,7 @@ export function OldTradeForm({ trade, pastLessons = {}, backtestLessons = {} }: 
         {/* Top right, beside the close button: in sight without pushing the form down. */}
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
         <PathBanner summary={path} compact />
-        {/* The board is still behind this card; there was no way back to it
-            without saving or using the browser's own history. */}
-        <motion.button
-          type="button"
-          aria-label="Close without saving"
-          title="Close without saving (Esc)"
-          onClick={() => closeCapture()}
-          whileTap={press}
-          whileHover={{ scale: 1.06 }}
-          transition={spring}
-          className="grid size-8 shrink-0 place-items-center rounded-full"
-          style={{
-            background: 'var(--glass-fill)',
-            border: '1px solid var(--glass-stroke)',
-            color: 'var(--text-dim)',
-          }}
-        >
-          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden>
-            <path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor"
-              strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-        </motion.button>
+        <CloseButton onClick={() => closeCapture()} title="Close without saving (Esc)" />
         </div>
       </div>
 
@@ -1001,7 +981,7 @@ export function OldTradeForm({ trade, pastLessons = {}, backtestLessons = {} }: 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>Breakeven before your {beTrigger} trigger was reached ({num(mfeR)}R) — that is a moved stop.</span>
                     <button type="button" data-add-moved-stop onClick={() => setMistakeTags((t) => [...t, 'Moved stop'])}
-                      className="rounded-full border px-3 py-1 text-[11.5px] font-medium" style={{ borderColor: 'rgb(var(--accent) / 0.55)', color: 'rgb(var(--accent))' }}>
+                      className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'rgb(var(--accent) / 0.55)', color: 'rgb(var(--accent))' }}>
                       Tag Moved stop
                     </button>
                   </div>
@@ -1093,14 +1073,14 @@ export function OldTradeForm({ trade, pastLessons = {}, backtestLessons = {} }: 
             : 'Outside your control: the market, not you. Kept apart from your execution so Analytics can tell process from luck. Never a rule break.'}
           group
           badge={
-            <span data-tag-side className="flex shrink-0 gap-1 text-[10.5px] font-medium normal-case tracking-normal">
+            <span data-groove data-tag-side className="flex shrink-0 gap-1 text-[10.5px] font-medium normal-case tracking-normal">
               {(['me', 'market'] as const).map((side) => {
                 const on = tagSide === side;
                 const n = side === 'me' ? mistakeTags.length : marketTags.length;
                 return (
                   <button key={side} type="button" data-side={side} aria-pressed={on} data-no-press
                     onClick={() => setTagSide(side)}
-                    className="rounded-full border px-2 py-0.5 transition-colors"
+                    className="ui-chip ui-tone"
                     style={{
                       borderColor: on ? `rgb(var(${side === 'me' ? '--outcome-loss' : '--amber'}) / 0.5)` : 'var(--glass-stroke)',
                       background: on ? `rgb(var(${side === 'me' ? '--outcome-loss' : '--amber'}) / 0.1)` : 'transparent',
@@ -1235,13 +1215,13 @@ function PropPicker({ account, label, onPick }: { account: string; label: string
   return (
     <div className="sm:col-span-2" data-prop-picker>
       <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Prop account — the trade counts toward its rules</span>
-      <div className="flex flex-wrap gap-1.5">
+      <div data-groove className="flex flex-wrap gap-1.5">
         {mine.map((p) => {
           const name = p.label || `${p.firm} ${p.plan}`;
           const on = norm(label) === norm(p.label);
           return (
             <button key={p.id} type="button" data-prop-chip={p.id} onClick={() => onPick(on ? '' : p.label || '')}
-              className="rounded-full border px-3 py-1 text-[12px] font-medium"
+              className="ui-chip" data-on={(on) || undefined}
               style={on ? { borderColor: 'rgb(var(--accent) / 0.5)', background: 'rgb(var(--accent) / 0.12)', color: 'rgb(var(--accent))' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
               {on ? '✓ ' : ''}{name}
             </button>

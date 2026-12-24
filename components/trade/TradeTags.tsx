@@ -28,12 +28,12 @@ export function TradeTags({ tradeId }: { tradeId: string }) {
       {groups.filter((g) => g.tags.length).map((g) => (
         <div key={g.id}>
           <div className="mb-1 text-[10px] uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{g.name}</div>
-          <div className="flex flex-wrap gap-1.5">
+          <div data-groove className="flex flex-wrap gap-1.5">
             {g.tags.map((t) => {
               const sel = on.includes(t.id);
               return (
                 <button key={t.id} type="button" onClick={() => toggle(t.id)} aria-pressed={sel} data-trade-tag={t.name}
-                  className="rounded-full border px-2.5 py-0.5 text-[11.5px]"
+                  className="ui-chip"
                   style={sel ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
                   {t.name}
                 </button>

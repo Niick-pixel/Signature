@@ -473,8 +473,8 @@ function DecideStep({ onSaved, onFresh, keep, switcher, imported }: { imported: 
                   <b>No replay day is planned.</b> Plan A and B for it, or accept trading it unplanned — capped at B. The clock starts after.
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <button type="button" onClick={() => setPlanning(true)} data-gate-plan className="rounded-full border px-3 py-1 text-[11.5px] font-medium" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.45)', color: 'rgb(var(--outcome-loss))' }}>Plan this day</button>
-                  <button type="button" onClick={() => setNoPlan(true)} data-gate-noplan className="rounded-full px-3 py-1 text-[11.5px] font-semibold" style={{ background: 'rgb(var(--outcome-loss))', color: '#fff' }}>Accept: trade unplanned</button>
+                  <button type="button" onClick={() => setPlanning(true)} data-gate-plan className="ui-btn ui-raw" data-variant="danger" data-size="small" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.45)', color: 'rgb(var(--outcome-loss))' }}>Plan this day</button>
+                  <button type="button" onClick={() => setNoPlan(true)} data-gate-noplan className="ui-btn ui-raw" data-variant="tone" data-size="small" style={{ background: 'rgb(var(--outcome-loss))', color: '#fff' }}>Accept: trade unplanned</button>
                 </div>
               </div>
             )}
@@ -524,7 +524,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher, imported }: { imported: 
             <PlanStrip cards={day ? replayCards(day) : null} direction={direction}
               title={day ? `Day ${day.sequence}${day.amended_at ? ' · amended' : ''}` : ''}
               empty={<>no replay day is locked — this trade is <b>Unplanned</b> (max B).</>}
-              action={<button type="button" onClick={() => setPlanning(true)} data-plan-now className="shrink-0 rounded-full border px-3 py-1 text-[11.5px] font-medium"
+              action={<button type="button" onClick={() => setPlanning(true)} data-plan-now className="ui-btn ui-raw shrink-0" data-variant="ghost" data-size="small"
                 style={{ borderColor: 'rgb(var(--accent) / 0.45)', background: 'rgb(var(--accent) / 0.1)', color: 'rgb(var(--accent))' }}>Plan this day</button>} />
           ) : (
             <PlanStrip cards={plans && (plans.aDir || plans.bDir || plans.aLine || plans.bLine) ? morningCards(plans) : null} direction={direction}
@@ -551,12 +551,12 @@ function DecideStep({ onSaved, onFresh, keep, switcher, imported }: { imported: 
                 data-override role="alertdialog" aria-label={OVERRIDE_PROMPT}>
                 <p className="flex min-w-0 flex-1 items-center text-[12.5px] font-semibold leading-tight" style={{ color: 'rgb(var(--grade-f))' }}>{OVERRIDE_PROMPT}</p>
                 <button type="button" onClick={() => { setAsking(false); void save('take', true); }}
-                  className="flex shrink-0 items-center justify-center gap-2 rounded-[calc(13px*var(--rk))] px-4 py-2.5 text-[14px] font-semibold"
+                  className="ui-btn ui-raw shrink-0" data-variant="tone"
                   style={{ background: 'rgb(var(--grade-f))', color: 'var(--on-accent)' }} data-override-take>
                   Take anyway<span className="rounded-[5px] border px-1 text-[10px] font-medium opacity-70" style={{ borderColor: 'currentColor' }}>↵</span>
                 </button>
                 <button type="button" onClick={() => setAsking(false)}
-                  className="flex shrink-0 items-center justify-center gap-2 rounded-[calc(13px*var(--rk))] border px-4 py-2.5 text-[14px] font-medium"
+                  className="ui-btn ui-raw shrink-0" data-variant="ghost"
                   style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)', color: 'var(--text)' }} data-override-back>
                   Back<span className="rounded-[5px] border px-1 text-[10px] font-medium opacity-70" style={{ borderColor: 'currentColor' }}>Esc</span>
                 </button>
@@ -898,13 +898,13 @@ function OutcomeStep({ trade, onNext, onBack, imported }: { trade: Trade; import
         </div>
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           <motion.button type="button" onClick={onBack} whileTap={press} transition={spring} data-back title="Step 1, as it was locked"
-            className="rounded-full border px-3 py-1.5 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
+            className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
             ← Step 1
           </motion.button>
           {first && (
             <motion.button type="button" onClick={() => (dirty ? void save(false, true) : closeCapture())} disabled={saving} whileTap={press} transition={spring} data-finish-later
               title="Saves what is written; the trade waits on the Unfinished shelf in Trades"
-              className="rounded-full border px-3 py-1.5 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
+              className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
               Finish later
             </motion.button>
           )}
@@ -921,7 +921,7 @@ function OutcomeStep({ trade, onNext, onBack, imported }: { trade: Trade; import
           {/* One tap to today's date, the time kept: a replay day set to the chart's year is never a trap. */}
           {when.slice(0, 10) !== localNow().slice(0, 10) && (
             <button type="button" data-when-today onClick={() => setWhen(`${localNow().slice(0, 10)}T${whenOk ? when.slice(11, 16) : localNow().slice(11)}`)}
-              className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'rgb(var(--accent) / 0.14)', color: 'rgb(var(--accent))' }}
+              className="ui-btn ui-raw" data-variant="tone" data-size="small" style={{ background: 'rgb(var(--accent) / 0.14)', color: 'rgb(var(--accent))' }}
               title="Set the date to today; the time stays.">Today</button>
           )}
         </label>
@@ -1103,13 +1103,13 @@ function OutcomeStep({ trade, onNext, onBack, imported }: { trade: Trade; import
         <div className="flex gap-2">
           {backtest && onNext && first && (
             <motion.button type="button" onClick={() => void save(true)} disabled={saving} whileTap={press} transition={spring} data-save-next
-              className="rounded-full border px-5 py-2.5 text-[13px] font-medium disabled:opacity-50"
+              className="ui-btn ui-raw disabled:opacity-50" data-variant="ghost" data-size="large"
               style={{ borderColor: 'rgb(var(--accent) / 0.5)', color: 'rgb(var(--accent))' }}>
               Save &amp; next
             </motion.button>
           )}
           <motion.button type="button" onClick={() => void save(false)} disabled={saving} whileTap={press} transition={spring} data-save-outcome
-            className="min-w-[12rem] rounded-full px-6 py-2.5 text-[13.5px] font-semibold disabled:opacity-50"
+            className="ui-btn ui-raw disabled:opacity-50" data-variant="primary" data-size="large"
             style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
             {saving ? 'Saving…' : 'Save'}
           </motion.button>
@@ -1430,7 +1430,7 @@ function LockedStep1({ trade, onForward, onEdited }: { trade: Trade; onForward: 
         </> : <>
           {!trade.step1_edited_at && <Button onClick={() => setAsking(true)} data-edit-step1>Edit Step 1 · once</Button>}
           <motion.button type="button" onClick={onForward} whileTap={press} transition={spring} data-forward
-            className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
+            className="ui-btn ui-raw" data-variant="primary" data-size="small" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
             Step 2 →
           </motion.button>
         </>}
@@ -1515,7 +1515,7 @@ function FillsStrip({ trade, onUse }: { trade: Trade; onUse: (f: FillsSummary) =
           : <span style={{ color: 'var(--text-faint)' }}> · R: write it (no stop or risk on the trade)</span>}
       </span>
       <button type="button" onClick={() => { onUse(f); setUsed(true); }} disabled={used} data-fills-use
-        className="shrink-0 rounded-full px-3 py-0.5 text-[11.5px] font-semibold disabled:opacity-50" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
+        className="ui-btn ui-raw shrink-0 disabled:opacity-50" data-variant="primary" data-size="small" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
         {used ? 'Used' : 'Use these'}
       </button>
     </div>

@@ -31,7 +31,7 @@ const Empty = ({ children }: { children: React.ReactNode }) => <p className="tex
 
 function Chip({ t }: { t: ReportTrade }) {
   return (
-    <Link href={`/trade/${t.id}`} className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] tabular-nums hover:brightness-110"
+    <Link href={`/trade/${t.id}`} className="ui-btn ui-raw tabular-nums hover:brightness-110" data-variant="tone" data-size="small"
       style={{ borderColor: 'var(--glass-stroke)' }}>
       <span style={{ color: 'var(--text-dim)' }}>{shortDay(t.date)}</span>
       <span style={{ color: plainTone(t.r) }}>{signed(t.r, 1)}</span>

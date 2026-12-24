@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
+import { BarInner } from './BarButton';
 
 type Variant = 'primary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'text-[color:var(--bg)]',
+  primary: '',
   ghost: 'text-[color:var(--text)]',
   danger: 'text-[rgb(var(--outcome-loss))]',
 };
@@ -16,9 +17,15 @@ export function Button({
   variant = 'ghost',
   accent = 'var(--accent)',
   className = '',
+  opens,
+  size,
   children,
   ...rest
-}: React.ComponentProps<typeof motion.button> & { variant?: Variant; accent?: string }) {
+}: React.ComponentProps<typeof motion.button> & { variant?: Variant; accent?: string;
+  /** What a tap opens, said by its glyph as on the title bar: a window (glyph in front) or a list under it (chevron behind). */
+  opens?: 'window' | 'menu';
+  /** Small inside a row or a card's corner, large for the one decision a window is about. */
+  size?: 'small' | 'large' }) {
   const isPrimary = variant === 'primary';
   const isDanger = variant === 'danger';
   const [lit, setLit] = useState(false);
@@ -49,18 +56,17 @@ export function Button({
             : 'var(--ctl-rim), var(--shadow-card), 0 0 0px rgb(0 0 0 / 0)',
       }}
       transition={spring}
-      className={`ui-btn relative select-none rounded-[calc(14px*var(--rk))] border px-5 py-2.5 text-[13px] font-medium
-        outline-none disabled:pointer-events-none disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
+      className={`ui-btn relative select-none outline-none disabled:pointer-events-none disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
       // With Liquid glass a button above the page is the kit's glass (components/glass/LiquidEngine); in a window or
       // a card it is drawn.
-      data-liquid="" data-variant={variant}
+      data-liquid="" data-variant={variant} data-size={size}
       style={{
         background: isPrimary ? `rgb(${accent})` : 'var(--glass-fill)',
         backdropFilter: isPrimary ? undefined : 'var(--glass-blur)',
       }}
       {...rest}
     >
-      {children}
+      {opens ? <BarInner kind={opens}>{children as React.ReactNode}</BarInner> : children}
     </motion.button>
   );
 }

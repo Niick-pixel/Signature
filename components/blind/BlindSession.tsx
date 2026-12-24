@@ -51,7 +51,7 @@ export function BlindSession({ items }: { items: BlindItem[] }) {
         </label>
         <div className="flex gap-1.5">
           {GRADES.map((g) => (
-            <button key={g} type="button" disabled={busy} onClick={() => grade(g)} className="rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-transform active:scale-95"
+            <button key={g} type="button" disabled={busy} onClick={() => grade(g)} className="ui-btn ui-raw" data-variant="tone" data-size="small"
               style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-blind-grade={g}>{g}</button>
           ))}
         </div>

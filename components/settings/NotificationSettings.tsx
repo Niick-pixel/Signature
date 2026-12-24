@@ -54,7 +54,7 @@ export function NotificationSettings({ Section }: { Section: SectionComp }) {
               onChange={(v) => save(v === 'off' ? { quietFrom: null, quietTo: null } : { quietFrom: v.slice(0, 5), quietTo: v.slice(6) })} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" data-notify-test className="rounded-full border px-3 py-1.5 text-[12px] font-medium"
+            <button type="button" data-notify-test className="ui-btn ui-raw" data-variant="ghost" data-size="small"
               style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}
               onClick={async () => {
                 const ok = await enableDesktopNotifications();

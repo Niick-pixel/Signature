@@ -100,7 +100,7 @@ function Chip({
         color: active ? `rgb(${accent})` : 'var(--text-dim)',
       }}
       transition={spring}
-      className="rounded-full border px-2.5 py-1 text-[11px] font-medium"
+      className="ui-chip ui-tone" data-on={(active) || undefined}
     >
       {label}
     </motion.button>
@@ -228,7 +228,7 @@ export function Toolbar({
           borderColor: filters.onlyFlagged ? 'rgb(var(--amber) / 0.55)' : 'var(--glass-stroke)',
           background: filters.onlyFlagged ? 'rgb(var(--amber) / 0.12)' : 'var(--glass-fill)',
         }}
-        className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium"
+        className="ui-chip ui-tone" data-on={(filters.onlyFlagged) || undefined}
         style={{ color: filters.onlyFlagged ? 'rgb(var(--amber))' : 'var(--text-dim)' }}
       >
         <span className="size-1.5 rounded-full" style={{ background: 'rgb(var(--amber))' }} />
@@ -249,7 +249,7 @@ export function Toolbar({
           borderColor: selectMode ? 'rgb(var(--accent) / 0.55)' : 'var(--glass-stroke)',
           background: selectMode ? 'rgb(var(--accent) / 0.12)' : 'var(--glass-fill)',
         }}
-        className="rounded-full border px-3 py-1.5 text-[11px] font-medium"
+        className="ui-chip" data-on={(selectMode) || undefined}
         style={{ color: selectMode ? 'rgb(var(--accent))' : 'var(--text-dim)' }}
       >
         {selectMode ? 'Selecting' : 'Select'}
@@ -263,7 +263,7 @@ export function Toolbar({
         whileTap={press}
         transition={spring}
         title="Search everything you wrote (/)"
-        className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px]"
+        className="ui-btn ui-raw" data-variant="ghost" data-size="small"
         style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}
       >
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden>
@@ -285,7 +285,7 @@ export function Toolbar({
           <motion.button
             type="button" onClick={() => onChange(EMPTY_FILTERS)} whileTap={press} transition={spring}
             initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-            className="rounded-full border px-2.5 py-1 text-[11px]"
+            className="ui-btn ui-raw" data-variant="ghost" data-size="small"
             style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}
           >
             Clear

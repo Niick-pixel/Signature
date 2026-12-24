@@ -22,7 +22,6 @@ export interface EditorTarget { id: string | null; name: string; description: st
 
 const faint = { color: 'var(--text-faint)' } as const;
 const caps = 'text-[10.5px] font-semibold uppercase tracking-[0.08em]';
-const tight = '!px-3.5 !py-1.5 !text-[12px]';
 const KIND: Record<StepKind, { name: string; about: string }> = {
   score: { name: 'Score', about: 'Scored 2, 1 or 0, in your words. Points make the grade.' },
   gate: { name: 'Gate', about: 'Pass or fail. A fail is no trade, whatever the rest says.' },
@@ -106,7 +105,7 @@ function Editor({ target, onDirty, leaving, onStay, onAsk, onLeave, onSaved }: {
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-[14rem] flex-1"><Input value={name} maxLength={60} onChange={(e) => { setName(e.target.value); touch(); }} placeholder="Name the rubric: VWAP pullback…" aria-label="Rubric name" data-rubric-name /></div>
         <div className="min-w-[14rem] flex-[2]"><Input value={description} maxLength={300} onChange={(e) => { setDescription(e.target.value); touch(); }} placeholder="What it is for, in one line (optional)" aria-label="Description" /></div>
-        <Button onClick={onAsk} aria-label="Close" className={tight}>✕</Button>
+        <Button onClick={onAsk} aria-label="Close" size="small">✕</Button>
       </div>
 
       <div className="mt-4 grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[16rem_minmax(0,1fr)_minmax(0,1.15fr)] lg:overflow-visible">
@@ -156,7 +155,7 @@ function Editor({ target, onDirty, leaving, onStay, onAsk, onLeave, onSaved }: {
             <div className="space-y-4" key={step.id}>
               <div className="flex items-start justify-between gap-3">
                 <div><div className="text-[14px] font-semibold">{KIND[step.kind].name}</div><p className="text-[11.5px] leading-snug" style={faint}>{KIND[step.kind].about}</p></div>
-                <Button variant="danger" onClick={() => remove(step.id)} disabled={def.steps.length === 1} className={tight} data-remove-step>Remove</Button>
+                <Button variant="danger" onClick={() => remove(step.id)} disabled={def.steps.length === 1} size="small" data-remove-step>Remove</Button>
               </div>
               <Labeled label="Name"><Input value={step.label} maxLength={40} onChange={(e) => patch(step.id, { label: e.target.value })} placeholder={step.kind === 'gate' ? 'Right side of VWAP' : step.kind === 'fact' ? 'Which touch' : 'Pullback'} aria-label="Step name" data-step-name /></Labeled>
               {step.kind === 'score' && <>
@@ -169,7 +168,7 @@ function Editor({ target, onDirty, leaving, onStay, onAsk, onLeave, onSaved }: {
                 <Labeled label="Counts — a step that counts double gives 4 points at its best instead of 2.">
                   <Segmented value={String(step.weight)} onChange={(v) => patch(step.id, { weight: Number(v) as 1 | 2 | 3 })} options={['1', '2', '3']} labelFor={(v) => ({ 1: 'Once', 2: 'Double', 3: 'Triple' })[v] ?? v} />
                 </Labeled>
-                <TogglePill checked={step.zeroKills} onChange={(zeroKills) => patch(step.id, { zeroKills })} label="A 0 here is no trade" hint="Whatever the other steps say" accent="var(--accent)" />
+                <TogglePill checked={step.zeroKills} onChange={(zeroKills) => patch(step.id, { zeroKills })} label="A 0 here is no trade" hint="Whatever the other steps say" />
               </>}
               {step.kind === 'gate' && <>
                 <Labeled label="Pass is called"><Input value={step.pass} maxLength={60} onChange={(e) => patch(step.id, { pass: e.target.value })} placeholder="Price on my side" aria-label="Pass" data-gate-pass /></Labeled>
@@ -186,16 +185,16 @@ function Editor({ target, onDirty, leaving, onStay, onAsk, onLeave, onSaved }: {
                         <button type="button" aria-label={`Remove option ${i + 1}`} disabled={step.options.length <= 2} onClick={() => patch(step.id, { options: step.options.filter((_, j) => j !== i) })} className="px-1 disabled:opacity-30" style={faint}>✕</button>
                       </div>
                     ))}
-                    {step.options.length < MAX_OPTIONS && <Button className={tight} onClick={() => patch(step.id, { options: [...step.options, { label: '', cap: null }] })}>+ Option</Button>}
+                    {step.options.length < MAX_OPTIONS && <Button size="small" onClick={() => patch(step.id, { options: [...step.options, { label: '', cap: null }] })}>+ Option</Button>}
                   </div>
                 </Labeled>
-                <TogglePill checked={step.required} onChange={(required) => patch(step.id, { required })} label="Must be answered" hint="Off: the trade can be decided without it" accent="var(--accent)" />
+                <TogglePill checked={step.required} onChange={(required) => patch(step.id, { required })} label="Must be answered" hint="Off: the trade can be decided without it" />
               </>}
               <Labeled label="A reminder (optional) — shown when you hover the step in New trade."><Input value={step.help} maxLength={200} onChange={(e) => patch(step.id, { help: e.target.value })} placeholder="What to look at" aria-label="Reminder" /></Labeled>
               {problemOf(step.id) && <p className="text-[12px]" style={{ color: 'rgb(var(--grade-f))' }} role="alert">{problemOf(step.id)}</p>}
               <div className="flex justify-between gap-2 pt-1">
-                <Button className={tight} disabled={index === 0} onClick={() => setAt(def.steps[index - 1].id)}>← Previous</Button>
-                <Button className={tight} onClick={() => setAt(def.steps[index + 1]?.id ?? 'grading')}>Next →</Button>
+                <Button size="small" disabled={index === 0} onClick={() => setAt(def.steps[index - 1].id)}>← Previous</Button>
+                <Button size="small" onClick={() => setAt(def.steps[index + 1]?.id ?? 'grading')}>Next →</Button>
               </div>
             </div>
           ) : (
@@ -209,7 +208,7 @@ function Editor({ target, onDirty, leaving, onStay, onAsk, onLeave, onSaved }: {
                   <span className="w-[8.5rem] text-right tabular-nums" style={faint}>{def.bands[k]}% · {Math.ceil((def.bands[k] * maxPoints(def)) / 100)} of {maxPoints(def)}</span>
                 </label>
               ))}
-              <Button className={tight} onClick={() => change((d) => ({ ...d, bands: { ...DEFAULT_BANDS } }))}>Back to {DEFAULT_BANDS.aplus} / {DEFAULT_BANDS.a} / {DEFAULT_BANDS.b}</Button>
+              <Button size="small" onClick={() => change((d) => ({ ...d, bands: { ...DEFAULT_BANDS } }))}>Back to {DEFAULT_BANDS.aplus} / {DEFAULT_BANDS.a} / {DEFAULT_BANDS.b}</Button>
               <Labeled label="Lowest planned R — under it is no trade, and planned R must be answered. Off: planned R is only recorded.">
                 <Segmented value={def.minR == null ? 'off' : String(def.minR)} onChange={(v) => change((d) => ({ ...d, minR: v === 'off' ? null : Number(v) }))}
                   options={['off', ...new Set([...MIN_R_CHOICES, ...(def.minR ? [def.minR] : [])].sort((a, b) => a - b).map(String))]} labelFor={(v) => (v === 'off' ? 'Off' : `${v}R`)} />
@@ -234,12 +233,12 @@ function Editor({ target, onDirty, leaving, onStay, onAsk, onLeave, onSaved }: {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3" data-editor-footer={leaving ? 'leaving' : ''}>
         {leaving ? <>
           <p className="text-[12.5px] font-medium">Leave without saving?</p>
-          <div className="flex gap-2"><Button variant="danger" className={tight} onClick={onLeave} data-editor-discard>Discard changes</Button><Button variant="primary" className={tight} onClick={onStay}>Keep editing</Button></div>
+          <div className="flex gap-2"><Button variant="danger" size="small" onClick={onLeave} data-editor-discard>Discard changes</Button><Button variant="primary" size="small" onClick={onStay}>Keep editing</Button></div>
         </> : <>
           <p className="min-w-0 flex-1 text-[11.5px] leading-snug" style={error || (showProblems && problems.length) ? { color: 'rgb(var(--grade-f))' } : faint} role={error ? 'alert' : undefined} data-editor-status>
             {error ?? (showProblems && problems.length ? problems[0].text : target.trades ? `${target.trades} trade${target.trades === 1 ? ' was' : 's were'} graded on this. They keep their grades; changed steps become a new revision.` : 'You can change it any time. A trade keeps the rubric it was graded on.')}
           </p>
-          <div className="flex gap-2"><Button className={tight} onClick={onAsk}>Cancel</Button><Button variant="primary" className={tight} onClick={() => void save()} disabled={saving} data-rubric-save>{saving ? 'Saving…' : 'Save rubric'}</Button></div>
+          <div className="flex gap-2"><Button size="small" onClick={onAsk}>Cancel</Button><Button variant="primary" size="small" onClick={() => void save()} disabled={saving} data-rubric-save>{saving ? 'Saving…' : 'Save rubric'}</Button></div>
         </>}
       </div>
     </div>

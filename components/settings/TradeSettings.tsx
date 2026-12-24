@@ -38,7 +38,7 @@ export function TradeSettings({ Section }: { Section: SectionComp }) {
           <Labeled label="When time is up">
             <div className="flex flex-wrap items-center gap-2">
               <TogglePill checked={prefs.decisionChime} label="Soft chime" onChange={(decisionChime) => update({ decisionChime })} />
-              <button type="button" onClick={() => playChime()} className="rounded-full border px-2.5 py-1 text-[11.5px]"
+              <button type="button" onClick={() => playChime()} className="ui-btn ui-raw" data-variant="ghost" data-size="small"
                 style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>Play it</button>
               <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>The clock keeps counting; Take, Pass or Missed stays your call.</span>
             </div>
@@ -149,9 +149,9 @@ function WatchFolder({ platform, zone, window: win }: { platform: string; zone: 
           {folder ? <span className="break-all">{folder}</span> : 'off — import files by hand on Executions'}
         </p>
         <div className="flex shrink-0 gap-1.5">
-          {folder && <button type="button" onClick={() => void post({ action: 'scan' })} className="rounded-full border px-3 py-1 text-[11.5px] font-medium" style={{ borderColor: 'var(--glass-stroke)' }} data-exec-scan>Read now</button>}
-          {folder && <button type="button" onClick={() => void post({ action: 'set', folder: null })} className="rounded-full border px-3 py-1 text-[11.5px] font-medium" style={{ borderColor: 'var(--glass-stroke)' }}>Stop</button>}
-          <button type="button" onClick={() => void choose()} className="rounded-full border px-3 py-1 text-[11.5px] font-medium" style={{ borderColor: 'rgb(var(--accent) / 0.45)', color: 'rgb(var(--accent))' }} data-exec-choose>{folder ? 'Change…' : 'Choose folder…'}</button>
+          {folder && <button type="button" onClick={() => void post({ action: 'scan' })} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)' }} data-exec-scan>Read now</button>}
+          {folder && <button type="button" onClick={() => void post({ action: 'set', folder: null })} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)' }}>Stop</button>}
+          <button type="button" onClick={() => void choose()} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'rgb(var(--accent) / 0.45)', color: 'rgb(var(--accent))' }} data-exec-choose>{folder ? 'Change…' : 'Choose folder…'}</button>
         </div>
       </div>
       <p className="mt-1 text-[11px]" style={{ color: last?.error ? 'rgb(var(--outcome-loss))' : 'var(--text-faint)' }}>

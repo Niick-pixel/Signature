@@ -145,12 +145,12 @@ function Ask({ id, q, options, value, onPick, className = '' }: { id: string; q:
   return (
     <div className={className} style={{ borderColor: 'var(--glass-stroke)' }} data-setup-q={id}>
       <p className="mb-1.5 text-[12.5px] font-medium leading-snug">{q}</p>
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={q}>
+      <div data-groove className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={q}>
         {options.map((o) => {
           const on = value === o;
           return (
             <button key={o} type="button" role="radio" aria-checked={on} onClick={() => onPick(o)} data-setup-option={o}
-              className="rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors"
+              className="ui-chip"
               style={on ? { borderColor: 'rgb(var(--accent) / 0.7)', background: 'rgb(var(--accent) / 0.18)', color: 'var(--text)' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
               {o}
             </button>

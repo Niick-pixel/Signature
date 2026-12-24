@@ -84,7 +84,7 @@ export function DashRowEditor() {
               <span className="font-medium">{DASH_CARD_INFO[s.id].label}</span>
               <button type="button" onClick={() => set(row.map((x) => (x.id === s.id ? { ...x, size: x.size === 1 ? 2 : 1 } : x)))}
                 title={s.size === 1 ? 'Narrow — click for wide' : 'Wide — click for narrow'} data-dash-size={s.size}
-                className="ml-1 rounded-full px-2 py-0.5 text-[10.5px]" style={{ background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }}>
+                className="ui-btn ui-raw ml-1" data-variant="ghost" data-size="small" style={{ background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }}>
                 {s.size === 1 ? 'Narrow' : 'Wide'}
               </button>
               <Mini onClick={() => move(i, -1)} disabled={i === 0} label="Move left">‹</Mini>
@@ -100,7 +100,7 @@ export function DashRowEditor() {
           {unused.map((c) => (
             <button key={c} type="button" disabled={row.length >= DASH_ROW_MAX} title={DASH_CARD_INFO[c].hint} data-dash-add={c}
               onClick={() => set([...row, { id: c, size: 1 }])}
-              className="rounded-full border px-3 py-1 text-[12px] disabled:opacity-40"
+              className="ui-btn ui-raw disabled:opacity-40" data-variant="ghost" data-size="small"
               style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
               + {DASH_CARD_INFO[c].label}
             </button>

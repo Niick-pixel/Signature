@@ -183,7 +183,7 @@ function GoalCard({ row, week, checkin, past, onArchive, onDelete, onCheckin }: 
             className="min-w-0 flex-1 rounded-[calc(10px*var(--rk))] px-3 py-1.5 text-[12.5px] outline-none"
             style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)', color: 'var(--text)' }} />
           <button type="button" onClick={save} disabled={rating == null && !note.trim()}
-            className="rounded-full px-3 py-1.5 text-[12px] font-semibold disabled:opacity-40" style={{ background: 'var(--text)', color: 'var(--bg)' }}>
+            className="ui-btn ui-raw disabled:opacity-40" data-variant="ghost" data-size="small" style={{ background: 'var(--text)', color: 'var(--bg)' }}>
             {saved ? 'Saved' : 'Save'}
           </button>
         </div>
@@ -248,12 +248,12 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
 
         <div className="mt-4 flex flex-wrap items-center gap-3 text-[12.5px]">
           {kind === 'session_only' && (
-            <div className="flex flex-wrap gap-1">
+            <div data-groove className="flex flex-wrap gap-1">
               {SESSIONS.map((s) => {
                 const on = (params.sessions ?? []).includes(s);
                 return (
                   <button key={s} type="button" onClick={() => setParams({ ...params, sessions: on ? (params.sessions ?? []).filter((x) => x !== s) : [...(params.sessions ?? []), s] })}
-                    className="rounded-full px-3 py-1 text-[11.5px]" style={on ? { background: 'rgb(var(--accent) / 0.16)', border: '1px solid rgb(var(--accent) / 0.55)', color: 'var(--text)' } : fieldStyle}>{s}</button>
+                    className="ui-chip" data-on={(on) || undefined} style={on ? { background: 'rgb(var(--accent) / 0.16)', border: '1px solid rgb(var(--accent) / 0.55)', color: 'var(--text)' } : fieldStyle}>{s}</button>
                 );
               })}
             </div>
@@ -293,7 +293,7 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
         <div className="mt-5 flex items-center justify-between gap-3">
           <span className="text-[12px]" style={{ color: 'var(--text-dim)' }}>“{spec.title(params)}”</span>
           <button type="button" onClick={add} disabled={busy} data-goal-save
-            className="rounded-full px-4 py-2 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent, var(--bg))' }}>{busy ? 'Adding…' : 'Add goal'}</button>
+            className="ui-btn ui-raw" data-variant="primary" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent, var(--bg))' }}>{busy ? 'Adding…' : 'Add goal'}</button>
         </div>
     </div>
   );

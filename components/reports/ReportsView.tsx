@@ -114,10 +114,10 @@ function Seg<T extends string>({ value, onChange, options, label }: { value: T; 
 function Chips<T extends string | number>({ all, value, onChange, label }: { all: readonly T[]; value: T[] | undefined; onChange: (v: T[]) => void; label?: (v: T) => string }) {
   const v = value ?? [];
   return (
-    <div className="flex flex-wrap gap-1">
+    <div data-groove className="flex flex-wrap gap-1">
       {all.map((o) => {
         const on = v.includes(o);
-        return <button key={String(o)} type="button" onClick={() => onChange(on ? v.filter((x) => x !== o) : [...v, o])} className="rounded-full border px-2 py-0.5 text-[11px]"
+        return <button key={String(o)} type="button" onClick={() => onChange(on ? v.filter((x) => x !== o) : [...v, o])} className="ui-chip" data-on={(on) || undefined}
           style={on ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{label ? label(o) : String(o)}</button>;
       })}
     </div>
@@ -161,7 +161,7 @@ function Compare({ rows, groups }: { rows: ReportRow[]; groups: Group[] }) {
     <div className="space-y-4" data-compare>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[11.5px]" style={{ color: 'var(--text-faint)' }}>Quick:</span>
-        {PRESETS.map((p) => <button key={p.label} type="button" onClick={() => { setA(p.a); setB(p.b); setNames(p.names); }} className="rounded-full border px-2.5 py-0.5 text-[11.5px]"
+        {PRESETS.map((p) => <button key={p.label} type="button" onClick={() => { setA(p.a); setB(p.b); setNames(p.names); }} className="ui-btn ui-raw" data-variant="ghost" data-size="small"
           style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-compare-preset>{p.label}</button>)}
       </div>
       <div className="grid gap-4 @3xl:grid-cols-2">
@@ -490,7 +490,7 @@ function Tags({ rows, groups, reload }: { rows: ReportRow[]; groups: Group[]; re
           ))}
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newGroup.trim()) { void post({ name: newGroup.trim() }); setNewGroup(''); } }}>
             <input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="New group, e.g. Entry model" aria-label="New group" className={`${field} w-64`} style={fs} data-new-group />
-            <button type="submit" className="rounded-full px-3 py-1 text-[12px] font-semibold" style={{ background: 'var(--text)', color: 'var(--bg)' }}>Add group</button>
+            <button type="submit" className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ background: 'var(--text)', color: 'var(--bg)' }}>Add group</button>
           </form>
         </div>
       </Card>

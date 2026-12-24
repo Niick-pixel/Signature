@@ -261,7 +261,7 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
         </div>
         <span className="flex shrink-0 items-center gap-1.5"><DueChip step={step} /><StatusChip status={step.status} at={step.completed_at} />
           {folded && (
-            <button type="button" onClick={() => toggle(false)} aria-expanded title="Back to one line" className="flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium" style={{ color: 'var(--text)', borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)' }} data-path-fold>
+            <button type="button" onClick={() => toggle(false)} aria-expanded title="Back to one line" className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ color: 'var(--text)', borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)' }} data-path-fold>
               Minimize
               <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden><path d="M2 6.5 5 3.5 8 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>

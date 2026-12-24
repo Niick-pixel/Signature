@@ -14,7 +14,6 @@ import type { StrategyPage } from '@/db/strategies';
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
-const small = '!px-3 !py-1 !text-[11.5px]';
 const box = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' } as const;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -30,9 +29,9 @@ export function StrategyRubricPart({ page, edit, name, fromSteps, stepCount, onD
   if (!r) {
     const ways: Array<{ id: string; title: string; about: string; control: React.ReactNode }> = [
       { id: 'steps', title: 'From the steps on this page', about: stepCount ? 'Each step becomes a question. You write what 2, 1 and 0 mean.' : 'Write the steps first, and they become its questions.',
-        control: <Button variant="primary" className={small} disabled={!stepCount} onClick={() => onDraft(fromSteps())} data-make-rubric>Make it</Button> },
+        control: <Button variant="primary" size="small" disabled={!stepCount} onClick={() => onDraft(fromSteps())} data-make-rubric>Make it</Button> },
       { id: 'blank', title: 'From scratch', about: 'Scores, gates and questions, one by one.',
-        control: <Button className={small} data-blank-rubric onClick={() => onDraft({ id: null, name: name.slice(0, 60), description: '', definition: { steps: [{ id: newStepId(), kind: 'score', label: '', help: '', defs: ['', '', ''], weight: 1, zeroKills: false }], bands: { ...DEFAULT_BANDS }, minR: null } })}>Start</Button> },
+        control: <Button size="small" data-blank-rubric onClick={() => onDraft({ id: null, name: name.slice(0, 60), description: '', definition: { steps: [{ id: newStepId(), kind: 'score', label: '', help: '', defs: ['', '', ''], weight: 1, zeroKills: false }], bands: { ...DEFAULT_BANDS }, minR: null } })}>Start</Button> },
       { id: 'outline', title: 'From an outline', about: 'A common setup, to rewrite in your words.',
         control: <Select compact value={null} placeholder="Pick an outline" options={ALL_STARTERS.map((s) => s.id)} labelFor={(v) => ALL_STARTERS.find((s) => s.id === v)?.name ?? v}
           onChange={(v) => { const s = ALL_STARTERS.find((x) => x.id === v); if (s) onDraft({ id: null, name: name.slice(0, 60) || s.name, description: '', definition: structuredClone(s.definition) }); }} /> },
@@ -64,15 +63,15 @@ export function StrategyRubricPart({ page, edit, name, fromSteps, stepCount, onD
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {r.archived ? <span className="text-[11.5px]" style={dim}>Archived. Bring it back in Settings → Rubric to log with it.</span> : <>
-            <Button variant="primary" className={small} onClick={() => onLog(true)} title="New trade opens on this rubric, on the backtest account" data-log-backtest>Log a backtest</Button>
-            <Button className={small} onClick={() => onLog(false)} title="New trade opens on this rubric, on your last account" data-log-trade>Log a trade</Button>
+            <Button variant="primary" size="small" onClick={() => onLog(true)} title="New trade opens on this rubric, on the backtest account" data-log-backtest>Log a backtest</Button>
+            <Button size="small" onClick={() => onLog(false)} title="New trade opens on this rubric, on your last account" data-log-trade>Log a trade</Button>
           </>}
-          {own && <Button className={small} aria-expanded={trying} onClick={() => { setTrying((v) => !v); setAnswers({}); }} data-try-rubric>{trying ? 'Close' : 'Try it here'}</Button>}
+          {own && <Button size="small" aria-expanded={trying} onClick={() => { setTrying((v) => !v); setAnswers({}); }} data-try-rubric>{trying ? 'Close' : 'Try it here'}</Button>}
         </div>
       </div>
       {edit && (
         <div className="flex flex-wrap items-center gap-2">
-          {own && <Button className={small} onClick={() => onDraft({ id: r.id, name: r.name, description: r.description, definition: own, trades: r.trades })} data-edit-rubric>Edit rubric</Button>}
+          {own && <Button size="small" onClick={() => onDraft({ id: r.id, name: r.name, description: r.description, definition: own, trades: r.trades })} data-edit-rubric>Edit rubric</Button>}
           <Select compact value={r.id} options={['none', ...page.rubrics.map((x) => x.id)]} labelFor={(v) => (v === 'none' ? 'No rubric' : page.rubrics.find((x) => x.id === v)?.name ?? r.name)} onChange={(v) => onPick(v === 'none' ? null : v)} />
           <span className="text-[11.5px]" style={faint}>Taking it off keeps the rubric and its trades in the journal.</span>
         </div>

@@ -1,14 +1,10 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { press, spring } from '@/lib/motion';
+import { Segmented } from './Segmented';
 import type { Tri } from '@/lib/domain';
 
-const OPTIONS: Array<{ value: Tri; label: string; accent: string | null }> = [
-  { value: null, label: 'Unset', accent: null },
-  { value: true, label: 'Yes', accent: 'var(--outcome-win)' },
-  { value: false, label: 'No', accent: 'var(--outcome-loss)' },
-];
+const OPTIONS = ['Unset', 'Yes', 'No'] as const;
+const VALUE: Record<(typeof OPTIONS)[number], Tri> = { Unset: null, Yes: true, No: false };
 
 interface TriStateProps {
   value: Tri;
@@ -29,6 +25,10 @@ interface TriStateProps {
  * yes, red no.
  */
 export function TriState({ value, onChange, label, hint, inline = false }: TriStateProps) {
+  const pick = (compact: boolean) => (
+    <Segmented compact={compact} value={value === null ? 'Unset' : value ? 'Yes' : 'No'} onChange={(o) => onChange(VALUE[o])} options={OPTIONS}
+      accentFor={(o) => (o === 'Yes' ? 'var(--outcome-win)' : o === 'No' ? 'var(--outcome-loss)' : 'var(--accent)')} />
+  );
   /*
     Inline: the question on the left, three small buttons on the right, one
     line in all — the hint becomes the label's tooltip. For quick answers on
@@ -40,25 +40,7 @@ export function TriState({ value, onChange, label, hint, inline = false }: TriSt
         <span className="min-w-0 text-[12.5px] font-medium leading-snug" title={hint}>
           {label}{hint && <span aria-hidden className="ml-1 cursor-help text-[10px] opacity-50">ⓘ</span>}
         </span>
-        <div className="flex shrink-0 gap-1">
-          {OPTIONS.map((opt) => {
-            const on = value === opt.value;
-            const accent = opt.accent;
-            return (
-              <motion.button
-      initial={false} key={opt.label} type="button" aria-pressed={on} onClick={() => onChange(opt.value)}
-                whileTap={press} transition={spring}
-                animate={{
-                  borderColor: on ? (accent ? `rgb(${accent} / 0.6)` : 'var(--glass-stroke)') : 'var(--glass-stroke)',
-                  background: on ? (accent ? `rgb(${accent} / 0.12)` : 'var(--glass-fill-strong)') : 'var(--glass-fill)',
-                }}
-                className="w-[3.6rem] rounded-[calc(10px*var(--rk))] border py-1 text-[11.5px] font-medium"
-                style={{ color: on ? (accent ? `rgb(${accent})` : 'var(--text)') : 'var(--text-faint)' }}>
-                {opt.label}
-              </motion.button>
-            );
-          })}
-        </div>
+        <div className="w-[11.5rem] shrink-0">{pick(true)}</div>
       </div>
     );
   }
@@ -73,40 +55,7 @@ export function TriState({ value, onChange, label, hint, inline = false }: TriSt
         )}
       </div>
 
-      <div className="flex gap-2">
-        {OPTIONS.map((opt) => {
-          const on = value === opt.value;
-          const accent = opt.accent;
-          return (
-            <motion.button
-      initial={false}
-              key={opt.label}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChange(opt.value)}
-              whileTap={press}
-              animate={{
-                borderColor: on
-                  ? (accent ? `rgb(${accent} / 0.6)` : 'var(--glass-stroke-strong, var(--glass-stroke))')
-                  : 'var(--glass-stroke)',
-                background: on
-                  ? (accent ? `rgb(${accent} / 0.12)` : 'var(--glass-fill-strong)')
-                  : 'var(--glass-fill)',
-                boxShadow: on && accent ? `0 0 16px rgb(${accent} / 0.22)` : '0 0 0 rgb(0 0 0 / 0)',
-              }}
-              transition={spring}
-              className="flex-1 rounded-[calc(12px*var(--rk))] border px-3 py-2 text-[12px] font-medium"
-              style={{
-                color: on
-                  ? (accent ? `rgb(${accent})` : 'var(--text)')
-                  : 'var(--text-faint)',
-              }}
-            >
-              {opt.label}
-            </motion.button>
-          );
-        })}
-      </div>
+      {pick(false)}
     </div>
   );
 }

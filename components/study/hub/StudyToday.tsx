@@ -31,7 +31,7 @@ export function StudyToday({ t, onChange }: { t: StudyTotals | null; onChange: (
               <span className="mr-1 text-[11px]" style={{ color: 'var(--text-faint)' }}>Studied away from the app?</span>
               {[15, 30, 60].map((m) => (
                 <button key={m} type="button" onClick={() => log(m)} data-study-log={m}
-                  className="rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium"
+                  className="ui-btn ui-raw" data-variant="ghost" data-size="small"
                   style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>+ {hm(m)}</button>
               ))}
             </div>

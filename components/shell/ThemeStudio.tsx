@@ -154,7 +154,7 @@ function Studio({ onClose, drop }: { onClose: () => void; drop: ReturnType<typeo
 
             <Part label="Accent" hint="Links, the active tab, focus rings. Never the colour of a win or a loss.">
               <div className="flex items-center gap-3" data-studio-accents>
-                <button type="button" onClick={() => update({ accent: null })} className="shrink-0 rounded-full border px-2.5 py-1 text-[11px]"
+                <button type="button" onClick={() => update({ accent: null })} className="ui-chip shrink-0"
                   aria-pressed={!prefs.accent} style={{ borderColor: !prefs.accent ? 'rgb(var(--accent))' : 'var(--glass-stroke)' }}>The theme&apos;s</button>
                 <div className="grid gap-1" style={{ gridTemplateColumns: 'repeat(16, 20px)' }}>
                   {ACCENT_PRESETS.map((c) => (

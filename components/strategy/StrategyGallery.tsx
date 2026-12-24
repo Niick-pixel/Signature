@@ -47,7 +47,7 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
     if (!r?.ok || !made?.id) { setBusy(false); setError('Could not make the strategy. Try again.'); return; }
     navigate(`/strategy/${made.id}?edit=1`);
   };
-  const add = cards.length > 0 && <Button variant={choosing ? 'ghost' : 'primary'} onClick={() => setChoosing((v) => !v)} className="!px-4 !py-1.5 !text-[12.5px]" data-new-strategy>{choosing ? 'Cancel' : '+ New strategy'}</Button>;
+  const add = cards.length > 0 && <Button variant={choosing ? 'ghost' : 'primary'} onClick={() => setChoosing((v) => !v)} size="small" data-new-strategy>{choosing ? 'Cancel' : '+ New strategy'}</Button>;
   const views = <StrategyViews on="strategies" />;
   const sub = 'What it is, how you trade it, and whether it works.';
   return (

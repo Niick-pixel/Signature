@@ -148,10 +148,10 @@ export function DecisionPanel({ startedAt, limit, cards, planTitle, noBiasDay, o
         </div>
         <div>
           <p className="mb-1" style={faint}>Target</p>
-          <div className="flex flex-wrap gap-1">
+          <div data-groove className="flex flex-wrap gap-1">
             {V2_TARGETS.map((t) => (
               <button key={t.value} type="button" onClick={() => setTarget(t.value)} title={t.label} data-replay-target={t.value}
-                className="rounded-full border px-2 py-0.5 text-[11px]"
+                className="ui-chip" data-on={(target === t.value) || undefined}
                 style={{ borderColor: target === t.value ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: target === t.value ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
                 {t.label.replace(/\s*\(.*\)$/, '')}
               </button>
@@ -169,12 +169,12 @@ export function DecisionPanel({ startedAt, limit, cards, planTitle, noBiasDay, o
       {passing ? (
         <div className="mt-3 shrink-0" data-replay-pass>
           <p className="mb-1 text-[11.5px]" style={faint}>Why pass?</p>
-          <div className="flex flex-wrap gap-1">
+          <div data-groove className="flex flex-wrap gap-1">
             {PASS_REASONS.map((r) => {
               const on = reasons.includes(r);
               return (
                 <button key={r} type="button" onClick={() => setReasons((x) => (on ? x.filter((y) => y !== r) : [...x, r]))}
-                  className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: on ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: on ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>{r}</button>
+                  className="ui-chip" data-on={(on) || undefined} style={{ borderColor: on ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: on ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>{r}</button>
               );
             })}
           </div>

@@ -127,10 +127,10 @@ function PresetPicker({ onPick, busy, error, onCancel, active }: { onPick: (i: n
       <p className="mt-1 text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>
         Pick the firm and the plan you mean to buy. From today every trade logged on Demo counts against its rules — target, drawdown, daily limit, consistency, size.
       </p>
-      <div className="mt-2.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Firm">
+      <div data-groove className="mt-2.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Firm">
         {firms.map((f) => (
           <button key={f} type="button" role="radio" aria-checked={firm === f} onClick={() => setFirm(f)} data-demo-firm={f}
-            className="rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors"
+            className="ui-chip"
             style={firm === f ? { borderColor: 'rgb(var(--accent))', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.1)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
             {f}
           </button>

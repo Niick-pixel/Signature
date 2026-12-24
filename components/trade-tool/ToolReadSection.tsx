@@ -66,10 +66,10 @@ export function ToolReadSection({ id }: { id: string }) {
               Entry, stop and target from the TradingView Long/Short Position tool on this trade’s snapshot — read on this machine, offered as chips, saved only when tapped.
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div data-groove className="flex items-center gap-1.5">
             {v.shots.length > 1 && v.shots.map((s, i) => (
               <button key={s} type="button" onClick={() => setShot(s)} aria-pressed={(shot ?? v.shots[0]) === s} data-tool-shot={i}
-                className="rounded-full border px-2 py-0.5 text-[11px]"
+                className="ui-chip"
                 style={{ borderColor: (shot ?? v.shots[0]) === s ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: (shot ?? v.shots[0]) === s ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
                 Shot {i + 1}
               </button>

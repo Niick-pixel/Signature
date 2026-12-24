@@ -263,7 +263,7 @@ function ItemView({ item, reveal, onReveal, onNext, onDone, onExit }: { onExit: 
       <div className="min-w-0 space-y-2">
         <div className="flex items-center justify-between gap-2 text-[11.5px]" style={faint}>
           <span className="flex min-w-0 items-center gap-2.5">
-            <Button className="!px-3 !py-1 shrink-0 !text-[12px]" onClick={onExit} title={reveal ? 'Back to Study' : 'Back to Study. Nothing is saved, and this one is left out for 30 days.'} data-cold-exit>← Exit to Study</Button>
+            <Button size="small" className="shrink-0" onClick={onExit} title={reveal ? 'Back to Study' : 'Back to Study. Nothing is saved, and this one is left out for 30 days.'} data-cold-exit>← Exit to Study</Button>
             <span className="min-w-0" style={dim} data-cold-when>{reveal ? <b style={{ color: 'var(--text)' }}>{longDate(reveal.date)}</b> : WHAT[item.kind]}</span>
           </span>
           {item.kind !== 'screenshot' && <Segmented value={tf} onChange={setTf} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} compact />}
@@ -318,10 +318,10 @@ function ItemView({ item, reveal, onReveal, onNext, onDone, onExit }: { onExit: 
             ))}
             <div>
               <p className="mb-1" style={faint}>Target (to take it)</p>
-              <div className="flex flex-wrap gap-1">
+              <div data-groove className="flex flex-wrap gap-1">
                 {V2_TARGETS.map((t) => (
                   <button key={t.value} type="button" onClick={() => setTarget(t.value)} title={t.label} data-cold-target={t.value} aria-pressed={target === t.value}
-                    className="rounded-full border px-2 py-0.5 text-[11px]"
+                    className="ui-chip"
                     style={{ borderColor: target === t.value ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: target === t.value ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
                     {targetLabel(t.value)}
                   </button>

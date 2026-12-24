@@ -165,7 +165,7 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
               {' · '}{preview.trips.filter((t) => links[t.fingerprint]).length} matched
             </h2>
             <button type="button" disabled={busy || !preview.trips.length} onClick={doImport}
-              className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)', opacity: busy ? 0.6 : 1 }}>
+              className="ui-btn ui-raw" data-variant="primary" data-size="small" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)', opacity: busy ? 0.6 : 1 }}>
               {busy ? 'Working…' : 'Import'}
             </button>
           </div>
@@ -198,7 +198,7 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
                             <span className="text-[10.5px]" style={{ color: 'var(--text-faint)' }} title="Minutes between the logged entry and the platform's">{t.suggestion.minutes} min</span>
                           )}
                           {!links[t.fingerprint] && (
-                            <button type="button" onClick={() => logIt(t)} className="rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                            <button type="button" onClick={() => logIt(t)} className="ui-btn ui-raw" data-variant="ghost" data-size="small"
                               style={{ borderColor: 'rgb(var(--accent) / 0.4)', color: 'rgb(var(--accent))' }}>Log it</button>
                           )}
                           {t.known && <span className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>imported</span>}
@@ -230,7 +230,7 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
                   <span className="ml-2" style={{ color: tone(e.gross_dollars) }} data-money="">{usd(e.gross_dollars)}</span></span>
                 <span className="flex gap-2">
                   <button type="button" onClick={() => logIt({ entryAt: e.entry_at, instrument: e.instrument, direction: e.direction, qty: e.qty, gross: e.gross_dollars, fees: e.fees_dollars })}
-                    className="rounded-full border px-2 py-0.5 text-[11px] font-medium" style={{ borderColor: 'rgb(var(--accent) / 0.4)', color: 'rgb(var(--accent))' }}>Log it</button>
+                    className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'rgb(var(--accent) / 0.4)', color: 'rgb(var(--accent))' }}>Log it</button>
                   <button type="button" onClick={() => remove(e.id)} className="text-[11px]" style={{ color: 'var(--text-faint)' }}>Delete</button>
                 </span>
               </li>

@@ -35,7 +35,7 @@ export function PropSettings({ Section }: { Section: SectionComp }) {
           <TogglePill checked={prefs.payoutMoment} onChange={(payoutMoment) => update({ payoutMoment })} label="Celebrate a payout" hint="When a payout is marked paid: the amount counts up on a screen of its own. Reduce motion keeps it still." />
         </div>
         <button type="button" onClick={playSample} data-payout-sample className="text-[11.5px] underline underline-offset-2" style={{ color: 'rgb(var(--accent))' }}>See the payout animation</button>
-        <Link href="/prop" className="block w-fit rounded-full border px-3 py-1.5 text-[12px] font-medium"
+        <Link href="/prop" className="ui-btn ui-raw block w-fit" data-variant="ghost" data-size="small"
           style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>Open the hub →</Link>
       </div>
     </Section>

@@ -1,3 +1,5 @@
+import { carries } from './power';
+
 /**
  * The glass of the page's cards, drawn instead of blurred.
  *
@@ -15,6 +17,8 @@ export const SHRINK = 16;
 const PAD = 8;
 /** How often a moving wallpaper is looked at again (ms). It moves slowly, and the cards show only its colours. */
 const EVERY = 250;
+/** On a real graphics card (lib/glass/power), whose wallpaper moves at the screen's own pace. */
+const EVERY_STRONG = 90;
 /** A card is drawn again while it scrolls only once it has moved this far (px): less cannot be seen under that blur. */
 const MOVED = 14;
 
@@ -83,7 +87,7 @@ class CardGlass {
   /** The wallpaper has just been drawn (in this same task, or its canvas reads empty). */
   drawn(el: HTMLCanvasElement) {
     const now = performance.now();
-    if (this.gone || this.taking || now - this.taken < EVERY) return;
+    if (this.gone || this.taking || now - this.taken < (carries('wallpaper') ? EVERY_STRONG : EVERY)) return;
     this.taking = true; this.taken = now;
     const { w, h } = this.size();
     createImageBitmap(el, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }).then((b) => {

@@ -124,7 +124,7 @@ export function BalanceCard({ balance, account, events }: BalanceCardProps) {
             </p>
           </div>
 
-          <Button variant="primary" onClick={() => setOpen(true)} className="shrink-0">
+          <Button opens="window" variant="primary" onClick={() => setOpen(true)} className="shrink-0">
             Add money
           </Button>
         </div>

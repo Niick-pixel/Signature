@@ -6,7 +6,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useScreenPath } from './useScreenPath';
 import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
-import { pullFor, slideKeyframes, type Rect } from '@/lib/glass/slide';
+import { type Rect } from '@/lib/glass/slide';
+import { movePill } from '@/lib/glass/pill';
+import { CAPTURE_LEAVING, HEADING } from '@/lib/nav';
 import { Wordmark } from './Wordmark';
 import { GlassStrip } from '@/components/glass/GlassStrip';
 import { CheckInChip } from './MorningCheckIn';
@@ -17,7 +19,6 @@ import { usePreferences } from './PreferencesProvider';
 import { setTitleSlot } from './TitleSlot';
 import { TAB_ICON } from './tabIcons';
 import { BarSwitches } from './BarSwitches';
-import { GLASS_SCAN } from '@/components/glass/LiquidEngine';
 
 export const TABS = [
   { href: '/dashboard', label: 'Home' },
@@ -47,10 +48,53 @@ let lastPill: Rect | null = null;
 /** Where each tab's icon was: the current tab is the wide one, so the ones between the old and the new shift over. */
 let lastIcons: Map<string, number> = new Map();
 
+/** The capsule folding to its icons and back (globals.css, [data-tab-capsule][data-bending]). */
+const FOLD_MS = 460;
+
 export function TitleBar() {
-  // With New trade open the tab under it stays lit: that is the screen you are on, and go back to.
   const pathname = useScreenPath();
   const capturing = usePathname() === '/new';
+  // A tab lights as it is pressed: the pill sets off then, not when the new screen has loaded.
+  const [heading, setHeading] = useState<{ to: string; from: string } | null>(null);
+  if (heading && heading.from !== pathname) setHeading(null);
+  const lit = heading?.to ?? pathname;
+  useEffect(() => {
+    let limit = 0;
+    const go = (e: Event) => {
+      setHeading({ to: (e as CustomEvent<string>).detail, from: window.location.pathname });
+      // The move never landed: back to where you are.
+      window.clearTimeout(limit); limit = window.setTimeout(() => setHeading(null), 4000);
+    };
+    window.addEventListener(HEADING, go);
+    return () => { window.removeEventListener(HEADING, go); window.clearTimeout(limit); };
+  }, []);
+  /*
+    New trade is not one of these screens: while it is open no tab is lit and the capsule folds to its icons. It opens
+    out again as the window sets off back to its button. `bending`: its width is animated only then, never on a tab switch.
+  */
+  const [leavingNew, setLeavingNew] = useState(false);
+  if (leavingNew && !capturing) setLeavingNew(false);
+  const folded = capturing && !leavingNew;
+  const [bending, setBending] = useState(false);
+  if (folded && !bending) setBending(true);
+  useEffect(() => {
+    if (folded || !bending) return;
+    const id = window.setTimeout(() => setBending(false), FOLD_MS + 80);
+    return () => window.clearTimeout(id);
+  }, [folded, bending]);
+  useEffect(() => {
+    const go = () => setLeavingNew(true);
+    window.addEventListener(CAPTURE_LEAVING, go);
+    return () => window.removeEventListener(CAPTURE_LEAVING, go);
+  }, []);
+  // Its lens is drawn for one size: while the width moves it is plain frost, as the switches' strip is.
+  useLayoutEffect(() => {
+    const glass = navRef.current?.querySelector<HTMLElement>('[data-strip-glass]');
+    if (!glass || !bending) return;
+    glass.dataset.lgSizing = '';
+    const id = window.setTimeout(() => { delete glass.dataset.lgSizing; }, FOLD_MS + 100);
+    return () => { window.clearTimeout(id); delete glass.dataset.lgSizing; };
+  }, [folded, bending]);
   const router = useRouter();
   const { prefs } = usePreferences();
   const pill = useRef<HTMLSpanElement>(null);
@@ -139,18 +183,8 @@ export function TitleBar() {
     lastPill = { left: r.left - base, top: r.top, width: r.width, height: r.height };
     const still = document.documentElement.dataset.reduceMotion === 'true';
     if (!from || still || (from.left === r.left && from.width === r.width) || r.width === 0) return;
-    // As a drop of liquid (lib/glass/slide): the front leaves first, it stretches and thins across the gap,
-    // and lands as the back catches up — keyframes sampled from two springs, played on the compositor.
-    const start = { ...from, top: r.top, height: r.height }, end = { left: r.left, top: r.top, width: r.width, height: r.height };
-    const { keyframes, duration } = slideKeyframes(start, end, pullFor(start, end));
-    // It bends for the move and rests once it lands (LiquidEngine, atRest). Its colour is the same in both (globals.css, data-pill).
-    const lift = (up: boolean) => {
-      if (up) delete el.dataset.lgRest; else el.dataset.lgRest = '';
-      window.dispatchEvent(new Event(GLASS_SCAN));
-    };
-    lift(true);
-    const move = el.animate(keyframes, { duration, easing: 'linear' });
-    move.onfinish = () => { if (el.isConnected) lift(false); };
+    // The one move every pill in the app makes (lib/glass/pill), played on the compositor.
+    movePill(el, { ...from, top: r.top, height: r.height }, { left: r.left, top: r.top, width: r.width, height: r.height });
     // The icons between glide to their new places, and the new tab's name comes out from behind its icon.
     navRef.current?.querySelectorAll<HTMLElement>('[data-tab-in]').forEach((n) => {
       const x = icons.get(n.dataset.tabIn!), was = before.get(n.dataset.tabIn!);
@@ -159,7 +193,7 @@ export function TitleBar() {
     });
     el.parentElement?.querySelector('[data-tab-name]')?.animate(
       [{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 90, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' });
-  }, [pathname]);
+  }, [lit]);
   const [platform, setPlatform] = useState<string | null>(null);
 
   useEffect(() => {
@@ -235,12 +269,13 @@ export function TitleBar() {
         style={{ scrollbarWidth: 'none', ['--fade' as string]: '18px' }}>
         {/* A capsule: the tab you are on says its name, the rest are icons (the name on hover). The named one is
             always as wide, so the capsule never changes size and only the icons between slide over. */}
-        <div data-track data-tab-capsule className="relative mx-auto flex w-max items-center gap-0.5 rounded-full border p-[3px] xl:pointer-events-auto"
+        <div data-track data-tab-capsule data-folded={folded || undefined} data-bending={bending || undefined} className="relative mx-auto flex w-max items-center gap-0.5 rounded-full border p-[3px] xl:pointer-events-auto"
           style={{ background: 'var(--glass-fill)', borderColor: 'var(--glass-stroke)' }}>
           <span aria-hidden data-liquid="" data-strip-glass />
           {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab) && (tab.href !== '/strategy' || prefs.strategyTab)).map((tab) => {
             // A tab stays lit on its own sub-pages (/prop/<id>).
-            const active = pathname === tab.href || (tab.href === '/prop' && pathname.startsWith('/prop/')) || (tab.href === '/strategy' && pathname.startsWith('/strategy/')) || (tab.href === '/analytics' && pathname.startsWith('/stats/'));
+            const active = lit === tab.href || (tab.href === '/prop' && lit.startsWith('/prop/')) || (tab.href === '/strategy' && lit.startsWith('/strategy/')) || (tab.href === '/analytics' && lit.startsWith('/stats/'));
+            const here = !folded && (tab.href === pathname || (tab.href !== '/' && pathname.startsWith(`${tab.href}/`)) || (tab.href === '/analytics' && pathname.startsWith('/stats/')));
             return (
               <motion.div key={tab.href} whileTap={press} transition={spring}>
                 <Link
@@ -253,12 +288,13 @@ export function TitleBar() {
                   onMouseEnter={() => router.prefetch(tab.href)}
                   onFocus={() => router.prefetch(tab.href)}
                   aria-label={tab.label}
-                  aria-current={active ? 'page' : undefined}
-                  title={active ? undefined : tab.label}
+                  aria-current={here ? 'page' : undefined}
+                  title={active && !folded ? undefined : tab.label}
+                  data-tab-on={active || undefined}
                   data-tab={tab.href}
                   className="tab-item relative flex h-[30px] items-center justify-center rounded-full text-[12px] font-medium outline-none"
                   // Over the others, so its pill passes above their icons whichever way it travels.
-                  style={{ width: active ? 112 : 34, color: active ? 'var(--text)' : 'var(--text-dim)', zIndex: active ? 1 : undefined }}
+                  style={{ width: active && !folded ? 112 : 34, color: active && !folded ? 'var(--text)' : 'var(--text-dim)', zIndex: active ? 1 : undefined }}
                 >
                   {active && (
                     // Slides in from the previous tab — see the layout effect above.

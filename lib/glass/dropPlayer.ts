@@ -6,6 +6,7 @@
  * empty until it landed), and its contents ride inside it from the first frame.
  */
 import { watchFlight } from './flightWatch';
+import { carries, timeRun } from './power';
 import { refractionSupported } from './client';
 import { CLOSE, LONGEST, MENU, boxOf, flightSeconds, type Box, type DropMotion, type Pose } from './drop';
 import { currentTier } from './tierStore';
@@ -182,6 +183,7 @@ function rest(rs: Rider[]) { for (const r of rs) { const st = r.el.style; st.opa
   A panel bigger than the screen (New trade, Settings in a short window) flies as clear glass: tint and rim,
   no frost. Frosting a scaled panel that reaches past the screen makes Chromium blur a backdrop it does not
   have, and it fills the gap with a mirrored copy of the page.
+  Not on a real graphics card (lib/glass/power): there it keeps its own strong frost, which shows no such copy.
 */
 function flyClear(panel: HTMLElement, home: Box) {
   const out = home.y - home.hh < 0 || home.y + home.hh > window.innerHeight || home.x - home.hw < 0 || home.x + home.hw > window.innerWidth;
@@ -238,10 +240,11 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   if (opening) for (const r of rs) anims.push(r.el.animate(r.even ? kids : fade, opts));
   const timers: number[] = [];
   const unwatch = watchFlight();
+  const timed = opening && panel.offsetWidth >= 460 && carries('flight') ? timeRun('flight', 120) : null;
   let over = false;
   const finish = () => {
     if (over) return; over = true;
-    unwatch();
+    unwatch(); timed?.();
     for (const id of timers) clearTimeout(id);
     for (const a of anims) a.cancel();
     onEnd();
@@ -260,10 +263,11 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
  * its own middle. The window must carry data-liquid so the engine makes it glass. `opt.motion` is no longer
  * read: every panel opens the same way. Returns a stop that lands it at once.
  */
-export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { motion?: DropMotion; onFly?: () => void } = {}): () => void {
+export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { motion?: DropMotion; onFly?: () => void; pace?: number } = {}): () => void {
   flying.get(panel)?.stop();
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
-  const { pick, params } = oneLook();
+  const { pick, params: own } = oneLook();
+  const params = { ...own, speed: own.speed * (opt.pace ?? 1) };
   if (pick) dressFor(panel, pick);
   panel.dataset.motionKind = kindOfPanel(panel, kind);
   const home = homeOf(panel);
@@ -291,10 +295,11 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
  * opened it) or, with none, shrinks away where it is. Resolves when it is gone (hidden) — the caller
  * unmounts it then.
  */
-export function dropClose(panel: HTMLElement, origin: Element | Box | null): Promise<void> {
+export function dropClose(panel: HTMLElement, origin: Element | Box | null, pace = 1): Promise<void> {
   flying.get(panel)?.stop();
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
-  const { params } = oneLook();
+  const { params: own } = oneLook();
+  const params = { ...own, speed: own.speed * pace };
   const home = homeOf(panel);
   const T = closeSeconds(!!button, params);
   const path: Path = { T, at: (t) => closePose(home, button, t, params) };
@@ -320,10 +325,13 @@ export function dropClose(panel: HTMLElement, origin: Element | Box | null): Pro
   });
 }
 
+/** The biggest window crosses most of the screen: at a menu's pace it was there before it was seen to move. */
+const NEW_TRADE_PACE = 0.62;
+
 /**
  * The New trade window: out of, and back into, the New trade button, with the one drop every window and
  * menu uses (the MENU it passes is kept for older callers and not read). Its contents grow evenly, so no
  * text is squashed while it settles.
  */
-export const openNewTrade = (sheet: HTMLElement, onFly?: () => void) => dropOpen(sheet, newTradeButton(), 'window', { motion: MENU, onFly });
-export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton());
+export const openNewTrade = (sheet: HTMLElement, onFly?: () => void) => dropOpen(sheet, newTradeButton(), 'window', { motion: MENU, onFly, pace: NEW_TRADE_PACE });
+export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton(), NEW_TRADE_PACE);

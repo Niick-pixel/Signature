@@ -29,7 +29,6 @@ import { StrategyRubricPart } from './StrategyRubricPart';
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
-const tight = '!px-3.5 !py-1.5 !text-[12px]';
 const IMAGES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'];
 type Save = 'saved' | 'saving' | 'failed';
 type Words = Partial<{ name: string; summary: string; doc: StrategyDoc }>;
@@ -287,8 +286,8 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
 
   const buttons = <>
     <Segmented<string> compact value={edit ? 'edit' : 'read'} onChange={(v) => { setEdit(v === 'edit'); void flush(); }} options={['read', 'edit']} labelFor={(v) => (v === 'edit' ? 'Edit' : 'Read')} />
-    <Button className={tight} onClick={() => setCustomizing(true)} title="Sections, names, colour, duplicate, delete" data-customize>Customize</Button>
-    <Button className={`${tight} max-[1100px]:!hidden`} onClick={() => void copy()} title="The page as text, without the charts" data-copy-strategy>{copied ? 'Copied' : 'Copy text'}</Button>
+    <Button opens="window" size="small" onClick={() => setCustomizing(true)} title="Sections, names, colour, duplicate, delete" data-customize>Customize</Button>
+    <Button size="small" className="max-[1100px]:!hidden" onClick={() => void copy()} title="The page as text, without the charts" data-copy-strategy>{copied ? 'Copied' : 'Copy text'}</Button>
   </>;
   const saving = <span data-save-state={state} role="status" style={state === 'failed' ? { color: 'rgb(var(--grade-f))' } : undefined}>
     {state === 'failed' ? <>Not saved. <button type="button" className="underline" onClick={() => void flush()}>Try again</button></> : state === 'saving' ? 'Saving…' : 'Saved'}</span>;

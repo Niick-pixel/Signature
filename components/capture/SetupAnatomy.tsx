@@ -37,13 +37,13 @@ function Chips<T extends string | number>({ options, value, onChange, label, tes
   options: readonly T[]; value: T | null; onChange: (v: T | null) => void; label?: (v: T) => string; testid?: string;
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5" data-chips={testid}>
+    <div data-groove className="flex flex-wrap gap-1.5" data-chips={testid}>
       {options.map((o) => {
         const on = value === o;
         return (
           <motion.button key={String(o)} type="button" whileTap={press} transition={spring} aria-pressed={on}
             onClick={() => onChange(on ? null : o)}
-            className="rounded-full border px-2.5 py-1 text-[11.5px] font-medium"
+            className="ui-chip"
             style={on
               ? { borderColor: 'rgb(var(--accent) / 0.6)', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.12)', boxShadow: '0 0 14px rgb(var(--accent) / 0.22)' }
               : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)', background: 'var(--glass-fill)' }}>
@@ -159,12 +159,12 @@ export function PostAnatomy({ a, set, broke }: { a: Anatomy; set: Set; broke: bo
   return (
     <div className="space-y-3" data-post-anatomy>
       <Row label="Which rules?" help="Your own account. The rule book checks what it can by itself and shows those with an 'auto' badge; these carry a 'self' badge.">
-        <div className="flex flex-wrap gap-1.5" data-rule-breaks>
+        <div data-groove className="flex flex-wrap gap-1.5" data-rule-breaks>
           {rules.map((r) => {
             const on = a.rule_breaks_manual.includes(r.id);
             return (
               <button key={r.id} type="button" onClick={() => toggle(r.id)} aria-pressed={on} title={r.text}
-                className="rounded-full border px-2.5 py-1 text-[11.5px]"
+                className="ui-chip ui-tone"
                 style={on ? { borderColor: 'rgb(var(--outcome-loss) / 0.5)', color: 'rgb(var(--outcome-loss))', background: 'rgb(var(--outcome-loss) / 0.08)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
                 {r.short}
               </button>

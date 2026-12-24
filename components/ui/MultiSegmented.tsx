@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { press, spring, springSoft } from '@/lib/motion';
+import { press, spring, springSnappy } from '@/lib/motion';
 
 /**
  * Segmented, for more than one answer: the same glass track and the same
@@ -26,10 +26,11 @@ export function MultiSegmented<T extends string>({
     onChange(max && next.length > max ? next.slice(next.length - max) : next);
   };
   return (
-    <div data-track className="glass flex flex-wrap gap-1 rounded-[calc(16px*var(--rk))] p-1" role="group">
+    <div data-track className="glass flex flex-wrap gap-1 rounded-[19px] p-1" role="group">
       {options.map((option) => {
         const active = value.includes(option);
-        const accent = accentFor?.(option) ?? 'var(--accent)';
+        const own = accentFor?.(option);
+        const tone = own === 'var(--accent)' ? undefined : own;
         return (
           <motion.button
             initial={false}
@@ -40,18 +41,17 @@ export function MultiSegmented<T extends string>({
             data-option={option}
             onClick={() => tap(option)}
             whileTap={press}
-            animate={{ color: active ? `rgb(${accent})` : 'var(--text-dim)' }}
+            animate={{ color: active ? (tone ? `rgb(${tone})` : 'var(--text)') : 'var(--text-dim)' }}
             transition={spring}
-            className="relative flex-[1_0_auto] whitespace-nowrap rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12px] font-medium"
+            className="relative flex-[1_0_auto] whitespace-nowrap rounded-full px-3 py-2 text-[12px] font-medium"
           >
             {active && (
-              // Each pick is a lens tinted with its colour (Liquid glass), as the one moving pill of a Segmented is.
-              <motion.span aria-hidden data-liquid="8"
-                className="absolute inset-0 rounded-[calc(12px*var(--rk))] border" initial={{ opacity: 0 }}
-                animate={{ opacity: 1, background: `rgb(${accent} / ${strong ? 0.3 : 0.16})`, borderColor: `rgb(${accent} / ${strong ? 0.85 : 0.5})`, boxShadow: `0 0 18px rgb(${accent} / 0.22)` }}
-                transition={springSoft} />
+              // Several can be on, so none slides: each grows in place into the same pill (globals.css, "The chosen pill").
+              <motion.span aria-hidden data-pill="window" data-tone={tone ? '' : undefined} className="absolute inset-0 rounded-full border"
+                style={{ ['--pill-tone' as string]: tone, background: tone ? `rgb(${tone} / ${strong ? 0.3 : 0.16})` : 'var(--glass-fill-strong)', borderColor: tone ? `rgb(${tone} / ${strong ? 0.85 : 0.5})` : 'var(--glass-stroke)' }}
+                initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={springSnappy} />
             )}
-            <span className={`relative ${strong && active ? 'font-semibold' : ''}`}>{labelFor?.(option) ?? option}</span>
+            <span className={`relative ${active ? 'font-semibold' : ''}`}>{labelFor?.(option) ?? option}</span>
           </motion.button>
         );
       })}

@@ -14,7 +14,6 @@ import { press, spring } from '@/lib/motion';
 type SectionComp = (p: { title: string; hint?: string; children: React.ReactNode }) => React.ReactElement;
 const faint = { color: 'var(--text-faint)' } as const;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const small = '!px-3 !py-1 !text-[11.5px]';
 
 export function RubricSettings({ Section }: { Section: SectionComp }) {
   const router = useRouter();
@@ -84,14 +83,14 @@ export function RubricSettings({ Section }: { Section: SectionComp }) {
           {live.map((r) => card(r.id, r.name,
             [r.description, plural(r.definition.steps.length, 'step'), `${maxPoints(r.definition)} points`, r.trades ? plural(r.trades, 'trade') : '', r.revision > 1 ? `revision ${r.revision}` : ''].filter(Boolean).join(' · '),
             removing === r.id ? <>
-              <Button variant="danger" className={small} onClick={() => { setRemoving(null); void send(`/api/rubrics/${r.id}`, 'DELETE'); }} data-rubric-delete-yes>Delete it</Button>
-              <Button className={small} onClick={() => setRemoving(null)}>Keep</Button>
+              <Button variant="danger" size="small" onClick={() => { setRemoving(null); void send(`/api/rubrics/${r.id}`, 'DELETE'); }} data-rubric-delete-yes>Delete it</Button>
+              <Button size="small" onClick={() => setRemoving(null)}>Keep</Button>
             </> : <>
-              <Button className={small} onClick={() => setEditing(r)} data-rubric-edit>Edit</Button>
-              <Button className={small} onClick={() => setEditing({ id: null, name: `${r.name} copy`.slice(0, 60), description: r.description, definition: r.definition })}>Duplicate</Button>
-              <Button className={small} onClick={() => share(r)} title="Save it as a file another trader can open here">Share</Button>
-              {r.trades ? <Button className={small} onClick={() => void send(`/api/rubrics/${r.id}`, 'PATCH', { archived: true })} title="Out of New trade. Its trades keep their grades.">Archive</Button>
-                : <Button variant="danger" className={small} onClick={() => setRemoving(r.id)} data-rubric-delete>Delete</Button>}
+              <Button size="small" onClick={() => setEditing(r)} data-rubric-edit>Edit</Button>
+              <Button size="small" onClick={() => setEditing({ id: null, name: `${r.name} copy`.slice(0, 60), description: r.description, definition: r.definition })}>Duplicate</Button>
+              <Button size="small" onClick={() => share(r)} title="Save it as a file another trader can open here">Share</Button>
+              {r.trades ? <Button size="small" onClick={() => void send(`/api/rubrics/${r.id}`, 'PATCH', { archived: true })} title="Out of New trade. Its trades keep their grades.">Archive</Button>
+                : <Button variant="danger" size="small" onClick={() => setRemoving(r.id)} data-rubric-delete>Delete</Button>}
             </>))}
         </div>
       </Section>
@@ -122,7 +121,7 @@ export function RubricSettings({ Section }: { Section: SectionComp }) {
             {archived.map((r) => (
               <div key={r.id} className="flex items-center justify-between gap-3 text-[12.5px]" data-rubric-archived={r.id}>
                 <span className="min-w-0 truncate" style={{ color: 'var(--text-dim)' }}>{r.name} <span style={faint}>· {plural(r.trades ?? 0, 'trade')}</span></span>
-                <Button className={small} onClick={() => void send(`/api/rubrics/${r.id}`, 'PATCH', { archived: false })}>Bring back</Button>
+                <Button size="small" onClick={() => void send(`/api/rubrics/${r.id}`, 'PATCH', { archived: false })}>Bring back</Button>
               </div>
             ))}
           </div>
