@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { press, spring, riseIn } from '@/lib/motion';
+import { press, spring } from '@/lib/motion';
+import { useRise } from '@/components/ui/useRise';
 import { TEMPLATES } from '@/lib/journalTemplates';
 import type { JournalPage } from '@/lib/types';
 import { Button } from '@/components/ui/Button';
@@ -55,6 +56,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
   first: JournalPage | null;
   firstDay: DayInfo | null;
 }) {
+  const rise = useRise('translateY(8px) scale(0.98)', spring);
   const confirm = useConfirm();
   const [rows, setRows] = useState(firstRows);
   const [months, setMonths] = useState(firstMonths);
@@ -382,7 +384,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
           </div>
         </div>
       ) : (
-        <motion.article {...riseIn} transition={spring} key={open.id}
+        <motion.article ref={rise} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={spring} key={open.id}
           className="glass lg-card flex flex-col rounded-[calc(24px*var(--rk))] p-7 lg:h-full">
           {/*
             Explicit keys on the direct children.

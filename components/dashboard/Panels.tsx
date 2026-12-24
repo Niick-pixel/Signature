@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { springSoft } from '@/lib/motion';
 import { CountUp } from '@/components/ui/CountUp';
+import { useRise } from '@/components/ui/useRise';
 
 /** Lines draw themselves in over this, left to right (an expo-out: quick to start, slow to land). */
 const DRAW = { duration: 1.1, ease: [0.16, 1, 0.3, 1] as const };
@@ -42,8 +43,9 @@ function Tile({ label, value, sub, d, children, data, money, wrap, delay = 0 }: 
   /** The drawing goes under the figure when both don't fit side by side. */
   wrap?: boolean;
 }) {
+  const rise = useRise('translateY(10px) scale(0.985)', springSoft, delay);
   return (
-    <motion.section initial={{ opacity: 0, y: 10, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...springSoft, delay }}
+    <motion.section ref={rise} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ ...springSoft, delay }}
       className="glass lg-card flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-dash-tile={data}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>{label}</span>
@@ -76,8 +78,9 @@ export function NetPnl({ d, money }: { d: DashboardData; money: boolean }) {
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${((i / Math.max(1, pts.length - 1)) * W).toFixed(1)},${(2 + (1 - (v - lo) / span) * (H - 4)).toFixed(1)}`).join(' ');
   const up = pts.length > 1 ? pts[pts.length - 1] >= pts[0] : (main ?? 0) >= 0;
   const id = useId();
+  const rise = useRise('translateY(10px) scale(0.985)', springSoft);
   return (
-    <motion.section initial={{ opacity: 0, y: 10, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={springSoft}
+    <motion.section ref={rise} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={springSoft}
       className="glass lg-card flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3" data-dash-hero>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>

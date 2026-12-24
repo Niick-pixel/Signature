@@ -11,6 +11,7 @@ import type { WidgetInfo, WidgetState } from '@/db/statsBoard';
 import { CHIP } from '@/components/stats/EdgeUI';
 import { VERDICT_LABEL } from '@/lib/edge/verdict';
 import { Overlay } from '@/components/ui/Overlay';
+import { useRise } from '@/components/ui/useRise';
 import { WidgetBody } from './renderers';
 import { legacyLabel } from '@/lib/dashboard/registry';
 
@@ -69,6 +70,8 @@ export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint 
   useEffect(() => { sRef.current = s; }, [s]);
   useEffect(() => { dispatch({ type: 'count', count: items.length }); }, [items.length]);
   const box = useRef<HTMLDivElement>(null);
+  const rise = useRise('translateY(8px)', { duration: 0.28 }, index * 0.03);
+  const attach = useCallback((el: HTMLDivElement | null) => { box.current = el; rise(el); }, [rise]);
   const rail = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
 
@@ -150,10 +153,10 @@ export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint 
   const shadow = [ring, glow].filter(Boolean).join(', ') || undefined;
   return (
     <motion.div
-      ref={box}
+      ref={attach}
       layout={reduce ? false : 'position'}
-      initial={reduce ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: edit?.dragging ? 0.85 : 1, y: 0, scale: edit?.dragging ? 1.015 : 1 }}
+      initial={reduce ? false : { opacity: 0 }}
+      animate={{ opacity: edit?.dragging ? 0.85 : 1, scale: edit?.dragging ? 1.015 : 1 }}
       transition={{ delay: reduce ? 0 : index * 0.03, duration: 0.28, layout: { type: 'spring', stiffness: 420, damping: 36 } }}
       onPointerEnter={warm} onFocus={warm}
       onDoubleClick={edit ? undefined : (e) => { if ((e.target as HTMLElement).closest('button,a,input,[data-chart]')) return; setExpanded(true); }}

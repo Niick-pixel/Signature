@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { REMINDERS_CHANGED, ago, openReminderRoute, patchReminder, type BellItem } from '@/components/shell/Reminders';
+import { useRise } from '@/components/ui/useRise';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
 import { DONE_WHEN } from '@/lib/reminders';
 import type { ReminderKind } from '@/lib/notify';
@@ -39,6 +40,7 @@ export function TodayNotifications() {
   };
   const go = (n: BellItem) => { void act(n, 'read'); openReminderRoute(n.route); };
 
+  const rise = useRise('translateY(6px) scale(0.98)', soft);
   const live = (items ?? []).filter((n) => !n.snoozed_until);
   const later = (items ?? []).filter((n) => n.snoozed_until);
 
@@ -60,7 +62,7 @@ export function TodayNotifications() {
             const expanded = open === n.id;
             return (
               <motion.li key={n.id} layout data-today-notification={n.id} data-kind={n.kind}
-                initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                ref={rise} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 exit={{ opacity: 0, height: 0, marginTop: 0, scale: 0.97, transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] } }}
                 transition={soft}
                 className="lg-inset overflow-hidden rounded-[calc(12px*var(--rk))]" data-tone={n.urgent ? 'warn' : n.read_at ? undefined : 'accent'}>
