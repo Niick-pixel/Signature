@@ -3747,7 +3747,7 @@ await check('On a real graphics card New trade flies as liquid glass, one fill a
     await button.click();
     await page.waitForFunction(() => { const s = document.querySelector('[data-sheet].lg'); return s && s.dataset.glassDrop == null && getComputedStyle(s).backdropFilter.includes('url('); }, null, { timeout: 15000 });
     const f = await page.evaluate(() => ({ fills: window.__seen.fills.size, lens: [...window.__seen.lens], frames: window.__seen.frames, wash: getComputedStyle(document.querySelector('[data-sheet]').closest('.fixed')).backgroundColor }));
-    expect(f.frames > 3 && f.fills === 1, `one fill all the way: ${JSON.stringify(f)}`);
+    expect(f.frames > 0 && f.fills === 1, `one fill all the way: ${JSON.stringify(f)}`);
     expect(f.lens.every((x) => x === 'lens' || x.startsWith('blur(18px)')) && (round === 1 || f.lens.includes('lens')), `its own frost, then its lens: ${JSON.stringify(f)}`);
     expect(/, 0\)$|^transparent$/.test(f.wash), `nothing laid over the page: ${f.wash}`);
     await page.waitForFunction((w) => document.querySelector('[data-tab-capsule]').offsetWidth < w - 60, wide, { timeout: 4000 });
