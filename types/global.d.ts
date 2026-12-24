@@ -33,6 +33,8 @@ declare global {
       isDesktop: true;
       platform: NodeJS.Platform;
       windowOnScreen?: () => Promise<boolean>;
+      /** The page as it is on screen, in memory (lib/glass/windowPicture). Older builds lack it. */
+      pagePicture?: () => Promise<import('../lib/glass/windowPicture').PagePicture | null>;
       onWindowFocus?: (handler: () => void) => () => void;
       /** The window-button strip's colours; a bare 'light' | 'dark' still works. */
       setTitleBarTheme: (theme: 'light' | 'dark' | { color: string; symbolColor: string }) => void;

@@ -5,8 +5,9 @@
  * nothing is swapped while it moves (a drop that re-made its maps every few frames flickered, and was
  * empty until it landed), and its contents ride inside it from the first frame.
  */
-import { watchFlight } from './flightWatch';
 import { carries, timeRun } from './power';
+import { addNote, windowGlass } from './perf';
+import { askPicture, givePicture, pictureLayers, pictured, rimAt } from './windowPicture';
 import { refractionSupported } from './client';
 import { CLOSE, LONGEST, MENU, boxOf, flightSeconds, type Box, type DropMotion, type Pose } from './drop';
 import { currentTier } from './tierStore';
@@ -47,6 +48,9 @@ function oneLook(): { pick: AppliedMotion | null; params: OneDropParams } {
 export const WINDOW_GLASS = { bezel: 24, refraction: 1.4, frost: 3.5 } as const;
 export const WINDOW_LIQUID = `${WINDOW_GLASS.bezel},${WINDOW_GLASS.refraction},${WINDOW_GLASS.frost}`;
 
+/** The buttons that open the two windows drawn from a picture of the page. */
+const OPENS_BIG = '[data-new-trade]:not([data-closes]), button[aria-label="Settings"]';
+
 /** How long a closing window or menu stays mounted for its flight back (ms). */
 export const CLOSE_MS = Math.ceil(flightSeconds(CLOSE) * 1000) + 30;
 
@@ -78,7 +82,10 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', (e) => {
     pressed = e.target instanceof Element ? e.target.closest('button, a, [role="button"], [role="combobox"], [data-liquid]') ?? e.target : null;
     pressedAt = performance.now();
+    // The two windows drawn from a picture of the page: it is taken on the press, so it is there when they are.
+    if (pressed?.matches(OPENS_BIG)) void askPicture();
   }, true);
+  window.addEventListener('pointerover', (e) => { if (e.target instanceof Element && e.target.closest(OPENS_BIG)) void askPicture(true); }, { capture: true, passive: true });
 }
 /** What was pressed, if it was just now: a window opened by a key grows from its own middle instead. */
 export const lastPressed = () => (performance.now() - pressedAt < 1000 ? pressed : null);
@@ -113,6 +120,18 @@ function recoil(el: Element | null, swell: boolean) {
   { duration: swell ? 420 : 460, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)', composite: 'add' as CompositeOperation });
 }
 
+/** For the hidden Performance page: how long the press waited, and the frames of the flight. */
+function noteFlight(panel: HTMLElement, opening: boolean): (() => void) | null {
+  const name = panel.matches('[data-sheet]') ? 'New trade' : panel.matches('[data-settings-window]') ? 'Settings' : null;
+  if (!name) return null;
+  const t0 = performance.now(), wait = t0 - pressedAt < 3000 ? t0 - pressedAt : 0;
+  const how = pictured(panel) ? 'picture' : windowGlass() === 'old' ? 'old' : 'live';
+  const frames: number[] = [];
+  let last = 0;
+  let raf = requestAnimationFrame(function tick(t) { if (last) frames.push(t - last); last = t; raf = requestAnimationFrame(tick); });
+  return () => { cancelAnimationFrame(raf); addNote(`${name} ${opening ? 'opens' : 'closes'}`, how, wait, frames); };
+}
+
 interface Flight { stop(): void }
 const flying = new Map<HTMLElement, Flight>();
 
@@ -136,7 +155,7 @@ function riders(panel: HTMLElement, kind: 'window' | 'menu'): Rider[] {
   const prev = panel.style.transform;
   panel.style.transform = 'none';
   const p = panel.getBoundingClientRect();
-  const out = (Array.from(panel.children) as HTMLElement[]).map((el) => {
+  const out = (Array.from(panel.children) as HTMLElement[]).filter((el) => el.dataset.windowPicture === undefined).map((el) => {
     const even = kind === 'window' && !el.style.transform;
     if (even) {
       const r = el.getBoundingClientRect();
@@ -218,6 +237,9 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   const last = path.at(opening ? LONGEST : T);
   const exact: Pose = { x: to.x, y: to.y, w: to.hw * 2, h: to.hh * 2, r: to.r, content: last.content };
   const move: Keyframe[] = [], shape: Keyframe[] = [], kids: Keyframe[] = [], fade: Keyframe[] = [];
+  // Glass drawn from a picture of the page: the page stays where it is while the window moves over it.
+  const glass = pictureLayers(panel);
+  const still: Keyframe[] = [], rim: Keyframe[] = [];
   const flips: [number, boolean][] = [];
   let wasDroplet: boolean | null = null;
   for (let i = 0; i <= n; i++) {
@@ -231,6 +253,10 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     shape.push({ offset, borderRadius: v.borderRadius, '--lg-ix': v.ix, '--lg-iy': v.iy } as Keyframe);
     kids.push({ offset, transform: v.even, opacity: pose.content.toFixed(3) });
     fade.push({ offset, opacity: pose.content.toFixed(3) });
+    if (glass) {
+      still.push({ offset, transform: `scale(${(1 / v.sx).toFixed(5)}, ${(1 / v.sy).toFixed(5)}) translate(${(home.x - pose.x).toFixed(2)}px, ${(home.y - pose.y).toFixed(2)}px)` });
+      rim.push({ offset, opacity: rimAt(Math.min(v.sx, v.sy)).toFixed(3) });
+    }
     const drop = v.droplet;
     if (drop !== wasDroplet) { flips.push([t, drop]); wasDroplet = drop; }
   }
@@ -238,13 +264,17 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   panel.style.willChange = 'transform';
   const anims: Animation[] = [panel.animate(move, { ...opts, id: 'lg-drop' }), panel.animate(shape, opts)];
   if (opening) for (const r of rs) anims.push(r.el.animate(r.even ? kids : fade, opts));
+  if (glass) {
+    glass.page.style.transformOrigin = `${home.x.toFixed(2)}px ${home.y.toFixed(2)}px`;
+    anims.push(glass.page.animate(still, opts), glass.rim.animate(rim, opts));
+  }
   const timers: number[] = [];
-  const unwatch = watchFlight();
-  const timed = opening && panel.offsetWidth >= 460 && carries('flight') ? timeRun('flight', 120) : null;
+  const timed = opening && !glass && panel.offsetWidth >= 460 && carries('flight') ? timeRun('flight', 120) : null;
+  const noted = panel.offsetWidth >= 460 ? noteFlight(panel, opening) : null;
   let over = false;
   const finish = () => {
     if (over) return; over = true;
-    unwatch(); timed?.();
+    timed?.(); noted?.();
     for (const id of timers) clearTimeout(id);
     for (const a of anims) a.cancel();
     onEnd();
@@ -265,6 +295,21 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
  */
 export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { motion?: DropMotion; onFly?: () => void; pace?: number } = {}): () => void {
   flying.get(panel)?.stop();
+  const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 22;
+  const picture = givePicture(panel, radius);
+  if (!picture) return flyOpen(panel, origin, kind, opt);
+  // Laid out but not shown, and already in flight as far as its glass goes: nothing is built for it in the meantime.
+  panel.style.visibility = 'hidden';
+  panel.dataset.lgRadius = String(radius);
+  panel.dataset.glassDrop = 'open';
+  let stop = () => { off = true; panel.style.visibility = ''; land(panel); flying.delete(panel); opt.onFly?.(); };
+  let off = false;
+  flying.set(panel, { stop: () => stop() });
+  void picture.then(() => { if (!off) stop = flyOpen(panel, origin, kind, opt); });
+  return () => stop();
+}
+
+function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu', opt: { onFly?: () => void; pace?: number }): () => void {
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
   const { pick, params: own } = oneLook();
   const params = { ...own, speed: own.speed * (opt.pace ?? 1) };

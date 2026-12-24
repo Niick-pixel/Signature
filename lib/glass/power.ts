@@ -58,7 +58,12 @@ export function timeRun(use: Use, skip = 0): () => void {
   const frames: number[] = [];
   const t0 = performance.now(); let last = t0;
   let raf = requestAnimationFrame(function tick(t) { if (last - t0 > skip) frames.push(t - last); last = t; raf = requestAnimationFrame(tick); });
-  return () => { cancelAnimationFrame(raf); report(use, frames); };
+  return () => {
+    cancelAnimationFrame(raf);
+    // So slow that there are hardly any frames to judge by: that is the worst run there is, not one that says nothing.
+    const took = last - t0 - skip;
+    report(use, frames.length && frames.length < 12 && took > 400 ? Array.from({ length: 12 }, () => took / frames.length) : frames);
+  };
 }
 
 /** For the stylesheet: html[data-power="flight scroll wallpaper"]. */

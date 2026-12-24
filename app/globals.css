@@ -1516,7 +1516,8 @@ html[data-reduce-motion="true"] .chart-candle-in { animation: none; }
   glass inside it, which then refracts only that element's murk (a Segmented track turned its pill into a
   grey-brown slab). Whatever holds liquid glass gives up its own frost; the glass shows the page instead.
 */
-html[data-glass='liquid'] :has([data-lg-on]) { backdrop-filter: none !important; }
+/* Not a window (.lg-sheet): with a pill sliding in it, it lost its frost for that half second and the page showed through. */
+html[data-glass='liquid'] :has([data-lg-on]):not(.lg-sheet) { backdrop-filter: none !important; }
 /*
   Layers. Over a living wallpaper, content is paper and glass is chrome: cards, panels and rows turn
   near-solid (a blurred blob behind a card turned the dark themes' stat cards magenta, with green figures
@@ -1894,6 +1895,27 @@ html[data-glass='liquid'][data-power~='flight'] .lg.lg-sheet:not(.lg-menu, [data
 html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::before, html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::after { display: none; }
 html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu):not([data-glass-drop])::before { animation: rim-in .3s ease-out; }
 @keyframes rim-in { from { opacity: 0; } }
+/*
+  A window whose glass is a picture of the page (lib/glass/windowPicture): the picture lies under its ground, with the
+  window's fill over it. The same all the way, on any graphics card, so none of the flight's own looks above apply.
+*/
+html[data-glass='liquid'] .lg.lg-sheet[data-pictured][data-pictured] { backdrop-filter: none !important; background: none !important; transition: none; }
+html[data-glass='liquid'] .lg.lg-sheet.lg-read[data-pictured]:not(.lg-menu)[data-pictured]::after { display: block; }
+[data-window-picture] { position: absolute; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+[data-window-picture] > canvas { position: absolute; display: block; max-width: none; }
+/* Its fill, and the kit's light inside its edge, which the window paints under the picture. */
+[data-window-picture]::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--bg-raised) 62%, transparent);
+  box-shadow: inset 0 0 14px rgb(255 255 255 / .1), inset 0 -8px 16px -10px rgb(255 255 255 / .3);
+}
+.lg[data-on='light'] > [data-window-picture]::after {
+  box-shadow: inset 0 0 0 .5px rgb(20 30 60 / .16), inset 0 2px 3px rgb(255 255 255 / .9), inset 0 -7px 12px -7px rgb(20 30 60 / .3), inset 0 0 16px rgb(255 255 255 / .35);
+}
+/* Parts switched off on the hidden Performance page, to see what each costs. */
+html[data-perf-off~='lens'] .lg:not([data-pictured]) { --lg-lens: blur(18px) saturate(1.4) !important; }
+html[data-perf-off~='blur'] .lg { --lg-lens: none !important; }
+html[data-perf-off~='blur'] :not(.lg) { backdrop-filter: none !important; }
+html[data-perf-off~='shadows'] * { box-shadow: none !important; }
 /* The rim stays a crisp ring at any size of the flight. */
 .lg[data-glass-drop]::before { --lg-ix: inherit; --lg-iy: inherit; padding: calc(1.4px * var(--lg-iy)) calc(1.4px * var(--lg-ix)); }
 /*

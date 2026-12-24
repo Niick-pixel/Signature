@@ -467,6 +467,23 @@ ipcMain.handle('signature:window-on-screen', (event) => {
 });
 ipcMain.handle('signature:display-state', () => ({ ...display, ...scaled }));
 
+// The page as it is on screen, for the glass of New trade and Settings (lib/glass/windowPicture): drawn once from this
+// instead of live with every frame. Only the journal's own window may ask, only for itself; it is never written or sent.
+const pixelsOf = (image) => {
+  const data = image.toBitmap(); const size = image.getSize();
+  // The bitmap is in screen pixels, the size may be in the page's: the count and the shape give the real one.
+  const height = Math.round(Math.sqrt((data.length / 4) * (size.height / size.width))); const width = data.length / 4 / height;
+  return Number.isInteger(width) ? { width, height, data } : null;
+};
+ipcMain.handle('signature:page-picture', async (event) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return null;
+  const image = await event.sender.capturePage();
+  if (image.isEmpty()) return null;
+  const page = pixelsOf(image);
+  const small = pixelsOf(image.resize({ width: Math.max(1, Math.round(image.getSize().width / 8)), quality: 'good' }));
+  return page && small ? { ...page, small } : null;
+});
+
 // Reminders: the renderer decides what is due and asks for a system
 // notification; clicking it brings the window forward on the right screen.
 // Shown notifications are kept referenced until clicked or closed — on

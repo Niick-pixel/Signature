@@ -2,7 +2,7 @@
 
 import { signed } from '@/lib/signed';
 import { useCallback, useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { useScreenPath } from '@/components/shell/useScreenPath';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { CloseX } from '@/components/review/CloseX';
@@ -49,7 +49,9 @@ const rr = (v: number | null) => (v == null ? '—' : `${signed(v, 2)}R`);
  * Today panel; it folds to a thin tab at any time.
  */
 export function TodayPanel() {
-  const path = usePathname();
+  // New trade opens over the screen: that screen, this panel with it, stays as it was. (Gone, it moved every card behind
+  // the window, at the very moment the window set off.)
+  const path = useScreenPath();
   const { prefs } = usePreferences();
   const [data, setData] = useState<TodayData | null>(null);
   const [folded, setFolded] = useState(false);

@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('signature', {
   platform: process.platform,
   /** Whether this window is on screen: shown and not minimized (the OS says so, not Chromium's guess). */
   windowOnScreen: () => ipcRenderer.invoke('signature:window-on-screen'),
+  /** The page as it is on screen, for the glass of the big windows (lib/glass/windowPicture). It stays in memory. */
+  pagePicture: () => ipcRenderer.invoke('signature:page-picture'),
   /** Called whenever this window comes into use: focused, shown, or restored from the taskbar. */
   onWindowFocus: (handler) => {
     const listener = () => handler();

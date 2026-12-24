@@ -5,7 +5,6 @@
  * backdrop root and cut its glass off from what it bends): the glass fades through its own layers (::before,
  * ::after), and a reveal clips the contents, not the glass.
  */
-import { watchFlight } from './flightWatch';
 import { boxOf, type Box } from './drop';
 import { closeFrame, closeProgress, closeSeconds, openFrame, openTiming, type Frame, type MotionDef, type MotionParams } from './motions';
 
@@ -157,7 +156,6 @@ export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, or
   panel.style.transformOrigin = '50% 50%';
   panel.dataset.lgRadius = String(to.r);
   panel.dataset.glassDrop = opening ? 'open' : 'close';
-  const unwatch = watchFlight();
 
   const opts: KeyframeAnimationOptions = { duration: seconds * 1000, fill: 'both', easing: 'linear', id: ID };
   const anims: Animation[] = [panel.animate(panelK, opts)];
@@ -174,7 +172,7 @@ export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, or
   const finish = () => {
     if (over) return; over = true;
     for (const a of anims) a.cancel();
-    unwatch();
+    
     if (owner.get(panel) === me) {
       owner.delete(panel);
       if (!opening) panel.style.visibility = 'hidden';

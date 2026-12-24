@@ -1,6 +1,9 @@
 import type { Glass, GlassOptions } from './kit/glass';
 import { WINDOW_LIQUID } from './dropPlayer';
 import { carries } from './power';
+import { windowGlass } from './perf';
+import { keepSmall } from './smallMap';
+import { fitPicture, onStale, pictureWaiting, pictured, releasePicture } from './windowPicture';
 
 /**
  * The glass kit (lib/glass/kit, the author's files) on everything in the app that is glass.
@@ -16,6 +19,15 @@ export async function loadKit(): Promise<Kit> {
   return kit;
 }
 export const kitReady = () => kit != null;
+
+/**
+ * What catches the light of the pointer: every piece but the windows, whose light stays put (globals.css). Told of each
+ * move anyway, a window was styled again with every one, for a light that never showed.
+ */
+const POINTED = {
+  addEventListener: (type: string, on: EventListener, how?: AddEventListenerOptions) => document.addEventListener(type, on, how),
+  querySelectorAll: (q: string) => document.querySelectorAll(windowGlass() === 'old' ? q : `${q}:not(.lg-sheet)`),
+} as unknown as Document;
 
 type Role = { options: GlassOptions; classes: string[] };
 /** The two labs tune the app's own lens, on purpose. */
@@ -74,6 +86,7 @@ export async function drawAhead(idle: (cb: () => void) => void) {
 export class KitSurface {
   private piece: Glass | null = null;
   private radius = -1;
+  private small: (() => void) | null = null;
   private gone = false;
   private waiting = false;
   private position = '';
@@ -87,11 +100,12 @@ export class KitSurface {
     const first = this.radius < 0;
     this.radius = radius;
     if (first) {
-      if (!lit) { lit = true; kit.light(); }
+      if (!lit) { lit = true; kit.light(POINTED); }
       this.dress(tier);
       // A real graphics card flies it as the glass it is, when that is drawn already; nothing changes as it lands.
-      if (el.dataset.glassDrop != null && !this.ready()) this.buildOnLanding(); else this.build();
-    } else if (this.piece && radius !== this.given) { this.given = radius; this.piece.set({ radius }); }
+      if (el.dataset.glassDrop != null && (pictureWaiting(el) || !(pictured(el) || this.ready()))) this.buildOnLanding(); else this.build();
+    } else if (pictured(el)) fitPicture(el, radius);
+    else if (this.piece && radius !== this.given) { this.given = radius; this.piece.set({ radius }); }
   }
   private given = -1;
 
@@ -120,7 +134,10 @@ export class KitSurface {
   private build() {
     if (this.gone || !kit) return;
     this.given = this.radius;
+    // Drawn from a picture of the page: no lens, until that page changes.
+    if (pictured(this.el)) { fitPicture(this.el, this.radius); onStale(this.el, () => this.build()); return; }
     this.piece = kit.glass(this.el, { ...this.role.options, radius: this.radius });
+    if (windowGlass() !== 'old') this.small = keepSmall(this.el, this.role.options.bezel ?? 20);
     if (this.role.classes.includes('lg-sheet')) remember(this.size());
   }
 
@@ -135,7 +152,7 @@ export class KitSurface {
       if (this.gone) return;
       if (this.el.dataset.glassDrop != null) {
         // It can grow a little as its contents arrive, into the size it had last time.
-        if (this.ready()) this.build(); else requestAnimationFrame(look);
+        if (!pictureWaiting(this.el) && (pictured(this.el) || this.ready())) this.build(); else requestAnimationFrame(look);
         return;
       }
       this.build();
@@ -147,7 +164,9 @@ export class KitSurface {
   dispose() {
     this.gone = true;
     this.names?.disconnect();
+    this.small?.();
     this.piece?.destroy();
+    releasePicture(this.el);
     this.el.classList.remove('lg', ...this.role.classes);
     if (this.position) this.el.style.position = '';
     delete this.el.dataset.lgOn; delete this.el.dataset.on;

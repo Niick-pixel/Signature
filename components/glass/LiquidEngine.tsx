@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { DEFAULT_PARAMS, GlassSurface, type GlassParams } from '@/lib/glass/client';
 import { KitSurface, inLab, isWindow, kitReady, kitRole, loadKit } from '@/lib/glass/kitSurface';
 import { currentTier, onTierChange } from '@/lib/glass/tierStore';
-import { initFlyFrost } from '@/lib/glass/flightWatch';
 import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
 import { startCardGlass, stopCardGlass } from '@/lib/glass/cardGlass';
 import { GLASS_SCAN } from '@/lib/glass/pill';
@@ -168,7 +167,6 @@ export function LiquidEngine() {
     scan();
     let left = false;
     void loadKit().then(() => { if (!left) scan(); });
-    initFlyFrost();
 
     // Typing: the window being typed into pauses its rim bend until the keys stop.
     const typing = new Map<HTMLElement, number>();

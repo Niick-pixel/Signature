@@ -24,6 +24,7 @@
  * Reduced motion (the setting or the OS) skips all of it.
  */
 
+import { askPicture } from './glass/windowPicture';
 import { EASE_BOUNCE, EASE_SOFT as EASE_OUT } from './motion';
 import { JOURNAL_CHANGED, peekStale } from './freshness';
 import { BOARD_NOW } from './keys';
@@ -183,7 +184,7 @@ export function navigate(href: string): void {
 
   // New trade opens over the current screen (components/capture/CaptureSheet
   // animates itself in), and closes by sliding away before the move.
-  if (to === '/new' && from !== '/new') { underneath = from; push(href); return; }
+  if (to === '/new' && from !== '/new') { void askPicture(); underneath = from; push(href); return; }
   if (from === '/new' && document.documentElement.dataset.capture !== undefined) {
     const back = underneath;
     const changed = peekStale();
