@@ -23,7 +23,7 @@ const { isSafeExternal } = require('./safe-external');
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('force-gpu-mem-available-mb', '2048');
-// Not num-raster-threads: with it set, real mouse clicks never reached the page (3.4.325; scripts/check-installed.mjs).
+app.commandLine.appendSwitch('num-raster-threads', '4');
 
 const isDev = !app.isPackaged;
 const ROOT = path.join(__dirname, '..');
