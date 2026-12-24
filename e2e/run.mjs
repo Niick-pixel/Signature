@@ -2231,10 +2231,12 @@ await check('Glass: Liquid by default — frosted cards that take the wallpaper 
   await page.mouse.move(2, 2);
   const rimOff = await tile.evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
   await page.mouse.move(box.x + 40, box.y + 30); await page.mouse.move(box.x + 80, box.y + 40);
+  // Lit when it is drawn, however slow the machine: then at rest.
+  await page.waitForFunction((off) => getComputedStyle(document.querySelector('[data-dash-tile="pf"]'), '::before').backgroundColor !== off, rimOff, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(800);
   const hovered = await tile.evaluate((e) => ({ t: getComputedStyle(e).translate, rim: getComputedStyle(e, '::before').backgroundColor }));
   expect(/^(none|0px)$/.test(hovered.t) && hovered.rim !== rimOff, `the rim lights, nothing jumps: ${rimOff} → ${JSON.stringify(hovered)}`);
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-dash-hero]')).backdropFilter).then((f) => /blur/.test(f)), 'a card is soft frosted glass');
+  expect(await page.evaluate(() => { const h = document.querySelector('[data-dash-hero]'), c = h.matches('.lg-card') ? h : h.querySelector('.lg-card'); return !!c?.querySelector(':scope > [data-card-glass] > canvas') && getComputedStyle(c).backdropFilter === 'none'; }), 'a card is soft frosted glass, drawn');
 
   await page.locator('[aria-label="Settings"]').first().click();
   await page.fill('[data-settings-search]', 'glass');
@@ -3635,22 +3637,28 @@ await check('Dates: every date field opens the app\'s own calendar, a pick is sa
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Under a big window the page\'s cards show a still instead of blurring live, and blur again when it closes', async () => {
+await check('Under a big window the wallpaper rests and the page\'s cards keep their drawn glass, never blurring live; it moves again when the window closes', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.setItem('signature:wallpaper', 'waves'); localStorage.setItem('signature:wallpaper-both', '1'); });
   await page.goto(`${BASE}/dashboard`);
   await page.waitForSelector('canvas[data-wallpaper]', { state: 'attached' });
   await page.waitForTimeout(1500);
-  const cards = () => page.evaluate(() => { const all = [...document.querySelectorAll('.lg-card')].filter((e) => e.offsetWidth && !e.closest('[role="dialog"], .lg-sheet')); return { all: all.length, blur: all.filter((e) => getComputedStyle(e).backdropFilter !== 'none').length }; });
+  const cards = () => page.evaluate(() => { const all = [...document.querySelectorAll('.lg-card')].filter((e) => e.offsetWidth && !e.closest('[role="dialog"], .lg-sheet')); return { all: all.length, blur: all.filter((e) => getComputedStyle(e).backdropFilter !== 'none').length, drawn: all.filter((e) => e.dataset.drawn !== undefined).length }; });
+  const frame = () => page.evaluate(() => document.querySelector('canvas[data-wallpaper]').dataset.wallpaperFrame);
+  const good = (c) => c.all > 3 && c.blur === 0 && c.drawn === c.all;
   const before = await cards();
   await page.locator('[aria-label="Settings"]:visible').first().click();
-  await page.waitForSelector('[data-held]', { timeout: 8000 });
-  const under = await cards();
-  expect(before.blur > 3 && under.blur === 0, `blurred before, none under the window: ${JSON.stringify({ before, under })}`);
+  await page.waitForSelector('html[data-under-window]', { state: 'attached', timeout: 8000 });
+  // A wallpaper that has just loaded shows itself for a few seconds first (SHOW_MS), then rests.
+  await page.waitForFunction(() => { const n = document.querySelector('canvas[data-wallpaper]').dataset.wallpaperFrame, t = performance.now(); if (window.__f !== n) { window.__f = n; window.__t = t; } return t - window.__t > 1500; }, null, { timeout: 15000 });
+  const under = await cards(), f = await frame();
+  await page.waitForTimeout(900);
+  expect(good(before) && good(under), `drawn before and under the window: ${JSON.stringify({ before, under })}`);
+  expect(f === await frame(), 'the wallpaper rests under it');
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('[data-held]'), null, { timeout: 8000 });
+  await page.waitForFunction((x) => !document.documentElement.hasAttribute('data-under-window') && document.querySelector('canvas[data-wallpaper]').dataset.wallpaperFrame !== x, f, { timeout: 8000 });
   const after = await cards();
-  expect(after.all - after.blur === before.all - before.blur, `and live again once it is gone: ${JSON.stringify({ before, after })}`);
+  expect(good(after), `and still drawn once it is gone: ${JSON.stringify(after)}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
@@ -3702,7 +3710,7 @@ await check('Cards show a drawn piece of the wallpaper: none blurs live, each ke
   expect(still.cards > 3 && still.blur === 0 && still.empty === 0, `at rest: ${JSON.stringify(still)}`);
   const move = page.evaluate(async () => {
     let bare = 0, blind = 0, frames = 0;
-    for (const t = performance.now(); performance.now() - t < 1500;) {
+    for (const t = performance.now(); performance.now() - t < 1500 || (frames < 8 && performance.now() - t < 10000);) {
       await new Promise((r) => requestAnimationFrame(r)); frames += 1;
       bare += [...document.querySelectorAll('[data-titlebar-space] + * .lg-card')].filter((e) => e.offsetWidth && e.dataset.drawn === undefined).length;
       for (const g of document.querySelectorAll('[data-titlebar-space] + * :is(.lg, .bar-ctl)')) for (let p = g.parentElement; p; p = p.parentElement) if (Number(getComputedStyle(p).opacity) < 0.99) { blind += 1; break; }
@@ -3711,7 +3719,8 @@ await check('Cards show a drawn piece of the wallpaper: none blurs live, each ke
   });
   await page.locator('[data-tab="/path"]').first().click();
   const r = await move;
-  expect(r.frames > 3 && r.bare === 0 && r.blind === 0 && page.url().endsWith('/path'), `while switching: ${JSON.stringify(r)}`);
+  await page.waitForURL('**/path', { timeout: 15000 });
+  expect(r.frames > 3 && r.bare === 0 && r.blind === 0, `while switching: ${JSON.stringify(r)}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
