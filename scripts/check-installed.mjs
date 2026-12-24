@@ -41,18 +41,19 @@ const PS = `Add-Type -TypeDefinition 'using System; using System.Runtime.Interop
   [void][M]::SetProcessDPIAware(); [void][M]::SetCursorPos($X, $Y); Start-Sleep -Milliseconds 250;
   [M]::mouse_event(2,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [M]::mouse_event(4,0,0,0,[UIntPtr]::Zero)`;
 
+// The app's own window, not the Cockpit: that one opens by itself from 9:20 to 12:00 New York time, on the same address.
 const launch = async () => {
   const app = await _electron.launch({ executablePath: exe, args: dev ? ['.', '--no-sandbox'] : [], env: { ...process.env, SIGNATURE_DATA_DIR: data }, timeout: 90_000 });
   const until = Date.now() + 90_000;
   for (;;) {
-    const page = app.windows().find((w) => /^http:\/\/127\.0\.0\.1:\d+\//.test(w.url()));
+    const page = app.windows().find((w) => /^http:\/\/127\.0\.0\.1:\d+\/(?!cockpit)/.test(w.url()));
     if (page) { await page.waitForLoadState('domcontentloaded'); return { app, page }; }
     if (Date.now() > until) throw new Error('the main window never opened');
     await new Promise((r) => setTimeout(r, 300));
   }
 };
 const mainWindow = (app, fn, a) => app.evaluate(({ BrowserWindow, screen }, [src, x]) => {
-  const w = BrowserWindow.getAllWindows().find((b) => /^http:\/\/127/.test(b.webContents.getURL()));
+  const w = BrowserWindow.getAllWindows().find((b) => /^http:\/\/127\.0\.0\.1:\d+\/(?!cockpit)/.test(b.webContents.getURL()));
   return new Function('w', 'screen', 'x', `return (${src})(w, screen, x)`)(w, screen, x);
 }, [fn.toString(), a]);
 
