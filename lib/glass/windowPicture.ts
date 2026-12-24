@@ -44,7 +44,7 @@ function pageKey(): string {
   const r = document.documentElement;
   return [location.pathname, window.scrollY, window.innerWidth, window.innerHeight, window.devicePixelRatio, ...LOOK.map((a) => r.getAttribute(a))].join('|');
 }
-const LOOK = ['data-theme', 'data-mode', 'data-wallpaper', 'data-glass', 'data-text-scale', 'data-perf-off', 'style'];
+const LOOK = ['data-theme', 'data-mode', 'data-wallpaper', 'data-glass', 'data-text-scale', 'style'];
 
 /**
  * Takes the page's picture now: on the press that will open a window, or `ahead` of it, as the pointer reaches the
@@ -212,7 +212,11 @@ function placeOf(el: HTMLElement) {
   const was = el.style.transform;
   el.style.transform = 'none';
   const moving = el.getAnimations().filter((a) => a.id === 'lg-drop');
-  const r = moving.length ? null : el.getBoundingClientRect();
+  let r: { left: number; top: number } = el.getBoundingClientRect();
+  if (moving.length) {
+    const p = el.offsetParent?.getBoundingClientRect();
+    r = { left: el.offsetLeft + (p ? p.left + el.offsetParent!.clientLeft - el.offsetParent!.scrollLeft : 0), top: el.offsetTop + (p ? p.top + el.offsetParent!.clientTop - el.offsetParent!.scrollTop : 0) };
+  }
   el.style.transform = was;
   return r;
 }
@@ -237,7 +241,7 @@ function dress(el: HTMLElement, page: PagePicture, radius: number): boolean {
   painter.canvas.style.cssText = 'inset:0;width:100%;height:100%';
   box.append(small, painter.canvas);
   const p: Pictured = { painter, box, page: small, view, wash, radius, end: () => {} };
-  const r = placeOf(el)!;
+  const r = placeOf(el);
   aim(el, p, r.left, r.top);
   el.prepend(box);
   el.dataset.pictured = '';
@@ -252,7 +256,7 @@ function dress(el: HTMLElement, page: PagePicture, radius: number): boolean {
   let frame = 0;
   const scrolled = (e: Event) => {
     if (frame || !(e.target instanceof Node) || !e.target.contains(el) || e.target === el) return;
-    frame = requestAnimationFrame(() => { frame = 0; const at = placeOf(el); if (at && shown.get(el) === p) aim(el, p, at.left, at.top); });
+    frame = requestAnimationFrame(() => { frame = 0; const at = placeOf(el); if (shown.get(el) === p) aim(el, p, at.left, at.top); });
   };
   window.addEventListener('resize', gone);
   document.addEventListener('scroll', scrolled, true);
@@ -287,11 +291,14 @@ export function givePicture(el: HTMLElement, radius: number): Promise<boolean> |
 /** Its size or corner changed (the engine follows both). */
 export function fitPicture(el: HTMLElement, radius: number) {
   const p = shown.get(el);
-  const at = p && placeOf(el);
-  if (!p || !at) return;
+  if (!p) return;
+  const at = placeOf(el);
   p.radius = radius;
   aim(el, p, at.left, at.top);
 }
+
+/** It has landed: its place is exact now. */
+export function settlePicture(el: HTMLElement) { const p = shown.get(el); if (p) fitPicture(el, p.radius); }
 
 /** What to do when the page behind it changes and the picture has to go. */
 export function onStale(el: HTMLElement, then: () => void) { const p = shown.get(el); if (p) p.stale = then; }

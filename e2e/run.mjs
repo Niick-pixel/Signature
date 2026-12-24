@@ -3796,6 +3796,114 @@ await check('On a real graphics card the Settings window stays liquid while it s
   expect(!errors.length, errors.join(' | '));
 });
 
+// The desktop app's picture of the page, stood in for by a screenshot taken just before (electron/main.js, page-picture).
+async function withPagePicture(page) {
+  await page.addInitScript(() => {
+    window.signature = { isDesktop: false, platform: 'win32', windowOnScreen: async () => true, onWindowFocus: () => () => {}, setTitleBarTheme: () => {}, pagePicture: async () => { window.__asked = (window.__asked ?? 0) + 1; return window.__page ?? null; } };
+    window.__take = async (png) => {
+      const image = new Image(); image.src = `data:image/png;base64,${png}`; await image.decode();
+      const at = (w, h) => {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d'); g.drawImage(image, 0, 0, w, h);
+        const data = new Uint8Array(g.getImageData(0, 0, w, h).data.buffer);
+        for (let i = 0; i < data.length; i += 4) { const r = data[i]; data[i] = data[i + 2]; data[i + 2] = r; }
+        return { width: w, height: h, data };
+      };
+      window.__page = { ...at(image.width, image.height), small: at(Math.round(image.width / 8), Math.round(image.height / 8)) };
+    };
+  });
+  return async () => page.evaluate((png) => window.__take(png), (await page.screenshot()).toString('base64'));
+}
+
+await check('In the desktop app New trade and Settings have their glass from one picture of the page: no live lens, bent at the rim, gone on closing; without a picture the lens is live', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
+  const take = await withPagePicture(page);
+  await page.goto(`${BASE}/analytics`);
+  await page.waitForSelector('[data-tab-capsule] > [data-strip-glass].lg', { timeout: 10000 });
+  await page.waitForTimeout(1500);
+  const landed = (sel) => page.waitForFunction((q) => { const w = document.querySelector(q); return w && w.style.visibility !== 'hidden' && w.dataset.glassDrop == null; }, sel, { timeout: 15000 });
+  const read = (sel) => page.evaluate((q) => {
+    const w = document.querySelector(q), box = w.querySelector(':scope > [data-window-picture]');
+    if (!box) return { pictured: false, blur: getComputedStyle(w).backdropFilter };
+    const [soft, rim] = box.querySelectorAll('canvas'), r = w.getBoundingClientRect(), s = soft.getBoundingClientRect();
+    return { pictured: true, blur: getComputedStyle(w).backdropFilter, page: [Math.round(s.left), Math.round(s.top), Math.round(s.width), Math.round(s.height)], rim: [rim.width - Math.round(r.width), rim.height - Math.round(r.height)], asked: window.__asked };
+  }, sel);
+  const settings = page.locator('[aria-label="Settings"]:visible').first(), trade = page.locator('[data-new-trade]:visible').first();
+  for (const [sel, button] of [['[data-settings-window]', settings], ['[data-sheet]', trade]]) {
+    await take();
+    await button.click();
+    await landed(sel);
+    const at = await read(sel);
+    expect(at.pictured && at.blur === 'none', `${sel}: ${JSON.stringify(at)}`);
+    expect(at.page.join() === '0,0,1600,950' && Math.abs(at.rim[0]) <= 1 && Math.abs(at.rim[1]) <= 1, `the page in it lies exactly over the page: ${JSON.stringify(at)}`);
+    if (sel === '[data-sheet]') { await page.locator('[data-gate-noplan]').click({ timeout: 1500 }).catch(() => {}); await button.click(); } else await page.keyboard.press('Escape');
+    await page.waitForFunction((q) => !document.querySelector(q) && !document.querySelector('[data-window-picture]'), sel, { timeout: 8000 });
+  }
+  // The look of the page changes while it is open: the picture is of another page now, and the lens takes over.
+  await take();
+  await settings.click(); await landed('[data-settings-window]');
+  await page.evaluate(() => { document.documentElement.dataset.wallpaper = 'test'; });
+  await page.waitForFunction(() => { const w = document.querySelector('[data-settings-window]'); return w.dataset.pictured === undefined && getComputedStyle(w).backdropFilter.includes('url('); }, null, { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[data-settings-window]'), null, { timeout: 8000 });
+  // Another look again, so the last picture taken does not stand in for the one that never comes.
+  await page.evaluate(() => { window.signature.pagePicture = async () => null; document.documentElement.dataset.wallpaper = 'other'; });
+  await settings.click(); await landed('[data-settings-window]');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-settings-window]')).backdropFilter.includes('url('), null, { timeout: 8000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Settings keeps its frost while the pill slides from one category to the next: the page never shows through', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-tab-capsule] > [data-strip-glass].lg', { timeout: 10000 });
+  await page.locator('[aria-label="Settings"]:visible').first().click();
+  await page.waitForFunction(() => { const w = document.querySelector('[data-settings-window].lg'); return w && w.dataset.glassDrop == null && getComputedStyle(w).backdropFilter !== 'none'; }, null, { timeout: 12000 });
+  const seen = await page.evaluate(async () => {
+    const w = document.querySelector('[data-settings-window]'); let bare = 0, slid = 0, looks = 0;
+    for (const id of ['keys', 'rubric', 'appearance']) {
+      w.querySelector(`[data-settings-cat="${id}"]`).click();
+      for (const t = performance.now(); performance.now() - t < 900;) { await new Promise((r) => requestAnimationFrame(r)); looks += 1; if (w.querySelector('[data-pill].lg')) slid += 1; if (getComputedStyle(w).backdropFilter === 'none') bare += 1; }
+    }
+    return { bare, slid, looks };
+  });
+  expect(seen.slid > 0 && seen.bare === 0, JSON.stringify(seen));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Seven clicks on the version open the hidden Performance page: it times the two windows, switches parts off and hides again', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1500);
+  const settings = page.locator('[aria-label="Settings"]:visible').first();
+  await settings.click();
+  await page.click('[data-settings-cat="updates"]');
+  expect(await page.locator('[data-settings-cat="performance"]').count() === 0, 'not listed before');
+  await page.waitForTimeout(500);
+  for (let i = 0; i < 7; i++) await page.click('[data-update-line]', { delay: 10 });
+  await page.waitForSelector('[data-performance-page]');
+  await page.waitForFunction(() => /\d ms/.test(document.querySelector('[data-perf-now]').textContent) && /\d Hz/.test(document.querySelector('[data-perf-now]').textContent), null, { timeout: 12000 });
+  await page.click('[data-settings-cat="keys"]');
+  await page.waitForTimeout(900);
+  await page.click('[data-settings-cat="performance"]');
+  await page.waitForFunction(() => /Settings category/.test(document.querySelector('[data-perf-notes]')?.textContent ?? ''), null, { timeout: 5000 });
+  const wall = page.locator('[data-perf-parts]').getByRole('switch', { name: 'Shadows' });
+  await wall.click();
+  expect(await page.evaluate(() => document.documentElement.dataset.perfOff) === 'shadows', 'a part switched off');
+  await wall.click();
+  expect(await page.evaluate(() => document.documentElement.dataset.perfOff) === undefined, 'and back');
+  const fit = await page.evaluate(() => { const b = document.querySelector('[data-settings-body]'); return b.scrollHeight - b.clientHeight; });
+  expect(fit <= 1, `it fits without scrolling: ${fit} px over`);
+  await page.click('[data-perf-hide]');
+  await page.waitForFunction(() => !document.querySelector('[data-settings-cat="performance"]') && !document.querySelector('[data-performance-page]'));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Buttons are one family on every tab: a capsule of the same few sizes, and what is picked in a row is the raised one, never a filled one', async () => {
   const { page, errors } = await open({ width: 1700, height: 1000 }, { nav: 'top', glassStyle: 'liquid' });
   for (const u of ['/', '/calendar', '/path', '/study', '/strategy', '/consistency', '/reports']) {

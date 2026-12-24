@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { drawAhead } from '@/lib/glass/kitSurface';
 import { warmPicture } from '@/lib/glass/windowPicture';
+import { watchPresses } from '@/lib/glass/perf';
 
 const QUIET = 3000;
 
@@ -33,6 +34,7 @@ export function Warmup() {
       void fetch('/new', { headers: { 'x-signature-warmup': '1' } }).catch(() => {});
       void import('@/components/capture/DecisionFlow').catch(() => {});
       if (document.documentElement.dataset.glass === 'liquid') { warmPicture(); void drawAhead(idle); }
+    watchPresses();
       if (location.pathname.startsWith('/analytics')) return;
       void fetch('/analytics', { headers: { 'x-signature-warmup': '1' } }).catch(() => {});
       void import('@/components/analytics/AnalyticsHub').catch(() => {});

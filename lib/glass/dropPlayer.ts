@@ -6,8 +6,8 @@
  * empty until it landed), and its contents ride inside it from the first frame.
  */
 import { carries, timeRun } from './power';
-import { addNote, windowGlass } from './perf';
-import { askPicture, givePicture, pictureLayers, pictured, rimAt } from './windowPicture';
+import { addNote, bigWindow, frameTimes, glassNow } from './perf';
+import { askPicture, givePicture, pictureLayers, rimAt, settlePicture } from './windowPicture';
 import { refractionSupported } from './client';
 import { CLOSE, LONGEST, MENU, boxOf, flightSeconds, type Box, type DropMotion, type Pose } from './drop';
 import { currentTier } from './tierStore';
@@ -77,11 +77,12 @@ const newTradeButton = () => Array.from(document.querySelectorAll<HTMLElement>('
   What was pressed last, so a window can open out of it and close back into it. Focus is not enough: a
   click on a row or a chip often leaves nothing focused.
 */
-let pressed: Element | null = null; let pressedAt = 0;
+let pressed: Element | null = null; let pressedAt = 0; let actedAt = 0;
 if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', () => { actedAt = performance.now(); }, true);
   window.addEventListener('pointerdown', (e) => {
     pressed = e.target instanceof Element ? e.target.closest('button, a, [role="button"], [role="combobox"], [data-liquid]') ?? e.target : null;
-    pressedAt = performance.now();
+    pressedAt = actedAt = performance.now();
     // The two windows drawn from a picture of the page: it is taken on the press, so it is there when they are.
     if (pressed?.matches(OPENS_BIG)) void askPicture();
   }, true);
@@ -122,14 +123,11 @@ function recoil(el: Element | null, swell: boolean) {
 
 /** For the hidden Performance page: how long the press waited, and the frames of the flight. */
 function noteFlight(panel: HTMLElement, opening: boolean): (() => void) | null {
-  const name = panel.matches('[data-sheet]') ? 'New trade' : panel.matches('[data-settings-window]') ? 'Settings' : null;
-  if (!name) return null;
-  const t0 = performance.now(), wait = t0 - pressedAt < 3000 ? t0 - pressedAt : 0;
-  const how = pictured(panel) ? 'picture' : windowGlass() === 'old' ? 'old' : 'live';
-  const frames: number[] = [];
-  let last = 0;
-  let raf = requestAnimationFrame(function tick(t) { if (last) frames.push(t - last); last = t; raf = requestAnimationFrame(tick); });
-  return () => { cancelAnimationFrame(raf); addNote(`${name} ${opening ? 'opens' : 'closes'}`, how, wait, frames); };
+  const big = bigWindow(panel);
+  if (big?.el !== panel) return null;
+  const t0 = performance.now(), wait = t0 - actedAt < 3000 ? t0 - actedAt : 0;
+  const how = glassNow(panel), stop = frameTimes();
+  return () => addNote(`${big.name} ${opening ? 'opens' : 'closes'}`, how, wait, stop());
 }
 
 interface Flight { stop(): void }
@@ -329,7 +327,7 @@ function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window
   panel.style.visibility = '';
   opt.onFly?.();
   if (!(origin && 'hw' in origin)) recoil(origin as Element | null, true);
-  const flight = run(panel, home, home, path, true, rs, () => { rest(rs); land(panel); flying.delete(panel); });
+  const flight = run(panel, home, home, path, true, rs, () => { rest(rs); land(panel); settlePicture(panel); flying.delete(panel); });
   const stop = () => { panel.style.visibility = ''; flight.stop(); flying.delete(panel); };
   flying.set(panel, { stop });
   return stop;

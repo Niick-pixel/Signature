@@ -31,6 +31,8 @@ import { NotificationSettings } from '@/components/settings/NotificationSettings
 import { StudySettings } from '@/components/settings/StudySettings';
 import { PersonalSettings } from '@/components/settings/PersonalSettings';
 import { ReplayDataSettings } from '@/components/settings/ReplayDataSettings';
+import { PerformancePage } from '@/components/settings/PerformancePage';
+import { PERF_CLICKS, perfPage, setPerfPage } from '@/lib/glass/perf';
 import { openAccountWizard } from '@/components/accounts/AccountWizard';
 import { navigate } from '@/lib/nav';
 import { Help } from '@/components/ui/Help';
@@ -112,15 +114,26 @@ const CATEGORIES = [
   { id: 'export', group: 'App', label: 'Export & import', hint: 'Take everything out, bring an export back in, the trash, reset.', words: 'export zip csv json import trash deleted reset defaults' },
   { id: 'updates', group: 'App', label: 'Updates', hint: 'The version you have, and new ones.', words: 'update version upgrade release install check' },
 ] as const;
-type Category = (typeof CATEGORIES)[number]['id'];
+type Category = (typeof CATEGORIES)[number]['id'] | 'performance';
+/** Not listed until it is opened: seven clicks on the version, under Updates. */
+const HIDDEN = { id: 'performance', group: 'App', label: 'Performance', hint: 'How smoothly this computer draws the app. Nothing here leaves it.', words: 'performance frames fps speed lag slow report' } as const;
 const GROUPS = ['Trading', 'Screens', 'App'] as const;
 
 export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { prefs, update, reset } = usePreferences();
   const [q, setQ] = useState('');
-  const shown = CATEGORIES.filter((c) => !q.trim() || `${c.label} ${c.hint} ${c.words}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const [perf, setPerf] = useState(false);
+  useEffect(() => { setPerf(perfPage()); }, [open]);
+  const versionClicks = useRef({ n: 0, at: 0 });
+  const clickVersion = (e: React.MouseEvent) => {
+    const c = versionClicks.current;
+    c.n = e.timeStamp - c.at < 1200 ? c.n + 1 : 1; c.at = e.timeStamp;
+    if (c.n >= PERF_CLICKS) { c.n = 0; setPerfPage(true); setPerf(true); setCat('performance'); }
+  };
+  const listed = perf ? [...CATEGORIES, HIDDEN] : [...CATEGORIES];
+  const shown = listed.filter((c) => !q.trim() || `${c.label} ${c.hint} ${c.words}`.toLowerCase().includes(q.trim().toLowerCase()));
   const [cat, setCat] = useState<Category>(() => {
-    try { const v = window.sessionStorage.getItem('signature:settings-cat'); return (CATEGORIES.some((c) => c.id === v) ? v : 'general') as Category; } catch { return 'general'; }
+    try { const v = window.sessionStorage.getItem('signature:settings-cat'); return (CATEGORIES.some((c) => c.id === v) || (v === 'performance' && perfPage()) ? v : 'general') as Category; } catch { return 'general'; }
   });
   useEffect(() => { try { window.sessionStorage.setItem('signature:settings-cat', cat); } catch { /* fine */ } }, [cat]);
   // A page's Customize opens its own category.
@@ -369,8 +382,8 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             <div className="flex min-w-0 flex-1 flex-col" data-settings-options>
             <div className="flex items-center justify-between border-b px-6 py-3" style={{ borderColor: 'var(--glass-stroke)' }}>
               <div className="min-w-0">
-                <h3 className="text-[15px] font-semibold">{CATEGORIES.find((c) => c.id === cat)?.label}</h3>
-                <p className="truncate text-[11.5px]" style={{ color: 'var(--text-faint)' }}>{CATEGORIES.find((c) => c.id === cat)?.hint}</p>
+                <h3 className="text-[15px] font-semibold">{listed.find((c) => c.id === cat)?.label}</h3>
+                <p className="truncate text-[11.5px]" style={{ color: 'var(--text-faint)' }}>{listed.find((c) => c.id === cat)?.hint}</p>
               </div>
               <div className="flex items-center gap-2">
                 <Button onClick={onClose} title="Every setting saved the moment you changed it (Esc)">Done</Button>
@@ -762,7 +775,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 title="Updates"
                 hint="The installed app asks this project's GitHub releases whether a newer version exists — nothing about your journal is sent. A new version downloads in the background and installs when you close Signature."
               >
-                <p data-update-line className="text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>
+                <p data-update-line onClick={clickVersion} className="text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>
                   <span className="font-medium" style={{ color: 'var(--text)' }}>Signature {upd.version}</span>
                   {' · '}{updateLine(upd)}
                 </p>
@@ -789,12 +802,14 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               </Section>
             ) : (
               <Section title="Updates" hint="Updates come with the desktop app: it checks this project's releases and installs new versions when you close it.">
-                <p className="text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }} data-update-line>
+                <p className="text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }} data-update-line onClick={clickVersion}>
                   {desk ? <>Signature {desk.version} · checking is not available in this window.</> : 'Open Signature from the desktop app to check for updates.'}
                 </p>
               </Section>
             )}
             </>)}
+            {cat === 'performance' && <PerformancePage Section={Section} version={upd?.version ?? desk?.version ?? ''}
+              onHide={() => { setPerfPage(false); setPerf(false); setCat('updates'); }} />}
             {cat === 'replay' && <ReplayDataSettings Section={Section} />}
             {cat === 'export' && (<>
             <Section title="Export" hint="One zip: every trade as JSON and as a spreadsheet, your money movements, the journal as a readable document, and every chart screenshot.">

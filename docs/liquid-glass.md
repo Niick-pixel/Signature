@@ -508,3 +508,26 @@ Three habits that keep it fast:
 - Live glass is for the bars, buttons and windows. A new card needs nothing: the engine finds it.
 - Nothing with glass in it fades. `lib/nav.ts` (`fadeParts`) fades the pieces round the glass, and each glass by itself.
 - No animation runs for good over or under a window: each frame of it redraws that window's lens. Pings and glows end.
+
+## The two big windows are a picture (after 3.4.326)
+
+New trade and Settings were slow on any graphics card. A lens is a `feImage` map, and the browser hands that map over
+uncompressed, four times, with every frame it submits: about 29 MB a frame for New trade. The card was never the limit.
+
+- **Maps are small.** `lib/glass/smallMap.ts` swaps the kit's map for one a quarter as wide and high (16 times less to
+  hand over). The kit's files are not touched.
+- **New trade and Settings have no live lens in the desktop app.** `lib/glass/windowPicture.ts` asks Electron for one
+  picture of the page (`signature:page-picture`: this window only, in memory, never written or sent), bends and frosts it
+  once in WebGL with the kit's own curve, and only moves it after that. The pills inside stay live and bend the picture.
+- The picture is asked for as the pointer reaches the button, and again on the press. If it is late, the last one stands
+  in when the page still looks the same (`pageKey`). With neither, the window has the live lens.
+- Theme, wallpaper, window size or a lost graphics context make the picture stale: the live lens takes over until closing.
+- `html[data-holding]` stops the wallpaper from the press until the window is up, so the picture and the page agree.
+- A window never loses its frost while a pill slides in it: `:has([data-lg-on]):not(.lg-sheet)`.
+- `kit.light()` follows the pointer on everything but windows. Their light does not move, yet each was restyled with
+  every mouse move.
+- Settings, Updates, seven clicks on the version: the **Performance** page (`components/settings/PerformancePage.tsx`,
+  `lib/glass/perf.ts`). It times the two windows, compares picture, live and the old way, and switches parts off.
+
+To measure a change here, compare opening, resting, mouse, clicking and closing with the old glass and with none at all.
+Close to none is the bar. Software drawing on a build machine shows the order of things, not a real card's figures.
