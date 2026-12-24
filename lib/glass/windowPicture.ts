@@ -19,8 +19,11 @@ export interface PagePicture { width: number; height: number; data: Uint8Array; 
 
 /** The windows drawn this way. */
 export const PICTURED = '[data-sheet], [data-settings-window]';
-/** How long a window that is ready to open waits for its picture (ms). */
-const WAIT = 220;
+/**
+ * How long a window that is ready to open waits for its picture (ms), when there is no earlier one to use. Rarely all of
+ * it, and then once: a late start is over at once, a live lens is slow for as long as the window is open.
+ */
+const WAIT = 500;
 /** The same, when the last picture taken would do too (ms). */
 const BRIEFLY = 60;
 /** A picture older than this shows another moment (ms). */
