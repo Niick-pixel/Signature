@@ -1820,7 +1820,7 @@ await check('New trade opens as a glass drop from its button, the window is glas
   // Closing: back into the button, and on to the screen it came from.
   await page.locator('[data-sheet] button:has-text("Trade without a plan")').click({ timeout: 2000 }).catch(() => {});
   await page.waitForTimeout(300);
-  await page.locator('[data-sheet] button:has-text("Close")').first().click();
+  await page.locator('[data-new-trade]:visible').first().click();
   await page.waitForSelector('[data-glass-drop="close"]', { state: 'attached', timeout: 4000 });
   await page.waitForURL(/\/dashboard/, { timeout: 8000 });
   await page.waitForFunction(() => !document.querySelector('[data-glass-drop]'), null, { timeout: 6000 });
@@ -1830,7 +1830,7 @@ await check('New trade opens as a glass drop from its button, the window is glas
     await page.waitForSelector('[data-sheet]', { timeout: 6000 });
     await page.waitForFunction(() => !document.querySelector('[data-glass-drop]'), null, { timeout: 8000 });
     await page.locator('[data-sheet] button:has-text("Trade without a plan")').click({ timeout: 1000 }).catch(() => {});
-    await page.locator('[data-sheet] button:has-text("Close")').first().click();
+    await page.locator('[data-new-trade]:visible').first().click();
     await page.waitForURL(/\/dashboard/, { timeout: 8000 });
     await page.waitForSelector('[data-capture-root]', { state: 'detached', timeout: 6000 });
   }
@@ -1908,11 +1908,11 @@ await check('Dialogs and menus open as glass drops out of what opened them, and 
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Tabs move as a liquid drop (front first, stretched, landing on the compositor), and every control is glass with Liquid', async () => {
+await check('Tabs glide like the Study pill (no stretch, landing on the compositor), and every control is glass with Liquid', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/dashboard`);
   await page.waitForTimeout(1000);
-  // The title bar pill: a spring-sampled transform move, stretched wider than either tab on the way.
+  // The title bar pill: a spring-sampled transform move from the last tab, never stretched wider than the two tabs are.
   await page.locator('header.titlebar-drag a[href="/calendar"]').first().click();
   const move = await page.waitForFunction(() => {
     const pill = document.querySelector('header.titlebar-drag a [data-liquid]');
@@ -1920,9 +1920,9 @@ await check('Tabs move as a liquid drop (front first, stretched, landing on the 
     if (!a) return null;
     const kf = a.effect.getKeyframes();
     const sx = kf.map((k) => Number(/scale\(([\d.]+)/.exec(k.transform)?.[1] ?? 1));
-    return { n: kf.length, widest: Math.max(...sx), end: kf.at(-1).transform };
+    return { n: kf.length, widest: Math.max(...sx) / Math.max(1, sx[0]), away: Math.abs(parseFloat(/translate\((-?[\d.]+)/.exec(kf[0].transform)?.[1] ?? 0)), end: kf.at(-1).transform };
   }, null, { timeout: 5000, polling: 'raf' }).then((h) => h.jsonValue());
-  expect(move.n > 20 && move.widest > 1.3 && /^translate\(0(\.0+)?px, 0(\.0+)?px\) scale\(1(\.0+)?, 1(\.0+)?\)$/.test(move.end), `the tab pill moves as a drop: ${JSON.stringify(move)}`);
+  expect(move.n > 20 && move.away > 20 && move.widest < 1.05 && /^translate\(0(\.0+)?px, 0(\.0+)?px\) scale\(1(\.0+)?, 1(\.0+)?\)$/.test(move.end), `the tab pill glides: ${JSON.stringify(move)}`);
   // A Segmented pill does the same.
   await page.locator('[data-new-trade]:visible').first().click();
   await page.waitForFunction(() => document.querySelector('[data-sheet]') && !document.querySelector('[data-glass-drop]'), null, { timeout: 10000 });
@@ -3583,24 +3583,26 @@ await check('Settings: the chosen category sits above its neighbours, so its gla
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('Which trades: the chosen world is a glass pill that slides to the next one, in one colour all the way', async () => {
+await check('Which trades: the chosen world is a glass pill that slides to the next one, clear on the way and the same frost where it lands', async () => {
   const { page, errors } = await open({ width: 1920, height: 1040 }, { nav: 'top', glassStyle: 'liquid', dashWorld: 'all', dashAccounts: [] });
   await page.goto(`${BASE}/dashboard`);
   await page.waitForSelector('[data-bar-world="all"] > [data-pill]');
   await page.waitForTimeout(800);
   const seen = await page.evaluate(async () => {
-    const out = [], strip = document.querySelector('[data-bar-world="all"]').parentElement;
+    const strip = document.querySelector('[data-bar-world="all"]').parentElement;
     // It is lifted (data-lg-rest gone) for as long as it slides, however few frames this machine draws of it.
+    const fill = () => { const g = getComputedStyle(strip.querySelector('[data-pill]')); return g.backgroundImage + g.backgroundColor; };
+    const before = fill();
     let slid = false;
     new MutationObserver(() => { slid ||= !!strip.querySelector('[data-pill]:not([data-lg-rest])'); }).observe(strip, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-lg-rest'], attributeOldValue: true });
     document.querySelector('[data-bar-world="backtest"]').click();
-    for (const t0 = performance.now(); performance.now() - t0 < 1500;) {
-      await new Promise((r) => requestAnimationFrame(r));
-      const p = strip.querySelector('[data-pill]'); if (p) out.push(getComputedStyle(p).backgroundImage + getComputedStyle(p).backgroundColor);
-    }
-    return { slid, fills: new Set(out).size, home: strip.querySelector('[data-pill]').parentElement.dataset.barWorld };
+    const landed = () => slid && strip.querySelector('[data-bar-world="backtest"] > [data-pill][data-lg-rest]');
+    for (const t0 = performance.now(); performance.now() - t0 < 6000 && !landed();) await new Promise((r) => requestAnimationFrame(r));
+    // It frosts over as it lands, in a third of a second (longer on a slow machine).
+    for (const t0 = performance.now(); performance.now() - t0 < 4000 && !(landed() && fill() === before);) await new Promise((r) => setTimeout(r, 100));
+    return { slid, before, after: fill(), home: strip.querySelector('[data-pill]').parentElement.dataset.barWorld };
   });
-  expect(seen.slid && seen.fills === 1 && seen.home === 'backtest', JSON.stringify(seen));
+  expect(seen.slid && seen.before === seen.after && seen.home === 'backtest', JSON.stringify(seen));
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
@@ -3811,7 +3813,7 @@ await check('Buttons are one family on every tab: a capsule of the same few size
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('New trade opens over the screen you are on: its tab and switches stay, the button says Close and closes, the clock moves by itself', async () => {
+await check('New trade opens over the screen you are on: its switches stay, no tab is lit until it closes, the button says Close and closes, the clock moves by itself', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => localStorage.setItem('signature.lastAccount', 'Backtest (FX Replay)'));
   await page.goto(`${BASE}/dashboard`);
@@ -3819,7 +3821,7 @@ await check('New trade opens over the screen you are on: its tab and switches st
   const button = page.locator('[data-new-trade]:visible').first();
   await button.click();
   await page.waitForSelector('[data-capture-root] [data-sheet]:not([data-glass-drop])', { timeout: 10000 });
-  expect(await page.locator('[data-tab="/dashboard"][aria-current="page"]').count() === 1, 'the tab under it stays lit');
+  expect(await page.locator('[data-tab][aria-current="page"]').count() === 0, 'no tab is lit while it is open');
   expect(await page.locator('[data-bar-accounts]:visible').count() === 1, 'the switches stay');
   expect(await button.getAttribute('aria-label') === 'Close New trade', 'the button is Close');
   // With a replay under way and no day locked, the clock waits for this answer; and only a timed account has a ring.
@@ -3834,6 +3836,7 @@ await check('New trade opens over the screen you are on: its tab and switches st
   await button.click();
   await page.waitForFunction(() => location.pathname === '/dashboard' && !document.querySelector('[data-capture-root] [data-sheet]'), null, { timeout: 8000 });
   expect(await button.getAttribute('aria-label') === null, 'and New trade again');
+  await page.waitForSelector('[data-tab="/dashboard"][aria-current="page"]', { timeout: 4000 });
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
