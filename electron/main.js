@@ -16,6 +16,14 @@ const { resolveInstalled, writeLocation, copyJournal, journalFolderIn, isJournal
 const { setupUpdates } = require('./updater');
 const { isSafeExternal } = require('./safe-external');
 
+/*
+  Liquid glass is drawn by the graphics card. On a computer with two, Windows gives a small app the weak one unless it
+  asks; pages are painted on the card too, with room for the long ones. Memory (RAM) plays no part in how smooth it is.
+*/
+app.commandLine.appendSwitch('force_high_performance_gpu');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('force-gpu-mem-available-mb', '1024');
+
 const isDev = !app.isPackaged;
 const ROOT = path.join(__dirname, '..');
 

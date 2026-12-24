@@ -494,3 +494,17 @@ colours resolve to the card's own, so a component needs no second version.
 
 Contrast is measured on real pixels: a picture with the text hidden, then each text's colour against the lightest and darkest
 of what lies behind it. 4.5:1 is the floor.
+
+## Cards are drawn, not blurred live
+
+A card's look is the same, but no card has a `backdrop-filter` of its own any more. Twenty or more live blurs, about six
+screenfuls, were done again on every frame anything moved, and a card inside a fading screen had nothing to blur, so it
+went clear and then solid on every tab switch. `lib/glass/cardGlass.ts` blurs the wallpaper once, at a sixteenth of its
+size, and each `.lg-card` and page track shows its piece on a small canvas (`[data-card-glass]`, first child, marked
+`[data-drawn]`). Without the engine (Classic, Solid, high contrast) the old rules stand.
+
+Three habits that keep it fast:
+
+- Live glass is for the bars, buttons and windows. A new card needs nothing: the engine finds it.
+- Nothing with glass in it fades. `lib/nav.ts` (`fadeParts`) fades the pieces round the glass, and each glass by itself.
+- No animation runs for good over or under a window: each frame of it redraws that window's lens. Pings and glows end.

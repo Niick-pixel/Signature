@@ -886,7 +886,8 @@ header nav[data-tabs]::-webkit-scrollbar { display: none; }
   0% { transform: scale(1); opacity: 0.55; }
   80%, 100% { transform: scale(2.4); opacity: 0; }
 }
-.checkin-ping { animation: checkin-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+/* A few times, then it rests: without an end it kept the whole window drawing for as long as the app was open. */
+.checkin-ping { animation: checkin-ping 2.4s cubic-bezier(0, 0, 0.2, 1) 6 forwards; }
 [data-reduce-motion='true'] .checkin-ping { animation: none; opacity: 0; }
 /* Motion follows Settings → Reduce motion only (html[data-reduce-motion]), not the OS: Windows reports "reduce" whenever its animation effects are off. */
 
@@ -1074,7 +1075,7 @@ html[data-today-open='true'] .signature-enter { padding-right: calc(19rem + 1rem
   20%, 60%, 100% { box-shadow: 0 0 0 1.5px rgb(var(--outcome-loss) / 0.5), 0 0 0 0 rgb(var(--outcome-loss) / 0); background-color: transparent; }
 }
 .need-pulse, .need-flash { border-radius: calc(14px * var(--rk)); }
-.need-pulse { animation: need-pulse 1.6s ease-in-out infinite; }
+.need-pulse { animation: need-pulse 1.6s ease-in-out 4 forwards; }
 .need-flash { animation: need-flash 1.5s ease-in-out 1 forwards; }
 html[data-reduce-motion='true'] .need-pulse { animation: none; box-shadow: 0 0 0 2px rgb(var(--amber) / 0.85); }
 html[data-reduce-motion='true'] .need-flash { animation: none; box-shadow: 0 0 0 2.5px rgb(var(--outcome-loss) / 0.95); }
@@ -1107,7 +1108,8 @@ html[data-reduce-motion='true'] .need-flash { animation: none; box-shadow: 0 0 0
   border-radius: inherit;
   pointer-events: none;
   box-shadow: 0 0 0 1.5px rgb(var(--need) / 0.85), 0 0 12px 1px rgb(var(--need) / 0.35);
-  animation: need-breathe 2.6s ease-in-out infinite;
+  /* One breath to be noticed, then it stays lit: breathing for good had the whole window's glass drawn again on every frame. */
+  opacity: 0.85; animation: need-breathe 2.6s ease-in-out 1;
   will-change: opacity;
 }
 /* A text box with its counter under it: the glow sits on the box, not around the counter too. */
@@ -1715,8 +1717,8 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 :root[data-glass='liquid'] [data-tab-capsule]:has(> [data-strip-glass][data-lg-on]) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 /* With the tabs on top nothing on the bar is bare text: the page runs under it as it is, and the capsules bend it sharp. */
 html[data-rail='off'][data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) header.titlebar-drag::before {
-  /* Only the name is bare: a soft patch behind it, ending before the first capsule. */
-  right: auto; width: 122px; backdrop-filter: blur(9px); background: color-mix(in srgb, var(--bg) 50%, transparent);
+  /* Only the name is bare: what scrolls under it is blurred there, with no colour of its own (it read as a grey box). */
+  right: auto; width: 122px; backdrop-filter: blur(9px); background: none;
   mask: linear-gradient(to right, #000 76%, transparent), linear-gradient(to bottom, #000 70%, transparent); mask-composite: intersect;
 }
 /* New trade is the one tinted glass button on a screen; every other main button is clear glass with a bold name. */
@@ -1775,20 +1777,48 @@ html[data-glass='liquid'] [data-pill='bar'].lg { backdrop-filter: var(--lg-lens)
 }
 :root[data-glass='liquid'][data-mode='dark'] [data-pill]::before { opacity: .45; }
 [data-settings-cat] > [data-pill].lg[data-lg-sel]:not(.lg-tint) { border-radius: 10px; }
+/*
+  THE LIT EDGE of the bars and buttons: a light that fades along the edge, not a white line round it. The kit follows the
+  pointer with it; a window's stays put, because one that size was painted again with every movement of the mouse.
+*/
+html[data-glass='liquid'] .lg:not(.lg-sheet, [data-pill])::before {
+  background: conic-gradient(from var(--lg-angle), rgb(255 255 255 / .6), rgb(255 255 255 / .24) 13%, rgb(255 255 255 / .06) 32%, rgb(255 255 255 / .34) 50%, rgb(255 255 255 / .06) 68%, rgb(255 255 255 / .24) 87%, rgb(255 255 255 / .6));
+}
+html[data-glass='liquid'] .lg[data-on='light']:not(.lg-sheet, [data-lg-sel]) {
+  box-shadow: 0 10px 26px rgb(20 30 60 / .14), 0 2px 5px rgb(20 30 60 / .1), inset 0 0 0 .5px rgb(20 30 60 / .14), inset 0 1px 2px rgb(255 255 255 / .42), inset 0 -7px 12px -8px rgb(20 30 60 / .24), inset 0 0 14px rgb(255 255 255 / .2) !important;
+}
+/* New trade: the light is its own colour made lighter, and lies on its real edge (a button has a hairline border outside it). */
+html[data-glass='liquid'] .lg.lg-tint:not(.lg-sheet) { box-shadow: 0 8px 20px color-mix(in srgb, var(--tint) 26%, transparent), 0 2px 5px rgb(20 30 60 / .14), inset 0 0 12px rgb(255 255 255 / .1) !important; }
+html[data-glass='liquid'] .lg.lg-tint:not(.lg-sheet)::before { background: conic-gradient(from var(--lg-angle), rgb(255 255 255 / .5), rgb(255 255 255 / .2) 13%, rgb(255 255 255 / .08) 32%, rgb(255 255 255 / .28) 50%, rgb(255 255 255 / .08) 68%, rgb(255 255 255 / .2) 87%, rgb(255 255 255 / .5)); }
+html[data-glass='liquid'] .lg.bar-ctl::before { inset: -1px; }
+html[data-glass='liquid'] .lg.lg-sheet { --lg-angle: -45deg !important; --lg-x: 50% !important; --lg-y: 0px !important; }
+/* A strip changing width (BarSwitches): frost until it has its size. */
+html[data-glass='liquid'] .lg[data-lg-sizing] { --lg-lens: blur(8px) saturate(1.4) !important; }
+/* New trade's button while its window is open: Close, the plus turned to a cross. The words share one place, so it never changes size. */
+[data-new-words] > * { grid-area: 1 / 1; text-align: center; transition: opacity .28s ease, transform .36s cubic-bezier(.22, 1, .36, 1); }
+[data-new-words] > :last-child { opacity: 0; transform: translateY(7px); }
+[data-new-trade][data-closes] [data-new-words] > :first-child { opacity: 0; transform: translateY(-7px); }
+[data-new-trade][data-closes] [data-new-words] > :last-child { opacity: 1; transform: none; }
+[data-new-plus] { transition: transform .42s cubic-bezier(.34, 1.4, .64, 1); }
+[data-new-trade][data-closes] [data-new-plus] { transform: rotate(135deg); }
+/* Words lying straight on a wallpaper are darker than on paper: it can be any grey in between. */
+:root[data-glass='liquid'][data-wallpaper]:not([data-mode='dark']) [data-titlebar-space] + * { --text-dim: color-mix(in srgb, var(--text) 86%, transparent); --text-faint: color-mix(in srgb, var(--text) 80%, transparent); }
+:root[data-glass='liquid'] [data-titlebar-space] + * [data-strip] .bar-ctl:not([data-bar='primary']) { color: var(--text); }
 /* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
 html[data-glass='liquid'] .lg.lg-sheet { --lg-lens: blur(6px) saturate(1.4); }
 html[data-glass='liquid'] .lg:is([data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
 /* Scrolled or pressed, a window is its own frost for that moment (LiquidEngine, data-lg-quiet): the same blur as its lens, so only the rim's bend rests. */
 html[data-glass='liquid'] .lg.lg-sheet[data-lg-quiet] { --lg-lens: blur(18px) saturate(1.4) !important; }
 /* What pulses on the page holds still under an open window. */
-html[data-under-window] :is(main, header) :is(.checkin-ping, .need-pulse) { animation-play-state: paused; }
+html[data-under-window] :is([data-titlebar-space] + *, header) :is(.checkin-ping, .need-pulse) { animation-play-state: paused; }
 /* Bigger than the screen: no frost in flight (lib/glass/dropPlayer, flyClear). */
 html[data-glass='liquid'] .lg[data-glass-drop][data-fly-clear] { --lg-lens: none !important; --lg-fill: color-mix(in srgb, var(--bg-raised) 72%, transparent); }
 /*
   A big window in flight has no drawn rim and no ground of its own: both were painted again at its full size on every frame,
   which is what made New trade and the planner stutter while small menus flew. Its fill carries the ground; the rim fades in as it lands.
 */
-html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop] { --lg-fill: color-mix(in srgb, var(--bg-raised) 84%, transparent); }
+/* Nor a blur: under a fill this solid it is hardly seen, and it was most of what each frame of the flight cost. */
+html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop] { --lg-fill: color-mix(in srgb, var(--bg-raised) 97%, transparent); --lg-lens: none !important; }
 html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::before, html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::after { display: none; }
 html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu):not([data-glass-drop])::before { animation: rim-in .3s ease-out; }
 @keyframes rim-in { from { opacity: 0; } }
@@ -1869,8 +1899,20 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 /* The rim under the pointer is a little brighter; the card stays where it is. */
 .lg-card::before { transition: background-color .3s; }
 @media (hover: hover) { :root[data-glass='liquid'] .lg-card:hover::before { background-color: rgb(255 255 255 / .4); } }
-/* Under an open window a card shows a picture of the wallpaper behind it, blurred the same way, instead of blurring it on every frame (lib/glass/pageStill). */
-:root[data-glass='liquid'] .lg-card[data-held]:not(.lg) { backdrop-filter: none; background: var(--card-fill), var(--page-still) var(--still-at) no-repeat; }
+/*
+  A card's glass is drawn, not blurred (lib/glass/cardGlass): the wallpaper, blurred once for all of them, its own piece of
+  it on a tiny canvas under everything in the card. The tint and the light on its inner edge lie on that.
+*/
+:root { --card-inner: inset 0 0 0 .5px rgb(20 30 60 / .1), inset 0 2px 3px rgb(255 255 255 / .85), inset 0 -8px 14px -8px rgb(20 30 60 / .16), inset 0 0 22px rgb(255 255 255 / .28); }
+:root[data-mode='dark'] { --card-inner: inset 0 1px 2px rgb(255 255 255 / .22), inset 0 0 24px rgb(255 255 255 / .05); }
+:root[data-glass='liquid'] [data-drawn] { isolation: isolate; background: transparent !important; backdrop-filter: none !important; }
+[data-card-glass] { position: absolute !important; inset: 0; z-index: -1; margin: 0 !important; border: 0 !important; border-radius: inherit; overflow: hidden; pointer-events: none; }
+[data-card-glass] > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-card-glass]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--card-fill); box-shadow: var(--card-inner); }
+.lg-card[data-quiet] > [data-card-glass]::after { box-shadow: none; }
+@media print { [data-card-glass] { display: none; } }
+/* A row of choices lying straight on the page (Study's tabs, the Path's) is the same glass, or its words sit on the bare wallpaper. */
+:root[data-glass='liquid'] [data-track][data-drawn] { --text-dim: var(--card-soft); --text: var(--card-ink); box-shadow: 0 6px 18px rgb(20 30 60 / .1) !important; }
 /* Never a card in a card, nor in a window: there it is a dip. */
 :root[data-glass='liquid'] :is(.lg-card, .lg-sheet, [role='dialog']) .lg-card { background: var(--card-inset); backdrop-filter: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), inset 0 1px 3px rgb(20 30 60 / .08); }
 :root[data-glass='liquid'] :is(.lg-card, .lg-sheet, [role='dialog']) .lg-card::before { display: none; }

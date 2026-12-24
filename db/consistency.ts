@@ -8,9 +8,21 @@ import { reviewInputs } from './review';
 import { isBacktest, isReal, isTaken } from '../lib/domain';
 import { prepProgress } from '../lib/prep';
 import { dayBreaksByTrade, planBreaks } from '../lib/review';
+import { breakOn, parseBreaks, type Break } from '../lib/daysOff';
 import { addDays, dayRings, fairStreak, mondayOf, weekReport, type DayInput, type DayRings, type Streak, type WeekReport } from '../lib/consistency';
 
 const REST_KEY = 'consistency_rest_day';
+const OFF_KEY = 'consistency_days_off';
+
+/** The breaks you marked (lib/daysOff). Kept with the settings, so they are in every backup and export. */
+export function getBreaks(): Break[] {
+  const row = getDb().prepare('SELECT value FROM app_settings WHERE key = ?').get(OFF_KEY) as { value: string } | undefined;
+  try { return parseBreaks(row ? JSON.parse(row.value) : []); } catch { return []; }
+}
+export function setBreaks(next: Break[]): Break[] {
+  getDb().prepare('INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(OFF_KEY, JSON.stringify(next));
+  return getBreaks();
+}
 
 export function getRestDay(): boolean {
   const row = getDb().prepare('SELECT value FROM app_settings WHERE key = ?').get(REST_KEY) as { value: string } | undefined;
@@ -56,27 +68,33 @@ export function dayInputs(to: string): { inputs: Map<string, DayInput>; earliest
 }
 
 const blank = (day: string): DayInput => ({ day, checkedIn: false, prepSteps: 0, trades: 0, broke: 0, unfinished: 0, reviewed: false });
+/** A day's inputs, with the break it lies in. */
+const reader = (inputs: Map<string, DayInput>, breaks: readonly Break[]) => (d: string): DayInput => ({ ...(inputs.get(d) ?? blank(d)), off: breakOn(breaks, d) });
 
-export interface ProcessOverview { today: DayRings; days: DayRings[]; streak: Streak; restDay: boolean; /** The first day with any record. */ earliest: string }
+export interface ProcessOverview { today: DayRings; days: DayRings[]; streak: Streak; restDay: boolean; /** The first day with any record. */ earliest: string; /** The breaks you marked. */ breaks: Break[] }
 
 /** Today's rings, the days from `from` to `today`, and the fair streak of fully closed days. */
 export function processOverview(today: string, from: string = addDays(today, -41)): ProcessOverview {
   const { inputs, earliest } = dayInputs(today);
-  const ringsOf = (d: string) => dayRings(inputs.get(d) ?? blank(d));
+  const breaks = getBreaks();
+  const read = reader(inputs, breaks);
+  const ringsOf = (d: string) => dayRings(read(d));
   const restDay = getRestDay();
   const days: DayRings[] = [];
   for (let d = from; d <= today; d = addDays(d, 1)) days.push(ringsOf(d));
-  const streak = fairStreak((d) => (d < earliest ? null : ringsOf(d).closed), today, { tradingOnly: true, restDay }, earliest);
-  return { today: ringsOf(today), days, streak, restDay, earliest };
+  const streak = fairStreak((d) => (d < earliest ? null : ringsOf(d).closed), today, { tradingOnly: true, restDay, off: (d) => dayRings(read(d)).holiday !== null }, earliest);
+  return { today: ringsOf(today), days, streak, restDay, earliest, breaks };
 }
 
 /** The Sunday report for the week starting `monday` (and the one before, to compare). */
 export function consistencyWeek(monday: string, today: string): WeekReport & { streak: Streak } {
   const m = mondayOf(monday);
   const { inputs, earliest } = dayInputs(today);
+  const breaks = getBreaks();
+  const read = reader(inputs, breaks);
   const list: DayInput[] = [];
-  for (let d = addDays(m, -7); d < addDays(m, 7) && d <= today; d = addDays(d, 1)) list.push(inputs.get(d) ?? blank(d));
-  const ringsOf = (d: string) => dayRings(inputs.get(d) ?? blank(d));
-  const streak = fairStreak((d) => (d < earliest ? null : ringsOf(d).closed), today, { tradingOnly: true, restDay: getRestDay() }, earliest);
+  for (let d = addDays(m, -7); d < addDays(m, 7) && d <= today; d = addDays(d, 1)) list.push(read(d));
+  const ringsOf = (d: string) => dayRings(read(d));
+  const streak = fairStreak((d) => (d < earliest ? null : ringsOf(d).closed), today, { tradingOnly: true, restDay: getRestDay(), off: (d) => dayRings(read(d)).holiday !== null }, earliest);
   return { ...weekReport(m, list), streak };
 }

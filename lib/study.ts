@@ -40,13 +40,13 @@ export interface StudyTotals {
   blocks: Array<{ id: string; minutes: number; topic: string | null; at: string }>;
 }
 
-export function studyTotals(sessions: ReadonlyArray<Pick<StudySession, 'day' | 'minutes'> & Partial<Pick<StudySession, 'id' | 'topic' | 'created_at'>>>, today: string, goal: number, restDay = false, cap = 0): StudyTotals {
+export function studyTotals(sessions: ReadonlyArray<Pick<StudySession, 'day' | 'minutes'> & Partial<Pick<StudySession, 'id' | 'topic' | 'created_at'>>>, today: string, goal: number, restDay = false, cap = 0, off?: (day: string) => boolean): StudyTotals {
   const per = new Map<string, number>();
   for (const s of sessions) per.set(s.day, (per.get(s.day) ?? 0) + s.minutes);
   const met = (d: string) => (per.get(d) ?? 0) >= Math.max(1, goal);
   // Fair streak (lib/consistency): with the rest day on, one missed day a week is forgiven.
   const first = [...per.keys()].sort()[0] ?? today;
-  const { current: streak, best } = fairStreak(met, today, { tradingOnly: false, restDay }, first < today ? first : today);
+  const { current: streak, best } = fairStreak(met, today, { tradingOnly: false, restDay, off }, first < today ? first : today);
   const monday = mondayOf(today);
   const days = Array.from({ length: 7 }, (_, i) => { const day = addDays(monday, i); return { day, minutes: Math.round(per.get(day) ?? 0) }; });
   const max = Math.max(goal, cap || goal);

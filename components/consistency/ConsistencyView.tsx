@@ -13,6 +13,8 @@ import { localDay } from '@/lib/day';
 import { springSoft, stagger } from '@/lib/motion';
 import { RINGS, addDays, mondayOf, type DayRings, type RingId, type Streak, type WeekReport } from '@/lib/consistency';
 import { marketHoliday } from '@/lib/marketHolidays';
+import { breakOn, type Break } from '@/lib/daysOff';
+import { DaysOff } from './DaysOff';
 import { RING_COLOR, RING_LIGHT, Rings } from './Rings';
 
 type Report = WeekReport & { streak: Streak };
@@ -37,13 +39,14 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
   const [monday, setMonday] = useState(() => mondayOf(initialWeek ?? today));
   const [report, setReport] = useState<Report | null>(null);
   const [restDay, setRestDay] = useState<boolean | null>(null);
+  const [breaks, setBreaks] = useState<Break[]>([]);
 
   const load = useCallback(() => {
     fetch(`/api/consistency?today=${today}&week=${monday}`).then((r) => r.json()).then(setReport).catch(() => {});
   }, [today, monday]);
   useEffect(() => { load(); }, [load]);
   useLive(load, { ignore: ['/api/consistency'] });
-  useEffect(() => { fetch(`/api/consistency?today=${today}&from=${today}`).then((r) => r.json()).then((d) => setRestDay(Boolean(d.restDay))).catch(() => {}); }, [today]);
+  useEffect(() => { fetch(`/api/consistency?today=${today}&from=${today}`).then((r) => r.json()).then((d) => { setRestDay(Boolean(d.restDay)); setBreaks(d.breaks ?? []); }).catch(() => {}); }, [today]);
 
   const toggleRest = async (on: boolean) => {
     setRestDay(on);
@@ -70,7 +73,7 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
     <div data-consistency>
       <InTitleBar
         merged={<MergedHeader title={<>Consistency</>} sub={<>Did you do the process — prep, rules, journal, review — each trading day. Not P&amp;L: a red day with every ring closed is a good day here.
-            Weekends and market holidays never break a streak.</>} data="consistency">
+            Weekends, market holidays and your days off never break a streak.</>} data="consistency">
         {headActions}
         </MergedHeader>}
         inline={<>
@@ -79,7 +82,7 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
           <h1 className="text-[26px] font-semibold tracking-tight">Consistency</h1>
           <p className="mt-1 max-w-[42rem] text-[13px]" style={{ color: 'var(--text-dim)' }}>
             Did you do the process — prep, rules, journal, review — each trading day. Not P&amp;L: a red day with every ring closed is a good day here.
-            Weekends and market holidays never break a streak.
+            Weekends, market holidays and your days off never break a streak.
           </p>
         </div>
         {headActions}
@@ -98,9 +101,9 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
                   className="flex flex-col items-center gap-1.5 rounded-[calc(14px*var(--rk))] py-3"
                   style={{ background: r?.closed ? 'var(--glass-fill-strong)' : 'transparent' }}>
                   <span className="text-[11px] font-medium" style={{ color: 'var(--text-dim)' }}>{WEEKDAY[i]}</span>
-                  {r ? <Rings day={r} size={58} /> : <div className="grid size-[58px] place-items-center text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{future ? '' : 'Market closed'}</div>}
+                  {r ? <Rings day={r} size={58} /> : <div className="grid size-[58px] place-items-center text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{breakOn(breaks, d) && !marketHoliday(d) ? 'Day off' : future ? '' : 'Market closed'}</div>}
                   <span className="text-[10.5px] tabular-nums" style={{ color: 'var(--text-faint)' }}>
-                    {r ? `${r.done}/${r.of}` : future ? fmt(d) : marketNote(d)}
+                    {r ? `${r.done}/${r.of}` : future ? fmt(d) : marketNote(d) || breakOn(breaks, d)}
                   </span>
                   <span className="text-[10px] tabular-nums" style={{ color: 'var(--text-faint)' }} data-day-trades={r?.trades ?? 0}>
                     {r && r.trades ? `${r.trades} trade${r.trades === 1 ? '' : 's'}${r.backtests ? ` · ${r.backtests === r.trades ? 'all' : r.backtests} BT` : ''}` : r ? 'no trades' : ''}
@@ -146,6 +149,7 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
                   hint="One open trading day a week neither adds to nor breaks the streak. Also applies to the study streak." />
               </div>
             )}
+            <DaysOff today={today} breaks={breaks} onChange={(b) => { setBreaks(b); load(); }} />
           </Card>
           <Card>
             <Head title="The one to work on" />
@@ -172,16 +176,16 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
         </div>
       </div></SwapIn>
 
-      <ProcessMonth today={today} />
+      <ProcessMonth today={today} breaks={breaks} />
     </div>
   );
 }
 
-/** A weekday with no rings is a market holiday. */
+/** A weekday with no rings is a market holiday, or a day off. */
 const marketNote = (d: string) => marketHoliday(d) ?? '';
 
 /** The month as rings — the process calendar. */
-function ProcessMonth({ today }: { today: string }) {
+function ProcessMonth({ today, breaks }: { today: string; breaks: Break[] }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [days, setDays] = useState<DayRings[] | null>(null);
   const live = useLiveTick({ ignore: ['/api/consistency'] });
@@ -190,7 +194,7 @@ function ProcessMonth({ today }: { today: string }) {
     const last = addDays(`${addDays(first, 32).slice(0, 7)}-01`, -1);
     const end = last < today ? last : today;
     fetch(`/api/consistency?today=${end}&from=${first}`).then((r) => r.json()).then((d) => setDays(d.days)).catch(() => {});
-  }, [month, today, live]);
+  }, [month, today, live, breaks]);
   const first = `${month}-01`;
   const lead = (new Date(`${first}T12:00:00Z`).getUTCDay() + 6) % 7;
   const len = Number(addDays(`${addDays(first, 32).slice(0, 7)}-01`, -1).slice(8));
@@ -219,10 +223,10 @@ function ProcessMonth({ today }: { today: string }) {
           const weekend = (lead + i) % 7 >= 5;
           return (
             <div key={d} data-process-day={d} className="flex flex-col items-center gap-0.5 rounded-[calc(10px*var(--rk))] py-1.5"
-              title={r?.holiday ?? undefined}
+              title={r?.holiday ?? breakOn(breaks, d) ?? undefined}
               style={{ background: r?.closed && r.tradingDay ? 'var(--glass-fill-strong)' : 'transparent', opacity: weekend || r?.holiday ? 0.8 : 1 }}>
               <span className="tabular-nums" style={{ color: d === today ? 'rgb(var(--accent))' : undefined, fontWeight: d === today ? 600 : undefined }}>{i + 1}</span>
-              {r && r.tradingDay && d <= today ? <Rings day={r} size={30} stroke={3} /> : <span className="size-[30px]">{r?.holiday ? '·' : ''}</span>}
+              {r && r.tradingDay && d <= today ? <Rings day={r} size={30} stroke={3} /> : <span className="grid size-[30px] place-items-center">{!weekend && breakOn(breaks, d) && !marketHoliday(d) ? 'Off' : r?.holiday ? '·' : ''}</span>}
             </div>
           );
         })}

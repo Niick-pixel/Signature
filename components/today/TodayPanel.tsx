@@ -12,6 +12,7 @@ import { openTrade } from '@/components/trade/openTrade';
 import { PropMini } from '@/components/prop/PropMini';
 import { BOARD_SHOWN } from '@/lib/keys';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
+import { marketHoliday } from '@/lib/marketHolidays';
 import { localDay } from '@/lib/day';
 import { RecentForm } from '@/components/stats/RecentForm';
 import { ReadinessShape } from '@/components/shell/ReadinessShape';
@@ -134,7 +135,7 @@ export function TodayPanel() {
                   <Rings day={process.today} size={64} />
                   <div className="min-w-0 flex-1"><RingLegend day={process.today} /></div>
                 </button>
-                {!process.today.tradingDay && <Faint>{process.today.holiday ? `${process.today.holiday} — markets closed.` : 'Not a trading day — the streak waits.'}</Faint>}
+                {!process.today.tradingDay && <Faint>{process.today.holiday ? `${process.today.holiday}: ${marketHoliday(process.today.day) ? 'markets closed' : 'the streak waits'}.` : 'Not a trading day — the streak waits.'}</Faint>}
               </Section>
             )}
             {s.notifications && <TodayNotifications />}

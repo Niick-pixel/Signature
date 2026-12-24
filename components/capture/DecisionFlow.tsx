@@ -17,7 +17,7 @@ import { ShotWithDrawing } from '@/components/drawing/ShotWithDrawing';
 import type { DrawItem } from '@/lib/drawing';
 import { HonestyCard, Rotator, TradeNotes } from './TradeNotes';
 import { ExplanationField } from './ExplanationField';
-import { executionAccount, ACCOUNTS, CAUTION, CONFIDENCES, CloseButton, CloseDialog, DecideButton, FreshButton, HeaderStrip, Key, LAST_ACCOUNT_KEY, LAST_INSTRUMENT_KEY, LETTER_TONE, LOSS, NEUTRAL, RubricRow, SetupContext, Timer, TradeCharts, WIN, confidenceTone, dim, directionTone, faint, localNow, noop, pad, read, write, type Keep } from './DecideParts';
+import { useSeconds, executionAccount, ACCOUNTS, CAUTION, CONFIDENCES, CloseButton, CloseDialog, DecideButton, FreshButton, HeaderStrip, Key, LAST_ACCOUNT_KEY, LAST_INSTRUMENT_KEY, LETTER_TONE, LOSS, NEUTRAL, RubricRow, SetupContext, Timer, TradeCharts, WIN, confidenceTone, dim, directionTone, faint, localNow, noop, pad, read, write, type Keep } from './DecideParts';
 import { CustomDecideStep, LockedCustomStep1 } from './CustomDecide';
 import { AnswerLines, RubricSwitch } from './CustomSteps';
 import { gradeCustom, type CustomRubric } from '@/lib/customRubric';
@@ -132,7 +132,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher, imported }: { imported: 
   const { prefs } = usePreferences();
   // The clock starts the moment the form opens.
   const [startedAt, setStartedAt] = useState(() => Date.now());
-  const [now, setNow] = useState(() => Date.now());
+  const now = useSeconds(startedAt);
   const [carry] = useState(() => (typeof window === 'undefined' ? null : readCarry()));
   useEffect(() => { clearCarry(); }, []);
 
@@ -221,12 +221,6 @@ function DecideStep({ onSaved, onFresh, keep, switcher, imported }: { imported: 
   }, [gate]);
   const c = clock(startedAt, gate || planning ? startedAt : now, limit);
   const expired = timed && c.expired;
-
-  // A tenth of a second is fine enough for a clock read in whole seconds.
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 100);
-    return () => window.clearInterval(id);
-  }, []);
 
   // Demo and Live: the morning plan's scenario for this direction, pre-selected. Backtests: always chosen by hand.
   const [plans, setPlans] = useState<{ aDir: string | null; bDir: string | null; aLine: string | null; bLine: string | null } | null>(null);

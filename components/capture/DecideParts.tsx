@@ -91,18 +91,34 @@ export function Key({ k }: { k: string }) {
   return <span className="rounded-[5px] border px-1 py-px text-[9.5px] font-medium tabular-nums" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }}>{k}</span>;
 }
 
+/**
+ * The time, once a second, on the seconds of a clock that began at `from`. The form read it ten times a second, and drew
+ * the whole window again each time; the ring also began its own movement again each time, and so stood still.
+ */
+export function useSeconds(from: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    let id = 0;
+    const tick = () => { const n = Date.now(); setNow(n); id = window.setTimeout(tick, 1004 - ((((n - from) % 1000) + 1000) % 1000)); };
+    tick();
+    return () => window.clearTimeout(id);
+  }, [from]);
+  return now;
+}
+
 export function Timer({ timed, left, elapsed, limit, tone, expired, over }: {
   timed: boolean; left: number; elapsed: number; limit: number; tone: 'calm' | 'amber' | 'red'; expired: boolean; over: number;
 }) {
   const color = !timed ? 'var(--text-dim)' : expired || tone === 'red' ? 'rgb(var(--grade-f))' : tone === 'amber' ? 'rgb(var(--grade-b))' : 'var(--text)';
-  const share = timed ? left / limit : 1;
+  // Where it will be a second from now: the ring takes that second to get there, in small steps.
+  const share = timed ? Math.max(0, Math.ceil(left) - 1) / limit : 1;
   const R = 26; const C = 2 * Math.PI * R;
   return (
     <div className="flex items-center gap-2.5" data-timer={timed ? (expired ? 'expired' : tone) : 'untimed'}>
       <div className="relative size-[64px]">
         <svg viewBox="0 0 64 64" className="size-full -rotate-90" aria-hidden>
           <circle cx="32" cy="32" r={R} fill="none" stroke={expired ? 'rgb(var(--grade-f) / 0.35)' : 'var(--glass-stroke)'} strokeWidth="5" />
-          {timed && !expired && <circle cx="32" cy="32" r={R} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${share * C} ${C}`} style={{ transition: 'stroke-dasharray 100ms linear, stroke 200ms' }} />}
+          {timed && !expired && <circle cx="32" cy="32" r={R} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${share * C} ${C}`} style={{ transition: 'stroke-dasharray 1s steps(4, end), stroke 200ms' }} />}
         </svg>
         <span className={`absolute inset-0 grid place-items-center font-semibold tabular-nums ${expired ? 'text-[18px]' : 'text-[24px]'}`} style={{ color }} data-seconds>
           {timed ? (expired ? `+${Math.floor(over)}` : Math.ceil(left)) : Math.floor(elapsed)}

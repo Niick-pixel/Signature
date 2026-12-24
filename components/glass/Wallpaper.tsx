@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
+import { useScreenPath } from '@/components/shell/useScreenPath';
 import { localDay } from '@/lib/day';
 import { nyMinuteAt } from '@/lib/localTime';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
@@ -16,12 +16,14 @@ import {
 import { loadKit } from '@/lib/glass/kitSurface';
 import { FRAGMENT, type Form } from '@/lib/glass/wallpaperShaders';
 import { linkForm as link } from '@/lib/glass/wallpaperStill';
-import { WALLPAPER_DRAW } from '@/lib/glass/pageStill';
+import { WALLPAPER_DRAW, wallpaperDrawn } from '@/lib/glass/cardGlass';
 
 /** One turn into the next (Ribbon & Waves). */
 const FADE_MS = 1800;
 /** How long a wallpaper chosen in Settings moves before it rests under the window (ms). */
 const SHOW_MS = 5000;
+/** Frames a second while another program is in front. */
+const AWAY_FPS = 6;
 
 /**
  * The living wallpaper behind the screens (lib/glass/wallpaper), for the liquid glass to bend. One WebGL
@@ -31,7 +33,6 @@ const SHOW_MS = 5000;
  * it is a still wash of the same colours.
  */
 export function Wallpaper() {
-  const path = usePathname();
   const { prefs } = usePreferences();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [kind, setKind] = useState<Kind>('plain');
@@ -52,8 +53,7 @@ export function Wallpaper() {
   }, []);
 
   // The New trade window opens over the screen you were on: keep that screen's wallpaper under it.
-  const [base, setBase] = useState(path);
-  if (path !== '/new' && path !== base) setBase(path);
+  const base = useScreenPath();
   const own = !!prefs.background && (prefs.bgWhere === 'pages' || base === '/dashboard');
   // High contrast: no wallpaper. The system's Reduce motion holds it still, like the app's own setting.
   const [contrast, setContrast] = useState(false);
@@ -134,7 +134,7 @@ export function Wallpaper() {
       return { c: own ?? themePalette(rgb('--accent'), dark), speed: 1 };
     };
 
-    const gl = el.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+    const gl = el.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'default' });
     const program = gl && link(gl, FRAGMENT[form]);
     let colours = palette(); let colourAt = 0; let bg = ground();
     const wash = () => {
@@ -154,7 +154,8 @@ export function Wallpaper() {
     const began = performance.now();
     let frame = 0; let raf = 0; let last = 0; let lost = false;
     // Where in its wandering it starts: by the clock, so a tab switch or a restart never shows the same opening frame.
-    const t0 = performance.now() - (Date.now() % 3_600_000);
+    // It is its own clock: it stops when the drawing stops, so what comes back is where it was, never a jump.
+    let clock = Date.now() % 3_600_000; let drawnAt = performance.now();
     const size = () => {
       el.width = Math.max(2, Math.round(window.innerWidth * scale));
       el.height = Math.max(2, Math.round(window.innerHeight * scale));
@@ -165,13 +166,15 @@ export function Wallpaper() {
       // The colours are read again now and then: the session moves on.
       if (now - colourAt > 20_000) { colours = palette(); bg = ground(); colourAt = now; }
       gl.uniform2f(u.res, el.width, el.height);
-      gl.uniform1f(u.t, ((now - t0) / 1000) * colours.speed);
+      clock += Math.min(Math.max(now - drawnAt, 0), 250); drawnAt = Math.max(now, drawnAt);
+      gl.uniform1f(u.t, (clock / 1000) * colours.speed);
       gl.uniform1f(u.dark, root.dataset.mode === 'dark' ? 1 : 0);
       gl.uniform3fv(u.g, bg);
       gl.uniform3fv(u.a, hslToUnit(colours.c[0])); gl.uniform3fv(u.b, hslToUnit(colours.c[1])); gl.uniform3fv(u.c, hslToUnit(colours.c[2]));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       frame += 1;
       el.dataset.wallpaperFrame = String(frame);
+      wallpaperDrawn(el);
     };
     /* What a frame really costs: drawn, then waited for. Asked of a few early frames, never all the time. */
     const measured = (now: number) => {
@@ -184,7 +187,8 @@ export function Wallpaper() {
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       // Still while the New trade window is open: nothing should move behind a form you are filling in.
-      if (now - last < 1000 / rate - 2 || root.dataset.capture !== undefined) return;
+      // Slower while another program is in front (your charts): the graphics card is theirs.
+      if (now - last < 1000 / (root.dataset.away !== undefined ? Math.min(rate, AWAY_FPS) : rate) - 2 || root.dataset.capture !== undefined) return;
       // And under any other window: its lens would be drawn again with every frame. A wallpaper just chosen shows itself first.
       if (root.dataset.underWindow !== undefined && now - began > SHOW_MS) return;
       last = now;
@@ -206,7 +210,7 @@ export function Wallpaper() {
     size();
     draw(performance.now());
     start();
-    // Its picture is about to be taken, for the cards under a window (lib/glass/pageStill).
+    // The cards ask for its picture (lib/glass/cardGlass).
     const now = () => draw(last || performance.now());
     window.addEventListener(WALLPAPER_DRAW, now);
     window.addEventListener('resize', resize);

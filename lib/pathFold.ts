@@ -12,3 +12,17 @@ export function foldedSteps(steps: ReadonlyArray<{ status: string }>, wide: read
   for (const row of rows) if (row.every((i) => steps[i].status === 'done')) for (const i of row) out[i] = true;
   return out;
 }
+
+/** What a finished step came to, for its one line: each thing it asked for with its result, then the notes left on it. */
+export function stepResults(step: {
+  progress: ReadonlyArray<{ met: boolean; display: string; criterion: { id: string; kind: string; label: string } }>;
+  manual_state?: Record<string, { note?: string | null } | undefined>; done_note?: string | null;
+}): { label: string; value: string | null }[] {
+  const out: { label: string; value: string | null }[] = step.progress.map((p) => {
+    const note = step.manual_state?.[p.criterion.id]?.note?.trim();
+    if (p.criterion.kind === 'manual') return { label: p.criterion.label, value: p.met ? note || null : 'not confirmed' };
+    return { label: p.criterion.label, value: p.display };
+  });
+  if (step.done_note?.trim()) out.push({ label: step.done_note.trim(), value: null });
+  return out;
+}

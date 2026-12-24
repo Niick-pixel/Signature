@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { addSession, deleteSession, listSessions } from '@/db/study';
 import { studyTotals } from '@/lib/study';
-import { getRestDay } from '@/db/consistency';
+import { breakOn } from '@/lib/daysOff';
+import { getBreaks, getRestDay } from '@/db/consistency';
 import { withAppTime } from '@/db/appTime';
 
 /** GET ?today&goal&max — study time against the daily range: today, this week, the streak, the record, and recent sessions. */
@@ -12,7 +13,8 @@ export async function GET(request: Request) {
   const max = Math.max(goal, Math.min(900, Number(q.get('max')) || goal));
   // A day with no session logged by hand counts its time in the app (db/appTime withAppTime).
   const all = withAppTime(listSessions());
-  return NextResponse.json({ totals: studyTotals(all, today, goal, getRestDay(), max), recent: all.slice(-12).reverse() });
+  const breaks = getBreaks();
+  return NextResponse.json({ totals: studyTotals(all, today, goal, getRestDay(), max, (d) => breakOn(breaks, d) !== null), recent: all.slice(-12).reverse() });
 }
 
 /** POST { day, minutes, note_id?, topic? } — a session from the study timer. */

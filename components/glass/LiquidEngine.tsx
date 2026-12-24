@@ -6,7 +6,7 @@ import { KitSurface, inLab, isWindow, kitReady, kitRole, loadKit } from '@/lib/g
 import { currentTier, onTierChange } from '@/lib/glass/tierStore';
 import { initFlyFrost } from '@/lib/glass/flightWatch';
 import { WINDOW_LIQUID } from '@/lib/glass/dropPlayer';
-import { holdPage, releasePage } from '@/lib/glass/pageStill';
+import { startCardGlass, stopCardGlass } from '@/lib/glass/cardGlass';
 
 /** The windows whose rim bend pauses while you type into them (globals.css, [data-typing]). */
 const TYPED_IN = "[data-sheet], [role='dialog'], [data-settings-window]";
@@ -108,7 +108,12 @@ export function LiquidEngine() {
 
     const resize = new ResizeObserver((entries) => { for (const e of entries) fit(e.target as HTMLElement); });
 
+    // The cards' glass (lib/glass/cardGlass): at every level but the lightest, whose cards are paper.
+    const cards = () => { if (root.dataset.glass === 'liquid' && tier !== 'solid' && !contrast.matches && !plain.matches) startCardGlass(); else stopCardGlass(); };
+    const plain = window.matchMedia('(prefers-reduced-transparency: reduce)');
+
     const scan = () => {
+      cards();
       const want = on() ? new Set(Array.from(document.querySelectorAll<HTMLElement>(TARGETS)).filter((el) => !el.closest('[data-scrollbox]') && ((inLab(el) && !el.matches('button, a')) || (!onStrip(el) && !inWindow(el) && !inCard(el) && !isChoice(el) && !atRest(el))))) : new Set<HTMLElement>();
       for (const [el, s] of surfaces) {
         if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); resize.unobserve(el); }
@@ -124,8 +129,8 @@ export function LiquidEngine() {
       }
       // A window is open: what moves behind it holds still, or its lens is drawn again on every frame (Settings crawled).
       if ([...surfaces].some(([el, x]) => x instanceof KitSurface && isWindow(el) && el.offsetWidth >= 460)) {
-        if (root.dataset.underWindow == null) { root.dataset.underWindow = ''; holdPage(); }
-      } else if (root.dataset.underWindow != null) { delete root.dataset.underWindow; releasePage(); }
+        root.dataset.underWindow = '';
+      } else delete root.dataset.underWindow;
     };
 
     let frame = 0;
@@ -196,7 +201,7 @@ export function LiquidEngine() {
       window.removeEventListener('blur', away); window.removeEventListener('focus', back); back();
       document.removeEventListener('scroll', onMove, true);
       document.removeEventListener('pointerdown', onMove, true);
-      delete root.dataset.underWindow; releasePage();
+      delete root.dataset.underWindow; stopCardGlass();
       for (const [w, id] of quiet) { clearTimeout(id); delete w.dataset.lgQuiet; }
       for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }
       if (frame) cancelAnimationFrame(frame);

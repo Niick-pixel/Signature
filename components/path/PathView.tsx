@@ -5,8 +5,8 @@ import { BarButton } from '@/components/ui/BarButton';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { Reveal } from '@/components/ui/Motion';
 import { openGoals } from '@/components/goals/GoalsSheet';
-import { foldedSteps } from '@/lib/pathFold';
-import { useEffect, useState } from 'react';
+import { foldedSteps, stepResults } from '@/lib/pathFold';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { navigate } from '@/lib/nav';
@@ -213,22 +213,39 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
   const isActive = step.status === 'active';
   const locked = step.status === 'locked';
   const tracker = isDemoEvalStep(step) && step.status !== 'locked';
+  // From one line to the whole step and back, it grows and shrinks.
+  const card = useRef<HTMLLIElement>(null);
+  const tall = useRef(0);
+  const toggle = (to: boolean) => { tall.current = card.current?.offsetHeight ?? 0; setOpen(to); };
+  useLayoutEffect(() => {
+    const el = card.current, from = tall.current;
+    tall.current = 0;
+    if (!el || !from || document.documentElement.dataset.reduceMotion === 'true') return;
+    el.animate([{ height: `${from}px`, overflow: 'hidden', alignSelf: 'start' }, { height: `${el.offsetHeight}px`, overflow: 'hidden', alignSelf: 'start' }], { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }, [open]);
   // Finished, and so is what sits beside it: one line, and a tap brings the whole step back.
   if (folded && !open) {
+    const results = stepResults(step);
     return (
-      <li data-path-step={step.status} data-path-folded data-wide={wide || undefined} className={`glass lg-card rounded-[calc(18px*var(--rk))] ${wide ? 'xl:col-span-2' : ''}`}>
-        <button type="button" onClick={() => setOpen(true)} aria-expanded={false} title="Show the whole step" className="flex w-full items-center gap-3 px-5 py-3 text-left" data-path-unfold>
+      <li ref={card} data-path-step={step.status} data-path-folded data-wide={wide || undefined} className={`glass lg-card rounded-[calc(18px*var(--rk))] ${wide ? 'xl:col-span-2' : ''}`}>
+        <button type="button" onClick={() => toggle(true)} aria-expanded={false} title="Show the whole step" className="flex w-full items-start gap-3 px-5 py-3 text-left" data-path-unfold>
           <span className="grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums" style={{ background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }}>{index}</span>
-          <span className="shrink-0 text-[13.5px] font-semibold">{step.title}</span>
-          <span className="min-w-0 flex-1 truncate text-[12px]" style={{ color: 'var(--text-dim)' }}>{step.done_note ? `“${step.done_note}”` : ''}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13.5px] font-semibold leading-6">{step.title}</span>
+            {results.length > 0 && (
+              <span className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] leading-snug" style={{ color: 'var(--text-dim)' }} data-path-results>
+                {results.map((r, i) => <span key={i} className="max-w-full truncate" title={r.value ? `${r.label}: ${r.value}` : r.label}>{r.label}{r.value && <b className="ml-1.5 font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{r.value}</b>}</span>)}
+              </span>
+            )}
+          </span>
           <StatusChip status={step.status} at={step.completed_at} />
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0" style={{ color: 'var(--text-dim)' }}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="mt-[7px] shrink-0" style={{ color: 'var(--text-dim)' }}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </li>
     );
   }
   return (
-    <li data-path-step={step.status} data-quiet={locked || undefined} data-wide={wide || undefined}
+    <li ref={card} data-path-step={step.status} data-quiet={locked || undefined} data-wide={wide || undefined}
       className={`glass lg-card rounded-[calc(22px*var(--rk))] p-5 ${wide ? 'xl:col-span-2' : ''} ${isActive ? 'signature-path-active' : ''}`}
       style={{ borderColor: isActive ? 'rgb(var(--accent) / 0.5)' : undefined }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -244,8 +261,9 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
         </div>
         <span className="flex shrink-0 items-center gap-1.5"><DueChip step={step} /><StatusChip status={step.status} at={step.completed_at} />
           {folded && (
-            <button type="button" onClick={() => setOpen(false)} aria-expanded title="Back to one line" aria-label="Back to one line" className="grid size-6 place-items-center rounded-full" style={{ color: 'var(--text-dim)' }} data-path-fold>
-              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 6.5 5 3.5 8 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <button type="button" onClick={() => toggle(false)} aria-expanded title="Back to one line" className="flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium" style={{ color: 'var(--text)', borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)' }} data-path-fold>
+              Minimize
+              <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden><path d="M2 6.5 5 3.5 8 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           )}</span>
       </div>

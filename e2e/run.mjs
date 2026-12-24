@@ -3688,6 +3688,110 @@ await check('The glass kit: bars, New trade and Settings bend sharp at the rim o
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Cards show a drawn piece of the wallpaper: none blurs live, each keeps its glass through a tab switch, and no glass sits in something fading', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:wallpaper', 'waves'); localStorage.setItem('signature:wallpaper-both', '1'); });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('canvas[data-wallpaper]', { state: 'attached' });
+  await page.waitForFunction(() => document.querySelectorAll('.lg-card[data-drawn]').length > 3, null, { timeout: 10000 });
+  const still = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.lg-card')].filter((e) => e.offsetWidth && !e.closest('[role="dialog"], .lg-sheet'));
+    const lit = (c) => { const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < x.length; i += 4) if (x[i] > 200) return true; return false; };
+    return { cards: cards.length, blur: cards.filter((e) => getComputedStyle(e).backdropFilter !== 'none').length, empty: cards.filter((e) => { const c = e.querySelector(':scope > [data-card-glass] > canvas'), r = e.getBoundingClientRect(); return !c || (r.top < innerHeight && r.bottom > 0 && !lit(c)); }).length };
+  });
+  expect(still.cards > 3 && still.blur === 0 && still.empty === 0, `at rest: ${JSON.stringify(still)}`);
+  const move = page.evaluate(async () => {
+    let bare = 0, blind = 0, frames = 0;
+    for (const t = performance.now(); performance.now() - t < 1500;) {
+      await new Promise((r) => requestAnimationFrame(r)); frames += 1;
+      bare += [...document.querySelectorAll('[data-titlebar-space] + * .lg-card')].filter((e) => e.offsetWidth && e.dataset.drawn === undefined).length;
+      for (const g of document.querySelectorAll('[data-titlebar-space] + * :is(.lg, .bar-ctl)')) for (let p = g.parentElement; p; p = p.parentElement) if (Number(getComputedStyle(p).opacity) < 0.99) { blind += 1; break; }
+    }
+    return { bare, blind, frames };
+  });
+  await page.locator('[data-tab="/path"]').first().click();
+  const r = await move;
+  expect(r.frames > 3 && r.bare === 0 && r.blind === 0 && page.url().endsWith('/path'), `while switching: ${JSON.stringify(r)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('New trade opens over the screen you are on: its tab and switches stay, the button says Close and closes, the clock moves by itself', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-bar-accounts]:visible');
+  const button = page.locator('[data-new-trade]:visible').first();
+  await button.click();
+  await page.waitForSelector('[data-capture-root] [data-sheet]:not([data-glass-drop])', { timeout: 10000 });
+  expect(await page.locator('[data-tab="/dashboard"][aria-current="page"]').count() === 1, 'the tab under it stays lit');
+  expect(await page.locator('[data-bar-accounts]:visible').count() === 1, 'the switches stay');
+  expect(await button.getAttribute('aria-label') === 'Close New trade', 'the button is Close');
+  const ring = () => page.evaluate(() => getComputedStyle([...document.querySelectorAll('[data-timer] circle')].at(-1)).strokeDasharray);
+  const a = await ring(); await page.waitForTimeout(2400);
+  expect(a !== await ring(), 'the ring moves with nothing clicked');
+  await page.waitForTimeout(800);
+  await button.click();
+  await page.waitForFunction(() => location.pathname === '/dashboard' && !document.querySelector('[data-capture-root] [data-sheet]'), null, { timeout: 8000 });
+  expect(await button.getAttribute('aria-label') === null, 'and New trade again');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Path: a finished step is one line with its results, opens, and goes back to one line', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/path`);
+  await page.waitForSelector('[data-path-step]');
+  const n = await page.locator('[data-path-unfold]').count();
+  expect(n > 0 && await page.locator('[data-path-unfold] [data-path-results]').count() > 0, `a finished step says what it came to: ${n}`);
+  await page.locator('[data-path-unfold]').first().click();
+  await page.locator('[data-path-fold]').first().waitFor();
+  expect(await page.locator('[data-path-unfold]').count() === n - 1, 'open');
+  expect(/Minimize/.test(await page.locator('[data-path-fold]').first().innerText()), 'the way back is in words');
+  await page.locator('[data-path-fold]').first().click();
+  await page.waitForFunction((k) => document.querySelectorAll('[data-path-unfold]').length === k, n, { timeout: 5000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Consistency: days off are added in one tap or by dates, the week and the streak skip them, and they can be removed', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  const read = () => page.evaluate(async () => (await (await fetch('/api/consistency?today=2031-06-06&from=2031-06-02')).json()));
+  await page.goto(`${BASE}/consistency`);
+  await page.locator('[data-days-off-open]').click();
+  await page.waitForSelector('[data-days-off]');
+  expect(await page.locator('[data-days-off-quick]').count() >= 1, 'one tap for the usual ones');
+  await page.locator('[data-days-off-from]').fill('2031-06-03');
+  await page.locator('[data-days-off-to]').fill('2031-06-04');
+  await page.locator('[data-days-off-name]').fill('Holiday');
+  await page.locator('[data-days-off-add]').click();
+  await page.waitForSelector('[data-days-off-row="2031-06-03"]', { timeout: 5000 });
+  const r = await read();
+  expect(r.days.map((d) => d.tradingDay).join() === 'true,false,false,true,true' && r.days[1].holiday === 'Holiday', `skipped: ${JSON.stringify(r.days.map((d) => [d.day, d.tradingDay, d.holiday]))}`);
+  const bad = await page.evaluate(async () => (await fetch('/api/consistency/off', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ breaks: [{ from: '2031-06-09', to: '2031-06-01' }] }) })).status);
+  expect(bad === 400, 'a backwards range is refused');
+  await page.locator('[data-days-off-row="2031-06-03"] button').click();
+  await page.waitForFunction(() => !document.querySelector('[data-days-off-row]'), null, { timeout: 5000 });
+  expect((await read()).days.every((d) => d.tradingDay), 'and back to trading days');
+  await page.context().close();
+  // The refused range above is logged by the browser as a failed request.
+  expect(!errors.filter((e) => !/400/.test(e)).length, errors.join(' | '));
+});
+
+await check('The title bar switches open and close with the screen instead of jumping', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/study`);
+  await page.waitForSelector('[data-bar-switches]');
+  const narrow = await page.evaluate(() => document.querySelector('[data-bar-switches]').offsetWidth);
+  await page.evaluate(() => { window.__between = 0; const o = new MutationObserver(() => { for (const g of document.querySelectorAll('[data-bar-group]')) if (g.style.width.endsWith('px') && parseFloat(g.style.width) > 1) window.__between += 1; }); o.observe(document.querySelector('header'), { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] }); });
+  await page.locator('[data-tab="/dashboard"]').first().click();
+  await page.waitForFunction((w) => { const g = [...document.querySelectorAll('[data-bar-group]')]; return g.length === 2 && g.every((e) => e.style.width === 'auto') && document.querySelector('[data-bar-switches]').offsetWidth > w + 150; }, narrow, { timeout: 10000 });
+  expect(await page.evaluate(() => window.__between) > 0, 'it passes through the widths between');
+  await page.locator('[data-tab="/study"]').first().click();
+  await page.waitForFunction((w) => Math.abs(document.querySelector('[data-bar-switches]').offsetWidth - w) < 2, narrow, { timeout: 10000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('The glass kit on windows and menus: each bends at its rim round a calm ground, stays in its place, and holds no other glass', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   for (const [name, show, sel] of [

@@ -1,4 +1,5 @@
 import 'server-only';
+import { breakOn } from '../lib/daysOff';
 import { getDb } from './index';
 import { listTrades } from './trades';
 import { getDailyReview, getWeeklyReview } from './reviews';
@@ -17,7 +18,7 @@ import { DEFAULT_RULE_CONFIG } from '../lib/ruleBook';
 import { sessionNews } from '../lib/news';
 import { nyMinutes } from '../lib/planMatch';
 import { mondayOf } from '../lib/study';
-import { consistencyWeek } from './consistency';
+import { consistencyWeek, getBreaks } from './consistency';
 import { reviewInputs } from './review';
 import { beforeYouTrade } from '../lib/review';
 import { pendingRedDay } from './redDays';
@@ -46,6 +47,9 @@ export function reminderSnapshot(now: Date = new Date()): ReminderSnapshot {
   const day = clock.localDay;
   const prep = getPrep(day);
   const trades = listTrades().filter((t) => isReal(t.account) && t.date?.slice(0, 10) === day);
+  // On a day off nobody asks for the prep or the journal, until a trade is taken.
+  const off = trades.length ? null : breakOn(getBreaks(), day);
+  if (off) { clock.tradingDay = false; clock.holiday ??= off; }
   const news = getNewsSettings();
   const backup = backupFolder();
   const prop = propOverview(day).filter((p) => p.account.status === 'active');

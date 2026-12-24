@@ -33,7 +33,7 @@ import { TradeNotes } from './TradeNotes';
 import { CustomGradeChip, FactFields, GradedSteps, gradedSteps } from './CustomSteps';
 import { executionAccount,
   ACCOUNTS, CAUTION, CONFIDENCES, CloseButton, CloseDialog, DecideButton, FreshButton, HeaderStrip, Key, LAST_ACCOUNT_KEY, LAST_INSTRUMENT_KEY, LOSS,
-  SetupContext, Timer, TradeCharts, WIN, confidenceTone, dim, directionTone, faint, localNow, noop, read, write, type Keep,
+  SetupContext, Timer, useSeconds, TradeCharts, WIN, confidenceTone, dim, directionTone, faint, localNow, noop, read, write, type Keep,
 } from './DecideParts';
 
 export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher, imported }: {
@@ -46,7 +46,7 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher, imp
   const def = rubric.definition;
   const graded = gradedSteps(def);
   const [startedAt] = useState(() => Date.now());
-  const [now, setNow] = useState(() => Date.now());
+  const now = useSeconds(startedAt);
   const [carry] = useState(() => (typeof window === 'undefined' ? null : readCarry()));
   useEffect(() => { clearCarry(); }, []);
   // ?test=1: opened from a strategy's page to log a backtest of it.
@@ -90,7 +90,6 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher, imp
   const limit = prefs.decisionSeconds;
   const c = clock(startedAt, now, limit);
   const expired = timed && c.expired;
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 100); return () => window.clearInterval(id); }, []);
 
   const grade = gradeCustom(def, answers, planned);
   const needR = def.minR != null;

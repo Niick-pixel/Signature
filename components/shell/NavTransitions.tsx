@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { arrived, navigate, registerNavigator } from '@/lib/nav';
 import { freshPush, watchWrites } from '@/lib/freshness';
+import { CAPTURE_OUTSIDE } from '@/components/capture/CaptureSheet';
 import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 
 /**
@@ -45,6 +46,9 @@ export function NavTransitions() {
       // closed, invisible window on /new, and New trade stopped answering).
       if (url.pathname === window.location.pathname && url.pathname !== '/new') return;
       e.preventDefault();
+      // The New trade button while its window is open and at rest: Close, asked of the form as a press beside it is.
+      const sheet = a.dataset.closes !== undefined ? document.querySelector<HTMLElement>('[data-capture-root] [data-sheet]') : null;
+      if (sheet && sheet.dataset.glassDrop === undefined && !sheet.getAnimations().length && sheet.closest<HTMLElement>('[data-capture-root]')?.style.pointerEvents !== 'none') { window.dispatchEvent(new CustomEvent(CAPTURE_OUTSIDE)); return; }
       navigate(url.pathname + url.search + url.hash);
     };
     // Capture, so this runs before next/link's own handler — which then sees

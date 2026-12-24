@@ -46,8 +46,8 @@ export function PathTabs({ tabs, current, onNew }: { tabs: PathTab[]; current: s
         );
       })}
       <button type="button" onClick={onNew} data-path-new
-        className="rounded-[calc(16px*var(--rk))] border border-dashed px-3.5 py-3 text-[12px] font-medium"
-        style={{ borderColor: 'rgb(var(--accent) / 0.45)', color: 'rgb(var(--accent))' }}>+ New path</button>
+        className="glass lg-card self-stretch rounded-[calc(16px*var(--rk))] px-4 py-3 text-[12px] font-semibold transition-transform active:scale-[0.98]"
+        style={{ color: 'var(--text)' }}>+ New path</button>
     </nav>
   );
 }

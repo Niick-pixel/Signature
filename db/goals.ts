@@ -1,4 +1,6 @@
 import 'server-only';
+import { breakOn } from '../lib/daysOff';
+import { getBreaks } from './consistency';
 import crypto from 'node:crypto';
 import { getDb } from './index';
 import { listTrades } from './trades';
@@ -54,7 +56,9 @@ export function goalsWithProgress(today: string) {
     return sessions.filter((s) => s.day >= monday && s.day <= sun).reduce((a, s) => a + s.minutes, 0);
   };
   const prepDone = (day: string) => { const p = getPrep(day); return p ? prepProgress(p.data) : null; };
-  return listGoals().map((g) => ({ goal: g, progress: goalProgress(g, { trades, today, prepDone, studyWeek }) }));
+  const breaks = getBreaks();
+  const dayOff = (day: string) => breakOn(breaks, day) !== null;
+  return listGoals().map((g) => ({ goal: g, progress: goalProgress(g, { trades, today, prepDone, dayOff, studyWeek }) }));
 }
 
 export function exportGoals() {

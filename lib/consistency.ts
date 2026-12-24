@@ -11,7 +11,8 @@
  *
  * Streaks are fair: only trading days count (weekends and US market holidays
  * are skipped, never broken), and with the rest-day option one open day a
- * week is forgiven.
+ * week is forgiven. Days off you mark yourself (lib/daysOff) are skipped too,
+ * unless you traded or closed every ring.
  */
 import { isTradingDay, marketHoliday } from './marketHolidays';
 
@@ -39,6 +40,8 @@ export interface DayInput {
   /** Of those, how many are unfinished (quick log, still Live, or no lesson). */
   unfinished: number;
   reviewed: boolean;
+  /** The break you marked for this day (lib/daysOff), by name. */
+  off?: string | null;
 }
 
 export interface DayRings {
@@ -65,7 +68,10 @@ export function dayRings(d: DayInput): DayRings {
   };
   const applied = Object.values(rings).filter((s) => s !== 'na');
   const done = applied.filter((s) => s === 'done').length;
-  return { day: d.day, rings, done, of: applied.length, closed: done === applied.length, tradingDay: isTradingDay(d.day), holiday: marketHoliday(d.day), trades: d.trades, backtests: d.backtests ?? 0 };
+  const closed = done === applied.length;
+  // Traded, or every ring closed anyway: a day like any other.
+  const off = d.off && !d.trades && !closed ? d.off : null;
+  return { day: d.day, rings, done, of: applied.length, closed, tradingDay: isTradingDay(d.day) && !off, holiday: marketHoliday(d.day) ?? off, trades: d.trades, backtests: d.backtests ?? 0 };
 }
 
 export const addDays = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -76,6 +82,8 @@ export interface StreakOptions {
   tradingOnly: boolean;
   /** Forgive one open day in each Monday–Sunday week. */
   restDay: boolean;
+  /** A day you took off: skipped unless it was kept. */
+  off?: (day: string) => boolean;
 }
 
 export interface Streak { current: number; best: number; rested: string[] }
@@ -94,6 +102,7 @@ export function fairStreak(kept: (day: string) => boolean | null, today: string,
   for (let d = earliest; d <= today; d = addDays(d, 1)) {
     if (!counts(d)) continue;
     const k = kept(d);
+    if (!k && opts.off?.(d)) continue;
     if (d === today && !k) break; // today still open: not a break yet
     if (k) { run += 1; best = Math.max(best, run); continue; }
     const week = mondayOf(d);
@@ -129,7 +138,7 @@ function rates(days: readonly DayRings[]): Record<RingId, { done: number; of: nu
 
 /** The Sunday report: this week's trading days against last week's. `inputs` covers both weeks. */
 export function weekReport(monday: string, inputs: readonly DayInput[]): WeekReport {
-  const inWeek = (m: string) => (d: DayInput) => d.day >= m && d.day < addDays(m, 7) && isTradingDay(d.day);
+  const inWeek = (m: string) => (d: DayInput) => d.day >= m && d.day < addDays(m, 7) && dayRings(d).tradingDay;
   const days = inputs.filter(inWeek(monday)).map(dayRings).sort((a, b) => a.day.localeCompare(b.day));
   const prev = inputs.filter(inWeek(addDays(monday, -7))).map(dayRings);
   const ringRates = rates(days);

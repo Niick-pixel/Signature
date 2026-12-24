@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useScreenPath } from './useScreenPath';
 import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
 import { pullFor, slideKeyframes, type Rect } from '@/lib/glass/slide';
@@ -47,7 +48,9 @@ let lastPill: Rect | null = null;
 let lastIcons: Map<string, number> = new Map();
 
 export function TitleBar() {
-  const pathname = usePathname();
+  // With New trade open the tab under it stays lit: that is the screen you are on, and go back to.
+  const pathname = useScreenPath();
+  const capturing = usePathname() === '/new';
   const router = useRouter();
   const { prefs } = usePreferences();
   const pill = useRef<HTMLSpanElement>(null);
@@ -295,12 +298,13 @@ export function TitleBar() {
         {/* New trade, here on every screen with the tabs on top (in the rail otherwise):
             last, so the chips that come and go never move it. */}
         <motion.div whileTap={press} whileHover={{ y: -1 }} transition={spring} className="ml-2 flex items-center" data-titlebar-new>
-          <Link href="/new" prefetch={false} data-new-trade className="bar-ctl" data-bar="primary">
+          <Link href="/new" prefetch={false} data-new-trade data-closes={capturing || undefined} aria-label={capturing ? 'Close New trade' : undefined} className="bar-ctl" data-bar="primary">
             {/* Drawn, not typed: a "+" glyph sits on the font's baseline, a little off the label's centre. */}
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0" data-new-plus>
               <path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
-            New trade
+            {/* While its window is open it is the way back: the plus turns into a cross and the words change places. */}
+            <span className="grid" data-new-words><span>New trade</span><span aria-hidden>Close</span></span>
           </Link>
         </motion.div>
       </div>

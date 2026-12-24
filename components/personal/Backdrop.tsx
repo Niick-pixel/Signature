@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
+import { useScreenPath } from '@/components/shell/useScreenPath';
 
 /**
  * Your own background (Settings → Personalization): a photo or a short loop
@@ -12,7 +12,7 @@ import { usePreferences } from '@/components/shell/PreferencesProvider';
  * visible, and still when Reduce motion is on.
  */
 export function Backdrop() {
-  const path = usePathname();
+  const path = useScreenPath();
   const { prefs } = usePreferences();
   const video = useRef<HTMLVideoElement>(null);
   const bg = prefs.background;

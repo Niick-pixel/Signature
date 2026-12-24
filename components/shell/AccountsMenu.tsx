@@ -1,6 +1,5 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { JournalFilterPanel, useJournalFilter, type FilterAccount } from '@/components/filters/JournalFilters';
@@ -10,6 +9,7 @@ import { accountKeyLabel } from '@/lib/dashboard';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
 import { springSnappy } from '@/lib/motion';
 import { usePreferences } from './PreferencesProvider';
+import { useScreenPath } from './useScreenPath';
 
 /**
  * The fourth choice beside All, Live and Backtests: a small menu with every account to pick from, one or several,
@@ -18,7 +18,7 @@ import { usePreferences } from './PreferencesProvider';
  */
 export function AccountsMenu({ align = 'left', pill = false }: { align?: 'left' | 'right'; /** The switch's sliding pill is here: accounts are picked. */ pill?: boolean }) {
   const { prefs } = usePreferences();
-  const path = usePathname();
+  const path = useScreenPath();
   const [accounts, setAccounts] = useState<FilterAccount[] | null>(null);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);

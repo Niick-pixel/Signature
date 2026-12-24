@@ -34,6 +34,8 @@ export interface GoalContext {
   /** Prep steps done on a day (0 when none). */
   /** The day's chart prep: steps done, of how many, and whether it counts as prepped. */
   prepDone: (day: string) => { done: number; total: number; complete: boolean } | null;
+  /** A day you took off (lib/daysOff): nothing to prep for. */
+  dayOff?: (day: string) => boolean;
   /** Study minutes in the week starting this Monday. */
   studyWeek: (monday: string) => number;
 }
@@ -50,6 +52,7 @@ function judgeDay(g: Goal, day: string, ts: Trade[], ctx: GoalContext): GoalDay 
     // Weekends and market holidays are not days to prep for: skipped, never missed.
     if (!isTradingDay(day)) return null;
     const p = ctx.prepDone(day);
+    if (!p?.complete && !ts.length && ctx.dayOff?.(day)) return null;
     return { day, kept: Boolean(p?.complete), why: p?.done ? `${p.done} of ${p.total} prep steps` : 'No prep' };
   }
   if (!ts.length) return null;

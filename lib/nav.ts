@@ -41,7 +41,7 @@ let entering: string | null = null;
 /** Which way it is going in the tab bar: 1 right, -1 left, 0 elsewhere. */
 let enterDir = 0;
 /** The old screen's way out, cancelled once the new one is in. */
-let leaving: Animation | null = null;
+let leaving: { cancel(): void } | null = null;
 
 /** The tabs, left to right — a screen's sub-pages count as their tab. */
 const TAB_ORDER = ['/dashboard', '/', '/analytics', '/calendar', '/journal', '/path', '/prop', '/study', '/replay', '/strategy'];
@@ -64,6 +64,23 @@ function contentOf(path: string): HTMLElement | null {
     : document.querySelector('[data-titlebar-space]')?.nextElementSibling) as HTMLElement | null;
 }
 
+/*
+  What of a screen fades as it comes and goes. Never something with glass inside it: anything that is part see-through
+  shuts the glass in it off from the page behind, so a toolbar went flat for the whole move and then snapped back.
+  The pieces round the glass fade instead, and each glass by itself.
+*/
+const GLASS = '[data-strip], [data-liquid], .lg, .bar-ctl';
+// A strip is a holder: its glass lies beside its buttons, so it is gone into like any other.
+const WHOLE = '.lg, .bar-ctl, .lg-card, [data-track], [data-liquid]:not([data-strip])';
+export function fadeParts(el: HTMLElement): HTMLElement[] {
+  const go = (n: HTMLElement, depth: number): HTMLElement[] => {
+    if (depth > 6 || n.matches(WHOLE) || !Array.from(n.querySelectorAll(GLASS)).some((g) => !g.parentElement?.closest('.lg-card, [data-track]'))) return [n];
+    return (Array.from(n.children) as HTMLElement[]).filter((c) => typeof c.animate === 'function').flatMap((c) => go(c, depth + 1));
+  };
+  const parts = go(el, 0);
+  return parts.length > 80 ? [el] : parts;
+}
+
 /**
  * The old screen leaves the moment you click — a short slide toward where
  * you came from, fading — so the click answers at once instead of the page
@@ -73,10 +90,9 @@ function exit(from: string, dir: number) {
   const el = contentOf(from);
   if (!el) return;
   leaving?.cancel();
-  leaving = el.animate(
-    [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: dir ? `translateX(${-dir * 18}px)` : 'translateY(-4px)' }],
-    { duration: 150, easing: EASE_IN, fill: 'forwards' },
-  );
+  const o = { duration: 150, easing: EASE_IN, fill: 'forwards' as const };
+  const out = [el.animate([{ transform: 'none' }, { transform: dir ? `translateX(${-dir * 18}px)` : 'translateY(-4px)' }], o), ...fadeParts(el).map((p) => p.animate([{ opacity: 1 }, { opacity: 0 }], o))];
+  leaving = { cancel: () => { for (const x of out) x.cancel(); } };
   // If the move never lands (an error, a cancelled navigation), give the screen back.
   const mine = leaving;
   window.setTimeout(() => { if (leaving === mine) { mine.cancel(); leaving = null; } }, 4000);
@@ -241,12 +257,12 @@ function enter(to: string, dir = 0) {
   const board = to === '/';
   const content = contentOf(to);
   if (!content) return;
-  content.animate(board
-    // The whiteboard does not slide or scale: it is a canvas, never seen to move — and scaling a
-    // layer of every card and chart costs a redraw per frame. Opacity alone stays on the compositor.
-    ? [{ opacity: 0 }, { opacity: 1 }]
-    : [{ opacity: 0, transform: dir ? `translateX(${dir * 26}px)` : 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
-  { duration: board ? 260 : 380, easing: board ? EASE_OUT : EASE_BOUNCE });
+  // The whiteboard does not slide or scale: it is a canvas, never seen to move — and scaling a
+  // layer of every card and chart costs a redraw per frame. Opacity alone stays on the compositor.
+  if (board) { content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: EASE_OUT }); return; }
+  const o = { duration: 380, easing: EASE_BOUNCE };
+  content.animate([{ transform: dir ? `translateX(${dir * 26}px)` : 'translateY(10px)' }, { transform: 'none' }], o);
+  for (const p of fadeParts(content)) p.animate([{ opacity: 0 }, { opacity: 1 }], o);
 }
 
 /**

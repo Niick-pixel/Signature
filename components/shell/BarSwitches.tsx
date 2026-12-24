@@ -1,14 +1,14 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { press, spring, springSnappy } from '@/lib/motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { GlassStrip } from '@/components/glass/GlassStrip';
 import { LensPill } from '@/components/glass/LensPill';
 import type { Preferences } from '@/lib/preferences';
 import { AccountsMenu } from './AccountsMenu';
 import { usePreferences } from './PreferencesProvider';
+import { useScreenPath } from './useScreenPath';
 
 type World = Preferences['dashWorld'];
 const WORLDS: ReadonlyArray<readonly [World, string, string]> = [
@@ -19,6 +19,21 @@ const WORLDS: ReadonlyArray<readonly [World, string, string]> = [
 /** The screens the journal's one filter applies to (components/filters/JournalFilters). */
 const SCOPED = ['/dashboard', '/analytics', '/calendar'];
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+const MOVE_S = 0.36;
+/** A group that comes and goes with the screen: the strip opens to it and closes over it, instead of jumping. */
+function Comes({ children }: { children: ReactNode }) {
+  return (
+    <motion.div className="flex shrink-0 items-center" data-bar-group=""
+      initial={{ width: 0, opacity: 0, overflow: 'hidden' }}
+      animate={{ width: 'auto', opacity: 1, overflow: 'hidden', transitionEnd: { overflow: 'visible' } }}
+      exit={{ width: 0, opacity: 0, overflow: 'hidden' }}
+      transition={{ width: { duration: MOVE_S, ease: EASE }, opacity: { duration: MOVE_S * 0.7, ease: 'easeOut' }, overflow: { duration: 0 } }}>
+      <div className="shrink-0 pr-1.5">{children}</div>
+    </motion.div>
+  );
+}
+
 /**
  * The title bar's switches: which trades (All, Live, Backtests, or the accounts you pick), R or dollars, and the eye that hides money. The
  * first is the journal's one filter, so it is set for every screen that filters; it shows where it applies, as R
@@ -26,7 +41,7 @@ const SCOPED = ['/dashboard', '/analytics', '/calendar'];
  */
 export function BarSwitches({ compact = false }: { compact?: boolean }) {
   const { prefs, update } = usePreferences();
-  const path = usePathname() ?? '';
+  const path = useScreenPath();
   const scoped = SCOPED.includes(path);
   const units = path === '/dashboard' || prefs.sidebar === 'everywhere';
   const picked = prefs.dashAccounts.length > 0;
@@ -45,10 +60,21 @@ export function BarSwitches({ compact = false }: { compact?: boolean }) {
     return () => m.removeEventListener('change', sync);
   }, []);
   const slides = wide && !compact;
+  // While the strip changes width its lens rests as plain frost: drawn for one size, it would be redrawn at every step.
+  const shape = `${scoped}${units}`, was = useRef(shape);
+  useLayoutEffect(() => {
+    if (was.current === shape) return;
+    was.current = shape;
+    const glass = Array.from(document.querySelectorAll<HTMLElement>('[data-bar-switches] > [data-strip-glass]'));
+    for (const g of glass) g.dataset.lgSizing = '';
+    const id = window.setTimeout(() => { for (const g of glass) delete g.dataset.lgSizing; }, MOVE_S * 1000 + 140);
+    return () => window.clearTimeout(id);
+  }, [shape]);
   return (
-    <GlassStrip className="flex shrink-0 items-center gap-1.5" data-bar-switches="">
-      {scoped && (
-        // Wide: the three side by side. Narrower, or beside the rail: one that steps through them. Then the accounts.
+    <GlassStrip className="flex shrink-0 items-center" data-bar-switches="">
+      <AnimatePresence initial={false}>
+      {scoped && (<Comes key="which">
+        {/* Wide: the three side by side. Narrower, or beside the rail: one that steps through them. Then the accounts. */}
         <div className="bar-seg" role="group" aria-label="Which trades">
           {!compact && WORLDS.map(([k, label, title]) => (
             <button key={k} type="button" className="bar-seg-opt relative !hidden min-[1500px]:!inline-flex" aria-pressed={!picked && prefs.dashWorld === k} onClick={() => pick(k)} title={title} data-bar-world={k}>
@@ -63,13 +89,14 @@ export function BarSwitches({ compact = false }: { compact?: boolean }) {
           </motion.button>
           <AccountsMenu align={compact ? 'right' : 'left'} pill={slides && picked} />
         </div>
-      )}
-      {units && (
+      </Comes>)}
+      {units && (<Comes key="units">
         <motion.button type="button" whileTap={press} transition={spring} onClick={() => update({ dashUnit: money ? 'r' : 'money' })} data-bar="action" data-bar-unit={prefs.dashUnit}
           className="bar-ctl" title={money ? 'In dollars. Tap for R.' : 'In R. Tap for dollars.'} aria-label={money ? 'Showing dollars, switch to R' : 'Showing R, switch to dollars'}>
           <span style={{ opacity: money ? 0.4 : 1 }}>R</span><span aria-hidden style={{ opacity: 0.3 }}>/</span><span style={{ opacity: money ? 1 : 0.4 }}>$</span>
         </motion.button>
-      )}
+      </Comes>)}
+      </AnimatePresence>
       <motion.button type="button" whileTap={press} transition={spring} onClick={() => update({ hidePnl: !prefs.hidePnl })} data-bar="icon" data-on={prefs.hidePnl ? '' : undefined} data-bar-eye
         className="bar-ctl" aria-pressed={prefs.hidePnl} aria-label="Hide money" title={prefs.hidePnl ? 'Money is hidden: hover a figure to peek. Tap to show it.' : 'Hide every money figure'}>
         <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
