@@ -3588,14 +3588,17 @@ await check('Which trades: the chosen world is a glass pill that slides to the n
   await page.waitForTimeout(800);
   const seen = await page.evaluate(async () => {
     const out = [], strip = document.querySelector('[data-bar-world="all"]').parentElement;
+    // It is lifted (data-lg-rest gone) for as long as it slides, however few frames this machine draws of it.
+    let slid = false;
+    new MutationObserver(() => { slid ||= !!strip.querySelector('[data-pill]:not([data-lg-rest])'); }).observe(strip, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-lg-rest'], attributeOldValue: true });
     document.querySelector('[data-bar-world="backtest"]').click();
     for (const t0 = performance.now(); performance.now() - t0 < 1500;) {
       await new Promise((r) => requestAnimationFrame(r));
-      const p = strip.querySelector('[data-pill]'); if (p) out.push([Math.round(p.getBoundingClientRect().left), getComputedStyle(p).backgroundImage + getComputedStyle(p).backgroundColor]);
+      const p = strip.querySelector('[data-pill]'); if (p) out.push(getComputedStyle(p).backgroundImage + getComputedStyle(p).backgroundColor);
     }
-    return { spots: new Set(out.map(([x]) => x)).size, fills: new Set(out.map(([, f]) => f)).size, home: strip.querySelector('[data-pill]').parentElement.dataset.barWorld };
+    return { slid, fills: new Set(out).size, home: strip.querySelector('[data-pill]').parentElement.dataset.barWorld };
   });
-  expect(seen.spots >= 3 && seen.fills === 1 && seen.home === 'backtest', JSON.stringify(seen));
+  expect(seen.slid && seen.fills === 1 && seen.home === 'backtest', JSON.stringify(seen));
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
@@ -3638,14 +3641,16 @@ await check('Under a big window the page\'s cards show a still instead of blurri
   await page.goto(`${BASE}/dashboard`);
   await page.waitForSelector('canvas[data-wallpaper]', { state: 'attached' });
   await page.waitForTimeout(1500);
-  const blurs = () => page.evaluate(() => [...document.querySelectorAll('.lg-card')].filter((e) => e.offsetWidth && !e.closest('[role="dialog"], .lg-sheet') && getComputedStyle(e).backdropFilter !== 'none').length);
-  const before = await blurs();
+  const cards = () => page.evaluate(() => { const all = [...document.querySelectorAll('.lg-card')].filter((e) => e.offsetWidth && !e.closest('[role="dialog"], .lg-sheet')); return { all: all.length, blur: all.filter((e) => getComputedStyle(e).backdropFilter !== 'none').length }; });
+  const before = await cards();
   await page.locator('[aria-label="Settings"]:visible').first().click();
   await page.waitForSelector('[data-held]', { timeout: 8000 });
-  expect(before > 3 && await blurs() === 0, `${before} cards blurred, none under the window`);
+  const under = await cards();
+  expect(before.blur > 3 && under.blur === 0, `blurred before, none under the window: ${JSON.stringify({ before, under })}`);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('[data-held]'), null, { timeout: 8000 });
-  expect(await blurs() === before, 'and as before once it is gone');
+  const after = await cards();
+  expect(after.all - after.blur === before.all - before.blur, `and live again once it is gone: ${JSON.stringify({ before, after })}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

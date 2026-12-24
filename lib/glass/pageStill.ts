@@ -34,30 +34,51 @@ function picture(filter: string): string | null {
   return c.toDataURL('image/jpeg', 0.92);
 }
 
+const onPage = () => Array.from(document.querySelectorAll<HTMLElement>('.lg-card:not([data-held])')).filter((el) => el.offsetWidth && !el.closest('.lg-sheet, [role="dialog"]') && getComputedStyle(el).backdropFilter !== 'none');
+let late: MutationObserver | null = null;
+
+function hold(cards: HTMLElement[]) {
+  const at = cards.map((el) => el.getBoundingClientRect());
+  held.push(...cards);
+  cards.forEach((el, i) => {
+    el.style.setProperty('--still-at', `${-at[i].left}px ${-at[i].top}px / ${window.innerWidth}px ${window.innerHeight}px`);
+    el.dataset.held = '';
+  });
+}
+
 export function holdPage() {
   const mine = ++turn;
-  const cards = Array.from(document.querySelectorAll<HTMLElement>('.lg-card')).filter((el) => el.offsetWidth && !el.closest('.lg-sheet, [role="dialog"]') && getComputedStyle(el).backdropFilter !== 'none');
-  if (!cards.length) return;
-  const url = picture(getComputedStyle(cards[0]).backdropFilter);
+  const first = onPage()[0];
+  // Opened before the page has its cards: the ones that come are held as they do.
+  if (!first) { watch(() => { if (onPage().length) holdPage(); }); return; }
+  const url = picture(getComputedStyle(first).backdropFilter);
   if (!url) return;
   const img = new Image();
   img.src = url;
   // Decoded first, so no card is ever bare for a frame.
   void img.decode().then(() => {
     if (mine !== turn) return;
-    const root = document.documentElement;
-    root.style.setProperty('--page-still', `url(${url})`);
-    const at = cards.map((el) => el.getBoundingClientRect());
-    held = cards;
-    cards.forEach((el, i) => {
-      el.style.setProperty('--still-at', `${-at[i].left}px ${-at[i].top}px / ${window.innerWidth}px ${window.innerHeight}px`);
-      el.dataset.held = '';
-    });
+    document.documentElement.style.setProperty('--page-still', `url(${url})`);
+    hold(onPage());
+    watch(() => hold(onPage()));
   }).catch(() => {});
+}
+
+/** Cards that arrive while the window is open, once a frame at most. */
+function watch(then: () => void) {
+  late?.disconnect();
+  let raf = 0;
+  const mine = turn;
+  late = new MutationObserver((list) => {
+    if (raf || !list.some((m) => m.addedNodes.length)) return;
+    raf = requestAnimationFrame(() => { raf = 0; if (mine === turn) then(); });
+  });
+  late.observe(document.body, { childList: true, subtree: true });
 }
 
 export function releasePage() {
   turn++;
+  late?.disconnect(); late = null;
   for (const el of held) { delete el.dataset.held; el.style.removeProperty('--still-at'); }
   held = [];
   document.documentElement.style.removeProperty('--page-still');

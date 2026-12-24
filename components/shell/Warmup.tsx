@@ -3,6 +3,8 @@
 import { useEffect } from 'react';
 import { drawAhead } from '@/lib/glass/kitSurface';
 
+const QUIET = 3000;
+
 /**
  * Analytics is the heaviest screen: the first open paid for the server compiling its page and the window
  * downloading its boards and charts. A few seconds after the app opens, when nothing else is going on,
@@ -11,8 +13,18 @@ import { drawAhead } from '@/lib/glass/kitSurface';
  */
 export function Warmup() {
   useEffect(() => {
-    let done = false;
-    const idle = (cb: () => void) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 200));
+    let done = false, gone = false, touched = performance.now();
+    // Never while you are doing something: each step waits for a few seconds without a tap, a key or a scroll, and for a free moment.
+    const touch = () => { touched = performance.now(); };
+    const INPUT = ['pointerdown', 'keydown', 'wheel'] as const;
+    for (const e of INPUT) window.addEventListener(e, touch, { capture: true, passive: true });
+    const idle = (cb: () => void) => {
+      if (gone) return;
+      const left = QUIET - (performance.now() - touched);
+      if (left > 0) { window.setTimeout(() => idle(cb), left); return; }
+      if (typeof window.requestIdleCallback !== 'function') { cb(); return; }
+      window.requestIdleCallback((d) => { if (d.didTimeout || performance.now() - touched < QUIET) idle(cb); else cb(); }, { timeout: 4000 });
+    };
     const run = () => {
       if (done || document.hidden) return;
       done = true;
@@ -26,7 +38,7 @@ export function Warmup() {
       void import('@/components/dashboard/stats/StatsBoard').catch(() => {});
     };
     const t = window.setTimeout(() => idle(run), 3500);
-    return () => window.clearTimeout(t);
+    return () => { gone = true; window.clearTimeout(t); for (const e of INPUT) window.removeEventListener(e, touch, { capture: true }); };
   }, []);
   return null;
 }
