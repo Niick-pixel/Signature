@@ -853,7 +853,10 @@ header nav[data-tabs]::-webkit-scrollbar { display: none; }
   content: attr(data-placeholder);
   color: var(--text-faint);
 }
-.signature-page > * + * { margin-top: 0.9em; }
+/* Not "* + *": a rule for anything after anything had the browser style a whole screen again each time a node came or
+   went beside it, anywhere in the app (15 to 20 ms, two or three times in a tab switch). */
+.signature-page > * { margin-top: 0.9em; }
+.signature-page > :where(:first-child) { margin-top: 0; }
 .signature-page h2 { font-size: 1.45em; font-weight: 650; letter-spacing: -0.01em; margin-top: 1.5em; }
 .signature-page h3 { font-size: 1.15em; font-weight: 600; margin-top: 1.4em; }
 .signature-page ul, .signature-page ol { padding-left: 1.4em; }
@@ -1100,8 +1103,10 @@ html[data-reduce-motion='true'] .need-flash { animation: none; box-shadow: 0 0 0
   so some required rows glowed and some did not).
 */
 @keyframes need-breathe { 0%, 100% { opacity: 0.38; } 50% { opacity: 1; } }
-:is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box]):not([data-lg-on]) { position: relative; }
-:is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box]):not([data-lg-on])::after {
+/* Written out, not one :is(): with that the browser counted the children of every box in the app, and styled whole
+   screens again as anything came in (each doubled name keeps the weight the :is() had). */
+.need-glow.need-glow.need-glow:not([data-lg-on]), [data-need][data-need] > :nth-child(2):not([data-lg-on]), [data-need] > :nth-child(2) > [data-text-box]:not([data-lg-on]) { position: relative; }
+.need-glow.need-glow.need-glow:not([data-lg-on])::after, [data-need][data-need] > :nth-child(2):not([data-lg-on])::after, [data-need] > :nth-child(2) > [data-text-box]:not([data-lg-on])::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1115,8 +1120,8 @@ html[data-reduce-motion='true'] .need-flash { animation: none; box-shadow: 0 0 0
 /* A text box with its counter under it: the glow sits on the box, not around the counter too. */
 /* (As specific as the rule above, and after it: it used to lose, and the square glow framed the box and its counter.) */
 [data-need] > :nth-child(2):has(> [data-text-box]):not([data-lg-on])::after { content: none; }
-html[data-reduce-motion='true'] :is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box])::after { animation: none; opacity: 0.8; }
-@media (prefers-reduced-motion: reduce) { :is(.need-glow, [data-need] > :nth-child(2), [data-need] > :nth-child(2) > [data-text-box])::after { animation: none; opacity: 0.8; } }
+html[data-reduce-motion='true'] .need-glow.need-glow.need-glow::after, html[data-reduce-motion='true'] [data-need][data-need] > :nth-child(2)::after, html[data-reduce-motion='true'] [data-need] > :nth-child(2) > [data-text-box]::after { animation: none; opacity: 0.8; }
+@media (prefers-reduced-motion: reduce) { .need-glow.need-glow.need-glow::after, [data-need][data-need] > :nth-child(2)::after, [data-need] > :nth-child(2) > [data-text-box]::after { animation: none; opacity: 0.8; } }
 
 /*
   Read, not written (Step 2's left column: the locked decision, the replay, the
