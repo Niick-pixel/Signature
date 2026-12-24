@@ -51,7 +51,10 @@ const CARDS = '.lg-card, [data-titlebar-space] + * [data-track]';
 /** In a card or a window it is a dip in that glass, never glass of its own. */
 const INSIDE = '.lg-card, .lg-sheet, [role="dialog"], [data-sheet], [data-settings-window], [data-strip], header, .glass:not([data-track])';
 
-interface Card { box: HTMLElement; ctx: CanvasRenderingContext2D; x: number; y: number }
+/** The whiteboard while another screen is up: kept, not drawn. Asking where its cards are would lay all of it out. */
+const PUT_AWAY = '[data-board-layer][data-hidden]';
+
+interface Card { box: HTMLElement; ctx: CanvasRenderingContext2D; x: number; y: number; shown: boolean }
 
 class CardGlass {
   private cards = new Map<HTMLElement, Card>();
@@ -70,7 +73,9 @@ class CardGlass {
   private theme = new MutationObserver(() => this.refresh());
   private sizes = new ResizeObserver(() => this.later());
   private view = new IntersectionObserver((entries) => {
-    for (const e of entries) { const el = e.target as HTMLElement; if (e.isIntersecting) { this.seen.add(el); this.show(el); } else this.seen.delete(el); }
+    const come: HTMLElement[] = [];
+    for (const e of entries) { const el = e.target as HTMLElement; if (e.isIntersecting) { this.seen.add(el); come.push(el); } else this.seen.delete(el); }
+    this.showAll(come);
   }, { rootMargin: '300px' });
 
   constructor() {
@@ -173,15 +178,20 @@ class CardGlass {
     this.shared.drawImage(raw, PAD, PAD, w, h);
     this.shared.filter = 'none';
     if (!this.ready) { this.ready = true; this.scan(); }
-    for (const el of this.seen) this.show(el);
+    this.showAll(this.seen);
   }
 
-  private show(el: HTMLElement, least = 0) {
+  /** All the places first, then all the drawing: in turns, each card had the browser lay the page out again. */
+  private showAll(els: Iterable<HTMLElement>, least = 0) {
+    const at = Array.from(els).filter((el) => !(this.cards.get(el)?.shown && el.closest(PUT_AWAY))).map((el) => [el, el.getBoundingClientRect()] as const);
+    for (const [el, r] of at) this.show(el, r, least);
+  }
+
+  private show(el: HTMLElement, r: DOMRect, least: number) {
     const card = this.cards.get(el);
     if (!card || !this.ready) return;
-    const r = el.getBoundingClientRect();
     if (!r.width || !r.height || (least && Math.abs(r.left - card.x) + Math.abs(r.top - card.y) < least)) return;
-    card.x = r.left; card.y = r.top;
+    card.x = r.left; card.y = r.top; card.shown = true;
     const p = pieceOf(r), { canvas } = card.ctx;
     if (canvas.width !== p.w || canvas.height !== p.h) { canvas.width = p.w; canvas.height = p.h; }
     // Past the picture there is nothing: the whole of it, stretched, stands in until that part scrolls into view.
@@ -191,7 +201,7 @@ class CardGlass {
 
   private later = () => {
     if (this.frame) return;
-    this.frame = requestAnimationFrame(() => { this.frame = 0; for (const el of this.seen) this.show(el); });
+    this.frame = requestAnimationFrame(() => { this.frame = 0; this.showAll(this.seen); });
   };
 
   /** While it scrolls: only what has moved far enough to show. Where it comes to rest: exactly. */
@@ -201,7 +211,7 @@ class CardGlass {
     window.clearTimeout(this.rest);
     this.rest = window.setTimeout(this.later, 120);
     if (this.rolling) return;
-    this.rolling = requestAnimationFrame(() => { this.rolling = 0; for (const el of this.seen) this.show(el, MOVED); });
+    this.rolling = requestAnimationFrame(() => { this.rolling = 0; this.showAll(this.seen, MOVED); });
   };
 
   /** Straight after React has put a screen in, before it is painted: a card is never on screen without its glass. */
@@ -214,7 +224,7 @@ class CardGlass {
       if (!el.isConnected || el.parentElement?.closest(INSIDE)) this.drop(el, card);
       else if (card.box.parentNode !== el) el.prepend(card.box);
     }
-    let added = false;
+    const added: HTMLElement[] = [];
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(CARDS))) {
       if (this.cards.has(el) || el.parentElement?.closest(INSIDE) || el.classList.contains('lg')) continue;
       // Still the server's own markup: React has yet to take it over, and would find a stranger in it.
@@ -225,13 +235,13 @@ class CardGlass {
       box.dataset.cardGlass = ''; box.setAttribute('aria-hidden', 'true');
       box.append(canvas); el.prepend(box);
       el.dataset.drawn = '';
-      this.cards.set(el, { box, ctx, x: 0, y: 0 }); this.seen.add(el);
-      this.show(el);
-      this.view.observe(el); this.sizes.observe(el);
-      added = true;
+      this.cards.set(el, { box, ctx, x: 0, y: 0, shown: false }); this.seen.add(el);
+      added.push(el);
     }
+    this.showAll(added);
+    for (const el of added) { this.view.observe(el); this.sizes.observe(el); }
     // Measured while its screen slid in: once more where it came to rest.
-    if (added) window.setTimeout(this.later, 500);
+    if (added.length) window.setTimeout(this.later, 500);
   }
 
   private drop(el: HTMLElement, card: Card) {
