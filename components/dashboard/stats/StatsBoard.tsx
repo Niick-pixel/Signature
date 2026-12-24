@@ -67,16 +67,19 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
   const head = useRef<HTMLElement>(null);
   // The header in the title bar (side rail) or its own row: the side panels start under whichever it is.
   const merged = useMergedHeader();
+  // Only while editing, the only time they open: a value on the root has every element of the page styled again.
   useEffect(() => {
-    const el = head.current; if (!el) return;
+    const el = head.current; if (!el || !editing) return;
     const root = document.documentElement;
     // Merged into the title bar, the panels start under the bar itself, not under the controls inside it.
     const set = () => root.style.setProperty('--board-head', `${Math.round((el.closest('header') ?? el).getBoundingClientRect().bottom + 6)}px`);
     set();
     const ro = new ResizeObserver(set); ro.observe(el);
     window.addEventListener('resize', set);
-    return () => { ro.disconnect(); window.removeEventListener('resize', set); root.style.removeProperty('--board-head'); };
-  }, [merged]);
+    return () => { ro.disconnect(); window.removeEventListener('resize', set); };
+  }, [merged, editing]);
+  // Kept until the board goes: a panel sliding out as editing ends still stands on it.
+  useEffect(() => () => { document.documentElement.style.removeProperty('--board-head'); }, []);
   const grid = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
