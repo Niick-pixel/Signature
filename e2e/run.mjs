@@ -3727,6 +3727,7 @@ await check('Cards show a drawn piece of the wallpaper: none blurs live, each ke
 
 await check('New trade opens over the screen you are on: its tab and switches stay, the button says Close and closes, the clock moves by itself', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => localStorage.setItem('signature.lastAccount', 'Backtest (FX Replay)'));
   await page.goto(`${BASE}/dashboard`);
   await page.waitForSelector('[data-bar-accounts]:visible');
   const button = page.locator('[data-new-trade]:visible').first();
@@ -3735,9 +3736,14 @@ await check('New trade opens over the screen you are on: its tab and switches st
   expect(await page.locator('[data-tab="/dashboard"][aria-current="page"]').count() === 1, 'the tab under it stays lit');
   expect(await page.locator('[data-bar-accounts]:visible').count() === 1, 'the switches stay');
   expect(await button.getAttribute('aria-label') === 'Close New trade', 'the button is Close');
+  // With a replay under way and no day locked, the clock waits for this answer; and only a timed account has a ring.
+  const gate = page.locator('[data-replay-gate]');
+  if (await gate.waitFor({ timeout: 2500 }).then(() => true, () => false)) { await page.locator('[data-gate-noplan]').click(); await gate.waitFor({ state: 'detached' }); }
   const ring = () => page.evaluate(() => getComputedStyle([...document.querySelectorAll('[data-timer] circle')].at(-1)).strokeDasharray);
   const a = await ring(); await page.waitForTimeout(2400);
-  expect(a !== await ring(), 'the ring moves with nothing clicked');
+  let b = await ring();
+  for (let i = 0; i < 12 && b === a; i += 1) { await page.waitForTimeout(500); b = await ring(); }
+  expect(a !== b, `the ring moves with nothing clicked: ${a} → ${b}`);
   await page.waitForTimeout(800);
   await button.click();
   await page.waitForFunction(() => location.pathname === '/dashboard' && !document.querySelector('[data-capture-root] [data-sheet]'), null, { timeout: 8000 });
