@@ -29,8 +29,11 @@ import { EASE_BOUNCE, EASE_SOFT as EASE_OUT } from './motion';
 import { JOURNAL_CHANGED, peekStale } from './freshness';
 import { BOARD_NOW } from './keys';
 import { closeNewTrade, dropsAllowed } from './glass/dropPlayer';
+import { restCardGlass } from './glass/cardGlass';
 
 const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
+/** A tab switch, from the press until the new screen has come to rest: the way out, a moment to build it, the way in. */
+const SWITCH_MS = 700;
 
 /** A tab was pressed: the title bar's pill sets off for it (detail: its path). */
 export const HEADING = 'signature:heading';
@@ -215,6 +218,7 @@ export function navigate(href: string): void {
     const dir = direction(from, to);
     window.dispatchEvent(new CustomEvent(HEADING, { detail: to }));
     entering = to; enterDir = dir;
+    restCardGlass(SWITCH_MS);
     exit(from, dir);
     /*
       The whiteboard is always loaded (PersistentBoard), so it does not wait

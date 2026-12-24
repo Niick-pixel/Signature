@@ -92,7 +92,7 @@ class CardGlass {
   /** The wallpaper has just been drawn (in this same task, or its canvas reads empty). */
   drawn(el: HTMLCanvasElement) {
     const now = performance.now();
-    if (this.gone || this.taking || now - this.taken < (carries('wallpaper') ? EVERY_STRONG : EVERY)) return;
+    if (this.gone || this.taking || (now < restUntil && this.taken > -Infinity) || now - this.taken < (carries('wallpaper') ? EVERY_STRONG : EVERY)) return;
     this.taking = true; this.taken = now;
     const { w, h } = this.size();
     createImageBitmap(el, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }).then((b) => {
@@ -262,6 +262,13 @@ class CardGlass {
 
 /** Asks the wallpaper to draw now (components/glass/Wallpaper). */
 export const WALLPAPER_DRAW = 'signature:wallpaper-draw';
+
+let restUntil = 0;
+/**
+ * A screen is changing: no new picture of the wallpaper for that long. Taking one waits for the graphics card and draws
+ * every card again, in the middle of the move; the wallpaper moves too slowly for that to show. One asked for (a new theme) is still taken at once.
+ */
+export function restCardGlass(ms: number) { restUntil = performance.now() + ms; }
 
 let on: CardGlass | null = null;
 export function startCardGlass() { on ??= new CardGlass(); }
