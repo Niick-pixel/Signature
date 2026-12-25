@@ -216,15 +216,15 @@ function frosted(page: PagePicture, view: { w: number }, more = ''): HTMLCanvasE
 
 /** The window's place at rest, whatever is moving it. */
 function placeOf(el: HTMLElement) {
-  const was = el.style.transform;
-  el.style.transform = 'none';
+  const was = el.style.transform, aside = el.style.translate;
+  el.style.transform = 'none'; el.style.translate = 'none';
   const moving = el.getAnimations().filter((a) => a.id === 'lg-drop');
   let r: { left: number; top: number } = el.getBoundingClientRect();
   if (moving.length) {
     const p = el.offsetParent?.getBoundingClientRect();
     r = { left: el.offsetLeft + (p ? p.left + el.offsetParent!.clientLeft - el.offsetParent!.scrollLeft : 0), top: el.offsetTop + (p ? p.top + el.offsetParent!.clientTop - el.offsetParent!.scrollTop : 0) };
   }
-  el.style.transform = was;
+  el.style.transform = was; el.style.translate = aside;
   return r;
 }
 

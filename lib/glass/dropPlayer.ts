@@ -301,10 +301,11 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
   const picture = givePicture(panel, radius);
   if (!picture) return flyOpen(panel, origin, kind, opt);
   // Laid out but not shown, and already in flight as far as its glass goes: nothing is built for it in the meantime.
-  panel.style.visibility = 'hidden';
+  // Moved out of sight, not made invisible: that is inherited, so everything in the window was styled again for it, twice.
+  panel.style.translate = '-300vw 0';
   panel.dataset.lgRadius = String(radius);
   panel.dataset.glassDrop = 'open';
-  let stop = () => { off = true; panel.style.visibility = ''; land(panel); flying.delete(panel); opt.onFly?.(); };
+  let stop = () => { off = true; panel.style.translate = ''; land(panel); flying.delete(panel); opt.onFly?.(); };
   let off = false;
   flying.set(panel, { stop: () => stop() });
   void picture.then(() => { if (!off) stop = flyOpen(panel, origin, kind, opt); });
@@ -317,6 +318,7 @@ function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window
   const params = { ...own, speed: own.speed * (opt.pace ?? 1) };
   if (pick) dressFor(panel, pick);
   panel.dataset.motionKind = kindOfPanel(panel, kind);
+  panel.style.translate = '';
   const home = homeOf(panel);
   const path: Path = { T: openSeconds(params, home), at: (t) => openPose(button, home, t, params) };
   for (const c of Array.from(panel.children)) for (const a of c.getAnimations()) if (a.id === 'lg-fade') a.cancel();
