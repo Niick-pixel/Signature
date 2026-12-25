@@ -5,6 +5,11 @@ import { useEffect, useRef, type ReactNode } from 'react';
 const MOST = 1.3;
 /** A trade that needs only a little more room than there is gets it by being drawn slightly smaller, rather than by scrolling. */
 const LEAST = 0.9;
+/** From the normal size to the most, in steps too small to see. */
+const STEPS = 32;
+const at = (k: number) => 1 + ((MOST - 1) * k) / STEPS;
+/** The step the last trade came to; -1 is one that needed to be smaller. */
+let last = 0;
 
 /**
  * Its contents as large as the window has room for, never larger than it can show without scrolling: a short trade
@@ -17,19 +22,27 @@ export function FitScale({ children, className, ...rest }: { children: ReactNode
     if (!el || !inner) return;
     let raf = 0;
     const fits = (z: number) => { inner.style.zoom = String(z); return el.scrollHeight <= el.clientHeight; };
+    let seen = '';
+    const size = () => `${el.clientWidth}|${el.clientHeight}|${inner.offsetWidth}|${inner.offsetHeight}`;
     const fit = () => {
       if (!el.clientHeight) return;
-      let lo = 1, hi = MOST;
-      if (window.innerWidth < 1280) hi = 1;
-      else if (!fits(1)) lo = hi = fits(LEAST) ? LEAST : 1;
-      else if (fits(MOST)) lo = MOST;
-      else for (let i = 0; i < 5; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
-      inner.style.zoom = String(lo);
-      el.dataset.fitScale = lo.toFixed(2);
+      // The most it can be, by halves between what fits and what does not. Each try lays the whole window out again, and what arrives
+      // later asks again: it starts beside the last answer, which is right nearly every time (two tries).
+      let lo = -1, hi = STEPS + 1;
+      if (window.innerWidth < 1280) lo = 0;
+      else {
+        for (const k of [last + 1, last]) if (k > lo && k < hi) { if (fits(at(k))) lo = k; else hi = k; }
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (fits(at(mid))) lo = mid; else hi = mid; }
+        last = lo;
+      }
+      const z = lo >= 0 ? at(lo) : fits(LEAST) ? LEAST : 1;
+      inner.style.zoom = String(z);
+      el.dataset.fitScale = z.toFixed(2);
+      seen = size();
     };
     const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };
     fit();
-    const ro = new ResizeObserver(later);
+    const ro = new ResizeObserver(() => { if (size() !== seen) later(); /* else it was this that resized it */ });
     ro.observe(el); ro.observe(inner);
     // What arrives later (the charts, the history, the plan) can need more room without changing the outer box.
     const mo = new MutationObserver(later);
