@@ -37,6 +37,8 @@ const QUIET_IDLE = 260;
 const TARGETS = '.bar-ctl, [data-liquid]';
 /** A control on a shared strip (GlassStrip) lies flat on the strip's glass: glass never sits on glass. */
 const onStrip = (el: HTMLElement) => el.matches(".bar-ctl:not([data-bar='primary'])") && !!el.closest('[data-strip]');
+/** What fills the screen, or lies over most of it on a solid ground. */
+const COVERS = '[data-daily-welcome], [data-payout-moment], [data-trade-window]';
 /** The daily welcome and the payout fill the screen: their pane and their one button are the glass there. */
 const onItsOwn = (el: HTMLElement) => !!el.closest('[data-daily-welcome], [data-payout-moment]');
 /** Whatever sits inside a window or a menu is a plain fill: the window is the glass, and glass never sits on glass. */
@@ -131,6 +133,8 @@ export function LiquidEngine() {
       if ([...surfaces].some(([el, x]) => x instanceof KitSurface && isWindow(el) && el.offsetWidth >= 460)) {
         root.dataset.underWindow = '';
       } else delete root.dataset.underWindow;
+      // The same under what covers the page (the welcome, a payout) or most of it (an open trade), at once: the wallpaper waits.
+      if (document.querySelector(COVERS)) root.dataset.covered = ''; else delete root.dataset.covered;
     };
 
     let frame = 0;
@@ -210,7 +214,7 @@ export function LiquidEngine() {
       window.removeEventListener('blur', away); window.removeEventListener('focus', back); back();
       document.removeEventListener('scroll', onMove, true);
       document.removeEventListener('pointerdown', onMove, true);
-      delete root.dataset.underWindow; stopCardGlass();
+      delete root.dataset.underWindow; delete root.dataset.covered; stopCardGlass();
       for (const [w, id] of quiet) { clearTimeout(id); delete w.dataset.lgQuiet; }
       for (const [w, id] of typing) { clearTimeout(id); delete w.dataset.typing; }
       clearTimeout(rolledAt); rolled?.();

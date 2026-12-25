@@ -196,7 +196,7 @@ export function Wallpaper() {
       // Still while the New trade window is open: nothing should move behind a form you are filling in.
       // Slower while another program is in front (your charts): the graphics card is theirs.
       const away = root.dataset.away !== undefined;
-      if ((away || !strong) && now - last < 1000 / (away ? Math.min(rate, AWAY_FPS) : rate) - 2 || root.dataset.capture !== undefined || root.dataset.holding !== undefined || root.dataset.perfOff?.includes('wallpaper')) return;
+      if ((away || !strong) && now - last < 1000 / (away ? Math.min(rate, AWAY_FPS) : rate) - 2 || root.dataset.capture !== undefined || root.dataset.holding !== undefined || root.dataset.covered !== undefined || root.dataset.perfOff?.includes('wallpaper')) return;
       // And under any other window: its lens would be drawn again with every frame. A wallpaper just chosen shows itself first.
       if (root.dataset.underWindow !== undefined && now - began > SHOW_MS) return;
       if (strong && !away) {
@@ -214,7 +214,7 @@ export function Wallpaper() {
     };
     const resize = () => { size(); draw(performance.now()); };
     // A theme change (its colours, light to dark) shows at once.
-    const theme = new MutationObserver(() => { colourAt = 0; colours = palette(); bg = ground(); if (rate <= 0) draw(performance.now()); });
+    const theme = new MutationObserver(() => { colourAt = 0; colours = palette(); bg = ground(); if (rate <= 0 || root.dataset.covered !== undefined) draw(performance.now()); });
     theme.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-mode', 'style', 'class'] });
     // The graphics card can be taken away (sleep, a driver update): draw again once it is back.
     const onLost = (e: Event) => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); };
