@@ -293,9 +293,9 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
       <WeekReviewButton />
       {discuss}
       {/* As wide as the writing tools are: where they do not fit beside the buttons they go to the next row, not over them. */}
-      <div ref={setTools} className="flex max-w-full grow justify-center" />
+      <div ref={setTools} className="order-last flex max-w-full grow justify-center min-[1600px]:order-none" />
       {open && (
-        <div className="flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-1.5 min-[1600px]:ml-0">
           <BarButton kind="icon" on={open.pinned} onClick={() => patch(open.id, { pinned: !open.pinned })}
             title={open.pinned ? 'Unpin from the top of the spine' : 'Pin to the top of the spine'}
             aria-label={open.pinned ? 'Unpin this page' : 'Pin this page'}>{open.pinned ? '★' : '☆'}</BarButton>
