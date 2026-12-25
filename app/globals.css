@@ -2039,7 +2039,7 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
   background: conic-gradient(from -45deg, transparent, rgb(255 255 255 / .158) 16%, rgb(255 255 255 / .187) 34%, rgb(255 255 255 / .052) 50%, rgb(255 255 255 / .187) 66%, rgb(255 255 255 / .158) 84%, transparent);
 }
 @media (hover: hover) {
-  :root[data-glass='liquid'] .lg-card[data-rim]:hover::before { opacity: 1; visibility: visible; will-change: opacity; transition: opacity .3s; }
+  :root[data-glass='liquid'] .lg-card[data-rim]:hover::before { opacity: 1; visibility: visible; transition: opacity .3s; }
   :root[data-glass='liquid']:not([data-mode='dark']) .lg-card[data-rim]:hover::before { background-color: rgb(255 255 255 / .4); }
 }
 .lg-card[data-quiet] > [data-card-glass]::after { box-shadow: none; }
