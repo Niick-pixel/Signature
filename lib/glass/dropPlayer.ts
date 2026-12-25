@@ -7,6 +7,7 @@
  */
 import { carries, timeRun } from './power';
 import { addNote, bigWindow, frameTimes, glassNow } from './perf';
+import { shortcutAllowed } from '../keys';
 import { askPicture, givePicture, pictureLayers, rimAt, settlePicture } from './windowPicture';
 import { refractionSupported } from './client';
 import { CLOSE, LONGEST, MENU, boxOf, flightSeconds, type Box, type DropMotion, type Pose } from './drop';
@@ -79,7 +80,11 @@ const newTradeButton = () => Array.from(document.querySelectorAll<HTMLElement>('
 */
 let pressed: Element | null = null; let pressedAt = 0; let actedAt = 0;
 if (typeof window !== 'undefined') {
-  window.addEventListener('keydown', () => { actedAt = performance.now(); }, true);
+  window.addEventListener('keydown', (e) => {
+    actedAt = performance.now();
+    // The same windows by their key (check-in, prep, themes, studio, Settings): without a picture they had the live lens, drawn in every frame they are open.
+    if (/^[mplts]$/i.test(e.key) && shortcutAllowed(e)) void askPicture();
+  }, true);
   window.addEventListener('pointerdown', (e) => {
     pressed = e.target instanceof Element ? e.target.closest('button, a, [role="button"], [role="combobox"], [data-liquid]') ?? e.target : null;
     pressedAt = actedAt = performance.now();

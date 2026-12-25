@@ -151,6 +151,14 @@ class Painter {
     gl.uniform4f(at.wash, ...wash); gl.uniform1f(at.rad, Math.min(radius, w / 2, h / 2));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  /** Draws once with nothing in it: the graphics card finishes building the shader only at its first drawing, which would land on the first window opened. */
+  prime() {
+    const dot = document.createElement('canvas'); dot.width = dot.height = 1;
+    if (!this.load({ width: 1, height: 1, data: new Uint8Array(4), small: { width: 1, height: 1, data: new Uint8Array(4) } }, dot)) return;
+    this.draw(8, 8, 0, 0, { w: 8, h: 8 }, 2, [0, 0, 0, 0]);
+    this.gl.readPixels(0, 0, 1, 1, this.gl.RGBA, this.gl.UNSIGNED_BYTE, new Uint8Array(4));
+    this.empty();
+  }
   /** Lets go of the page: a picture that size is memory nobody uses while the window is closed. */
   empty() { for (const t of this.textures) this.gl.deleteTexture(t); this.textures = []; }
 }
@@ -159,7 +167,7 @@ let spare: Painter | null = null;
 /** Builds the painter ahead of the first opening (Warmup): a tenth of a second or so that would land on the press. */
 export function warmPicture() {
   if (!wanted()) return;
-  if (!spare) { try { spare = new Painter(); } catch { return; /* the live lens, then */ } }
+  if (!spare) { try { spare = new Painter(); spare.prime(); } catch { return; /* the live lens, then */ } }
   void askPicture(true);
 }
 

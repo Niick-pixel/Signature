@@ -210,7 +210,8 @@ class CardGlass {
     if (!card || !this.ready) return;
     if (!r.width || !r.height || (least && Math.abs(r.left - card.x) + Math.abs(r.top - card.y) < least)) return;
     card.x = r.left; card.y = r.top; card.shown = true;
-    if (!least && el.dataset.rim != null) this.edges(el, card, r);
+    // Not while a screen comes in: its cards move, so all of them would be styled again in every frame. Its rims are set to the pixel once it stands.
+    if (!least && el.dataset.rim != null) { if (card.edges && performance.now() < restUntil) this.atRest(); else this.edges(el, card, r); }
     const p = pieceOf(r), { canvas } = card.ctx;
     if (canvas.width !== p.w || canvas.height !== p.h) { canvas.width = p.w; canvas.height = p.h; }
     // Past the picture there is nothing: the whole of it, stretched, stands in until that part scrolls into view.
@@ -258,6 +259,9 @@ class CardGlass {
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => { this.frame = 0; this.showAll(this.seen); });
   };
+
+  private resting = 0;
+  private atRest() { this.resting ||= window.setTimeout(() => { this.resting = 0; this.later(); }, Math.max(0, restUntil - performance.now()) + 20); }
 
   /** While it scrolls: only what has moved far enough to show. Where it comes to rest: exactly. */
   private rest = 0;
@@ -309,7 +313,7 @@ class CardGlass {
   stop() {
     this.gone = true;
     this.dom.disconnect(); this.theme.disconnect(); this.view.disconnect(); this.sizes.disconnect();
-    document.removeEventListener('scroll', this.scrolled, true); window.clearTimeout(this.rest);
+    document.removeEventListener('scroll', this.scrolled, true); window.clearTimeout(this.rest); window.clearTimeout(this.resting);
     window.removeEventListener('resize', this.resized);
     document.removeEventListener('load', this.onLoad, true);
     window.clearInterval(this.timer); window.clearTimeout(this.settle); cancelAnimationFrame(this.frame);
