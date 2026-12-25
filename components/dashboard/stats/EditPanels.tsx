@@ -9,7 +9,7 @@ import { useGlassDrop } from '@/components/glass/useGlassDrop';
  * settings, and the board menu. They slide in at the right edge so the board
  * stays in view while you change it.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { WidgetInfo, WidgetState } from '@/db/statsBoard';
 import type { BoardSettings, SizeKey, Tile, WidgetCfg, WidgetInstance } from '@/lib/dashboard/types';
@@ -101,17 +101,18 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 
 /* ───────────────────────── the gallery ───────────────────────── */
 
-/** Drawn once it is near the screen: all the previews at once held the drawer as it slid in. */
-function OnView({ children }: { children: React.ReactNode }) {
+/** Drawn once it is near the screen, and the drawer has slid in: all the previews at once held it on its way. */
+const SLIDE = 320;
+function OnView({ since, children }: { since: React.RefObject<number>; children: React.ReactNode }) {
   const at = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
     const el = at.current;
     if (!el) return;
     const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: '300px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    const t = window.setTimeout(() => io.observe(el), Math.max(0, since.current + SLIDE - performance.now()));
+    return () => { window.clearTimeout(t); io.disconnect(); };
+  }, [since]);
   return <div ref={at} className="h-full">{near ? children : null}</div>;
 }
 
@@ -120,6 +121,8 @@ export function Gallery({ open, onClose, widgets, previews, onAdd, onDragStart }
   onAdd: (widget: string) => void; onDragStart: (widget: string, e: React.PointerEvent) => void;
 }) {
   const [q, setQ] = useState('');
+  const since = useRef(0);
+  useLayoutEffect(() => { if (open) since.current = performance.now(); }, [open]);
   const groups = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hit = (w: WidgetInfo) => words.every((x) => `${w.title} ${w.help} ${CATEGORY_LABEL[w.category]}`.toLowerCase().includes(x));
@@ -155,7 +158,7 @@ export function Gallery({ open, onClose, widgets, previews, onAdd, onDragStart }
                   </div>
                   {/* A live preview from your own trades, drawn small. */}
                   <div className="pointer-events-none mt-1.5 overflow-hidden rounded-[10px] p-2" style={{ background: 'var(--bg-raised)', height: size === 'S' || size === 'M' || size === 'W' ? 96 : 150 }} aria-hidden>
-                    {p ? <OnView><WidgetBody vm={p.vm} size={size} cfg={{}} /></OnView> : <div className="h-full animate-pulse rounded-[8px]" style={{ background: 'var(--glass-fill)' }} />}
+                    {p ? <OnView since={since}><WidgetBody vm={p.vm} size={size} cfg={{}} /></OnView> : <div className="h-full animate-pulse rounded-[8px]" style={{ background: 'var(--glass-fill)' }} />}
                   </div>
                 </div>
               );

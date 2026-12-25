@@ -233,12 +233,14 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
     return () => window.removeEventListener('keydown', on);
   }, [editing, selected, base, ed, panel, supports]);
 
-  // The gallery's live previews, fetched when it opens.
+  // The gallery's live previews, asked for as Edit starts so they are there when it opens.
+  const previewsOf = String(new URLSearchParams({ ...filters, preview: board.id, src: page.source }));
   useEffect(() => {
-    if (panel !== 'gallery' || previews) return;
-    const q = new URLSearchParams({ ...filters, preview: board.id, src: page.source });
-    fetch(`/api/stats-board?${q}`).then((r) => r.json()).then(setPreviews).catch(() => {});
-  }, [panel, previews, filters, board.id, page.source]);
+    if (!editing) return;
+    let gone = false;
+    fetch(`/api/stats-board?${previewsOf}`).then((r) => r.json()).then((j) => { if (!gone) setPreviews(j); }).catch(() => {});
+    return () => { gone = true; };
+  }, [editing, previewsOf]);
 
   // ─────────── links and board actions ───────────
   // Your board is Analytics → Overview: every address it writes lands there.

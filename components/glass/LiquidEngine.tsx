@@ -98,17 +98,20 @@ export function LiquidEngine() {
     const contrast = window.matchMedia('(prefers-contrast: more), (forced-colors: active)');
     const on = () => root.dataset.glass === 'liquid' && (tier === 'full' || tier === 'lens') && !contrast.matches;
 
-    const fit = (el: HTMLElement) => {
-      const s = surfaces.get(el);
-      if (!s) return;
+    const measure = (el: HTMLElement) => {
       // offsetWidth, not getBoundingClientRect: the size before transforms, so a press (scale) or the
       // sliding tab pill never rebuilds anything.
       const w = el.offsetWidth, h = el.offsetHeight;
-      if (!w || !h) return;
-      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-      if (s instanceof KitSurface) { s.fit(radiusOf(el, w, h), tier); return; }
-      s.set(w, h, tier, paramsFor(el, h), undefined, radiusOf(el, w, h));
+      return w && h ? { w, h, r: radiusOf(el, w, h), still: getComputedStyle(el).position === 'static' } : null;
     };
+    const place = (el: HTMLElement, m: ReturnType<typeof measure>) => {
+      const s = surfaces.get(el);
+      if (!s || !m) return;
+      if (m.still) el.style.position = 'relative';
+      if (s instanceof KitSurface) { s.fit(m.r, tier); return; }
+      s.set(m.w, m.h, tier, paramsFor(el, m.h), undefined, m.r);
+    };
+    const fit = (el: HTMLElement) => place(el, measure(el));
 
     const resize = new ResizeObserver((entries) => { for (const e of entries) fit(e.target as HTMLElement); });
 
@@ -122,14 +125,19 @@ export function LiquidEngine() {
       for (const [el, s] of surfaces) {
         if (!want.has(el) || !el.isConnected) { s.dispose(); surfaces.delete(el); resize.unobserve(el); }
       }
+      // All of them measured first, then all made: in turns, each one's glass had the page laid out again for the next.
+      const fresh: Array<{ el: HTMLElement; role: ReturnType<typeof kitRole>; m: ReturnType<typeof measure> }> = [];
       for (const el of want) {
         if (surfaces.has(el)) continue;
         const role = kitRole(el);
         if (role && !kitReady()) continue; // loading: the scan after it takes these
-        surfaces.set(el, role ? new KitSurface(el, role) : new GlassSurface(el));
         markScroller(el);
+        fresh.push({ el, role, m: measure(el) });
+      }
+      for (const { el, role, m } of fresh) {
+        surfaces.set(el, role ? new KitSurface(el, role) : new GlassSurface(el));
         resize.observe(el);
-        fit(el);
+        place(el, m);
       }
       // A window is open: what moves behind it holds still, or its lens is drawn again on every frame (Settings crawled).
       if ([...surfaces].some(([el, x]) => x instanceof KitSurface && isWindow(el) && el.offsetWidth >= 460)) {

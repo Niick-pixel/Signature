@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { drawAhead } from '@/lib/glass/kitSurface';
-import { warmPicture } from '@/lib/glass/windowPicture';
+import { warmPainter, warmPicture } from '@/lib/glass/windowPicture';
 import { watchPresses } from '@/lib/glass/perf';
 
 const QUIET = 3000;
@@ -40,8 +40,10 @@ export function Warmup() {
       void import('@/components/analytics/AnalyticsHub').catch(() => {});
       void import('@/components/dashboard/stats/StatsBoard').catch(() => {});
     };
+    // The window glass first and soon: whichever big window you open first waits for nothing, also in the first seconds.
+    const soon = window.setTimeout(() => window.requestIdleCallback?.(() => { if (!gone && !document.hidden && document.documentElement.dataset.glass === 'liquid') warmPainter(); }), 1200);
     const t = window.setTimeout(() => idle(run), 3500);
-    return () => { gone = true; window.clearTimeout(t); for (const e of INPUT) window.removeEventListener(e, touch, { capture: true }); };
+    return () => { gone = true; window.clearTimeout(soon); window.clearTimeout(t); for (const e of INPUT) window.removeEventListener(e, touch, { capture: true }); };
   }, []);
   return null;
 }

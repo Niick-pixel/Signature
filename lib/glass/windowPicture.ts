@@ -165,10 +165,14 @@ class Painter {
 
 let spare: Painter | null = null;
 /** Builds the painter ahead of the first opening (Warmup): a tenth of a second or so that would land on the press. */
+export function warmPainter(): boolean {
+  if (!wanted()) return false;
+  if (!spare) { try { spare = new Painter(); spare.prime(); } catch { return false; /* the live lens, then */ } }
+  return true;
+}
+/** That, and a first picture of the page to have one at hand. */
 export function warmPicture() {
-  if (!wanted()) return;
-  if (!spare) { try { spare = new Painter(); spare.prime(); } catch { return; /* the live lens, then */ } }
-  void askPicture(true);
+  if (warmPainter()) void askPicture(true);
 }
 
 interface Pictured {
