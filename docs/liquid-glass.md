@@ -522,8 +522,8 @@ uncompressed, four times, with every frame it submits: about 29 MB a frame for N
 - The picture is asked for as the pointer reaches the button, and again on the press. If it is late, the last one stands
   in when the page still looks the same (`pageKey`). With neither, the window has the live lens.
 - Any other big window (460px and wider) has it too when a toolbar's window button opened it (`OPENS_BIG`, dropPlayer).
-- The window's fill is painted into the picture, and a sheet nobody sees lies under it (`data-window-cover`): it ends inside
-  the round corners, and lets the browser leave out the page the window hides.
+- No solid sheet under the picture to spare the page behind it: the browser then has no page ready where the window was a
+  moment ago, and dark patches show at its edge while it flies.
 - While it waits for its picture a window is moved out of sight, never made invisible: that is inherited, and styles all of it again.
 - A rule on `html` for an open window names what it means. One ending in `*` has the whole app styled again.
 - Theme, wallpaper, window size or a lost graphics context make the picture stale: the live lens takes over until closing.

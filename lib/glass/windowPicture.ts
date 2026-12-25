@@ -78,7 +78,7 @@ function take(key: string): Promise<PagePicture | null> {
 const VERTEX = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 /* The kit's bend (lib/glass/kit/glass.js, bendMap), worked out per pixel instead of read from a map. */
 const FRAGMENT = `precision highp float;
-uniform sampler2D sharp,soft;uniform vec2 wh,view,px,at;uniform vec4 wash,fill;uniform float rad;
+uniform sampler2D sharp,soft;uniform vec2 wh,view,px,at;uniform vec4 wash;uniform float rad;
 float edge(vec2 p){vec2 q=abs(p-wh/2.)-wh/2.+rad;return length(max(q,0.))+min(max(q.x,q.y),0.)-rad;}
 float ht(float u){return pow(1.-pow(1.-u,4.),.25);}
 vec2 on(vec2 p){return (at+p)/view;}
@@ -91,7 +91,7 @@ float s=(ht(min(1.,u+.004))-ht(u-.004))/.008*(${WINDOW_LENS.depth}./${WINDOW_LEN
 vec2 n=vec2(edge(p+vec2(1.,0.))-edge(p-vec2(1.,0.)),edge(p+vec2(0.,1.))-edge(p-vec2(0.,1.)));n/=max(length(n),1e-4);
 c=mix(c,vec3(near(p-n*push*${1 - FRINGE}).r,near(p-n*push).g,near(p-n*push*${1 + FRINGE}).b),rim);}
 c=mix(c,wash.rgb,wash.a);
-float l=dot(c,vec3(.213,.715,.072));gl_FragColor=vec4(mix(clamp(mix(vec3(l),c,${SATURATE}),0.,1.),fill.rgb,fill.a),1.);}`;
+float l=dot(c,vec3(.213,.715,.072));gl_FragColor=vec4(clamp(mix(vec3(l),c,${SATURATE}),0.,1.),1.);}`;
 
 type Wash = [number, number, number, number];
 
@@ -120,7 +120,7 @@ class Painter {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['sharp', 'soft', 'wh', 'view', 'px', 'at', 'wash', 'fill', 'rad']) this.at[n] = gl.getUniformLocation(program, n);
+    for (const n of ['sharp', 'soft', 'wh', 'view', 'px', 'at', 'wash', 'rad']) this.at[n] = gl.getUniformLocation(program, n);
     gl.uniform1i(this.at.sharp, 0); gl.uniform1i(this.at.soft, 1);
   }
   private texture(unit: number) {
@@ -141,14 +141,14 @@ class Painter {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, soft);
     return gl.getError() === gl.NO_ERROR;
   }
-  draw(w: number, h: number, left: number, top: number, view: { w: number; h: number }, radius: number, wash: Wash, fill: Wash) {
+  draw(w: number, h: number, left: number, top: number, view: { w: number; h: number }, radius: number, wash: Wash) {
     const { gl, canvas, at } = this;
     const dpr = window.devicePixelRatio || 1;
     const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
     gl.viewport(0, 0, pw, ph);
     gl.uniform2f(at.wh, w, h); gl.uniform2f(at.px, pw, ph); gl.uniform2f(at.view, view.w, view.h); gl.uniform2f(at.at, left, top);
-    gl.uniform4f(at.wash, ...wash); gl.uniform4f(at.fill, ...fill); gl.uniform1f(at.rad, Math.min(radius, w / 2, h / 2));
+    gl.uniform4f(at.wash, ...wash); gl.uniform1f(at.rad, Math.min(radius, w / 2, h / 2));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   /** Lets go of the page: a picture that size is memory nobody uses while the window is closed. */
@@ -164,8 +164,8 @@ export function warmPicture() {
 }
 
 interface Pictured {
-  painter: Painter; box: HTMLElement; page: HTMLCanvasElement; cover: HTMLElement;
-  view: { w: number; h: number }; wash: Wash; fill: Wash; radius: number; end: () => void; stale?: () => void;
+  painter: Painter; box: HTMLElement; page: HTMLCanvasElement;
+  view: { w: number; h: number }; wash: Wash; radius: number; end: () => void; stale?: () => void;
 }
 const shown = new Map<HTMLElement, Pictured>();
 const waiting = new WeakSet<HTMLElement>();
@@ -230,19 +230,8 @@ function placeOf(el: HTMLElement) {
 
 function aim(el: HTMLElement, p: Pictured, left: number, top: number) {
   p.page.style.cssText = `left:${-left}px;top:${-top}px;width:${p.view.w}px;height:${p.view.h}px`;
-  p.painter.draw(el.offsetWidth, el.offsetHeight, left, top, p.view, p.radius, p.wash, p.fill);
-  p.cover.style.transform = coverAt(el.offsetWidth, el.offsetHeight, p.radius);
+  p.painter.draw(el.offsetWidth, el.offsetHeight, left, top, p.view, p.radius, p.wash);
 }
-
-/**
- * Pure: the solid sheet under the picture, at a size of the window. Nobody ever sees it: it is there so the browser leaves
- * out what the window hides, the whole page, on every frame. It ends inside the round corners.
- */
-export function coverAt(w: number, h: number, radius: number): string {
-  const inset = radius * 0.6 + 3;
-  return `scale(${Math.max(0, 1 - inset / w).toFixed(4)}, ${Math.max(0, 1 - inset / h).toFixed(4)})`;
-}
-const over = (g: CanvasRenderingContext2D, c: Wash) => { if (!c[3]) return; g.filter = 'none'; g.fillStyle = `rgb(${c[0] * 255} ${c[1] * 255} ${c[2] * 255} / ${c[3]})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height); };
 
 function dress(el: HTMLElement, page: PagePicture, radius: number): boolean {
   let painter = spare; spare = null;
@@ -252,21 +241,16 @@ function dress(el: HTMLElement, page: PagePicture, radius: number): boolean {
   if (!painter.load(page, frosted(page, view))) { painter.empty(); return false; }
   const wash = washOf(el);
   const small = frosted(page, view, ` saturate(${SATURATE})`);
+  if (wash[3]) { const g = small.getContext('2d')!; g.filter = 'none'; g.fillStyle = `rgb(${wash[0] * 255} ${wash[1] * 255} ${wash[2] * 255} / ${wash[3]})`; g.fillRect(0, 0, small.width, small.height); }
   const box = document.createElement('div');
   box.dataset.windowPicture = ''; box.setAttribute('aria-hidden', 'true');
   box.style.inset = `${-el.clientTop}px ${-el.clientLeft}px`;
   painter.canvas.style.cssText = 'inset:0;width:100%;height:100%';
   box.append(small, painter.canvas);
-  const cover = document.createElement('div');
-  cover.dataset.windowCover = ''; cover.setAttribute('aria-hidden', 'true');
-  cover.style.inset = box.style.inset;
+  const p: Pictured = { painter, box, page: small, view, wash, radius, end: () => {} };
   const r = placeOf(el);
-  el.prepend(cover, box);
-  // The window's own fill goes into the picture, instead of being laid over it with every frame.
-  const fill = colourOf(getComputedStyle(box).color);
-  const g = small.getContext('2d')!; over(g, wash); over(g, fill);
-  const p: Pictured = { painter, box, page: small, cover, view, wash, fill, radius, end: () => {} };
   aim(el, p, r.left, r.top);
+  el.prepend(box);
   el.dataset.pictured = '';
   shown.set(el, p);
 
@@ -330,15 +314,15 @@ export function releasePicture(el: HTMLElement) {
   const p = shown.get(el);
   if (!p) return;
   shown.delete(el);
-  p.end(); p.box.remove(); p.cover.remove(); p.painter.empty();
+  p.end(); p.box.remove(); p.painter.empty();
   delete el.dataset.pictured;
   if (!p.painter.lost) spare = p.painter;
 }
 
-/** The layers a flight moves: the page, against the window; the bent rim, up as the window nears its size; the sheet under them. */
-export function pictureLayers(el: HTMLElement): { page: HTMLElement; rim: HTMLElement; cover: HTMLElement } | null {
+/** The two layers a flight moves: the page, against the window; the bent rim, up as the window nears its size. */
+export function pictureLayers(el: HTMLElement): { page: HTMLElement; rim: HTMLElement } | null {
   const p = shown.get(el);
-  return p ? { page: p.page, rim: p.painter.canvas, cover: p.cover } : null;
+  return p ? { page: p.page, rim: p.painter.canvas } : null;
 }
 /** Pure: how much of the bent rim shows at a scale of the flight. Its curve is drawn for the full size. */
 export const rimAt = (scale: number) => Math.max(0, Math.min(1, (scale - 0.55) / 0.4));

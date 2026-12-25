@@ -7,7 +7,7 @@
  */
 import { carries, timeRun } from './power';
 import { addNote, bigWindow, frameTimes, glassNow } from './perf';
-import { askPicture, coverAt, givePicture, pictureLayers, rimAt, settlePicture } from './windowPicture';
+import { askPicture, givePicture, pictureLayers, rimAt, settlePicture } from './windowPicture';
 import { refractionSupported } from './client';
 import { CLOSE, LONGEST, MENU, boxOf, flightSeconds, type Box, type DropMotion, type Pose } from './drop';
 import { currentTier } from './tierStore';
@@ -153,7 +153,7 @@ function riders(panel: HTMLElement, kind: 'window' | 'menu'): Rider[] {
   const prev = panel.style.transform;
   panel.style.transform = 'none';
   const p = panel.getBoundingClientRect();
-  const out = (Array.from(panel.children) as HTMLElement[]).filter((el) => el.dataset.windowPicture === undefined && el.dataset.windowCover === undefined).map((el) => {
+  const out = (Array.from(panel.children) as HTMLElement[]).filter((el) => el.dataset.windowPicture === undefined).map((el) => {
     const even = kind === 'window' && !el.style.transform;
     if (even) {
       const r = el.getBoundingClientRect();
@@ -237,7 +237,7 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   const move: Keyframe[] = [], shape: Keyframe[] = [], kids: Keyframe[] = [], fade: Keyframe[] = [];
   // Glass drawn from a picture of the page: the page stays where it is while the window moves over it.
   const glass = pictureLayers(panel);
-  const still: Keyframe[] = [], rim: Keyframe[] = [], cover: Keyframe[] = [];
+  const still: Keyframe[] = [], rim: Keyframe[] = [];
   const flips: [number, boolean][] = [];
   let held: { r: Pose['r']; v: ReturnType<typeof styleOf> } | null = null;
   let wasDroplet: boolean | null = null;
@@ -257,7 +257,6 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     if (glass) {
       still.push({ offset, transform: `scale(${(1 / v.sx).toFixed(5)}, ${(1 / v.sy).toFixed(5)}) translate(${(home.x - pose.x).toFixed(2)}px, ${(home.y - pose.y).toFixed(2)}px)` });
       rim.push({ offset, opacity: rimAt(Math.min(v.sx, v.sy)).toFixed(3) });
-      cover.push({ offset, transform: coverAt(pose.w, pose.h, pose.r) });
     }
     const drop = v.droplet;
     if (drop !== wasDroplet) { flips.push([t, drop]); wasDroplet = drop; }
@@ -268,7 +267,7 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   if (opening) for (const r of rs) anims.push(r.el.animate(r.even ? kids : fade, opts));
   if (glass) {
     glass.page.style.transformOrigin = `${home.x.toFixed(2)}px ${home.y.toFixed(2)}px`;
-    anims.push(glass.page.animate(still, opts), glass.cover.animate(cover, opts), glass.rim.animate(rim, opts));
+    anims.push(glass.page.animate(still, opts), glass.rim.animate(rim, opts));
   }
   const timers: number[] = [];
   const timed = opening && !glass && panel.offsetWidth >= 460 && carries('flight') ? timeRun('flight', 120) : null;
