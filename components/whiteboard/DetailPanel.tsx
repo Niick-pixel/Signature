@@ -260,6 +260,9 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
                 // A reading surface, not a window: the board behind this panel
                 // was bleeding through the explanation text.
                 background: 'color-mix(in srgb, var(--bg-raised) 97%, transparent)',
+                // At 97% solid a blur of the board behind it cannot be seen, and it was done again for the whole window with every
+                // frame the wallpaper moved, or this scrolled.
+                backdropFilter: 'none',
               }}
             >
               {/* What it is and how it ended: fixed above, while the rest scrolls inside the window. */}
