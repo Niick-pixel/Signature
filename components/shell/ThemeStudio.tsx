@@ -196,7 +196,7 @@ function Studio({ onClose, drop }: { onClose: () => void; drop: ReturnType<typeo
           {/* —— The sample, and the looks you keep. —— */}
           <div className="flex min-h-0 flex-col gap-4 px-6 py-4">
             <Sample themeName={theme.name} background={prefs.background} veil={prefs.bgDim} />
-            <Part label="Background" hint="Photos and loops you added in Settings → Personalization. Never behind the whiteboard.">
+            <Part label="Background" hint="Photos and loops from Settings → Personalization.">
               <div className="flex flex-wrap items-center gap-2" data-studio-backgrounds={files.length}>
                 <button type="button" onClick={() => update({ background: null })} aria-pressed={!prefs.background}
                   className="grid h-10 w-16 place-items-center rounded-[8px] border text-[10.5px]"

@@ -94,7 +94,7 @@ export function NotificationSettings({ Section }: { Section: SectionComp }) {
                 const v = s.sounds[k.kind] ?? DEFAULT_SOUNDS[k.kind];
                 return (
                   <li key={k.kind} className="flex items-center gap-2 rounded-[calc(12px*var(--rk))] px-2.5 py-1.5" style={{ background: 'var(--glass-fill)' }} data-notify-sound={k.kind}>
-                    <span className="w-28 shrink-0 truncate text-[12px]">{k.label}</span>
+                    <span className="w-28 shrink-0 text-[12px] leading-tight">{k.label}</span>
                     <div className="min-w-0 flex-1">
                       <Select<string> compact value={v} options={['off', ...SOUND_IDS]} labelFor={(o) => (o === 'off' ? 'No sound' : SOUND_LABEL[o as SoundId])}
                         onChange={(o) => { save({ sounds: { ...s.sounds, [k.kind]: o as SoundId | 'off' } }); if (o !== 'off') playSound(o as SoundId, s.volume / 100); }} />

@@ -227,7 +227,7 @@ export function AccountWizard() {
                       style={{ background: 'var(--glass-fill-strong, var(--glass-fill))', border: '1px solid var(--glass-stroke)' }}>{initials(f)}</span>
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-semibold">{f}</span>
-                      <span className="block truncate text-[11px] tabular-nums" style={faint}>{sizes.map(sizeLabel).join(' · ')}</span>
+                      <span className="block text-[11px] leading-snug tabular-nums" style={faint}>{sizes.map(sizeLabel).join(' · ')}</span>
                     </span>
                   </div>
                   <span className="mt-2 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium"

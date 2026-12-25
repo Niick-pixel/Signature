@@ -57,7 +57,7 @@ export function ReportsView({ initialTab, embed = false }: { initialTab: Tab; em
         inline={<>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-tight">Reports</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight">Reports</h1>
           <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>{data ? `${rows.length} settled trades` : 'Reading…'}</p>
         </div>
         {headActions}

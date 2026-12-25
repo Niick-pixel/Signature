@@ -636,7 +636,7 @@ function GateBar({ value, onChange, flash = false, readOnly = false }: { value: 
       <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: required ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
         {required && <span aria-hidden className="size-1.5 rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
         Gate · {SINGULAR_GAP_QUESTION}
-        {required && <span className="font-medium normal-case tracking-normal opacity-75">· required</span>}
+        {required && <span className="font-medium normal-case tracking-normal">· required</span>}
         {!readOnly && <Key k="G" />}
       </span>
       <div className={`min-w-[16rem] rounded-[calc(14px*var(--rk))] ${required ? 'need-glow' : ''}`}>
@@ -1143,7 +1143,7 @@ function ReasonRow({ decision, reasons, main, onTap, flash }: { decision: Decisi
     <div className="mt-5 border-t pt-4" style={{ borderColor: 'var(--glass-stroke)' }} data-reasons={reasons.length}>
       <span className="mb-1 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: required ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
         {required && <span aria-hidden className="size-1.5 rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
-        {title}{required && <span className="font-medium normal-case tracking-normal opacity-75">· required</span>}
+        {title}{required && <span className="font-medium normal-case tracking-normal">· required</span>}
         <Help>Pick every reason that applies. Tap a picked one again to make it the main reason (★); a third tap removes it. Analytics compares them — fear passes against rule passes.</Help>
       </span>
       <div className={`grid grid-cols-2 gap-1.5 rounded-[calc(16px*var(--rk))] border p-2 md:grid-cols-4 ${flash ? 'need-flash' : required ? 'need-glow' : ''}`}

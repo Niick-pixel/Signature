@@ -98,7 +98,7 @@ export function Panel({ title, note, n, children, tight = false, fill = false }:
         <h2 className="text-[14px] font-semibold tracking-tight">{title}</h2>
         {n != null && <Sample n={n} />}
       </div>
-      {note && <p className={`${tight ? 'mb-2.5 truncate' : 'mb-4'} mt-1 text-[11px] leading-snug`} title={tight ? note : undefined} style={{ color: 'var(--text-faint)' }}>{note}</p>}
+      {note && <p className={`${tight ? 'mb-2.5 line-clamp-2' : 'mb-4'} mt-1 text-[11px] leading-snug`} title={tight ? note : undefined} style={{ color: 'var(--text-faint)' }}>{note}</p>}
       <div className={`${note ? '' : tight ? 'mt-2.5' : 'mt-4'} ${fill ? 'flex min-h-0 flex-1 flex-col' : ''}`}>{children}</div>
     </section>
   );

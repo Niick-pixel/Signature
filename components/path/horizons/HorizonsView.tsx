@@ -3,6 +3,7 @@
 import { celebratePayout } from '@/components/prop/PayoutMoment';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Overlay } from '@/components/ui/Overlay';
@@ -24,7 +25,7 @@ const usd = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(Math.round(v)).toLo
 const fmtDay = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const dim = { color: 'var(--text-dim)' } as const;
 const faint = { color: 'var(--text-faint)' } as const;
-const CARD = 'glass rounded-[calc(20px*var(--rk))] px-5 py-4';
+const CARD = 'glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4';
 const SHEET = 'max-h-[calc(100vh-4rem)] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto rounded-[calc(26px*var(--rk))] p-6';
 
 async function post(body: Record<string, unknown> | FormData): Promise<HorizonsSummary | { error: string }> {
@@ -32,7 +33,9 @@ async function post(body: Record<string, unknown> | FormData): Promise<HorizonsS
   return r.json();
 }
 
-export function HorizonsView({ initial, tab }: { initial: HorizonsSummary; tab: Exclude<Horizon, 'now'> }) {
+const ABOUT = { next: 'Paths queued to start once the main one is done.', someday: 'Earned, not bought: what unlocks with payouts and steps.', trophies: 'Everything done, unlocked and paid, with what you wrote at the time.' } as const;
+
+export function HorizonsView({ initial, tab, pages }: { initial: HorizonsSummary; tab: Exclude<Horizon, 'now'>; pages: React.ReactNode }) {
   const [s, setS] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const run = async (body: Record<string, unknown> | FormData) => {
@@ -43,6 +46,9 @@ export function HorizonsView({ initial, tab }: { initial: HorizonsSummary; tab: 
   const refresh = async () => setS(await (await fetch('/api/horizons')).json());
   return (
     <div className="space-y-6" data-horizons={tab}>
+      <InTitleBar merged={<MergedHeader title="Path" data="path" sub={ABOUT[tab]}>{null}</MergedHeader>}
+        inline={<header><h1 className="text-[22px] font-semibold tracking-tight">Path</h1><p className="mt-1 text-[13px]" style={dim}>{ABOUT[tab]}</p></header>} />
+      {pages}
       {error && <p role="alert" className="text-[12.5px]" style={{ color: 'rgb(var(--warn, 251 191 36))' }}>{error}</p>}
       {tab === 'next' && <NextTab s={s} run={run} />}
       {tab === 'someday' && <SomedayTab s={s} run={run} refresh={refresh} />}

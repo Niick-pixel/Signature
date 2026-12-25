@@ -1153,6 +1153,11 @@ html[data-platform='win32'] [data-wco-pad] { padding-right: calc(var(--wco-right
 /* Full width (Settings → Appearance → Page width): every page runs to the window's edges, the
    same 24px gutters; the layouts below spread their columns instead of leaving margins. */
 html:not([data-width='centred']) { --page-wide: 100%; --page-read: 100%; }
+/* Tabs on top: the theme and Settings buttons stand at the window's bottom left. A page as wide as the window starts beside
+   them, never under them; one with room at its sides keeps its 24px (a percentage here is of the space the page sits in). */
+@media (min-width: 640px) {
+  html:not([data-rail='icons'], [data-rail='labels']) :is(.max-w-\[var\(--page-wide\)\], [data-stats-board] > header, [data-stats-board] > [data-grid]).px-6 { padding-left: clamp(24px, calc(66px - (100% - var(--page-wide)) / 2), 66px); }
+}
 /* What sits above and below the Journal's two panels: the title bar and the page's own header row, or (side rail) the bar alone. */
 :root { --journal-chrome: 10.25rem; }
 html[data-rail='icons'], html[data-rail='labels'] { --journal-chrome: 5.25rem; }
@@ -1859,8 +1864,8 @@ html[data-glass='liquid'] .lg[data-lg-sizing] { --lg-lens: blur(8px) saturate(1.
 [data-new-trade][data-closes] [data-new-words] > :last-child { opacity: 1; transform: none; }
 [data-new-plus] { transition: transform .42s cubic-bezier(.34, 1.4, .64, 1); }
 [data-new-trade][data-closes] [data-new-plus] { transform: rotate(135deg); }
-/* Words lying straight on a wallpaper are darker than on paper: it can be any grey in between. */
-:root[data-glass='liquid'][data-wallpaper]:not([data-mode='dark']) [data-titlebar-space] + * { --text-dim: color-mix(in srgb, var(--text) 86%, transparent); --text-faint: color-mix(in srgb, var(--text) 80%, transparent); }
+/* Words lying straight on a wallpaper are stronger than on paper: it can be any grey in between. */
+:root[data-glass='liquid'][data-wallpaper] [data-titlebar-space] + * { --text-dim: color-mix(in srgb, var(--text) 86%, transparent); --text-faint: color-mix(in srgb, var(--text) 80%, transparent); }
 :root[data-glass='liquid'] [data-titlebar-space] + * [data-strip] .bar-ctl:not([data-bar='primary']) { color: var(--text); }
 /* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
 html[data-glass='liquid'] .lg.lg-sheet { --lg-lens: blur(6px) saturate(1.4); }

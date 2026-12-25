@@ -53,7 +53,7 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
   return (
     <div data-strategies={cards.length}>
       <InTitleBar merged={<MergedHeader data="strategies" title="Strategies" sub={sub}>{views}{add}</MergedHeader>}
-        inline={<div className="mb-5 flex items-end justify-between gap-4"><div><h1 className="text-[24px] font-semibold tracking-tight">Strategies</h1><p className="mt-0.5 text-[12.5px]" style={faint}>{sub}</p></div><div className="flex items-center gap-2">{views}{add}</div></div>} />
+        inline={<div className="mb-5 flex items-end justify-between gap-4"><div><h1 className="text-[22px] font-semibold tracking-tight">Strategies</h1><p className="mt-0.5 text-[12.5px]" style={faint}>{sub}</p></div><div className="flex items-center gap-2">{views}{add}</div></div>} />
 
       {error && <p role="alert" className="mb-3 text-[12px]" style={{ color: 'rgb(var(--grade-f))' }}>{error}</p>}
       {open && (

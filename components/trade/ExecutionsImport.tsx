@@ -112,7 +112,7 @@ export function ExecutionsImport({ stored }: { stored: ExecutionRow[] }) {
         inline={<>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-tight">Executions</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight">Executions</h1>
           <p className="mt-1 max-w-[40rem] text-[12.5px]" style={{ color: 'var(--text-dim)' }}>
             Import the trade file your platform exports. Each round trip is matched to the trade you logged and fills in exact entry, exit, times, size and fees — only what the trade is missing, unless you say otherwise in Settings.
           </p>

@@ -392,7 +392,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
         }
         inline={
       <header ref={head} className={`flex w-full flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-2 pt-3 ${col}`}>
-        <h1 className="text-[18px] font-semibold tracking-tight">Analytics</h1>
+        <h1 className="text-[22px] font-semibold tracking-tight">Analytics</h1>
         {!editing && hubTabs}
         {/* One board needs no tabs: they show once there is a second one, or while editing (to add or rename). */}
         {(page.boards.length > 1 || editing) && boardTabs}

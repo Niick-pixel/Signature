@@ -31,7 +31,7 @@ export function QuoteOfDay({ className = '', inline = false }: { className?: str
   );
   return (
     <figure className={`text-center ${className}`} data-quote>
-      <blockquote className="mx-auto max-w-[40rem] text-[14px] italic leading-relaxed" style={{ color: 'var(--text-dim)', fontFamily: 'var(--font-display)' }}>
+      <blockquote className="mx-auto max-w-[60rem] text-[14px] italic leading-relaxed" style={{ color: 'var(--text-dim)', fontFamily: 'var(--font-display)' }}>
         “{quote.text}”
       </blockquote>
       <figcaption className="mt-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }}>

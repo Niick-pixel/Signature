@@ -38,15 +38,15 @@ export function PropAccountView({ id }: { id: string }) {
   const { account: a, standing: s } = data;
 
   return (
-    <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-24 pt-4" data-prop-account={a.id}>
+    <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-6 pt-4" data-prop-account={a.id}>
       {/* With the side rail the name and the way back are in the title bar; these two are hidden (data-inline-header). */}
       <InTitleBar inline={null} merged={<MergedHeader data="prop-account" title={<>{a.firm} <span style={{ color: 'var(--text-faint)' }}>· {a.plan}</span></>}>
         <Link href="/prop" className="bar-ctl" data-bar="action">← All accounts</Link>
       </MergedHeader>} />
-      <Link href="/prop" className="text-[11px]" style={{ color: 'var(--text-faint)' }} data-inline-header>← All accounts</Link>
+      <Link href="/prop" className="text-[12px] font-medium" style={{ color: 'var(--text)' }} data-inline-header>← All accounts</Link>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 data-inline-header className="truncate text-[24px] font-semibold tracking-tight">{a.firm} <span style={{ color: 'var(--text-faint)' }}>· {a.plan}</span></h1>
+          <h1 data-inline-header className="truncate text-[22px] font-semibold tracking-tight">{a.firm} <span style={{ color: 'var(--text-faint)' }}>· {a.plan}</span></h1>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <Chip color={phaseTone(a)}>{phaseLabel(a, true)}</Chip>
             <Chip>{a.journal_account}{a.label ? ` · ${a.label}` : ' · any label'}</Chip>
@@ -163,7 +163,7 @@ function Overview({ data, reload }: { data: AccountData; reload: () => void }) {
             {isDemoEval(a) && <PillButton kind="window" onClick={() => navigate('/path')}>The Path&rsquo;s demo eval step</PillButton>}
             <PillButton onClick={() => setStatus('failed')}>Mark failed</PillButton>
             <PillButton onClick={() => setStatus('archived')}>Archive</PillButton>
-            <button type="button" onClick={remove} data-prop-delete className="rounded-full px-3 py-1.5 text-[12px] font-medium" style={{ color: 'rgb(var(--outcome-loss))' }}>Delete</button>
+            <button type="button" onClick={remove} data-prop-delete className="ui-btn ui-raw" data-variant="danger" data-size="small">Delete</button>
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">

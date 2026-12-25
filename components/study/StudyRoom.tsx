@@ -103,7 +103,7 @@ export function StudyRoom() {
     && (!query.trim() || `${n.title} ${n.body} ${n.tags.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase())));
 
   return (
-    <div className={`mx-auto w-full max-w-[var(--page-wide)] px-6 pt-4 ${reading ? 'pb-4' : 'pb-24'}`} data-study-room>
+    <div className={`mx-auto w-full max-w-[var(--page-wide)] px-6 pt-4 ${reading ? 'pb-4' : 'pb-6'}`} data-study-room>
       <InTitleBar
         merged={<MergedHeader title="Study room" data="study">
           {prefs.studyClock === 'cube' ? (
@@ -119,7 +119,7 @@ export function StudyRoom() {
         inline={
       <div className={`flex flex-wrap items-end justify-between gap-4 ${reading ? 'hidden' : ''}`}>
         <div>
-          <h1 className="text-[24px] font-semibold tracking-tight">Study room</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight">Study room</h1>
           <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>Study what costs you: your best setups, a hard question a day, your lessons, notes and videos.</p>
         </div>
         <div className="flex items-center gap-4">

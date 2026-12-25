@@ -221,7 +221,7 @@ export function NotificationBell() {
                       </div>
                       {n.body && <p className="mt-0.5 text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>{n.body}</p>}
                     </button>
-                    <div className="mt-1.5 flex gap-1.5 text-[10.5px]">
+                    <div className="mt-1.5 flex flex-wrap gap-1.5 whitespace-nowrap text-[10.5px]">
                       <button type="button" onClick={() => act(n, 'done')} data-bell-done
                         className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ background: 'rgb(var(--accent) / 0.14)', color: 'rgb(var(--accent))' }}>✓ Done</button>
                       {!snoozed && <>

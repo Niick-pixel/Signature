@@ -103,3 +103,6 @@ export function shortcutAllowed(e: KeyboardEvent): boolean {
   if (typing()) return false;
   return document.querySelector('[role="dialog"][aria-modal="true"]') === null;
 }
+
+/** The paste shortcut as this computer's keyboard has it. */
+export const PASTE_KEY = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘V' : 'Ctrl+V';

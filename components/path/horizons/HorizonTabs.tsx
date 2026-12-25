@@ -16,7 +16,7 @@ const TITLE: Record<Horizon, string> = {
 export function HorizonTabs({ value }: { value: Horizon }) {
   const router = useRouter();
   return (
-    <div className="mb-5 max-w-[30rem]" data-horizon-tabs>
+    <div className="max-w-[30rem]" data-horizon-tabs>
       <Segmented<Horizon> value={value} options={HORIZONS} labelFor={(h) => LABEL[h]} titleFor={(h) => TITLE[h]} compact
         onChange={(h) => router.replace(h === 'now' ? '/path' : `/path?h=${h}`, { scroll: false })} />
     </div>

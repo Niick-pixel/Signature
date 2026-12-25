@@ -70,7 +70,7 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
         inline={
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[20px] font-semibold leading-tight tracking-tight">Home</h1>
+          <h1 className="text-[22px] font-semibold leading-tight tracking-tight">Home</h1>
           <p className="truncate text-[11.5px]" style={{ color: 'var(--text-faint)' }}>
             {new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · {scope}
           </p>

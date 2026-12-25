@@ -91,7 +91,7 @@ export function WeeklyReportView({ report: w, note, noTrade = [], reviewedIds, t
         merged={<MergedHeader title={<>Weekly report</>} sub={<>{range}</>} data="weekly-report">{head}</MergedHeader>}
         inline={<div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[24px] font-semibold tracking-tight">Your week, on one page</h1>
+            <h1 className="text-[22px] font-semibold tracking-tight">Your week, on one page</h1>
             <p className="mt-0.5 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>{range} · built from your journal · nothing here tells you which trade to take</p>
           </div>
           {head}
@@ -101,7 +101,7 @@ export function WeeklyReportView({ report: w, note, noTrade = [], reviewedIds, t
 
       <div className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-4">
         <Kpi label="Real" value={real.n ? signed(real.netR) : '—'} tone={real.n ? rTone(real.netR) : undefined} sub={real.n ? `${plural(real.n, 'trade')} · ${real.wins}W / ${real.losses}L` : 'No real trades'} />
-        <Kpi label="P&L" value={usd(w.money.net)} tone={rTone(w.money.net)} sub={w.money.fees != null ? `after ${usd(w.money.fees).replace('+', '')} fees` : 'No dollars written'} />
+        <Kpi label="P&L" value={usd(w.money.net)} tone={rTone(w.money.net)} sub={w.money.fees != null ? `after ${usd(w.money.fees).replace('+', '')} fees` : w.money.net ? 'before fees: none written' : 'No dollars written'} />
         <Kpi label="Plan kept" value={plannedOf ? `${w.plan.in} of ${plannedOf}` : '—'} sub={w.plan.none ? `${w.plan.none} with no plan written` : plannedOf ? 'Trades on planned days' : 'No plan to compare with'} />
         <Kpi label="Backtest" value={bt.n ? signed(bt.netR) : '—'} tone={bt.n ? rTone(bt.netR) : undefined} sub={bt.n ? `${plural(bt.n, 'trade')} · ${bt.wins}W / ${bt.losses}L` : 'No backtests'} />
       </div>

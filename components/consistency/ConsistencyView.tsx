@@ -77,10 +77,10 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
         {headActions}
         </MergedHeader>}
         inline={<>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight">Consistency</h1>
-          <p className="mt-1 max-w-[42rem] text-[13px]" style={{ color: 'var(--text-dim)' }}>
+          <h1 className="text-[22px] font-semibold tracking-tight">Consistency</h1>
+          <p className="mt-1 text-[13px]" style={{ color: 'var(--text-dim)' }}>
             Did you do the process — prep, rules, journal, review — each trading day. Not P&amp;L: a red day with every ring closed is a good day here.
             Weekends, market holidays and your days off never break a streak.
           </p>
@@ -101,7 +101,7 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
                   className="flex flex-col items-center gap-1.5 rounded-[calc(14px*var(--rk))] py-3"
                   style={{ background: r?.closed ? 'var(--glass-fill-strong)' : 'transparent' }}>
                   <span className="text-[11px] font-medium" style={{ color: 'var(--text-dim)' }}>{WEEKDAY[i]}</span>
-                  {r ? <Rings day={r} size={58} /> : <div className="grid size-[58px] place-items-center text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{breakOn(breaks, d) && !marketHoliday(d) ? 'Day off' : future ? '' : 'Market closed'}</div>}
+                  {r ? <Rings day={r} size={58} /> : <div className="grid size-[58px] place-items-center text-center text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{breakOn(breaks, d) && !marketHoliday(d) ? 'Day off' : future ? '' : 'Market closed'}</div>}
                   <span className="text-[10.5px] tabular-nums" style={{ color: 'var(--text-faint)' }}>
                     {r ? `${r.done}/${r.of}` : future ? fmt(d) : marketNote(d) || breakOn(breaks, d)}
                   </span>
@@ -143,13 +143,15 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
             <p className="mt-1 text-[12px]" style={{ color: 'var(--text-faint)' }}>
               Best: {report?.streak.best ?? 0}{report?.streak.rested.length ? ` · rest day used ${report.streak.rested.map(fmt).join(', ')}` : ''}
             </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2 [&>*]:!mt-0">
             {restDay !== null && (
-              <div className="mt-3">
+              <div>
                 <TogglePill checked={restDay} onChange={toggleRest} label="One rest day a week"
                   hint="One open trading day a week neither adds to nor breaks the streak. Also applies to the study streak." />
               </div>
             )}
             <DaysOff today={today} breaks={breaks} onChange={(b) => { setBreaks(b); load(); }} />
+            </div>
           </Card>
           <Card>
             <Head title="The one to work on" />

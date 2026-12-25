@@ -107,7 +107,7 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
         }
         inline={
           <header className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-1 pt-3 ${col}`}>
-            <h1 className="text-[18px] font-semibold tracking-tight">Analytics</h1>
+            <h1 className="text-[22px] font-semibold tracking-tight">Analytics</h1>
             {tabs}
           </header>
         } />

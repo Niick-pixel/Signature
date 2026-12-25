@@ -44,7 +44,7 @@ export function Field({
       style={{ color: lit ? 'rgb(var(--accent))' : 'var(--text-faint)', fontWeight: lit ? 700 : 500 }}>
       {lit && <span aria-hidden className="size-1.5 rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
       {label}
-      {required && <span className="normal-case tracking-normal opacity-75" style={{ fontWeight: 500 }}>· required</span>}
+      {required && <span className="normal-case tracking-normal" style={{ fontWeight: 500 }}>· required</span>}
       {quiet && hint && <span aria-hidden className="cursor-help normal-case opacity-60">ⓘ</span>}
     </span>
   );

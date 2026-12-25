@@ -26,7 +26,7 @@ export function PropHub() {
   const ended = (data?.accounts ?? []).length - (data?.accounts ?? []).filter((r) => r.account.status === 'active').length;
 
   return (
-    <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-24 pt-4" data-prop-hub>
+    <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-6 pt-4" data-prop-hub>
       <InTitleBar
         merged={<MergedHeader title="Prop firms" data="prop" sub="Each account against its rules, from the trades you log on it.">
         <div className="flex gap-2">
@@ -37,7 +37,7 @@ export function PropHub() {
         inline={
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-tight">Prop firms</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight">Prop firms</h1>
           <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>Where each account stands against its rules, worked out from the trades you log on it. A reading, never a gate.</p>
         </div>
         <GlassStrip className="flex gap-2">

@@ -532,7 +532,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             </>)}
             {cat === 'cockpit' && (<>
             <Section title="Cockpit" hint="A small window above your charts during the session: the clock, the countdowns, today against your rules, nudges, and the plans a tap from a trade.">
-              <div className="space-y-2" data-cockpit-settings>
+              <div className="flex flex-col items-start gap-2" data-cockpit-settings>
                 <TogglePill checked={prefs.cockpitAuto} onChange={(cockpitAuto) => update({ cockpitAuto })}
                   label={`Open it at ${nyToLocal(560)}, ten minutes before the open`} hint="Once a trading day, in the desktop app. Off, it opens only when you click Cockpit." />
                 <TogglePill checked={prefs.cockpitButton} onChange={(cockpitButton) => update({ cockpitButton, ...(cockpitButton ? {} : { cockpitAuto: false }) })}

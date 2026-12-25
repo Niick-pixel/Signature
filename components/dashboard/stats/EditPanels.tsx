@@ -135,7 +135,7 @@ export function Gallery({ open, onClose, widgets, previews, onAdd, onDragStart }
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5">
                       {w.lean && <span className="size-1.5 shrink-0 rounded-full" style={{ background: w.lean === 'fix' ? 'rgb(var(--outcome-loss))' : 'rgb(var(--outcome-win))' }} title={w.lean === 'fix' ? 'About a flaw to fix' : 'About a strength to keep'} />}
-                      <span className="truncate text-[12.5px] font-semibold">{w.title}</span>
+                      <span className="text-[12.5px] font-semibold leading-tight">{w.title}</span>
                     </span>
                     <span className="shrink-0 text-[10.5px] tabular-nums" style={{ color: 'var(--text-faint)' }}>{CATEGORY_LABEL[w.category]} · {w.sizes.join(' ')}</span>
                   </div>

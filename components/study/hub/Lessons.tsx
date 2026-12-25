@@ -63,7 +63,7 @@ function ThemeRow({ label, n, on, onClick }: { label: string; n: number; on: boo
     <li>
       <button type="button" onClick={onClick} className="flex w-full items-center justify-between rounded-[10px] px-2 py-1.5 text-left"
         style={on ? { background: 'var(--glass-fill-strong)', color: 'var(--text)' } : { color: 'var(--text-dim)' }}>
-        <span className="truncate">{label}</span><span className="tabular-nums" style={{ color: 'var(--text-faint)' }}>{n}</span>
+        <span className="min-w-0 break-words text-left">{label}</span><span className="tabular-nums" style={{ color: 'var(--text-faint)' }}>{n}</span>
       </button>
     </li>
   );

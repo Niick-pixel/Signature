@@ -9,7 +9,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Button } from '@/components/ui/Button';
 import { ThemeWords } from './ThemeWords';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
-import { ANALYTICS_TABS, ANALYTICS_TAB_LABEL, DEFAULT_WORDS, type Preferences } from '@/lib/preferences';
+import { DEFAULT_WORDS, type Preferences } from '@/lib/preferences';
 
 type SectionComp = (p: { title: string; hint?: string; children: React.ReactNode }) => React.ReactElement;
 
@@ -33,10 +33,6 @@ export function AnalyticsSettings({ Section }: { Section: SectionComp }) {
   return (
     <Section title="Analytics" hint="Time of day, confluences that pay, psychology, the news week, and Ask your journal. Press A to open it.">
       <div className="space-y-3" data-settings="analytics">
-        <L label="Opens on">
-          <Segmented<Preferences['analyticsTab']> value={prefs.analyticsTab} onChange={(analyticsTab) => update({ analyticsTab })}
-            options={ANALYTICS_TABS} labelFor={(t) => ANALYTICS_TAB_LABEL[t].replace(' your journal', '')} />
-        </L>
         <L label="Reads">
           <Segmented<Preferences['analyticsWorld']> value={prefs.analyticsWorld} onChange={(analyticsWorld) => update({ analyticsWorld })}
             options={['real', 'backtest', 'all']} labelFor={(v) => ({ real: 'Real accounts', backtest: 'Backtests', all: 'Both' }[v])} />

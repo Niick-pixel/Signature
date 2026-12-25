@@ -285,7 +285,7 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
   const log = async (backtest: boolean) => { if (rubric && await flush()) navigate(`/new?rubric=${encodeURIComponent(rubric.id)}${backtest ? '&test=1' : ''}`); };
 
   const buttons = <>
-    <Segmented<string> compact value={edit ? 'edit' : 'read'} onChange={(v) => { setEdit(v === 'edit'); void flush(); }} options={['read', 'edit']} labelFor={(v) => (v === 'edit' ? 'Edit' : 'Read')} />
+    <div className="min-w-[7.5rem]"><Segmented<string> compact value={edit ? 'edit' : 'read'} onChange={(v) => { setEdit(v === 'edit'); void flush(); }} options={['read', 'edit']} labelFor={(v) => (v === 'edit' ? 'Edit' : 'Read')} /></div>
     <Button opens="window" size="small" onClick={() => setCustomizing(true)} title="Sections, names, colour, duplicate, delete" data-customize>Customize</Button>
     <Button size="small" className="max-[1100px]:!hidden" onClick={() => void copy()} title="The page as text, without the charts" data-copy-strategy>{copied ? 'Copied' : 'Copy text'}</Button>
   </>;
@@ -404,7 +404,7 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
     <div data-strategy={id} data-mode={edit ? 'edit' : 'read'} style={tone ? { ['--accent' as string]: tone } : undefined}>
       <InTitleBar
         merged={<MergedHeader data="strategy" title={<><button type="button" onClick={() => void back()} style={faint} data-back>Strategies</button> <span style={faint}>/</span> {name || 'Untitled'}</>} sub={saving}>{buttons}</MergedHeader>}
-        inline={<div className="mb-3 flex items-center justify-between gap-4"><div className="flex items-center gap-3 text-[12px]" style={faint}><button type="button" onClick={() => void back()} className="font-medium" style={{ color: 'rgb(var(--accent))' }} data-back>← Strategies</button>{saving}</div><div className="flex items-center gap-2">{buttons}</div></div>} />
+        inline={<div className="mb-3 flex items-center justify-between gap-4"><div className="flex items-center gap-3 text-[12px]" style={faint}><button type="button" onClick={() => void back()} className="font-medium" style={{ color: 'var(--text)' }} data-back>← Strategies</button>{saving}</div><div className="flex items-center gap-2">{buttons}</div></div>} />
 
       <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3" data-place="idea">
         <div className="min-w-[18rem] flex-1">

@@ -148,7 +148,7 @@ export function RubricRow({ row, value, focused, late, onFocus, onPick, flash = 
         <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: focused || required ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
           {required && <span aria-hidden className="size-1.5 rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
           {row.label}
-          {required && <span className="normal-case tracking-normal font-medium opacity-75">· required</span>}
+          {required && <span className="normal-case tracking-normal font-medium">· required</span>}
         </span>
         <span className="text-[10px]" style={faint}>{late ? 'scored after the clock' : focused ? 'press 2 · 1 · 0' : note ?? ''}</span>
       </div>

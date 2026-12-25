@@ -1,5 +1,6 @@
 'use client';
 
+import { PASTE_KEY } from '@/lib/keys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { press, spring, springBouncy, exitQuick } from '@/lib/motion';
@@ -149,8 +150,8 @@ export function ScreenshotDropzone({ file, onFile, existingUrl = null }: Screens
                 </svg>
               </motion.div>
               <p className="text-[14px] font-medium">
-                Paste your chart <kbd className="rounded-md px-1.5 py-0.5 text-[11px]"
-                  style={{ background: 'var(--glass-fill-strong)' }}>⌘V</kbd>
+                Paste your chart <kbd suppressHydrationWarning className="rounded-md px-1.5 py-0.5 text-[11px]"
+                  style={{ background: 'var(--glass-fill-strong)' }}>{PASTE_KEY}</kbd>
               </p>
               <p className="mt-1.5 text-[12px]" style={{ color: 'var(--text-faint)' }}>
                 anywhere on this page — or drop an image, or click to browse

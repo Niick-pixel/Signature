@@ -23,7 +23,7 @@ const goTo = (router: ReturnType<typeof useRouter>, id: string) => router.push(`
 export function PathTabs({ tabs, current, onNew }: { tabs: PathTab[]; current: string; onNew: () => void }) {
   const router = useRouter();
   return (
-    <nav className="flex flex-wrap items-center gap-2" data-path-tabs aria-label="Paths">
+    <nav className="mt-3 flex flex-wrap items-center gap-2" data-path-tabs aria-label="Paths">
       {tabs.map((t) => {
         const on = t.meta.id === current;
         return (

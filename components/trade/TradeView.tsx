@@ -132,7 +132,7 @@ export function TradeView(p: TradeViewProps) {
             </GlassStrip>
             <span>{tradeWhen(t, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
           </div>
-          <h1 className="truncate text-[24px] font-semibold tracking-tight">
+          <h1 className="truncate text-[22px] font-semibold tracking-tight">
             {setupName(t)} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: 'var(--text-faint)' }}>· {t.instrument}</span>
           </h1>
           <div className="mt-2 flex flex-wrap gap-1.5">

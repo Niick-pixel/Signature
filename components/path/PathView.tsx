@@ -32,7 +32,9 @@ const usd = (v: number) => `$${Math.round(v).toLocaleString()}`;
  * confirmed by hand needs its note or proof, and every promise broken is in
  * the record at the bottom with the reason I gave at the time.
  */
-export function PathView({ steps, events, purchases, eventTrades, startEditing, redDays, path, tabs }: {
+export function PathView({ steps, events, purchases, eventTrades, startEditing, redDays, path, tabs, pages }: {
+  /** Now · Next · Someday · Trophies, under the title. */
+  pages?: React.ReactNode;
   /** The path on screen (056), and every path as a tab. */
   path: PathMeta;
   tabs: PathTab[];
@@ -69,7 +71,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
 
   if (editing) {
     // Back to the path itself: a ?edit=1 left in the address would open the editor again on the next visit.
-    return <PathEditor steps={steps} path={path} onDone={() => { setEditing(false); router.replace(`/path?p=${encodeURIComponent(path.id)}`); router.refresh(); }} />;
+    return <>{pages}<PathEditor steps={steps} path={path} onDone={() => { setEditing(false); router.replace(`/path?p=${encodeURIComponent(path.id)}`); router.refresh(); }} /></>;
   }
 
   return (
@@ -104,6 +106,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
         </p>
       </header>
         } />
+      {pages}
       {/* What to do next, under the title bar when the title moved up into it. */}
       {merged && active && <p className="max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }} data-path-next>Next: {active.nextAction}</p>}
 
@@ -248,8 +251,8 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
     <li ref={card} data-path-step={step.status} data-quiet={locked || undefined} data-wide={wide || undefined}
       className={`glass lg-card rounded-[calc(22px*var(--rk))] p-5 ${wide ? 'xl:col-span-2' : ''} ${isActive ? 'signature-path-active' : ''}`}
       style={{ borderColor: isActive ? 'rgb(var(--accent) / 0.5)' : undefined }}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           <span className="grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold tabular-nums"
             style={{ background: isActive ? 'rgb(var(--accent))' : 'var(--glass-fill-strong)', color: isActive ? 'var(--bg)' : 'var(--text-dim)' }}>
             {index}

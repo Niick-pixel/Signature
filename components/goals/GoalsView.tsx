@@ -53,7 +53,7 @@ export function GoalsView({ inWindow = false }: { inWindow?: boolean } = {}) {
   const header = (
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight">Goals</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight">Goals</h1>
           <p className="mt-1 max-w-[40rem] text-[13px]" style={{ color: 'var(--text-dim)' }}>
             Habits, not P&amp;L. The journal checks each one from your trades, prep and study on its own; once a week you say how it felt.
             A goal never stops a trade from being logged.

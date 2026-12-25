@@ -30,7 +30,7 @@ function Gate({ step, value, onPick, focused, onFocus, flash, readOnly }: {
       <button type="button" onClick={onFocus} disabled={readOnly} className="flex min-w-0 items-center gap-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: required || focused ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
         {required && <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
         <span className="min-w-0">Gate · {step.label || 'Untitled'}</span>
-        {required && <span className="font-medium normal-case tracking-normal opacity-75">· required</span>}
+        {required && <span className="font-medium normal-case tracking-normal">· required</span>}
       </button>
       <div className={`min-w-[min(22rem,100%)] max-w-full rounded-[calc(14px*var(--rk))] ${required ? 'need-glow' : ''}`}>
         <Segmented value={v} onChange={(x) => { if (!readOnly) onPick(x === 'pass'); }} options={['pass', 'fail'] as const}

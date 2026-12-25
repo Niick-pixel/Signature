@@ -77,6 +77,7 @@ export function TodayTab({ plan, waiting, go, writePlaybook, totals, reloadTotal
       </Card>
       <div className="space-y-4">
         <StudyToday t={totals} onChange={reloadTotals} />
+        <div className="grid gap-4 xl:grid-cols-2">
         <Tile title="Today’s A+ setup" value={!setup ? '—' : setup.done ? '✓' : setup.trade ? '1' : '—'}
           sub={!setup ? '' : setup.done ? `You remembered ${setup.done.right} of ${setup.done.asked} · a new one tomorrow` : setup.trade ? 'One of your best charts and a few questions' : 'Once a trade is graded A+ or A with every rule kept'}
           onClick={() => go('setup')} data="setup" />
@@ -90,6 +91,7 @@ export function TodayTab({ plan, waiting, go, writePlaybook, totals, reloadTotal
           sub={totals?.blocks?.some((b) => b.id.startsWith('app:')) || !(totals?.blocks?.length) ? 'today · counts as study time until you log one' : 'today · your logged study counts instead'}
           onClick={() => {}} data="app-time" />
         <Tile title="Watch later" value={waiting == null ? '—' : String(waiting)} sub="videos waiting" onClick={() => go('later')} data="later" />
+        </div>
       </div>
     </div>
   );
@@ -101,7 +103,7 @@ function Tile({ title, value, sub, onClick, data }: { title: string; value: stri
       className="glass lg-card block w-full rounded-[calc(18px*var(--rk))] px-5 py-4 text-left">
       <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</div>
       <div className="mt-1 flex items-baseline gap-2">
-        <span className="text-[26px] font-semibold tabular-nums tracking-tight">{value}</span>
+        <span className="shrink-0 whitespace-nowrap text-[26px] font-semibold tabular-nums tracking-tight">{value}</span>
         <span className="text-[12px]" style={{ color: 'var(--text-dim)' }}>{sub}</span>
       </div>
     </motion.button>
