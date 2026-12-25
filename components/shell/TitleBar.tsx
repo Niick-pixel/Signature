@@ -130,6 +130,7 @@ export function TitleBar() {
   useEffect(() => {
     const nav = navRef.current; const chips = chipsRef.current; const header = nav?.parentElement;
     if (!nav || !chips || !header) return;
+    let set = 0;
     const check = () => {
       const inner = nav.firstElementChild as HTMLElement | null;
       if (!inner) return;
@@ -140,10 +141,13 @@ export function TitleBar() {
       // The tabs stay centred; the chips get what is right of them and the long ones (the check-in's
       // plan line) truncate into it. Only when even that is too little do the tabs give up the centre.
       const room = side - 12 - (parseFloat(getComputedStyle(header).paddingRight) || 0);
-      header.style.setProperty('--chips-max', `${Math.max(0, Math.floor(room))}px`);
+      const limit = Math.max(0, Math.floor(room)), taken = chips.getBoundingClientRect().width;
+      // While neither the old limit nor the new one comes near the chips it changes nothing: written with every frame of the
+      // capsule's fold, it had the whole bar styled again each time. Chips that grow up to it bring this back here.
+      if (Math.min(limit, set) < taken + 24) { header.style.setProperty('--chips-max', `${limit}px`); set = limit; }
       // What the chips need at least: all but the check-in at their size, and a readable stub of its line.
       const ci = chips.querySelector<HTMLElement>('[data-checkin-chip]');
-      const need = chips.getBoundingClientRect().width - (ci?.getBoundingClientRect().width ?? 0) + (ci ? CHECKIN_MIN : 0);
+      const need = taken - (ci?.getBoundingClientRect().width ?? 0) + (ci ? CHECKIN_MIN : 0);
       setCrowded(side < left + 12 || room < need);
       setScrolls(nav.scrollWidth > nav.clientWidth + 1);
     };
