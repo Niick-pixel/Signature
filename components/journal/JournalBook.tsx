@@ -292,7 +292,8 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
       <BarButton kind="primary" onClick={() => setPicking(true)}>New page</BarButton>
       <WeekReviewButton />
       {discuss}
-      <div ref={setTools} className="flex min-w-0 flex-1 justify-center" />
+      {/* As wide as the writing tools are: where they do not fit beside the buttons they go to the next row, not over them. */}
+      <div ref={setTools} className="flex max-w-full grow justify-center" />
       {open && (
         <div className="flex items-center gap-1.5">
           <BarButton kind="icon" on={open.pinned} onClick={() => patch(open.id, { pinned: !open.pinned })}
