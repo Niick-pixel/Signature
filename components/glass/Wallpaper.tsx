@@ -16,6 +16,7 @@ import {
 import { loadKit } from '@/lib/glass/kitSurface';
 import { FRAGMENT, type Form } from '@/lib/glass/wallpaperShaders';
 import { linkForm as link } from '@/lib/glass/wallpaperStill';
+import { drawnSoft } from '@/lib/glass/graphics';
 import { carries, report } from '@/lib/glass/power';
 import { WALLPAPER_DRAW, wallpaperDrawn } from '@/lib/glass/cardGlass';
 
@@ -38,6 +39,8 @@ const TEMPO = 1.7;
 export function Wallpaper() {
   const { prefs } = usePreferences();
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** Drawn by the processor: the small picture, which is then stretched onto the canvas (below). */
+  const small = useRef<HTMLCanvasElement | null>(null);
   const [kind, setKind] = useState<Kind>('plain');
   const [tier, setTier] = useState<GlassTier>('full');
   const [plan, setPlan] = useState<PlanState | null>(null);
@@ -137,7 +140,11 @@ export function Wallpaper() {
       return { c: own ?? themePalette(rgb('--accent'), dark), speed: 1 };
     };
 
-    const gl = el.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'default' });
+    // Without a graphics card the processor puts the screen together too, and it stretched this small picture over the whole
+    // window again in every frame anything moved: most of what moving the mouse or scrolling cost there. So it is stretched
+    // once, when it is drawn, onto a canvas as sharp as the screen.
+    const board = drawnSoft() ? (small.current ??= document.createElement('canvas')) : el;
+    const gl = board.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'default' });
     const program = gl && link(gl, FRAGMENT[form]);
     let colours = palette(); let colourAt = 0; let bg = ground();
     const wash = () => {
@@ -150,8 +157,8 @@ export function Wallpaper() {
     const u = { res: at('u_res'), t: at('u_t'), dark: at('u_dark'), g: at('u_g'), a: at('u_a'), b: at('u_b'), c: at('u_c') };
 
     // Drawing on the processor (no graphics card, a remote desktop): start small. Otherwise full detail, measured below.
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const soft = !!info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+    const soft = board !== el;
+    const sheet = soft ? el.getContext('2d', { alpha: false, willReadFrequently: true }) : null;
     // A real card draws every frame the screen shows, at its full sharpness; it is timed, and goes back to 30 if that is too much.
     let strong = fps > 0 && !soft && carries('wallpaper');
     let pace: number[] = [];
@@ -164,31 +171,44 @@ export function Wallpaper() {
     let clock = Date.now() % 3_600_000; let drawnAt = performance.now();
     const size = () => {
       const sharp = strong ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
-      el.width = Math.max(2, Math.round(window.innerWidth * scale * sharp));
-      el.height = Math.max(2, Math.round(window.innerHeight * scale * sharp));
-      gl.viewport(0, 0, el.width, el.height);
+      board.width = Math.max(2, Math.round(window.innerWidth * scale * sharp));
+      board.height = Math.max(2, Math.round(window.innerHeight * scale * sharp));
+      gl.viewport(0, 0, board.width, board.height);
+      if (!sheet) return;
+      const w = Math.round(window.innerWidth * window.devicePixelRatio), h = Math.round(window.innerHeight * window.devicePixelRatio);
+      if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
     };
-    const draw = (now: number) => {
+    const paint = (now: number) => {
       if (lost) return;
       // The colours are read again now and then: the session moves on.
       if (now - colourAt > 20_000) { colours = palette(); bg = ground(); colourAt = now; }
-      gl.uniform2f(u.res, el.width, el.height);
+      gl.uniform2f(u.res, board.width, board.height);
       clock += Math.min(Math.max(now - drawnAt, 0), 250); drawnAt = Math.max(now, drawnAt);
       gl.uniform1f(u.t, (clock / 1000) * colours.speed * TEMPO);
       gl.uniform1f(u.dark, root.dataset.mode === 'dark' ? 1 : 0);
       gl.uniform3fv(u.g, bg);
       gl.uniform3fv(u.a, hslToUnit(colours.c[0])); gl.uniform3fv(u.b, hslToUnit(colours.c[1])); gl.uniform3fv(u.c, hslToUnit(colours.c[2]));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const draw = (now: number) => {
+      if (lost) return;
+      paint(now);
+      put();
+    };
+    const put = () => {
+      sheet?.drawImage(board, 0, 0, el.width, el.height);
       frame += 1;
       el.dataset.wallpaperFrame = String(frame);
-      wallpaperDrawn(el);
+      wallpaperDrawn(board);
     };
     /* What a frame really costs: drawn, then waited for. Asked of a few early frames, never all the time. */
     const measured = (now: number) => {
       const a = performance.now();
-      draw(now);
+      if (lost) return;
+      paint(now);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       const next = nextScale(scale, performance.now() - a);
+      put();
       if (next !== scale) { scale = next; size(); draw(now); }
     };
     const tick = (now: number) => {
@@ -227,15 +247,15 @@ export function Wallpaper() {
     window.addEventListener(WALLPAPER_DRAW, now);
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', start);
-    el.addEventListener('webglcontextlost', onLost);
-    el.addEventListener('webglcontextrestored', onBack);
+    board.addEventListener('webglcontextlost', onLost);
+    board.addEventListener('webglcontextrestored', onBack);
     return () => {
       cancelAnimationFrame(raf);
       theme.disconnect();
       window.removeEventListener('resize', resize); window.removeEventListener(WALLPAPER_DRAW, now);
       document.removeEventListener('visibilitychange', start);
-      el.removeEventListener('webglcontextlost', onLost);
-      el.removeEventListener('webglcontextrestored', onBack);
+      board.removeEventListener('webglcontextlost', onLost);
+      board.removeEventListener('webglcontextrestored', onBack);
       gl.deleteProgram(program);
     };
   }, [on, kind, form, tier, plan, still, epoch]);

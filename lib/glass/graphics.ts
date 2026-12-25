@@ -13,3 +13,10 @@ export function readGraphics(): string | null {
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
   return raw;
 }
+
+let soft: boolean | null = null;
+/** Whether the processor draws this window (no graphics card, a remote desktop). Asked once. */
+export function drawnSoft(): boolean {
+  if (soft == null) { const raw = readGraphics(); soft = !!raw && graphicsName(raw).soft; }
+  return soft;
+}

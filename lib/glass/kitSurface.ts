@@ -20,13 +20,66 @@ export async function loadKit(): Promise<Kit> {
 }
 export const kitReady = () => kit != null;
 
+/** A rim's light turns once it has this far to go (degrees): less cannot be seen on a hairline that fades all the way round. */
+const TURN = 1.5;
+/** How often the light may turn (ms). */
+const LIGHT_EVERY = 30;
+/** The press light fades this long after the finger is up (glass.css, .lg::after), and follows it until then (ms). */
+const PRESS_FADE = 500;
+
+/**
+ * One piece as the kit's light sees it. The kit tells every piece on the screen of every move, and each was then drawn again
+ * with the page it bends. A piece the pointer is far from turns its light by a hair, so it is told only of what shows.
+ */
+class Lit {
+  private angle = NaN;
+  private at = ['', ''];
+  private until = 0;
+  constructor(private el: HTMLElement) {}
+  getBoundingClientRect() { return this.el.getBoundingClientRect(); }
+  readonly style = { setProperty: (name: string, value: string) => this.tell(name, value) };
+  private tell(name: string, value: string) {
+    if (name === '--lg-angle') {
+      const next = parseFloat(value), off = Math.abs(next - this.angle) % 360;
+      if (Math.min(off, 360 - off) < TURN) return;
+      this.angle = next;
+    } else {
+      // Where the press light starts: nothing is drawn there until the piece is pressed.
+      this.at[name === '--lg-x' ? 0 : 1] = value;
+      if (performance.now() > this.until && !this.el.matches(':active')) return;
+    }
+    this.el.style.setProperty(name, value);
+  }
+  press(on: boolean) {
+    this.until = on ? Infinity : performance.now() + PRESS_FADE;
+    if (on && this.at[0]) { this.el.style.setProperty('--lg-x', this.at[0]); this.el.style.setProperty('--lg-y', this.at[1]); }
+  }
+}
+const lits = new WeakMap<Element, Lit>();
+const litOf = (el: HTMLElement) => { let l = lits.get(el); if (!l) lits.set(el, l = new Lit(el)); return l; };
+
 /**
  * What catches the light of the pointer: every piece but the windows, whose light stays put (globals.css). Told of each
  * move anyway, a window was styled again with every one, for a light that never showed.
  */
 const POINTED = {
-  addEventListener: (type: string, on: EventListener, how?: AddEventListenerOptions) => document.addEventListener(type, on, how),
-  querySelectorAll: (q: string) => document.querySelectorAll(windowGlass() === 'old' ? q : `${q}:not(.lg-sheet)`),
+  addEventListener: (type: string, on: EventListener, how?: AddEventListenerOptions) => {
+    let held: Lit | null = null, told = 0, late = 0;
+    // Each time the light turns, the page behind every bar is bent again: thirty times a second is as smooth on a hairline, on any screen.
+    const tell = (e: Event) => {
+      window.clearTimeout(late);
+      const wait = held || windowGlass() === 'old' ? 0 : told + LIGHT_EVERY - performance.now();
+      if (wait > 0) { late = window.setTimeout(() => tell(e), wait); return; }
+      told = performance.now();
+      on(e);
+    };
+    document.addEventListener(type, tell, how);
+    const press = (e: Event) => { const el = (e.target as Element | null)?.closest?.<HTMLElement>('.lg:not(.lg-sheet)'); held = el ? litOf(el) : null; held?.press(true); };
+    const up = () => { held?.press(false); held = null; };
+    document.addEventListener('pointerdown', press, { capture: true, passive: true });
+    for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, up, { capture: true, passive: true });
+  },
+  querySelectorAll: (q: string) => windowGlass() === 'old' ? document.querySelectorAll(q) : Array.from(document.querySelectorAll<HTMLElement>(`${q}:not(.lg-sheet)`), litOf),
 } as unknown as Document;
 
 type Role = { options: GlassOptions; classes: string[] };

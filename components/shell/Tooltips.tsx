@@ -54,6 +54,8 @@ export function Tooltips() {
       timer.current = window.setTimeout(() => {
         // A button whose menu is open says nothing: its hint would sit on the menu.
         if (owner.current?.el !== el || !el.isConnected || el.matches('[aria-expanded="true"]')) return;
+        // Nor does anything in a window still on its way: it only passed under a pointer that stood still.
+        if (el.closest('[data-glass-drop]')) return;
         const r = el.getBoundingClientRect();
         // A list (a dropdown's options) gets its hints at the side, so the
         // hint for one option never covers the option above it.

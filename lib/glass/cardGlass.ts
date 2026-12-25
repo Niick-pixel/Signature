@@ -1,3 +1,4 @@
+import { drawnSoft } from './graphics';
 import { carries } from './power';
 
 /**
@@ -54,7 +55,10 @@ const INSIDE = '.lg-card, .lg-sheet, [role="dialog"], [data-sheet], [data-settin
 /** The whiteboard while another screen is up: kept, not drawn. Asking where its cards are would lay all of it out. */
 const PUT_AWAY = '[data-board-layer][data-hidden]';
 
-interface Card { box: HTMLElement; ctx: CanvasRenderingContext2D; x: number; y: number; shown: boolean }
+interface Card { box: HTMLElement; ctx: CanvasRenderingContext2D; x: number; y: number; shown: boolean; sharp: CanvasRenderingContext2D | null; edges: string }
+/** The rim (glass-cards.css, .lg-card::before): this wide (px), and its edges for the stylesheet. */
+const RIM = 1.5;
+const EDGES = ['--ol', '--ot', '--or', '--ob', '--il', '--it', '--ir', '--ib'];
 
 class CardGlass {
   private cards = new Map<HTMLElement, Card>();
@@ -70,8 +74,8 @@ class CardGlass {
   private timer = 0;
   private gone = false;
   private dom = new MutationObserver((list) => { if (list.some((m) => m.addedNodes.length || m.removedNodes.length)) this.scan(); });
-  private theme = new MutationObserver(() => this.refresh());
-  private sizes = new ResizeObserver(() => this.later());
+  private theme = new MutationObserver(() => this.resized());
+  private sizes = new ResizeObserver((entries) => { this.corners(entries.map((e) => e.target as HTMLElement)); this.later(); });
   private view = new IntersectionObserver((entries) => {
     const come: HTMLElement[] = [];
     for (const e of entries) { const el = e.target as HTMLElement; if (e.isIntersecting) { this.seen.add(el); come.push(el); } else this.seen.delete(el); }
@@ -83,7 +87,7 @@ class CardGlass {
     this.dom.observe(document.body, { childList: true, subtree: true });
     this.theme.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-mode', 'data-text-scale', 'style'] });
     document.addEventListener('scroll', this.scrolled, { capture: true, passive: true });
-    window.addEventListener('resize', this.refresh);
+    window.addEventListener('resize', this.resized);
     document.addEventListener('load', this.onLoad, true);
     this.refresh();
     this.scan();
@@ -92,7 +96,7 @@ class CardGlass {
   /** The wallpaper has just been drawn (in this same task, or its canvas reads empty). */
   drawn(el: HTMLCanvasElement) {
     const now = performance.now();
-    if (this.gone || this.taking || (now < restUntil && this.taken > -Infinity) || now - this.taken < (carries('wallpaper') ? EVERY_STRONG : EVERY)) return;
+    if (this.gone || this.taking || (now < restUntil && this.taken > -Infinity) || now - this.taken < (carries('wallpaper') && !drawnSoft() ? EVERY_STRONG : EVERY)) return;
     this.taking = true; this.taken = now;
     const { w, h } = this.size();
     createImageBitmap(el, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }).then((b) => {
@@ -105,6 +109,8 @@ class CardGlass {
   private size() { return { w: Math.max(2, Math.ceil(window.innerWidth / SHRINK)), h: Math.max(2, Math.ceil(window.innerHeight / SHRINK)) }; }
 
   private onLoad = (e: Event) => { if ((e.target as Element | null)?.closest?.('[data-backdrop]')) this.refresh(); };
+
+  private resized = () => { this.refresh(); this.corners(this.cards.keys()); };
 
   /** What is behind the page now, painted again: the theme, the window's size or the background changed. */
   private refresh = () => {
@@ -192,11 +198,50 @@ class CardGlass {
     if (!card || !this.ready) return;
     if (!r.width || !r.height || (least && Math.abs(r.left - card.x) + Math.abs(r.top - card.y) < least)) return;
     card.x = r.left; card.y = r.top; card.shown = true;
+    if (!least && el.dataset.rim != null) this.edges(el, card, r);
     const p = pieceOf(r), { canvas } = card.ctx;
     if (canvas.width !== p.w || canvas.height !== p.h) { canvas.width = p.w; canvas.height = p.h; }
     // Past the picture there is nothing: the whole of it, stretched, stands in until that part scrolls into view.
     card.ctx.drawImage(this.shared.canvas, 0, 0, p.w, p.h);
     card.ctx.drawImage(this.shared.canvas, p.sx, p.sy, p.sw, p.sh, 0, 0, p.w, p.h);
+    if (!card.sharp) return;
+    // A list taller than the screen is redrawn too often as it scrolls: it keeps the tiny one.
+    const big = card.sharp.canvas, tall = r.width * r.height > window.innerWidth * window.innerHeight * 0.6, on = tall ? canvas : big;
+    if (!on.isConnected) card.box.replaceChildren(on);
+    if (tall) return;
+    const W = Math.round(r.width * window.devicePixelRatio), H = Math.round(r.height * window.devicePixelRatio);
+    if (big.width !== W || big.height !== H) { big.width = W; big.height = H; }
+    card.sharp.drawImage(canvas, 0, 0, W, H);
+  }
+
+  /** Where the rim's outer and inner edges fall on the screen's own pixels: a card seldom starts on a whole one, and its rim would blur. */
+  private edges(el: HTMLElement, card: Card, r: DOMRect) {
+    const k = window.devicePixelRatio, snap = (v: number) => Math.round(v * k) / k;
+    const all = [snap(r.left) - r.left, snap(r.top) - r.top, r.right - snap(r.right), r.bottom - snap(r.bottom),
+      snap(r.left + RIM) - r.left, snap(r.top + RIM) - r.top, r.right - snap(r.right - RIM), r.bottom - snap(r.bottom - RIM)].map((v) => `${v.toFixed(2)}px`);
+    if (all.join() === card.edges) return;
+    card.edges = all.join();
+    EDGES.forEach((name, i) => el.style.setProperty(name, all[i]));
+  }
+
+  /**
+   * Each card's corner, for its rim (globals.css, [data-rim]). Four alike, in pixels, or the rim keeps its mask; some have no rim.
+   * All asked first, then all written: in turns, each had the browser style the page again.
+   */
+  private corners(els: Iterable<HTMLElement>) {
+    const found = Array.from(els).map((el) => {
+      const s = getComputedStyle(el), all = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius];
+      const r = Math.min(parseFloat(all[0]), el.offsetWidth / 2, el.offsetHeight / 2);
+      const plain = el.matches('.lg-card') && /^[\d.]+px$/.test(all[0]) && all.every((x) => x === all[0]) && r > RIM && getComputedStyle(el, '::before').display !== 'none';
+      return { el, r: plain ? r : 0, at: el.getBoundingClientRect() };
+    });
+    for (const { el, r, at } of found) {
+      if (!r) { delete el.dataset.rim; continue; }
+      el.style.setProperty('--cr', `${r}px`);
+      const card = this.cards.get(el);
+      if (card) this.edges(el, card, at);
+      el.dataset.rim = '';
+    }
   }
 
   private later = () => {
@@ -233,19 +278,21 @@ class CardGlass {
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return;
       box.dataset.cardGlass = ''; box.setAttribute('aria-hidden', 'true');
-      box.append(canvas); el.prepend(box);
+      // Without a graphics card a tiny canvas was stretched again in every frame drawn: there it is stretched once, as the wallpaper is.
+      const sharp = drawnSoft() ? document.createElement('canvas').getContext('2d', { willReadFrequently: true }) : null;
+      box.append(sharp?.canvas ?? canvas); el.prepend(box);
       el.dataset.drawn = '';
-      this.cards.set(el, { box, ctx, x: 0, y: 0, shown: false }); this.seen.add(el);
+      this.cards.set(el, { box, ctx, x: 0, y: 0, shown: false, sharp, edges: '' }); this.seen.add(el);
       added.push(el);
     }
-    this.showAll(added);
+    this.corners(added); this.showAll(added);
     for (const el of added) { this.view.observe(el); this.sizes.observe(el); }
     // Measured while its screen slid in: once more where it came to rest.
     if (added.length) window.setTimeout(this.later, 500);
   }
 
   private drop(el: HTMLElement, card: Card) {
-    card.box.remove(); delete el.dataset.drawn;
+    card.box.remove(); delete el.dataset.drawn; delete el.dataset.rim; for (const n of ['--cr', ...EDGES]) el.style.removeProperty(n);
     this.cards.delete(el); this.seen.delete(el); this.view.unobserve(el); this.sizes.unobserve(el);
   }
 
@@ -253,7 +300,7 @@ class CardGlass {
     this.gone = true;
     this.dom.disconnect(); this.theme.disconnect(); this.view.disconnect(); this.sizes.disconnect();
     document.removeEventListener('scroll', this.scrolled, true); window.clearTimeout(this.rest);
-    window.removeEventListener('resize', this.refresh);
+    window.removeEventListener('resize', this.resized);
     document.removeEventListener('load', this.onLoad, true);
     window.clearInterval(this.timer); window.clearTimeout(this.settle); cancelAnimationFrame(this.frame);
     for (const [el, card] of [...this.cards]) this.drop(el, card);

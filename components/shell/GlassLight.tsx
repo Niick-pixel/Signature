@@ -31,7 +31,8 @@ export function GlassLight() {
       if (root.dataset.glass !== 'liquid' || root.dataset.reduceMotion === 'true') { unlight(); return; }
       const card = (last.t as Element | null)?.closest?.(CARD) as HTMLElement | null;
       if (card !== lit) unlight();
-      if (!card) return;
+      // A card and a piece of the glass kit draw no such light: told of it, each was styled again with every move.
+      if (!card || card.matches('.lg, .lg-card')) return;
       lit = card;
       const r = card.getBoundingClientRect();
       card.style.setProperty('--mx', `${Math.round(last.x - r.left)}px`);
