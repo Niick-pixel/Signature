@@ -1,4 +1,5 @@
 import { TAKE_IT_THRESHOLD, isHypothetical, isTaken } from './domain';
+import { V2_LETTER_OF, onOldScale } from './decision';
 import type { Trade } from './types';
 
 /**
@@ -56,9 +57,10 @@ const RULES: Array<{ key: FlagKey; label: string; test: (t: Trade) => string | n
   {
     key: 'took_a_bad_setup',
     label: 'Taken below the standard',
-    test: (t) => (taken(t) && t.checklist_score < TAKE_IT_THRESHOLD)
-      ? `Scored ${t.checklist_score}, under the ${TAKE_IT_THRESHOLD} line.`
-      : null,
+    test: (t) => {
+      if (!taken(t) || !belowTheStandard(t)) return null;
+      return onOldScale(t) ? `Scored ${t.checklist_score}, under the ${TAKE_IT_THRESHOLD} line.` : 'The rubric said no trade, and it was taken.';
+    },
   },
   {
     key: 'taken_failed_target_check',
@@ -105,6 +107,19 @@ const RULES: Array<{ key: FlagKey; label: string; test: (t: Trade) => string | n
       : null,
   },
 ];
+
+/**
+ * Under the standard of the rubric the trade was graded with. The 70 line belongs to the old checklist only: on the
+ * newer rubrics a B is 63, and a grade left unfinished has no score at all, so there the letter decides.
+ */
+export function belowTheStandard(t: Trade): boolean {
+  return onOldScale(t) ? t.checklist_score < TAKE_IT_THRESHOLD : V2_LETTER_OF(t.grade_letter) === 'No trade';
+}
+
+/** The grade in a few words: the old checklist's score, the newer rubrics' letter, or that there is none. */
+export function gradeInWords(t: Trade): string {
+  return onOldScale(t) ? `${t.checklist_score}/100` : V2_LETTER_OF(t.grade_letter) ?? 'Not graded';
+}
 
 /** Taken for real: a Missed trade was not, and a plan has not been yet. */
 const taken = (t: Trade) => isTaken(t.outcome) && t.status !== 'Planned' && !isHypothetical(t.account);

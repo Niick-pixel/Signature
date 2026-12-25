@@ -79,16 +79,6 @@ export function offsetSlot(mode: GroupMode, key: string, account: string = 'All'
   return account === 'All' ? `${mode}::${key}` : `${mode}@${account}::${key}`;
 }
 
-export const GROUP_LABELS: Record<GroupMode, string> = {
-  reason: 'Reason',
-  mistake: 'Mistake',
-  grade: 'Grade',
-  setup: 'Setup',
-  target: 'Target',
-  month: 'Month',
-  timeline: 'Timeline',
-};
-
 export interface PositionedTrade {
   trade: Trade;
   x: number;
@@ -104,12 +94,6 @@ export interface PositionedTrade {
    * clusters were quietly missing the card that put them there.
    */
   key: string;
-}
-
-/** The trade behind a placement key. */
-export function tradeIdFromKey(key: string): string {
-  const at = key.lastIndexOf('::');
-  return at === -1 ? key : key.slice(at + 2);
 }
 
 export interface PositionedCluster {
@@ -386,13 +370,6 @@ export function settle(moved: Rect, others: Rect[]): { x: number; y: number } {
 */
 export const ARRANGEMENTS = ['grid', 'orbit', 'sizes', 'columns'] as const;
 export type Arrangement = (typeof ARRANGEMENTS)[number];
-export const ARRANGEMENT_LABEL: Record<Arrangement, string> = { grid: 'Grid', orbit: 'Orbit', sizes: 'Big → small', columns: 'Columns' };
-export const ARRANGEMENT_HINT: Record<Arrangement, string> = {
-  grid: 'Rows, in the board\'s order.',
-  orbit: 'Around the title: the biggest groups left and right, the next below, the smallest in a row on top.',
-  sizes: 'Centred rows, the biggest groups first.',
-  columns: 'Big groups stacked on the left, the smaller ones packed on the right.',
-};
 /** The title card is 300 × 130; `hub` is its centre. */
 const HUB_W = 300; const HUB_H = 130;
 

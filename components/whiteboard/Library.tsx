@@ -143,6 +143,10 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
   const next = at >= 0 && at < order.length - 1 ? order[at + 1] : null;
   const label = (t: Trade) => `${t.date.slice(5, 10)} · ${setupName(t)}`;
 
+  // Leaving Trades closes the trade that was open: coming back is to the list. New trade opens over it, so it stays.
+  const path = usePathname();
+  useEffect(() => { if (path !== '/' && path !== '/new') setOpenId(null); }, [path]);
+
   // "Open on the board" from Stats or the Calendar lands here too.
   useEffect(() => {
     const take = () => {

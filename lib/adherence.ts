@@ -1,7 +1,6 @@
 import {
   isScored, type ChecklistAnswer, type ChecklistKey, type LegacyChecklistKey, type SweepTier,
 } from './domain';
-import { GATES_SINCE, gradeUnder } from './rubric';
 import { DEFAULT_RULE_CONFIG, TRADE_RULES } from './ruleBook';
 import { onDecisionForm, rulesFollowedV2 } from './decision';
 import type { Trade } from './types';
@@ -30,17 +29,6 @@ export type AdherenceInput = {
   grade_override?: boolean | null;
   risk_percent?: number | null;
 } & Partial<Record<ChecklistKey | LegacyChecklistKey, ChecklistAnswer>>;
-
-/**
- * Whether the trade failed rubric 2's model gate: no nameable sweep, or not
- * one clean gap. That is not the model, so taking it breaks the plan however
- * high the rest of the checklist scored — the grade caps at C for the same
- * reason. The diagonal cap is not a gate: a B trade is still the model.
- */
-export function failedModelGate(t: AdherenceInput): boolean {
-  return (t.rubric_version ?? 1) >= GATES_SINCE
-    && gradeUnder(t.rubric_version ?? 1, t).caps.some((c) => c.id === 'model');
-}
 
 /**
  * Whether the rules were actually followed, computed rather than asked.
@@ -145,28 +133,3 @@ export function adherenceGap(
   };
 }
 
-export interface GapMonth { month: string; answered: number; overclaimed: number; rate: number | null }
-
-/**
- * The gap, month by month — whether it is closing is the whole point of
- * measuring it. Only months where something was answered are returned, oldest
- * first, the last `months` of them.
- */
-export function gapTrend(
-  trades: Array<{ date: string; followed_rules: boolean | null } & AdherenceInput>,
-  months = 6,
-): GapMonth[] {
-  const by = new Map<string, typeof trades>();
-  for (const t of trades) {
-    const m = t.date.slice(0, 7);
-    by.set(m, [...(by.get(m) ?? []), t]);
-  }
-  return [...by.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([month, list]) => {
-      const g = adherenceGap(list);
-      return { month, answered: g.answered, overclaimed: g.overclaimed, rate: g.overclaimRate };
-    })
-    .filter((m) => m.answered > 0)
-    .slice(-months);
-}

@@ -10,7 +10,7 @@ export const pct = (v: number | null | undefined) => (v == null ? '—' : `${Mat
 /** Chip colours by evidence, never by good or bad: grey, soft, medium, strong. */
 export const CHIP: Record<VerdictLevel, React.CSSProperties> = {
   'too-early': { borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)', background: 'var(--glass-fill)' },
-  hint: { borderColor: 'rgb(var(--accent) / 0.3)', color: 'rgb(var(--accent) / 0.85)', background: 'rgb(var(--accent) / 0.06)' },
+  hint: { borderColor: 'rgb(var(--accent) / 0.3)', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.06)' },
   likely: { borderColor: 'rgb(var(--accent) / 0.55)', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.12)', boxShadow: '0 0 14px rgb(var(--accent) / 0.18)' },
   confirmed: { borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)', background: 'rgb(var(--accent))', boxShadow: '0 0 18px rgb(var(--accent) / 0.35)' },
 };
@@ -35,31 +35,6 @@ export function Card({ title, help, right, children, data }: { title: string; he
       </div>
       {children}
     </section>
-  );
-}
-
-/**
- * Progressive disclosure (sections E–O): closed by default, with a one-line
- * summary in the header so the page reads top to bottom without opening it.
- */
-export function Collapsible({ id, title, summary, help, children, open, locked }: {
-  id: string; title: string; summary: React.ReactNode; help?: React.ReactNode; children: React.ReactNode; open?: boolean;
-  /** Under its maturity tier: shown as a preview, labelled. */
-  locked?: string | null;
-}) {
-  return (
-    <details className="glass lg-card group/sec rounded-[calc(20px*var(--rk))]" open={open} data-section={id}>
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 [&::-webkit-details-marker]:hidden">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</span>
-        {help && <Help>{help}</Help>}
-        <span className="min-w-0 flex-1 truncate text-[12px]" style={{ color: 'var(--text-dim)' }} data-section-summary>{summary}</span>
-        <span className="text-[11px] transition-transform duration-300 group-open/sec:rotate-90" style={{ color: 'var(--text-faint)' }} aria-hidden>›</span>
-      </summary>
-      <div className="border-t px-5 pb-5 pt-4" style={{ borderColor: 'var(--glass-stroke)' }}>
-        {locked && <p className="mb-3 rounded-[10px] border px-3 py-2 text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)', background: 'var(--glass-fill)' }} data-locked>{locked}</p>}
-        {children}
-      </div>
-    </details>
   );
 }
 

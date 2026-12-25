@@ -125,10 +125,6 @@ export function lessonTokens(text: string): Map<string, string> {
   return out;
 }
 
-export function lessonWords(text: string): Set<string> {
-  return new Set(lessonTokens(text).keys());
-}
-
 /*
   Tuned on lessons at the app's real 160-character minimum, where the same
   mistake written again shared 5 to 9 meaningful words and two different

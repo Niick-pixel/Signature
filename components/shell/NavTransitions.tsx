@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { arrived, navigate, registerNavigator } from '@/lib/nav';
+import { arrived, escapeWhileOpening, navigate, registerNavigator } from '@/lib/nav';
 import { freshPush, watchWrites } from '@/lib/freshness';
 import { CAPTURE_OUTSIDE } from '@/components/capture/CaptureSheet';
 import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
@@ -33,6 +33,12 @@ export function NavTransitions() {
   // The new screen has rendered: let the transition (or entrance) play —
   // before the browser paints it, so the entrance owns its first frame.
   useLayoutEffect(() => { arrived(); }, [pathname]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && escapeWhileOpening()) { e.preventDefault(); e.stopPropagation(); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {

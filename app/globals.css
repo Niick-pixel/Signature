@@ -173,14 +173,6 @@
   --outcome-passed: 138 122 99;
 
   --amber: 154 92 6;
-  /* The dots are the whiteboard's texture; at 0.09 they were invisible. */
-  --board-dots: rgba(88, 66, 38, 0.26);
-  /* Cluster regions need more tint on white than they do on black to read as
-     regions at all. */
-  --cluster-tint: 0.16;
-  --cluster-tint-edge: 0.06;
-  --cluster-stroke: 0.45;
-  --cluster-glow: 0.28;
   /* Behind a letterboxed chart. Charts are usually dark, but a black slab
      reads as a bug on a light panel. */
   /* The title-bar mark: candles in the theme's ink on a tile a shade off the
@@ -223,11 +215,6 @@
   --outcome-passed: 125 110 88;
 
   --amber: 240 180 74;
-  --board-dots: rgba(255, 224, 175, 0.16);
-  --cluster-tint: 0.10;
-  --cluster-tint-edge: 0.03;
-  --cluster-stroke: 0.30;
-  --cluster-glow: 0.35;
   --mark-ground: #1d1811;
   --mark-ink: #e9a63f;
   --mark-gap: color-mix(in srgb, #8a5205 80%, transparent);
@@ -262,7 +249,6 @@
   --shadow-card: 0 1px 0 rgba(60, 42, 22, 0.10);
   --shadow-panel: 0 1px 0 rgba(60, 42, 22, 0.12), 0 12px 28px -18px rgba(60, 42, 22, 0.28);
   --accent: 128 34 34;
-  --board-dots: rgba(60, 45, 25, 0.16);
   --mark-ground: #fbf7ee;
   --mark-ink: #1c1914;
   --mark-gap: color-mix(in srgb, #802222 32%, transparent);
@@ -303,7 +289,6 @@
   --shadow-card: 0 2px 4px rgba(45, 60, 35, 0.06), 0 8px 18px -10px rgba(45, 60, 35, 0.24);
   --shadow-panel: 0 4px 10px rgba(45, 60, 35, 0.08), 0 44px 96px -30px rgba(45, 60, 35, 0.28);
   --accent: 66 98 52;
-  --board-dots: rgba(60, 80, 45, 0.22);
   --mark-ground: #f4f4e8;
   --mark-ink: #1d2319;
   --mark-gap: color-mix(in srgb, #426234 38%, transparent);
@@ -332,7 +317,6 @@
   --shadow-card: 0 2px 0 rgba(120, 58, 28, 0.14);
   --shadow-panel: 0 3px 0 rgba(120, 58, 28, 0.16), 0 20px 40px -24px rgba(120, 58, 28, 0.3);
   --accent: 158 62 30;
-  --board-dots: rgba(120, 58, 28, 0.2);
   --mark-ground: #f8efe2;
   --mark-ink: #2a1911;
   --mark-gap: color-mix(in srgb, #9e3e1e 35%, transparent);
@@ -364,7 +348,6 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.6), 0 6px 18px -8px rgba(0, 0, 0, 0.62);
   --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.62), 0 40px 96px -24px rgba(0, 0, 0, 0.85);
   --accent: 218 174 96;
-  --board-dots: rgba(226, 204, 160, 0.14);
   --mark-ground: #161b2b;
   --mark-ink: #daae60;
   --mark-gap: color-mix(in srgb, #8a5205 85%, transparent);
@@ -384,7 +367,7 @@
   --bg-raised: #ffffff;
   --text: #16191d;
   --text-dim: #464c55;
-  --text-faint: #6b727c;
+  --text-faint: #5f6670;
   --glass-fill: rgba(255, 255, 255, 0.72);
   --glass-fill-strong: rgba(255, 255, 255, 0.9);
   --glass-stroke: rgba(22, 30, 42, 0.1);
@@ -393,7 +376,6 @@
   --shadow-card: 0 1px 2px rgba(20, 28, 40, 0.05), 0 8px 20px -12px rgba(20, 28, 40, 0.18);
   --shadow-panel: 0 4px 10px rgba(20, 28, 40, 0.06), 0 44px 96px -30px rgba(20, 28, 40, 0.22);
   --accent: 47 93 124;
-  --board-dots: rgba(22, 30, 42, 0.16);
   --mark-ground: #ffffff;
   --mark-ink: #16191d;
   --mark-gap: color-mix(in srgb, #2f5d7c 34%, transparent);
@@ -412,7 +394,7 @@
   --bg-raised: #f5f5f6;
   --text: #1b1c1f;
   --text-dim: #4a4c52;
-  --text-faint: #6c6f76;
+  --text-faint: #5c5f65;
   --glass-fill: rgba(250, 250, 251, 0.62);
   --glass-fill-strong: rgba(252, 252, 253, 0.86);
   --glass-stroke: rgba(30, 32, 38, 0.1);
@@ -421,7 +403,6 @@
   --shadow-card: 0 2px 4px rgba(25, 27, 32, 0.05), 0 10px 22px -12px rgba(25, 27, 32, 0.2);
   --shadow-panel: 0 4px 10px rgba(25, 27, 32, 0.06), 0 44px 96px -30px rgba(25, 27, 32, 0.24);
   --accent: 59 59 59;
-  --board-dots: rgba(30, 32, 38, 0.18);
   --mark-ground: #f5f5f6;
   --mark-ink: #1b1c1f;
   --mark-gap: color-mix(in srgb, #3b3b3b 30%, transparent);
@@ -440,7 +421,7 @@
   --bg-raised: #1d1f22;
   --text: #ecedef;
   --text-dim: #b4b8bf;
-  --text-faint: #8d929a;
+  --text-faint: #9ca1a9;
   --glass-fill: rgba(236, 238, 242, 0.05);
   --glass-fill-strong: rgba(236, 238, 242, 0.09);
   --glass-stroke: rgba(236, 238, 242, 0.12);
@@ -449,7 +430,6 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.6), 0 6px 18px -8px rgba(0, 0, 0, 0.6);
   --shadow-panel: 0 2px 4px rgba(0, 0, 0, 0.6), 0 40px 96px -24px rgba(0, 0, 0, 0.82);
   --accent: 200 205 212;
-  --board-dots: rgba(236, 238, 242, 0.12);
   --mark-ground: #1d1f22;
   --mark-ink: #ecedef;
   --mark-gap: color-mix(in srgb, #c8cdd4 26%, transparent);
@@ -494,7 +474,6 @@
   --outcome-neutral: 230 220 204;
   --outcome-passed: 216 208 196;
   --amber: 255 222 164;
-  --board-dots: rgba(251, 250, 248, 0.14);
   --mark-ground: #5a5e65;
   --mark-ink: #fbfaf8;
   --mark-gap: color-mix(in srgb, #faeace 28%, transparent);
@@ -508,6 +487,18 @@
     radial-gradient(42rem 34rem at 16% 6%, rgba(120, 125, 133, 0.40), transparent 62%),
     radial-gradient(38rem 30rem at 88% 20%, rgba(150, 138, 118, 0.14), transparent 62%),
     radial-gradient(46rem 36rem at 60% 98%, rgba(64, 67, 73, 0.30), transparent 62%);
+}
+
+/* Classic and Solid glass draw no card ink of their own, so a coloured label on its own tint fell under 4.5:1 there.
+   The colours an open trade already uses for the same reason ([data-trade-window], further down). */
+:root[data-mode='light']:not([data-glass='liquid']) {
+  --grade-aplus: 10 94 63; --grade-a: 22 95 45; --grade-b: 112 70 0; --grade-c: 130 62 8; --grade-f: 145 34 27;
+  --outcome-win: 22 95 45; --outcome-loss: 145 34 27; --amber: 112 70 0;
+}
+:root[data-theme='smoke']:not([data-glass='liquid']) {
+  --text-dim: #f1efeb; --text-faint: #eeebe6; --glass-fill: rgb(0 0 0 / .1); --glass-fill-strong: rgb(0 0 0 / .14); --accent: 255 246 230;
+  --grade-aplus: 222 255 242; --grade-a: 228 255 233; --grade-b: 255 250 222; --grade-c: 255 240 224; --grade-f: 255 240 236;
+  --outcome-win: 206 250 214; --outcome-loss: 255 224 217; --amber: 255 234 196; --reason-0: 206 250 214; --reason-12: 222 232 250;
 }
 
 /*
@@ -1274,9 +1265,6 @@ html[data-rail='icons'] [data-inline-header], html[data-rail='labels'] [data-inl
 /* Top tabs chosen: the rail (drawn by the server for the default) is gone from the first paint. */
 html[data-rail='off'] [data-side-rail] { display: none; }
 
-/* The chart prep's closing bar (components/prep/ChartPrep Ready): empties from full, on the compositor. */
-@keyframes prep-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-
 /* ── Printing a page (the weekly report's Save as PDF): only [data-print-root], on paper colours. ── */
 [data-print-only] { display: none; }
 @media print {
@@ -1970,7 +1958,7 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 }
 :root[data-mode='dark'] {
   --card-ink: #f5f7fa; --card-soft: #d3d9e3; --card-line: rgb(255 255 255 / .12);
-  --card-up: #7cf0a8; --card-down: #ffbbb5; --card-warn: #ffc864;
+  --card-up: #7cf0a8; --card-down: #ffbbb5;
   --card-up-c: 124 240 168; --card-down-c: 255 187 181; --card-warn-c: 255 200 100;
   --card-fill: linear-gradient(165deg, color-mix(in srgb, var(--bg-raised) 50%, transparent), color-mix(in srgb, var(--bg) 58%, transparent));
   --card-light: blur(38px) saturate(1.9) contrast(.75) brightness(.62);

@@ -15,7 +15,6 @@ import { signed } from './signed';
 
 export const RUBRIC_V2 = 5;
 export const RUBRIC_V2_LABEL = 'Signature Grade (4 rows)';
-export const RUBRIC_V2_SHORT = 'v2';
 export const isRubricV2 = (t: { rubric_version?: number | null }): boolean => rubricFamily(t) === 'v2';
 
 /**
@@ -28,8 +27,6 @@ export const isRubricV2 = (t: { rubric_version?: number | null }): boolean => ru
 export type RubricFamily = 'legacy' | 'v2' | 'custom';
 /** What the rubric-dependent stats read: never a custom rubric. */
 export type StatsFamily = Exclude<RubricFamily, 'custom'>;
-/** The families the rubric-dependent widgets switch between. A custom rubric (060) is read on its own (lib/customRubric), never here. */
-export const RUBRIC_FAMILIES: readonly RubricFamily[] = ['v2', 'legacy'];
 /** A rubric someone built (Settings → Rubric): every one is stored as version 100, out of the way of Signature Grade's own numbers; rubric_id says which. */
 export const RUBRIC_CUSTOM = 100;
 export function rubricFamily(t: { rubric_version?: number | null }): RubricFamily {
@@ -213,7 +210,6 @@ export const V2_LETTER_OF = (stored: string | null | undefined): V2Letter | null
 
 export type Decision = 'take' | 'pass' | 'missed';
 export const DECISION_LABEL: Record<Decision, string> = { take: 'Taken', pass: 'Passed', missed: 'Missed — too slow' };
-export const DEFAULT_DECISION_SECONDS = 40;
 export const OVERRIDE_PROMPT = 'Grade says no trade — take anyway?';
 
 /** Seconds left, the colour band, whether the limit has passed, and by how much. */
@@ -359,10 +355,6 @@ export const RETIRED_ME_TAGS = [
   'Entered before the close', 'Moved target (greed)', 'Cut winner early', 'Ignored kill switch', 'Oversized',
   'Revenge / one more after a loss', 'Stop inside zone',
 ] as const;
-export const RETIRED_WORKED_TAGS_V2 = [
-  'Stop where the idea fails', 'Stop beyond the zone', 'Managed to plan', 'Let the runner run per plan',
-  'Respected the kill switch', 'Stopped at the daily limit',
-] as const;
 /** Every "me" tag a v2 trade can carry — what rules-followed and the review count. */
 export const ALL_ME_TAGS: readonly string[] = [...ME_TAGS, ...RETIRED_ME_TAGS];
 
@@ -387,7 +379,6 @@ export const PASS_REASONS = [
   'Rubric said no trade', 'Scenario B cap', 'Unclear target', "Couldn't read it in time",
   'Doubt or fear', 'Not in my plan', 'Waiting for a retest', 'Candle too big',
 ] as const;
-export type PassReason = (typeof PASS_REASONS)[number];
 
 /* ───────────────────────── rules followed ───────────────────────── */
 

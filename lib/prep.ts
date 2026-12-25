@@ -373,8 +373,6 @@ export const answerKey = (step: PrepStep, field: PrepField) => field.key ?? `${s
 const FIELD_BY_KEY = new Map<string, PrepField>();
 for (const st of [...LEGACY_STEPS].reverse().concat(PANEL_STEPS, PREP_STEPS)) for (const f of st.fields) FIELD_BY_KEY.set(answerKey(st, f), f);
 
-export const PREP_STEP_IDS = PREP_STEPS.map((s) => s.id);
-
 export type StepState = 'done' | 'skipped';
 export type Answer = string | string[];
 

@@ -4,12 +4,6 @@ import { getDb } from './index';
 /** Drawings on screenshots (feature 7), by the screenshot's path. */
 export interface Drawing { items: unknown[]; r: number | null }
 
-export function getDrawing(path: string): Drawing | null {
-  const r = getDb().prepare('SELECT data FROM shot_drawings WHERE path = ?').get(path) as { data: string } | undefined;
-  if (!r) return null;
-  try { return JSON.parse(r.data) as Drawing; } catch { return null; }
-}
-
 export function drawingsFor(paths: string[]): Record<string, Drawing> {
   const out: Record<string, Drawing> = {};
   if (!paths.length) return out;

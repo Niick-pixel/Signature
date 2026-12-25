@@ -15,7 +15,6 @@ export interface Overview { open: { id: string; number: number } | null; played:
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
-const card = { borderColor: 'var(--glass-stroke)', background: 'var(--panel)' } as const;
 const plural = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
 const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 

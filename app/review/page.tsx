@@ -5,8 +5,8 @@ import { WeeklyReviewFlow } from '@/components/review/WeeklyReviewFlow';
 import { RepeatedLessons } from '@/components/review/RepeatedLessons';
 import { Panel } from '@/components/stats/Bars';
 import { repeatedLessons } from '@/lib/lessons';
-import { TAKE_IT_THRESHOLD } from '@/lib/domain';
-import { hasOpenFlags } from '@/lib/flags';
+import { onOldScale } from '@/lib/decision';
+import { belowTheStandard, hasOpenFlags } from '@/lib/flags';
 import { isBacktest } from '@/lib/domain';
 
 export const dynamic = 'force-dynamic';
@@ -41,7 +41,7 @@ export default async function ReviewPage(
   // The week lived — backtests replay other weeks, and are reviewed on their own.
   const inWeek = all.filter((t) => !isBacktest(t.account) && t.date.slice(0, 10) >= week && t.date.slice(0, 10) < endStr);
   const worthReviewing = inWeek.filter(
-    (t) => t.checklist_score < TAKE_IT_THRESHOLD || hasOpenFlags(t),
+    (t) => belowTheStandard(t) || (!onOldScale(t) && t.grade_letter == null) || hasOpenFlags(t),
   );
 
   return (

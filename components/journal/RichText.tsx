@@ -23,9 +23,6 @@ import { press, spring } from '@/lib/motion';
  * italic. styleWithCSS makes it emit inline styles instead of <font> tags,
  * which is what the sanitiser's allowlist expects.
  */
-export interface RichTextHandle {
-  focus: () => void;
-}
 
 const SIZES = [
   { label: 'Small', short: 'S', px: '14px' },

@@ -5,7 +5,6 @@ import type {
   Regrade, Session, SetupType, ShotSlot, SkipReason, SweepTier, TargetType, TradeStatus, Tri, WorkedTag, MarketTag,
   BiasDirection, NewsLevel, BeTrigger, SwingCount, RBucket, Management, HtfGap, StopPlacement,
 } from './domain';
-import type { FlagKey } from './flags';
 import type { GradeLetter } from './grade';
 
 /** A trade as the app uses it: real booleans, derived grade attached. */
@@ -353,15 +352,6 @@ export interface TradeShot {
   ordinal: number;
 }
 
-export interface TradePartial {
-  id: string;
-  trade_id: string;
-  size: number | null;
-  price: number | null;
-  r: number | null;
-  ordinal: number;
-}
-
 export interface Playbook {
   id: string;
   name: string;
@@ -447,13 +437,6 @@ export interface TradeEdit {
   old_value: string | null;
   new_value: string | null;
   changed_at: string;
-}
-
-export interface FlagDismissal {
-  trade_id: string;
-  flag: FlagKey;
-  reason: string | null;
-  dismissed_at: string;
 }
 
 /** What a bulk edit is allowed to touch. Deliberately narrow. */

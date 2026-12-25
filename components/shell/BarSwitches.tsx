@@ -93,7 +93,7 @@ export function BarSwitches({ compact = false }: { compact?: boolean }) {
       {units && (<Comes key="units">
         <motion.button type="button" whileTap={press} transition={spring} onClick={() => update({ dashUnit: money ? 'r' : 'money' })} data-bar="action" data-bar-unit={prefs.dashUnit}
           className="bar-ctl" title={money ? 'In dollars. Tap for R.' : 'In R. Tap for dollars.'} aria-label={money ? 'Showing dollars, switch to R' : 'Showing R, switch to dollars'}>
-          <span style={{ opacity: money ? 0.4 : 1 }}>R</span><span aria-hidden style={{ opacity: 0.3 }}>/</span><span style={{ opacity: money ? 1 : 0.4 }}>$</span>
+          <span style={{ opacity: money ? 0.88 : 1, fontWeight: money ? 400 : 700 }}>R</span><span aria-hidden style={{ opacity: 0.6 }}>/</span><span style={{ opacity: money ? 1 : 0.88, fontWeight: money ? 700 : 400 }}>$</span>
         </motion.button>
       </Comes>)}
       </AnimatePresence>

@@ -4,7 +4,7 @@ import { FitScale } from './FitScale';
 import { accountsText, recordedAll } from '@/lib/tradeCopies';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { TradeWords, V2GradeBlock, V2Summary } from './V2Summary';
-import { setupName, onDecisionForm, isRubricV2 } from '@/lib/decision';
+import { setupName, onDecisionForm } from '@/lib/decision';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {

@@ -72,7 +72,3 @@ function logNudges(day: string, list: readonly Nudge[]): void {
   for (const n of list) if (n.level !== 'note') ins.run(day, n.key, n.kind, n.level, n.text);
 }
 
-/** The nudges logged, newest first (for the review: did a stop change anything?). */
-export function listNudgeLog(limit = 200): Array<{ day: string; key: string; kind: string; level: string; text: string; first_at: string }> {
-  return getDb().prepare('SELECT * FROM nudge_log ORDER BY first_at DESC LIMIT ?').all(limit) as never;
-}

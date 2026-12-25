@@ -19,7 +19,6 @@ import { useLive } from '@/lib/useLive';
 import { StudyMeter } from './StudyMeter';
 import type { Trade } from '@/lib/types';
 import type { StudyPlan } from '@/db/studyHub';
-import { motion } from 'framer-motion';
 import { springSnappy } from '@/lib/motion';
 import { TodayTab, type HubTab } from './hub/TodayTab';
 import { TradeReview } from './hub/TradeReview';

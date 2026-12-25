@@ -82,6 +82,8 @@ function Picker({ open, field, onClose }: { open: boolean; field: { readonly cur
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
       if (e.key === 'Enter' || e.key === 'Tab') onClose();
+      // Typing the date: the calendar has nothing more to offer, and must not keep the next Escape for itself.
+      if (field.current?.contains(e.target as Node) && /^([0-9]|Backspace|Delete)$/.test(e.key)) onClose();
     };
     const scroll = (e: Event) => { if (!inside(e.target)) onClose(); };
     document.addEventListener('pointerdown', away, true);

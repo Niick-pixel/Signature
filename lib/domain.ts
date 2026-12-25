@@ -146,10 +146,6 @@ export const MGMT_PLAN_LABEL: Record<MgmtPlan, string> = {
   A: 'A · all to target',
   B: 'B · half off + runner',
 };
-export const MGMT_PLAN_WHY: Record<MgmtPlan, string> = {
-  A: 'Plan A: the whole position rides to the final target. Stop to breakeven once the first internal liquidity breaks.',
-  B: 'Plan B: half off at the first internal liquidity, stop to breakeven, the runner rides to the final target.',
-};
 /**
  * Renamed rather than retired: migrations 015 and 022 moved every stored row
  * across, and a value written under an old name (an old backup) is read as
@@ -186,8 +182,6 @@ export type PremiumDiscount = (typeof PREMIUM_DISCOUNTS)[number];
 export type TargetType = (typeof TARGET_TYPE_VALUES)[number];
 export type Outcome = (typeof OUTCOMES)[number];
 
-/** 'Not taken' rows are journalled but never priced — see lib/stats.ts. */
-export const SETTLED_OUTCOMES = OUTCOMES.filter((o) => o !== 'Not taken');
 export function isTaken(outcome: Outcome): boolean {
   return outcome !== 'Not taken';
 }
@@ -592,9 +586,6 @@ export const TRADE_STATUSES = ['Planned', 'Live', 'Settled'] as const;
 /** What moves the stop to breakeven, decided before the trade (026). */
 export const BE_TRIGGERS = ['1R', 'Structure break', 'None'] as const;
 export type BeTrigger = (typeof BE_TRIGGERS)[number];
-export const BE_TRIGGER_LABEL: Record<BeTrigger, string> = {
-  '1R': '1R', 'Structure break': 'Structure break', None: 'None (hold to stop or target)',
-};
 
 /** Opposing swings between entry and the target (026). */
 export const SWING_COUNTS = ['0', '1', '2+'] as const;
@@ -639,14 +630,7 @@ export type TradeStatus = (typeof TRADE_STATUSES)[number];
  * default.
  */
 export type Tri = boolean | null;
-export const TRI_LABELS = { unset: 'Unset', yes: 'Yes', no: 'No' } as const;
 
-export function triToLabel(v: Tri): 'Unset' | 'Yes' | 'No' {
-  return v === null ? 'Unset' : v ? 'Yes' : 'No';
-}
-export function labelToTri(v: 'Unset' | 'Yes' | 'No'): Tri {
-  return v === 'Unset' ? null : v === 'Yes';
-}
 
 /** The honest re-grade after the close, which is allowed to be harsher. */
 export const REGRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C', 'F'] as const;
@@ -662,23 +646,6 @@ export type NewsLevel = (typeof NEWS_LEVELS)[number];
 export const SKIP_REASONS = ['Fear', 'Rule', 'Distracted', 'Missed it'] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
 
-/** Per-reason cluster identity. Hue drives the halo, the edges and the header. */
-export const REASON_HUE: Record<Reason, number> = {
-  'Rules-based (A+ setup)': 152, // mint-green — the standard
-  'Rules-based (B setup)': 168,
-  FOMO: 4, // red — the leak
-  Revenge: 348,
-  Boredom: 28, // amber
-  'Idea / hypothesis': 268, // violet
-  'Following the market': 210, // blue
-  'Following someone else': 194,
-  'Impatience (early entry)': 44,
-  'Hesitation (late entry)': 62,
-  Overleveraged: 320,
-  'News reaction': 240,
-  'Backtest replay': 218, // slate — practice, apart from every real reason
-};
-
 
 /**
  * Screenshot slots, in the order a trade is actually read.
@@ -692,19 +659,8 @@ export type ShotSlot = (typeof SHOT_SLOTS)[number];
 /** The two a new trade asks for: what you acted on and what the market did. The others stay for older trades and the gallery. */
 export const FORM_SHOT_SLOTS = ['Entry', 'Result'] as const satisfies readonly ShotSlot[];
 
-/** Score bands for the question "is my grading predictive?". */
-export const GRADE_BANDS = [
-  { label: '0–49', min: 0, max: 49 },
-  { label: '50–69', min: 50, max: 69 },
-  { label: '70–84', min: 70, max: 84 },
-  { label: '85–100', min: 85, max: 100 },
-] as const;
-
 /** Below this, a bucket is noise and the app says so rather than drawing a conclusion. */
 export const MIN_SAMPLE = 20;
-
-/** Recorded before the outcome is known, or it measures nothing. */
-export const CONFIDENCE_LEVELS = [1, 2, 3, 4, 5] as const;
 
 
 /**

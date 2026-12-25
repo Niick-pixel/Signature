@@ -7,7 +7,7 @@ import { signed } from '@/lib/signed';
 import { BarButton, type BarKind } from '@/components/ui/BarButton';
 
 import { V2Summary } from '@/components/whiteboard/V2Summary';
-import { setupName, onDecisionForm, V2_LETTER_OF, gradeV2, isRubricV2 } from '@/lib/decision';
+import { setupName, onDecisionForm, V2_LETTER_OF, gradeV2 } from '@/lib/decision';
 import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/TitleSlot';
 import { useEffect } from 'react';
 import Link from 'next/link';

@@ -437,12 +437,6 @@ export const PREFERENCES_KEY = 'signature:preferences';
 export { PREFERENCES_COOKIE, START_COOKIE } from './launch';
 import { PREFERENCES_COOKIE, START_COOKIE } from './launch';
 
-export const DENSITY_SCALE: Record<Preferences['boardDensity'], number> = {
-  compact: 0.78,
-  normal: 1,
-  roomy: 1.3,
-};
-
 export function readPreferences(): Preferences {
   if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
   try {

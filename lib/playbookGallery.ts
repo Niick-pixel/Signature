@@ -7,15 +7,13 @@
  * the setup, and a winner that broke a rule is never in here. The compare peek shows charts only —
  * no R, no outcome — because it is shown before the decision.
  */
-import { isBacktest, isHypothetical, isTaken } from './domain';
+import { isHypothetical, isTaken } from './domain';
 import { sameRubric } from './decision';
 import { gower } from './edge/similar';
 import { effectiveGrade } from './path';
-import type { DrawItem } from './drawing';
 import type { Trade } from './types';
 
 export const GALLERY_GRADES = ['A+', 'A'] as const;
-export type GalleryGrade = (typeof GALLERY_GRADES)[number];
 
 const shotOf = (t: Trade) => (t.screenshot_path && t.screenshot_path.trim() ? t.screenshot_path : null);
 

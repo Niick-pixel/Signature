@@ -69,13 +69,6 @@ export const oldExecutionBreaks = (t: Trade): BrokenRule[] => (t.mistake_tags ??
   .filter((tag) => (OLD_EXECUTION_TAGS as readonly string[]).includes(tag))
   .map((tag) => ({ id: `tag:${tag}`, scope: 'trade' as const, short: tag, text: `${tag} — tagged on the trade.`, source: 'self' as const }));
 
-/** Every trade rule's verdict on one trade: true kept, false broken, null cannot tell. */
-export function evaluateTrade(t: Trade, cfg: RuleConfig = DEFAULT_RULE_CONFIG): Record<string, Verdict> {
-  // A v2 trade answers only the risk rule of the checklist's book.
-  if (onDecisionForm(t)) return Object.fromEntries(TRADE_RULES.map((r) => [r.id, checkable(t) && r.id === 'risk' ? r.test(t, cfg) : null]));
-  return Object.fromEntries(TRADE_RULES.map((r) => [r.id, checkable(t) ? r.test(t, cfg) : null]));
-}
-
 /** The trade rules this trade broke, with their text. */
 export function checkTrade(t: Trade, cfg: RuleConfig = DEFAULT_RULE_CONFIG, eras?: Map<string, string>): BrokenRule[] {
   if (!checkable(t)) return [];

@@ -1,16 +1,15 @@
 import { legsOf, onAccounts, pnlAll, wasOn } from './tradeCopies';
 import { signed } from './signed';
 import {
-  ACCOUNT_VALUES, accountLabel, isDated, isHypothetical, isReal, isSeparate, CHECKLIST_ITEMS, CONFIDENCE_LEVELS, GRADE_BANDS, MIN_SAMPLE, REASONS,
-  RETIRED_TARGET_TYPES, SKIP_REASONS, SWEEP_TIERS, SWEEP_TIER_SPEC, TAKE_IT_THRESHOLD, TARGET_TYPES,
-  TARGET_CLASSES, TARGET_TYPE_VALUES, isBacktest, isTaken, targetClassOf,
-  type Account, type ChecklistKey, type MistakeTag, type Reason, type SkipReason,
-  type TargetType,
+  ACCOUNT_VALUES, accountLabel, isDated, isHypothetical, isReal, isSeparate, MIN_SAMPLE, REASONS,
+  RETIRED_TARGET_TYPES, SKIP_REASONS, SWEEP_TIERS, SWEEP_TIER_SPEC, TARGET_TYPES,
+  TARGET_CLASSES, isBacktest, isTaken, targetClassOf,
+  type Account, type MistakeTag, type Reason, type SkipReason,
 } from './domain';
 import { onOldScale } from './decision';
 import { adherenceGap, adherenceOf, derivedAdherence, type AdherenceGap } from './adherence';
 import { resultClass } from './edge/metrics';
-import { GRADE_BUCKETS, GRADE_LETTERS } from './grade';
+import { GRADE_LETTERS } from './grade';
 import { TRIAL_SAMPLE, trialEventOf } from './rubric';
 export { trialEventOf };
 import { localDay } from './day';
@@ -204,58 +203,6 @@ export function byReason(trades: Trade[]): Group<Reason>[] {
     .map(([key, ts]) => ({ key, trades: ts, stats: aggregate(ts) }));
 }
 
-/** Sorted worst-first: the leak you most need to see goes at the top. */
-export function rByReason(trades: Trade[]): Group<Reason>[] {
-  return byReason(trades).sort((a, b) => a.stats.totalR - b.stats.totalR);
-}
-
-export function rByTargetType(trades: Trade[]): Group<TargetType>[] {
-  return [...groupBy(trades, (t) => t.target_type, TARGET_TYPE_VALUES)]
-    .filter(([, ts]) => ts.length > 0)
-    .map(([key, ts]) => ({ key, trades: ts, stats: aggregate(ts) }))
-    .sort((a, b) => a.stats.totalR - b.stats.totalR);
-}
-
-/** Does the grading actually predict outcomes? */
-export function byGradeBucket(trades: Trade[]): Group<string>[] {
-  return GRADE_BUCKETS.map((bucket) => {
-    // By the letter the trade was given, not by re-banding its score under
-    // today's thresholds — see lib/rubric.ts.
-    const ts = trades.filter((t) => onOldScale(t) && t.grade_letter === bucket.label);
-    return { key: bucket.label as string, trades: ts, stats: aggregate(ts) };
-  }).filter((g) => g.trades.length > 0);
-}
-
-/** Generic grouping by any string field, dropping empty buckets. */
-export function groupByField<K extends string>(
-  trades: Trade[],
-  key: (t: Trade) => K,
-  keys: readonly K[],
-): Group<K>[] {
-  return [...groupBy(trades, key, keys)]
-    .filter(([, ts]) => ts.length > 0)
-    .map(([k, ts]) => ({ key: k, trades: ts, stats: aggregate(ts) }));
-}
-
-/**
- * What is actually costing you: reasons ranked by total R lost, counting only
- * the losing trades. Distinct from "R by reason", which nets wins against
- * losses and can hide a reason that both makes and loses a great deal.
- */
-export function losingReasons(trades: Trade[]): Array<{ reason: Reason; losses: number; rLost: number }> {
-  const out = new Map<Reason, { losses: number; rLost: number }>();
-  for (const t of trades) {
-    if (t.outcome !== 'Loss') continue;
-    const entry = out.get(t.reason) ?? { losses: 0, rLost: 0 };
-    entry.losses += 1;
-    entry.rLost += Math.abs(t.r_multiple ?? 0);
-    out.set(t.reason, entry);
-  }
-  return [...out]
-    .map(([reason, v]) => ({ reason, ...v }))
-    .sort((a, b) => b.rLost - a.rLost || b.losses - a.losses);
-}
-
 export function byMacroTime(trades: Trade[]): Group<'Inside macro' | 'Outside macro'>[] {
   // An undated backtest has no entry time, so it was neither inside nor outside.
   const timed = trades.filter(isDated);
@@ -345,54 +292,6 @@ export function discipline(trades: Trade[]): Discipline {
 }
 
 /**
- * Letters on one scale, so the grade given at entry and the re-grade given
- * after the close can be compared. The entry grade only ever produces A+, A,
- * B, C or F; the re-grade is allowed the finer steps in between.
- */
-const GRADE_RANK: Record<string, number> = {
-  'A+': 8, A: 7, 'A-': 6, 'B+': 5, B: 4, 'B-': 3, C: 2, F: 1,
-};
-
-/**
- * Grade inflation: did you talk the setup up before the entry?
- *
- * A trade re-graded below the score the checklist gave it means the boxes were
- * ticked to reach a number rather than because they were true. One is a bad
- * day; a pattern of it means the checklist is being used as permission.
- */
-export interface GradeHonesty {
-  /** Trades that have been re-graded at all. */
-  regraded: number;
-  /** Re-graded below the entry grade — the checklist was flattered. */
-  inflated: number;
-  /** Re-graded above it. */
-  understated: number;
-  matched: number;
-  /** Average letters of drop, over the re-graded trades. Positive is inflation. */
-  averageDrop: number | null;
-  /** The worst offenders, most-inflated first. */
-  worst: Array<{ trade: Trade; from: string; to: string; drop: number }>;
-}
-
-export function gradeHonesty(trades: Trade[]): GradeHonesty {
-  const regraded = trades.filter((t) => t.regrade != null);
-  const scored = regraded.map((t) => {
-    const from = t.grade_letter;
-    const to = t.regrade as string;
-    return { trade: t, from, to, drop: (GRADE_RANK[from] ?? 0) - (GRADE_RANK[to] ?? 0) };
-  });
-
-  return {
-    regraded: regraded.length,
-    inflated: scored.filter((s) => s.drop > 0).length,
-    understated: scored.filter((s) => s.drop < 0).length,
-    matched: scored.filter((s) => s.drop === 0).length,
-    averageDrop: scored.length ? scored.reduce((sum, s) => sum + s.drop, 0) / scored.length : null,
-    worst: scored.filter((s) => s.drop > 0).sort((a, b) => b.drop - a.drop).slice(0, 5),
-  };
-}
-
-/**
  * What hesitation cost.
  *
  * A skipped setup that would have won is a real loss that never appears in the
@@ -442,52 +341,6 @@ export function hesitation(trades: Trade[]): Hesitation {
     rAvoided: lost.reduce((sum, t) => sum + Math.abs(t.r_left_on_table ?? 0), 0),
     byReason,
   };
-}
-
-/**
- * Is each checklist item earning its weight?
- *
- * For every item, the R per trade taken with it ticked against the R per trade
- * taken without. A large positive lift on a 5-point item, or none at all on a
- * 20-point one, is an argument that the weights are wrong — which is a thing
- * the plan should be allowed to learn.
- */
-export interface ItemEdge {
-  key: ChecklistKey;
-  label: string;
-  points: number;
-  withCount: number;
-  withoutCount: number;
-  withAvgR: number | null;
-  withoutAvgR: number | null;
-  /** withAvgR − withoutAvgR. Null until both sides have a trade. */
-  lift: number | null;
-}
-
-export function checklistEdge(trades: Trade[]): ItemEdge[] {
-  const taken = trades.filter((t) => isTaken(t.outcome) && t.r_multiple != null);
-  const avg = (ts: Trade[]) =>
-    ts.length ? ts.reduce((sum, t) => sum + (t.r_multiple as number), 0) / ts.length : null;
-
-  return CHECKLIST_ITEMS.map((item) => {
-    // N/A is neither side. A trade where the condition never arose says
-    // nothing about whether the condition is worth checking, and counting it
-    // as "without" would make every box look better than it is.
-    const on = taken.filter((t) => t[item.key] === true);
-    const off = taken.filter((t) => t[item.key] === false);
-    const withAvgR = avg(on);
-    const withoutAvgR = avg(off);
-    return {
-      key: item.key,
-      label: item.label,
-      points: item.points,
-      withCount: on.length,
-      withoutCount: off.length,
-      withAvgR,
-      withoutAvgR,
-      lift: withAvgR != null && withoutAvgR != null ? withAvgR - withoutAvgR : null,
-    };
-  });
 }
 
 
@@ -607,58 +460,6 @@ export function rHistogram(trades: Trade[]): HistogramBin[] {
     if (bin) bin.count += 1;
   }
   return bins.filter((b) => b.count > 0);
-}
-
-/**
- * The grade bands, with the sample size attached to every one.
- *
- * The `n` is not decoration. Four trades in a bucket can show any win rate at
- * all, and a chart that does not say so invites exactly the wrong conclusion.
- */
-export interface BandRow {
-  label: string;
-  count: number;
-  taken: number;
-  winRate: number | null;
-  totalR: number;
-  expectancy: number | null;
-  /** True when there are too few trades to read anything into it. */
-  thin: boolean;
-}
-
-export function byGradeBand(trades: Trade[]): BandRow[] {
-  return GRADE_BANDS.map((band) => {
-    const ts = trades.filter((t) => onOldScale(t) && t.checklist_score >= band.min && t.checklist_score <= band.max);
-    const stats = aggregate(ts);
-    const e = edge(ts);
-    return {
-      label: band.label,
-      count: stats.count,
-      taken: stats.taken,
-      winRate: stats.winRate,
-      totalR: stats.totalR,
-      expectancy: e.expectancy,
-      thin: stats.taken < MIN_SAMPLE,
-    };
-  }).filter((b) => b.count > 0);
-}
-
-/** Win rate by the confidence I claimed before I knew. */
-export function byConfidence(trades: Trade[]): BandRow[] {
-  return CONFIDENCE_LEVELS.map((level) => {
-    const ts = trades.filter((t) => t.confidence_at_entry === level);
-    const stats = aggregate(ts);
-    const e = edge(ts);
-    return {
-      label: `${level}`,
-      count: stats.count,
-      taken: stats.taken,
-      winRate: stats.winRate,
-      totalR: stats.totalR,
-      expectancy: e.expectancy,
-      thin: stats.taken < MIN_SAMPLE,
-    };
-  }).filter((b) => b.count > 0);
 }
 
 /** Consecutive days with at least one entry. Journaling streak, not winning streak. */
@@ -847,35 +648,6 @@ export function targetHits(trades: Trade[]): TargetHits {
   };
 }
 
-/**
- * The two sides of passing on a setup.
- *
- * Hesitation cost is R left behind on setups that met the standard. Discipline
- * value is R saved by passing on ones that did not. If the first is bigger
- * than my actual losses, entries are not the problem.
- */
-export interface PassedSetups {
-  hesitationCostR: number;
-  hesitationCount: number;
-  disciplineValueR: number;
-  disciplineCount: number;
-}
-
-export function passedSetups(trades: Trade[]): PassedSetups {
-  const passed = trades.filter((t) => t.outcome === 'Not taken');
-  const shouldHave = passed.filter((t) => onOldScale(t) && t.checklist_score >= TAKE_IT_THRESHOLD && t.trigger_fired);
-  const rightToPass = passed.filter((t) => onOldScale(t) && t.checklist_score < TAKE_IT_THRESHOLD);
-  const sum = (list: Trade[]) =>
-    list.reduce((n, t) => n + (t.would_be_r ?? t.r_left_on_table ?? 0), 0);
-  return {
-    hesitationCostR: sum(shouldHave),
-    hesitationCount: shouldHave.length,
-    // A negative would-be R on a setup below standard is R I did not lose.
-    disciplineValueR: -sum(rightToPass),
-    disciplineCount: rightToPass.length,
-  };
-}
-
 /** R lost per mistake tag, worst first. A tag on a winner still counts as a tag. */
 export function rByMistakeTag(trades: Trade[]): Array<{ tag: MistakeTag; count: number; totalR: number }> {
   const out = new Map<MistakeTag, { count: number; totalR: number }>();
@@ -903,21 +675,6 @@ export function rByMarketTag(trades: Trade[]): Array<{ tag: string; count: numbe
     }
   }
   return [...out].map(([tag, v]) => ({ tag, ...v })).sort((a, b) => a.totalR - b.totalR);
-}
-
-/** What worked, by the R it came with — best first. The mirror of rByMistakeTag. */
-export function rByWorkedTag(trades: Trade[]): Array<{ tag: string; count: number; totalR: number }> {
-  const out = new Map<string, { count: number; totalR: number }>();
-  for (const t of trades) {
-    if (!isTaken(t.outcome)) continue;
-    for (const tag of t.worked_tags ?? []) {
-      const entry = out.get(tag) ?? { count: 0, totalR: 0 };
-      entry.count += 1;
-      entry.totalR += t.r_multiple ?? 0;
-      out.set(tag, entry);
-    }
-  }
-  return [...out].map(([tag, v]) => ({ tag, ...v })).sort((a, b) => b.totalR - a.totalR);
 }
 
 

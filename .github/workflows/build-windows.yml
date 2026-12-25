@@ -51,9 +51,29 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # The browser suite: every screen in both layouts, the Stats board's fit
-      # at three window sizes, edit mode, the deep dives and the morning prep,
-      # against a production build on seeded data.
+  # The browser suite: every screen in both layouts, the Stats board's fit
+  # at three window sizes, edit mode, the deep dives and the morning prep,
+  # against a production build on seeded data. Three machines share the checks
+  # (E2E_PART, e2e/run.mjs); together they run every one, and all must pass.
+  browser:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+
       - name: Build
         run: npx next build
 
@@ -62,9 +82,11 @@ jobs:
 
       - name: Browser tests
         run: npm run e2e
+        env:
+          E2E_PART: ${{ matrix.part }}/3
 
   portable:
-    needs: test
+    needs: [test, browser]
     runs-on: windows-latest
     permissions:
       contents: write        # needed to publish the release below

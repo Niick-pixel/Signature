@@ -6,5 +6,5 @@ import { RUBRIC_V2_LABEL, isRubricV2 } from '@/lib/decision';
  */
 export function V2Mark({ t }: { t: { rubric_version?: number | null } }) {
   if (!isRubricV2(t)) return null;
-  return <sup className="ml-[1px] align-super text-[0.62em] font-semibold opacity-80" title={RUBRIC_V2_LABEL} data-v2-mark>SG</sup>;
+  return <sup className="ml-[1px] align-super text-[0.7em] font-semibold" title={RUBRIC_V2_LABEL} data-v2-mark>SG</sup>;
 }

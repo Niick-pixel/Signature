@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { riseIn, spring, springSoft, exitQuick } from '@/lib/motion';
 import { reasonAccent } from '@/lib/layout';
-import { flagsFor } from '@/lib/flags';
+import { flagsFor, gradeInWords } from '@/lib/flags';
 import type { Trade, WeeklyReview } from '@/lib/types';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
@@ -139,7 +139,7 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
                 <span className="size-1.5 rounded-full" style={{ background: `rgb(${reasonAccent(trade.reason)})` }} />
                 <span className="text-[13px] font-medium">{trade.reason}</span>
                 <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>
-                  {tradeDay(trade)} · {trade.checklist_score}/100
+                  {tradeDay(trade)} · {gradeInWords(trade)}
                   {' · '}{outcomeLabel(trade)}
                   {trade.r_multiple != null && ` · ${tradeR(trade.r_multiple)}`}
                 </span>

@@ -22,21 +22,6 @@ export function gradeLetter(score: number): GradeLetter {
   return 'F';
 }
 
-/** Points the trade actually earned, under the current rubric. */
-export function checklistEarned(answers: GradeInput): number {
-  return gradeUnder(CURRENT_RUBRIC, answers).earned;
-}
-
-/**
- * Points that were on the table, under the current rubric.
- *
- * A box answered `null` did not apply on this trade, so its weight is not
- * offered — and cannot be missed. Gates and the trigger are always offered.
- */
-export function checklistPossible(answers: GradeInput): number {
-  return gradeUnder(CURRENT_RUBRIC, answers).possible;
-}
-
 /**
  * The score, as a percentage of what applied, under the current rubric.
  *
@@ -52,7 +37,6 @@ export function triggerFired(answers: GradeInput): boolean {
   return TRIGGER_KEYS.every((key) => answers[key] === true);
 }
 
-export const BELOW_STANDARD_AT = TAKE_IT_THRESHOLD;
 export const BELOW_STANDARD_PROMPT = 'Below 70. This is not a trade — why are you taking it?';
 export const NO_TRIGGER_PROMPT = 'Phase 3 has not fired. This is a setup still forming, not an entry.';
 
@@ -71,19 +55,6 @@ export const GRADE_COLOR: Record<GradeLetter, string> = {
   C: 'var(--grade-c)',
   F: 'var(--grade-f)',
 };
-
-/**
- * Buckets for the plan's own question: is my grading actually predictive? If A+
- * trades do not outperform B trades, the checklist needs changing — not your
- * confidence.
- */
-export const GRADE_BUCKETS = [
-  { label: 'A+', test: (s: number) => s >= 100 },
-  { label: 'A', test: (s: number) => s >= 80 && s < 100 },
-  { label: 'B', test: (s: number) => s >= 70 && s < 80 },
-  { label: 'C', test: (s: number) => s >= 50 && s < 70 },
-  { label: 'F', test: (s: number) => s < 50 },
-] as const;
 
 export { GRADE_MAX };
 

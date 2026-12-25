@@ -35,7 +35,18 @@ const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath
 const failures = [];
 let passed = 0;
 const only = process.env.E2E_ONLY;
+/*
+  E2E_PART=2/3: one of three runs that together do every check, each on its own journal (the release build runs them
+  at the same time). Checks stay in order and a part begins at a named one, never between a check and the ones that
+  use what it left behind (the Replay session). Whatever comes after the last name is in the last part.
+*/
+const PART_STARTS = ['One filter: the Dashboard, Stats and the Calendar show the same rows, ', 'Trade page: the position tool read off a Demo snapshot'];
+const [part, parts] = (process.env.E2E_PART ?? '1/1').split('/').map(Number);
+if (parts !== 1 && !(parts === PART_STARTS.length + 1 && part >= 1 && part <= parts)) throw new Error(`E2E_PART is ${process.env.E2E_PART}; it should read like 2/${PART_STARTS.length + 1}.`);
+let at = 1;
 async function check(name, fn) {
+  if (name.startsWith(PART_STARTS[at - 1] ?? '\n')) at += 1;
+  if (parts > 1 && at !== part) return;
   if (only && !only.split('|').some((o) => name.includes(o))) return;
   try { await fn(); passed += 1; console.log(`ok   ${name}`); }
   catch (e) { failures.push(name); console.log(`FAIL ${name}\n     ${String(e.message ?? e).split('\n').slice(0, process.env.E2E_FULL ? 40 : 8).join('\n     ')}`); }
@@ -4298,6 +4309,64 @@ await check('Morning check-in: an intention is a tap, readiness is a shape, both
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Escape straight after New trade closes it; a bar menu and an open trade close when you go to another screen', async () => {
+  const { page, errors } = await open(undefined, { nav: 'top' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1500);
+  // Pressed before the window exists.
+  await page.evaluate(() => [...document.querySelectorAll('[data-new-trade]')].find((e) => e.getBoundingClientRect().width).click());
+  await page.keyboard.press('Escape');
+  // It opens for a moment and leaves again: past that, it has to be gone and stay gone.
+  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => location.pathname === '/dashboard' && !document.querySelector('[data-capture-root]'), null, { timeout: 8000 });
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => location.pathname) === '/dashboard', 'New trade is closed and stays closed');
+  // And it still opens after that.
+  await page.keyboard.press('n');
+  await page.waitForSelector('[data-capture-root] [data-sheet]', { timeout: 8000 });
+  await page.waitForTimeout(1200);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-capture-root]', { state: 'detached', timeout: 8000 });
+  await page.locator('[data-bell]').click();
+  await page.waitForSelector('[data-bell-menu]');
+  await page.keyboard.press('4');
+  await page.waitForSelector('[data-bell-menu]', { state: 'detached', timeout: 5000 });
+  await page.keyboard.press('1');
+  await page.waitForSelector('[data-library-search]', { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  await page.keyboard.press('/');
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => 'tradeOpen' in document.documentElement.dataset, null, { timeout: 8000 });
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('4');
+  await page.waitForFunction(() => location.pathname === '/journal' && !('tradeOpen' in document.documentElement.dataset), null, { timeout: 8000 });
+  await page.keyboard.press('1');
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => location.pathname === '/' && !('tradeOpen' in document.documentElement.dataset)), 'Trades comes back as the list');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Plan replay day: typing a date puts the calendar away, so one Escape closes the window', async () => {
+  const { page, errors } = await open(undefined, { nav: 'top' });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1200);
+  await page.locator('[data-plan-replay-day]:visible').first().click();
+  await page.waitForSelector('[data-replay-date]');
+  await page.waitForTimeout(900);
+  await page.locator('[data-replay-date]').click();
+  await page.waitForTimeout(500);
+  await page.keyboard.press('1');
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-replay-builder]', { state: 'detached', timeout: 5000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+// A renamed check would quietly leave a part empty.
+if (at !== PART_STARTS.length + 1) { failures.push('parts'); console.log('FAIL A check named in PART_STARTS is gone or renamed: update e2e/run.mjs'); }
 await browser.close();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 stop();

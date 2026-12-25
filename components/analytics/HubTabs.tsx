@@ -2,7 +2,6 @@
 
 import { LensPill } from '@/components/glass/LensPill';
 import { useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
 import { SHOWN_TABS, HUB_TAB_BLURB, HUB_TAB_LABEL, type HubTab } from '@/lib/dashboard/hub';
 import { springSnappy } from '@/lib/motion';
 

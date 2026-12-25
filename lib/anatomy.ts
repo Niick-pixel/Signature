@@ -22,9 +22,6 @@ export const TRI_ANSWERS = ['Yes', 'No', 'Unknown'] as const;
 export const MOVED_TO_BE = ['No', 'After 0.5R', 'After 1R', 'After 1.5R+'] as const;
 export const EMOTIONS_AFTER = ['Calm', 'Relieved', 'Confident', 'Frustrated', 'Anxious', 'Tilted'] as const;
 
-/** Dodgy's inversion-candle rating: candle strength 0–4, inversion speed 0–3, R:R 0–3. */
-export const CANDLE_MAX = { candle_strength: 4, inversion_speed: 3, rr_score: 3 } as const;
-
 /** The closure score out of 10, or null until all three parts are rated. */
 export function closureScore(t: { candle_strength?: number | null; inversion_speed?: number | null; rr_score?: number | null }): number | null {
   if (t.candle_strength == null || t.inversion_speed == null || t.rr_score == null) return null;
@@ -37,5 +34,3 @@ export function closureLetter(score: number | null): string | null {
   return score >= 10 ? 'A+' : score === 9 ? 'A' : score === 8 ? 'A-' : score === 7 ? 'B+' : score === 6 ? 'B' : score === 5 ? 'B-' : score >= 3 ? 'C' : 'F';
 }
 
-export type Timeframe = (typeof TIMEFRAMES)[number];
-export type LiquidityEvent = (typeof LIQUIDITY_EVENTS)[number];

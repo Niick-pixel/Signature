@@ -16,7 +16,6 @@ import { resultClass } from './metrics';
 import type { Trade } from '../types';
 import { rubricFamily, sameRubric } from '../decision';
 
-export const SIMILAR_MODEL = 'knn-gower-v1';
 const PRIOR = 20;
 const MIN_SHARED = 3;
 

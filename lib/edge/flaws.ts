@@ -36,7 +36,6 @@ export const GRADUATE_AFTER = 20;
 export const GRADUATE_KEPT = 0.9;
 export const RELAPSE_HITS = 2;
 
-export type Source = 'real' | 'backtest';
 export interface Where { live: number; demo: number; eval: number; backtest: number; line: string | null }
 
 export interface Flaw {

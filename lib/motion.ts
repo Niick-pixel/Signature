@@ -38,9 +38,6 @@ export const springSoft: Transition = { type: 'spring', stiffness: 240, damping:
 /** Heights and widths: no overshoot, or the content under them jumps. ζ ≈ 0.95 */
 export const springSize: Transition = { type: 'spring', stiffness: 260, damping: 30.5, mass: 1 };
 
-/** Whiteboard cards settling into a new layout — calm on purpose. ζ ≈ 0.88 */
-export const springLayout: Transition = { type: 'spring', stiffness: 230, damping: 26.5, mass: 1 };
-
 /**
  * The CSS/WAAPI curves, for the few animations that are not springs.
  * EASE_SOFT is an expo-out (quick to start, slow to land); EASE_BOUNCE is the
@@ -116,5 +113,3 @@ export function springEasing(
   return { easing: `linear(${pts.join(', ')})`, duration: Math.round(t * 1000) };
 }
 
-/** The app's standard spring, ready for element.animate(). */
-export const SPRING_CSS = springEasing();

@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { getDb } from './index';
 import { listTrades } from './trades';
 import { reviewInputs } from './review';
-import { listThemeWords, listBlindGrades } from './edge';
+import { listThemeWords } from './edge';
 import { createNote } from './study';
 import { accountLabel, isReal } from '../lib/domain';
 import { dayBreaksByTrade, fieldEras, planBreaks } from '../lib/review';
@@ -11,7 +11,6 @@ import { edgeMetrics } from '../lib/edge/metrics';
 import { tradeStates, withState } from '../lib/edge/state';
 import { weeklyFocus } from '../lib/edge/focus';
 import { allThemes, themesWith } from '../lib/edge/text';
-import { blindCounter, blindSession } from '../lib/edge/blind';
 import { NEW_CARD, cardable, preview, schedule, todaysQueue, type Rating } from '../lib/flashcards';
 import type { Trade } from '../lib/types';
 
@@ -139,18 +138,6 @@ export function lessonLibrary(): { lessons: LessonRow[]; themes: Array<{ id: str
 }
 
 /* ───────────────────────── drills ───────────────────────── */
-
-/** This week's blind re-grade set, for the Study room's Drills tab. */
-export function drills(today: string) {
-  const all = listTrades().filter((t) => !t.deleted_at);
-  const graded = listBlindGrades();
-  const pool = all.filter((t) => t.screenshot_path && t.entry_line_x != null);
-  return {
-    items: blindSession(pool, graded, today).map((t) => ({ id: t.id, shot: t.screenshot_path as string, x: t.entry_line_x as number })),
-    pool: pool.length, counter: blindCounter(graded, today),
-    needEntry: all.filter((t) => t.screenshot_path && t.entry_line_x == null).length,
-  };
-}
 
 /* ───────────────────────── watch later ───────────────────────── */
 

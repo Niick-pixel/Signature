@@ -18,7 +18,6 @@ import { scanExecutionFolder } from './executionWatch';
  * SQLite removes that entire class of problem: no compiler, no prebuild
  * roulette, no rebuild step when Electron updates, and nothing to package.
  */
-export type Db = DatabaseSync;
 
 // One connection per process, cached across dev-server hot reloads.
 const globalForDb = globalThis as unknown as { __signatureDb?: DatabaseSync; __signatureTimer?: ReturnType<typeof setInterval> };

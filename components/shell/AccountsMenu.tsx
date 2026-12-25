@@ -10,6 +10,7 @@ import { JOURNAL_CHANGED } from '@/lib/freshness';
 import { springSnappy } from '@/lib/motion';
 import { usePreferences } from './PreferencesProvider';
 import { useScreenPath } from './useScreenPath';
+import { useCloseOnMove } from './useCloseOnMove';
 
 /**
  * The fourth choice beside All, Live and Backtests: a small menu with every account to pick from, one or several,
@@ -38,6 +39,8 @@ export function AccountsMenu({ align = 'left', pill = false }: { align?: 'left' 
     window.addEventListener('keydown', esc, true);
     return () => { document.removeEventListener('pointerdown', away); window.removeEventListener('keydown', esc, true); };
   }, [open]);
+
+  useCloseOnMove(open, () => setOpen(false));
 
   // Until the list is read, what is picked still counts.
   const list = accounts ?? prefs.dashAccounts.map((key) => ({ key, label: accountKeyLabel(key), n: 0 }));

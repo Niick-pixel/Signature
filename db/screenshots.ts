@@ -15,8 +15,6 @@ const EXT_BY_MIME: Record<string, string> = {
   'image/avif': '.avif',
 };
 
-export const ACCEPTED_MIME = Object.keys(EXT_BY_MIME);
-
 /**
  * Written beside the target and renamed into place, so a crash mid-write
  * leaves a stray .tmp, never a truncated chart that a trade points at.

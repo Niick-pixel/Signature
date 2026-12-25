@@ -10,6 +10,7 @@ import { usePreferences } from './PreferencesProvider';
 import { RAIL_ROW, railRowStyle } from './railRow';
 import { openThemeStudio } from './ThemeStudio';
 import { useGlassDrop } from '@/components/glass/useGlassDrop';
+import { useCloseOnMove } from './useCloseOnMove';
 
 /**
  * The theme button: opens the Theme studio. T still opens the quick grid of six, right where it sits.
@@ -60,6 +61,8 @@ export function ThemeToggle() {
     window.addEventListener('keydown', key);
     return () => { document.removeEventListener('mousedown', away); window.removeEventListener('keydown', key); };
   }, [open]);
+
+  useCloseOnMove(open, () => setOpen(false));
 
   const dark = mode === 'dark';
   // With the side menu: a row shaped like the tabs above it, the name beside the icon.

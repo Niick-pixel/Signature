@@ -130,11 +130,22 @@ let reopen: string | null = null;
   press waits and reopens it once the move has landed (arrived).
 */
 let sheetClosing = false;
+/** New trade was asked for and its window is not there yet; Escape in that moment closes it as soon as it is. */
+let sheetOpening = 0;
+let closeOnOpen = false;
 /** Its safety limit: one at a time, so an earlier close can never end a later one that is still in flight. */
 let closingLimit = 0;
 
 /** The board's entrance already played on the click (navigate), not on arrival. */
 let enteredEarly = false;
+
+/** Escape pressed between the click on New trade and its window: true when it was taken for that. */
+export function escapeWhileOpening(): boolean {
+  // A move that never lands must not keep Escape for itself.
+  if (!sheetOpening || performance.now() - sheetOpening > 4000) return false;
+  closeOnOpen = true;
+  return true;
+}
 
 /** Wired once by <NavTransitions/> with the router. */
 export function registerNavigator(p: Push) { push = p; }
@@ -142,6 +153,12 @@ export function registerNavigator(p: Push) { push = p; }
 /** Called by <NavTransitions/> when the new path has rendered — before it is painted. */
 export function arrived() {
   arrive?.(); arrive = null;
+  sheetOpening = 0;
+  if (closeOnOpen) {
+    closeOnOpen = false;
+    // After the window has mounted and started its opening: there is something to close.
+    if (window.location.pathname === '/new') requestAnimationFrame(() => { if (window.location.pathname === '/new') closeCapture(); });
+  }
   if (window.location.pathname !== '/new') sheetClosing = false;
   if (reopen && window.location.pathname !== '/new') { const href = reopen; reopen = null; navigate(href); return; }
   if (entering) {
@@ -187,7 +204,7 @@ export function navigate(href: string): void {
 
   // New trade opens over the current screen (components/capture/CaptureSheet
   // animates itself in), and closes by sliding away before the move.
-  if (to === '/new' && from !== '/new') { void askPicture(); underneath = from; push(href); return; }
+  if (to === '/new' && from !== '/new') { void askPicture(); underneath = from; sheetOpening = performance.now(); closeOnOpen = false; push(href); return; }
   if (from === '/new' && document.documentElement.dataset.capture !== undefined) {
     const back = underneath;
     const changed = peekStale();

@@ -55,8 +55,6 @@ export function preview(c: Omit<CardState, 'due'>, today: string): Record<Rating
   return Object.fromEntries(RATINGS.map((r) => [r.id, schedule(c, r.id, today).interval])) as Record<Rating, number>;
 }
 
-export const intervalLabel = (days: number) => (days < 30 ? `${days}d` : days < 365 ? `${Math.round(days / 30)}mo` : `${Math.round(days / 365)}y`);
-
 /** A trade that makes a card: it has a lesson worth remembering and a chart to look at. */
 export const cardable = (t: { lesson: string | null; screenshot_path: string | null; deleted_at: string | null }) =>
   !t.deleted_at && Boolean(t.screenshot_path) && (t.lesson?.trim().length ?? 0) >= 12;

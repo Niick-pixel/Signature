@@ -76,7 +76,7 @@ function Row({ row, max }: { row: ConditionRow; max: number }) {
     + (avg != null ? ` · ${r(avg)} per trade` : '');
 
   return (
-    <div data-row={row.label} style={{ opacity: row.thin ? 0.82 : 1 }} title={meta}>
+    <div data-row={row.label} title={meta}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 truncate text-[11.5px]">
           {row.label}

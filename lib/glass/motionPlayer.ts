@@ -39,23 +39,6 @@ export function stopMotion(panel: HTMLElement) {
 /** The most rows a menu staggers; any after it arrive with the last. */
 export const MAX_ROWS = 14;
 
-/**
- * A real menu's rows: its options or items wherever they sit, else the children of the first list-like box
- * (three or more children). The lab marks its own (data-mrow).
- */
-export function menuRows(panel: HTMLElement): HTMLElement[] {
-  const marked = Array.from(panel.querySelectorAll<HTMLElement>('[data-mrow], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]'));
-  if (marked.length >= 2) return marked;
-  const queue: Element[] = [panel];
-  while (queue.length) {
-    const el = queue.shift()!;
-    const kids = Array.from(el.children).filter((k): k is HTMLElement => k instanceof HTMLElement && k.offsetHeight > 0);
-    if (el !== panel && kids.length >= 3) return kids;
-    queue.push(...kids);
-  }
-  return [];
-}
-
 export function playMotion(panel: HTMLElement, d: MotionDef, m: MotionParams, origin: Box | null, opening: boolean, rate = 1, opt: { rows?: HTMLElement[] } = {}): Played {
   stopMotion(panel);
   panel.style.visibility = '';

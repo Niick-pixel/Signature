@@ -85,21 +85,3 @@ export function SwapIn({ k, children, className = '', dir = 0 }: { k: string; ch
   );
 }
 
-/** A small popover (menus over a button): springs from its corner, leaves quickly. */
-export function Pop({ open, children, className = '', origin = 'bottom right', style, ...rest }: {
-  open: boolean; children: React.ReactNode; className?: string; origin?: string; style?: React.CSSProperties;
-} & Record<`data-${string}`, string | undefined> & { onClick?: (e: React.MouseEvent) => void }) {
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div {...rest} className={className} style={{ ...style, transformOrigin: origin }}
-          initial={{ opacity: 0, scale: 0.94, y: origin.startsWith('bottom') ? 6 : -6 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.97, transition: exitQuick }}
-          transition={springSoft}>
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}

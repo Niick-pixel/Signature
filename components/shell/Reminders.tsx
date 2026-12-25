@@ -10,6 +10,7 @@ import { openCheckIn } from './MorningCheckIn';
 import { useGlassDrop } from '@/components/glass/useGlassDrop';
 import { SETTINGS_TOGGLE } from './Shortcuts';
 import { DEFAULT_SOUNDS, playSound, unlockAudioOnFirstTouch, type SoundId } from '@/lib/sounds';
+import { useCloseOnMove } from './useCloseOnMove';
 
 /**
  * Reminders: a poll every minute (and on focus, and after a save) asks the
@@ -153,6 +154,8 @@ export function NotificationBell() {
     window.addEventListener('keydown', esc, true);
     return () => { document.removeEventListener('pointerdown', away); window.removeEventListener('keydown', esc, true); };
   }, [open]);
+
+  useCloseOnMove(open, () => setOpen(false));
 
   const act = async (n: BellItem, action: 'read' | 'dismiss' | 'snooze' | 'done', minutes?: number) => {
     setItems((xs) => (action === 'read' ? xs?.map((x) => (x.id === n.id ? { ...x, read_at: x.read_at ?? 'now' } : x)) : xs?.filter((x) => x.id !== n.id)) ?? null);

@@ -464,9 +464,6 @@ export function weekStart(d: Date): string {
   return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
 }
 
-/** Saturday or Sunday, local. */
-export const isWeekend = (d: Date): boolean => d.getDay() === 0 || d.getDay() === 6;
-
 /** Days from `today` to a YYYY-MM-DD date: negative when it has passed. */
 export function daysUntil(date: string, today: string): number {
   const a = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));

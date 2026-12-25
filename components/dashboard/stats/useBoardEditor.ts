@@ -92,4 +92,3 @@ export function useBoardEditor(boardId: string, saved: Snapshot, readOnly: boole
     },
   };
 }
-export type BoardEditor = ReturnType<typeof useBoardEditor>;
