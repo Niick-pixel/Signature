@@ -2016,22 +2016,24 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 /*
   A drawn card's rim is cut to a ring, not masked: the mask was worked out over the whole card again for every piece of it that is drawn,
   so a row lit under the pointer cost the card with it. --cr is its corner, --ol to --ib its outer and inner edges
-  in whole pixels, where the mask had them (lib/glass/cardGlass); a card without them keeps the mask, and the kit's ::before.
+  in whole pixels and --cl to --cb the inner corner on each side, where the mask had them (lib/glass/cardGlass); a card without them keeps the mask, and the kit's ::before.
 */
+:root[data-glass='liquid'] .lg-card[data-rim] {
+  --ring: shape(evenodd from calc(var(--ol) + var(--cr)) var(--ot),
+    hline to calc(100% - var(--or) - var(--cr)), arc to calc(100% - var(--or)) calc(var(--ot) + var(--cr)) of var(--cr) cw, vline to calc(100% - var(--ob) - var(--cr)), arc to calc(100% - var(--or) - var(--cr)) calc(100% - var(--ob)) of var(--cr) cw,
+    hline to calc(var(--ol) + var(--cr)), arc to var(--ol) calc(100% - var(--ob) - var(--cr)) of var(--cr) cw, vline to calc(var(--ot) + var(--cr)), arc to calc(var(--ol) + var(--cr)) var(--ot) of var(--cr) cw, close,
+    move to calc(var(--il) + var(--cl)) var(--it),
+    hline to calc(100% - var(--ir) - var(--cx)), arc to calc(100% - var(--ir)) calc(var(--it) + var(--ct)) of var(--cx) var(--ct) cw, vline to calc(100% - var(--ib) - var(--cb)), arc to calc(100% - var(--ir) - var(--cx)) calc(100% - var(--ib)) of var(--cx) var(--cb) cw,
+    hline to calc(var(--il) + var(--cl)), arc to var(--il) calc(100% - var(--ib) - var(--cb)) of var(--cl) var(--cb) cw, vline to calc(var(--it) + var(--ct)), arc to calc(var(--il) + var(--cl)) var(--it) of var(--cl) var(--ct) cw, close);
+}
 :root[data-glass='liquid'] .lg-card[data-rim]::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: conic-gradient(from -45deg, #fff, rgb(255 255 255 / .35) 16%, rgb(255 255 255 / .12) 34%, rgb(255 255 255 / .85) 50%, rgb(255 255 255 / .12) 66%, rgb(255 255 255 / .35) 84%, #fff);
-  --ci: calc(var(--cr) - 1.5px);
-  clip-path: shape(evenodd from calc(var(--ol) + var(--cr)) var(--ot),
-    hline to calc(100% - var(--or) - var(--cr)), arc to calc(100% - var(--or)) calc(var(--ot) + var(--cr)) of var(--cr) cw, vline to calc(100% - var(--ob) - var(--cr)), arc to calc(100% - var(--or) - var(--cr)) calc(100% - var(--ob)) of var(--cr) cw,
-    hline to calc(var(--ol) + var(--cr)), arc to var(--ol) calc(100% - var(--ob) - var(--cr)) of var(--cr) cw, vline to calc(var(--ot) + var(--cr)), arc to calc(var(--ol) + var(--cr)) var(--ot) of var(--cr) cw, close,
-    move to calc(var(--il) + var(--ci)) var(--it),
-    hline to calc(100% - var(--ir) - var(--ci)), arc to calc(100% - var(--ir)) calc(var(--it) + var(--ci)) of var(--ci) cw, vline to calc(100% - var(--ib) - var(--ci)), arc to calc(100% - var(--ir) - var(--ci)) calc(100% - var(--ib)) of var(--ci) cw,
-    hline to calc(var(--il) + var(--ci)), arc to var(--il) calc(100% - var(--ib) - var(--ci)) of var(--ci) cw, vline to calc(var(--it) + var(--ci)), arc to calc(var(--il) + var(--ci)) var(--it) of var(--ci) cw, close);
+  clip-path: var(--ring);
 }
 :root[data-glass='liquid'][data-mode='dark'] .lg-card[data-rim]::after { opacity: .5; }
 /* The light the rim takes under the pointer: a ring of its own that fades, so the card is not drawn again for it. */
-:root[data-glass='liquid'] .lg-card[data-rim]::before { background: none; opacity: 0; z-index: 1; will-change: opacity; transition: opacity .3s, background-color 0s .3s; }
+:root[data-glass='liquid'] .lg-card[data-rim]::before { background: none; mask: none; clip-path: var(--ring); opacity: 0; z-index: 1; will-change: opacity; transition: opacity .3s, background-color 0s .3s; }
 /* On a dark theme the rim is at half strength, its light with it: least where the rim is already bright. */
 :root[data-glass='liquid'][data-mode='dark'] .lg-card[data-rim]::before {
   background: conic-gradient(from -45deg, transparent, rgb(255 255 255 / .158) 16%, rgb(255 255 255 / .187) 34%, rgb(255 255 255 / .052) 50%, rgb(255 255 255 / .187) 66%, rgb(255 255 255 / .158) 84%, transparent);

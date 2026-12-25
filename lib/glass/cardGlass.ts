@@ -58,7 +58,19 @@ const PUT_AWAY = '[data-board-layer][data-hidden]';
 interface Card { box: HTMLElement; ctx: CanvasRenderingContext2D; x: number; y: number; shown: boolean; sharp: CanvasRenderingContext2D | null; edges: string }
 /** The rim (glass-cards.css, .lg-card::before): this wide (px), and its edges for the stylesheet. */
 const RIM = 1.5;
-const EDGES = ['--ol', '--ot', '--or', '--ob', '--il', '--it', '--ir', '--ib'];
+const EDGES = ['--ol', '--ot', '--or', '--ob', '--il', '--it', '--ir', '--ib', '--cl', '--ct', '--cx', '--cb'];
+
+/**
+ * The rim of a card at `r` as the kit's mask draws it, at `k` screen pixels to one of ours: its outer and its inner edge from the card's own on
+ * each side (left, top, right, bottom), then how much tighter the inner corner is than the card's on each. Measured against the mask, pixel
+ * by pixel, at 100 to 200%: where 1.5 is not near a whole pixel a side is one wide or two, and the corner between stays thin. Pure: tests/card-glass.
+ */
+export function rimOf(r: { left: number; top: number; right: number; bottom: number }, k: number): number[] {
+  const snap = (v: number) => Math.round(v * k) / k, whole = (RIM * k) % 1 > 0.5, w = whole ? Math.ceil(RIM * k) / k : RIM;
+  const outer = [snap(r.left) - r.left, snap(r.top) - r.top, r.right - snap(r.right), r.bottom - snap(r.bottom)];
+  const inner = [snap(r.left + w) - r.left, snap(r.top + w) - r.top, r.right - snap(r.right - w), r.bottom - snap(r.bottom - w)];
+  return [...outer, ...inner, ...inner.map((v, i) => { const wide = v - outer[i]; return whole ? RIM : wide > RIM ? RIM + 5 * (wide - RIM) : wide; })];
+}
 
 class CardGlass {
   private cards = new Map<HTMLElement, Card>();
@@ -216,9 +228,7 @@ class CardGlass {
 
   /** Where the rim's outer and inner edges fall on the screen's own pixels: a card seldom starts on a whole one, and its rim would blur. */
   private edges(el: HTMLElement, card: Card, r: DOMRect) {
-    const k = window.devicePixelRatio, snap = (v: number) => Math.round(v * k) / k;
-    const all = [snap(r.left) - r.left, snap(r.top) - r.top, r.right - snap(r.right), r.bottom - snap(r.bottom),
-      snap(r.left + RIM) - r.left, snap(r.top + RIM) - r.top, r.right - snap(r.right - RIM), r.bottom - snap(r.bottom - RIM)].map((v) => `${v.toFixed(2)}px`);
+    const all = rimOf(r, window.devicePixelRatio).map((v, i) => (i < 8 ? `${v.toFixed(2)}px` : `calc(var(--cr) - ${v.toFixed(2)}px)`));
     if (all.join() === card.edges) return;
     card.edges = all.join();
     EDGES.forEach((name, i) => el.style.setProperty(name, all[i]));

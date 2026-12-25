@@ -26,6 +26,9 @@ export function FitScale({ children, className, ...rest }: { children: ReactNode
     const size = () => `${el.clientWidth}|${el.clientHeight}|${inner.offsetWidth}|${inner.offsetHeight}`;
     const fit = () => {
       if (!el.clientHeight) return;
+      // It slides up into place as it opens, and the slide counts as height: measured where it will come to rest, then put back.
+      const slide = inner.style.transform;
+      inner.style.transform = 'none';
       // The most it can be, by halves between what fits and what does not. Each try lays the whole window out again, and what arrives
       // later asks again: it starts beside the last answer, which is right nearly every time (two tries).
       let lo = -1, hi = STEPS + 1;
@@ -38,6 +41,7 @@ export function FitScale({ children, className, ...rest }: { children: ReactNode
       const z = lo >= 0 ? at(lo) : fits(LEAST) ? LEAST : 1;
       inner.style.zoom = String(z);
       el.dataset.fitScale = z.toFixed(2);
+      inner.style.transform = slide;
       seen = size();
     };
     const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };

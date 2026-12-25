@@ -37,8 +37,10 @@ const QUIET_IDLE = 260;
 const TARGETS = '.bar-ctl, [data-liquid]';
 /** A control on a shared strip (GlassStrip) lies flat on the strip's glass: glass never sits on glass. */
 const onStrip = (el: HTMLElement) => el.matches(".bar-ctl:not([data-bar='primary'])") && !!el.closest('[data-strip]');
-/** What fills the screen, or lies over most of it on a solid ground. */
-const COVERS = '[data-daily-welcome], [data-payout-moment], [data-trade-window]';
+/** What fills the screen. */
+const COVERS = '[data-daily-welcome], [data-payout-moment]';
+/** What lies over most of it on a solid ground: an open trade, unless its whiteboard is put away. */
+const COVERS_MOST = '[data-trade-window]:not([data-board-layer][data-hidden] *)';
 /** The daily welcome and the payout fill the screen: their pane and their one button are the glass there. */
 const onItsOwn = (el: HTMLElement) => !!el.closest('[data-daily-welcome], [data-payout-moment]');
 /** Whatever sits inside a window or a menu is a plain fill: the window is the glass, and glass never sits on glass. */
@@ -133,14 +135,16 @@ export function LiquidEngine() {
       if ([...surfaces].some(([el, x]) => x instanceof KitSurface && isWindow(el) && el.offsetWidth >= 460)) {
         root.dataset.underWindow = '';
       } else delete root.dataset.underWindow;
-      // The same under what covers the page (the welcome, a payout) or most of it (an open trade), at once: the wallpaper waits.
-      if (document.querySelector(COVERS)) root.dataset.covered = ''; else delete root.dataset.covered;
+      // The same under what covers the page (the welcome, a payout), at once. Under what covers most of it (an open trade) the wallpaper
+      // waits only where it would cost the trade its frames (Wallpaper).
+      const covered = document.querySelector(COVERS) ? 'all' : document.querySelector(COVERS_MOST) ? 'most' : null;
+      if (covered) root.dataset.covered = covered; else delete root.dataset.covered;
     };
 
     let frame = 0;
     const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; scan(); }); };
     const dom = new MutationObserver(later);
-    dom.observe(document.body, { childList: true, subtree: true });
+    dom.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-hidden'] }); // data-hidden: the whiteboard put away or back
     window.addEventListener(GLASS_SCAN, scan);
     const attrs = new MutationObserver(() => {
       // A theme or glass change: drop every surface and rebuild (corners and sizes may have changed too).
