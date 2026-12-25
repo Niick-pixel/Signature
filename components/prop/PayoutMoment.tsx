@@ -30,6 +30,17 @@ const SOFT = [0.16, 1, 0.3, 1] as const;
 const COUNT_FROM = 450; const COUNT_MS = 1900;
 const usd = (v: number, cents = true) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })}`;
 
+/*
+  The ring of light: a 30rem ring that opens to 2.6 times its size. It is drawn once, at the size it ends with, and only
+  made smaller before that: growing, it was drawn again on every frame, glow and all (1250px of it).
+*/
+const RING = 2.6;
+const ringLine = () => { const k = window.devicePixelRatio || 1; return (Math.max(1, Math.floor(1.5 * k)) / k) * RING; };
+const ringLook = () => ({
+  width: `${30 * RING}rem`, height: `${30 * RING}rem`, margin: `${-15 * RING}rem 0 0 ${-15 * RING}rem`,
+  boxShadow: `inset 0 0 0 ${ringLine()}px rgb(var(--outcome-win) / 0.55), 0 0 ${40 * RING}px rgb(var(--outcome-win) / 0.3)`,
+});
+
 /** Slips of paper falling past the figure: drawn on one canvas, and gone after a few seconds. */
 function Slips() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -123,11 +134,13 @@ export function PayoutMoment() {
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.45 * s } }} transition={{ duration: 0.5 * s, ease: SOFT }}
           style={{ background: 'var(--bg)' }}>
           {/* The light behind the figure, and one ring opening out of it. */}
-          <motion.div aria-hidden className="pointer-events-none absolute size-[52rem] rounded-full" style={{ background: 'radial-gradient(circle, rgb(var(--outcome-win) / 0.26), rgb(var(--accent) / 0.08) 45%, transparent 66%)' }}
+          <motion.div aria-hidden className="pointer-events-none absolute size-[52rem] rounded-full" style={{ background: 'radial-gradient(circle, rgb(var(--outcome-win) / 0.26), rgb(var(--accent) / 0.08) 45%, transparent 66%)', willChange: 'transform' }}
             initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1.9 * s, ease: SOFT }} />
           {!still && [0, 0.35].map((d) => (
-            <motion.div key={d} aria-hidden className="pointer-events-none absolute size-[30rem] rounded-full" style={{ border: '1.5px solid rgb(var(--outcome-win) / 0.55)', boxShadow: '0 0 40px rgb(var(--outcome-win) / 0.3), inset 0 0 40px rgb(var(--outcome-win) / 0.18)' }}
-              initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 2.6, opacity: [0, 0.8, 0] }} transition={{ duration: 2.4, delay: 0.25 + d, ease: SOFT }} />
+            <motion.div key={d} aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 rounded-full" style={{ ...ringLook(), willChange: 'transform' }}
+              initial={{ scale: 0.2 / RING, opacity: 0 }} animate={{ scale: 1, opacity: [0, 0.8, 0] }} transition={{ duration: 2.4, delay: 0.25 + d, ease: SOFT }}>
+              <span className="absolute rounded-full" style={{ inset: ringLine(), boxShadow: `inset 0 0 ${40 * RING}px rgb(var(--outcome-win) / 0.18)` }} />
+            </motion.div>
           ))}
           {!still && <Slips />}
 
