@@ -251,7 +251,10 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     move.push({ offset, transform: v.transform });
     // The corner is painted, at the window's full size, each time it changes: a change nobody can see (a third of a pixel) waits.
     if (!held || i === n || Math.abs((held.r / held.v.sx) * v.sx - pose.r) > 0.35 || Math.abs((held.r / held.v.sy) * v.sy - pose.r) > 0.35 || v.droplet) held = { r: pose.r, v };
-    shape.push({ offset, borderRadius: held.v.borderRadius, '--lg-ix': held.v.ix, '--lg-iy': held.v.iy } as Keyframe);
+    // A plain circle wherever the stretch leaves it less than a pixel off one: the graphics card cuts those itself, an oval is
+    // drawn as a mask the size of the window, again each time it changes.
+    const rx = held.r / held.v.sx, ry = held.r / held.v.sy, round = Math.abs(rx - ry) * Math.max(held.v.sx, held.v.sy) < 1;
+    shape.push({ offset, borderRadius: round ? `${((rx + ry) / 2).toFixed(1)}px` : held.v.borderRadius, '--lg-ix': held.v.ix, '--lg-iy': held.v.iy } as Keyframe);
     kids.push({ offset, transform: v.even, opacity: pose.content.toFixed(3) });
     fade.push({ offset, opacity: pose.content.toFixed(3) });
     if (glass) {

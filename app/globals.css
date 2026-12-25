@@ -1909,8 +1909,10 @@ html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu):not([data-glass-drop])::bef
 */
 html[data-glass='liquid'] .lg.lg-sheet[data-pictured][data-pictured] { backdrop-filter: none !important; background: none !important; transition: none; }
 html[data-glass='liquid'] .lg.lg-sheet.lg-read[data-pictured]:not(.lg-menu)[data-pictured]::after { display: block; }
-[data-window-picture] { position: absolute; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
-[data-window-picture] > canvas { position: absolute; display: block; max-width: none; }
+[data-window-picture] { position: absolute; z-index: -1; border-radius: inherit; pointer-events: none; }
+/* Each layer in a round clip of its own: two in one had the whole window drawn aside and cut out again with every frame of a flight. */
+[data-window-picture] > span { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+[data-window-picture] canvas { position: absolute; display: block; max-width: none; }
 /* Its fill, and the kit's light inside its edge, which the window paints under the picture. */
 [data-window-picture]::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--bg-raised) 62%, transparent);

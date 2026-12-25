@@ -246,7 +246,7 @@ function dress(el: HTMLElement, page: PagePicture, radius: number): boolean {
   box.dataset.windowPicture = ''; box.setAttribute('aria-hidden', 'true');
   box.style.inset = `${-el.clientTop}px ${-el.clientLeft}px`;
   painter.canvas.style.cssText = 'inset:0;width:100%;height:100%';
-  box.append(small, painter.canvas);
+  for (const layer of [small, painter.canvas]) { const clip = document.createElement('span'); clip.append(layer); box.append(clip); }
   const p: Pictured = { painter, box, page: small, view, wash, radius, end: () => {} };
   const r = placeOf(el);
   aim(el, p, r.left, r.top);
