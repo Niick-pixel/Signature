@@ -509,7 +509,7 @@ Three habits that keep it fast:
 - Nothing with glass in it fades. `lib/nav.ts` (`fadeParts`) fades the pieces round the glass, and each glass by itself.
 - No animation runs for good over or under a window: each frame of it redraws that window's lens. Pings and glows end.
 
-## The two big windows are a picture (after 3.4.326)
+## The big windows are a picture (after 3.4.326)
 
 New trade and Settings were slow on any graphics card. A lens is a `feImage` map, and the browser hands that map over
 uncompressed, four times, with every frame it submits: about 29 MB a frame for New trade. The card was never the limit.
@@ -521,6 +521,11 @@ uncompressed, four times, with every frame it submits: about 29 MB a frame for N
   once in WebGL with the kit's own curve, and only moves it after that. The pills inside stay live and bend the picture.
 - The picture is asked for as the pointer reaches the button, and again on the press. If it is late, the last one stands
   in when the page still looks the same (`pageKey`). With neither, the window has the live lens.
+- Any other big window (460px and wider) has it too when a toolbar's window button opened it (`OPENS_BIG`, dropPlayer).
+- The window's fill is painted into the picture, and a sheet nobody sees lies under it (`data-window-cover`): it ends inside
+  the round corners, and lets the browser leave out the page the window hides.
+- While it waits for its picture a window is moved out of sight, never made invisible: that is inherited, and styles all of it again.
+- A rule on `html` for an open window names what it means. One ending in `*` has the whole app styled again.
 - Theme, wallpaper, window size or a lost graphics context make the picture stale: the live lens takes over until closing.
 - `html[data-holding]` stops the wallpaper from the press until the window is up, so the picture and the page agree.
 - A window never loses its frost while a pill slides in it: `:has([data-lg-on]):not(.lg-sheet)`.

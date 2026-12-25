@@ -1,8 +1,8 @@
 /**
- * The glass of the two windows that cover most of the screen (New trade, Settings), drawn once as a picture.
+ * The glass of the big windows (New trade, Settings, and what a toolbar's window button opens), drawn once as a picture.
  *
  * A live lens that size is drawn again with every frame while its window is open: a press, a key, the mouse. But what is
- * behind these two stands still. So the desktop app takes one picture of the page as the window opens (in memory only,
+ * behind them stands still. So the desktop app takes one picture of the page as the window opens (in memory only,
  * never written or sent), the graphics card bends and frosts it once with the kit's own curve, and from then on only
  * that picture moves. Everything else that is glass stays live, the pills in these windows too: they bend the picture.
  *
