@@ -2032,14 +2032,14 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
   clip-path: var(--ring);
 }
 :root[data-glass='liquid'][data-mode='dark'] .lg-card[data-rim]::after { opacity: .5; }
-/* The light the rim takes under the pointer: a ring of its own that fades, so the card is not drawn again for it. */
-:root[data-glass='liquid'] .lg-card[data-rim]::before { background: none; mask: none; clip-path: var(--ring); opacity: 0; z-index: 1; will-change: opacity; transition: opacity .3s, background-color 0s .3s; }
+/* The light the rim takes under the pointer: a ring of its own that fades, so the card is not drawn again for it. Away from the pointer it is hidden, not only clear: clear, each was still a layer the size of its card, joined again in every frame of a scroll. */
+:root[data-glass='liquid'] .lg-card[data-rim]::before { background: none; mask: none; clip-path: var(--ring); opacity: 0; visibility: hidden; z-index: 1; transition: opacity .3s, visibility 0s .3s, background-color 0s .3s; }
 /* On a dark theme the rim is at half strength, its light with it: least where the rim is already bright. */
 :root[data-glass='liquid'][data-mode='dark'] .lg-card[data-rim]::before {
   background: conic-gradient(from -45deg, transparent, rgb(255 255 255 / .158) 16%, rgb(255 255 255 / .187) 34%, rgb(255 255 255 / .052) 50%, rgb(255 255 255 / .187) 66%, rgb(255 255 255 / .158) 84%, transparent);
 }
 @media (hover: hover) {
-  :root[data-glass='liquid'] .lg-card[data-rim]:hover::before { opacity: 1; transition: opacity .3s; }
+  :root[data-glass='liquid'] .lg-card[data-rim]:hover::before { opacity: 1; visibility: visible; will-change: opacity; transition: opacity .3s; }
   :root[data-glass='liquid']:not([data-mode='dark']) .lg-card[data-rim]:hover::before { background-color: rgb(255 255 255 / .4); }
 }
 .lg-card[data-quiet] > [data-card-glass]::after { box-shadow: none; }
