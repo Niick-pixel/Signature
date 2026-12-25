@@ -1,6 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
+import { useRef } from 'react';
 import { exitQuick, springSoft } from '@/lib/motion';
 import { useGlassDrop } from '@/components/glass/useGlassDrop';
 
@@ -41,10 +42,13 @@ export function Reveal({ open, children, className = '', ...rest }: { open: bool
  */
 export function DropReveal({ open, card = '', inner = '', children, ...rest }: { open: boolean; card?: string; inner?: string; children: React.ReactNode } & Record<`data-${string}`, string | number | undefined>) {
   const { attach, liquid, liquidProps, exit } = useGlassDrop(open, { kind: 'menu' });
+  // While it opens, the cards it pushes down move as they are (globals.css, [data-pushing]): they were all drawn again on every frame.
+  const box = useRef<HTMLDivElement>(null);
+  const pushing = (on: boolean) => { if (box.current) { if (on) box.current.dataset.pushing = ''; else delete box.current.dataset.pushing; } };
   return (
     <AnimatePresence initial={false}>
       {open && (
-        <motion.div key="drop-reveal"
+        <motion.div key="drop-reveal" ref={box} onAnimationStart={() => pushing(true)} onAnimationComplete={() => pushing(false)}
           initial={{ height: 0, opacity: liquid ? 1 : 0 }}
           animate={{ height: 'auto', opacity: 1, transition: { height: springSoft, opacity: { duration: 0.18, delay: 0.04 } } }}
           exit={{ height: 0, opacity: liquid ? 1 : 0, transition: { height: { duration: 0.2, delay: liquid ? 0.06 : 0, ease: [0.4, 0, 0.2, 1] }, opacity: liquid ? { duration: exit.transition.duration } : exitQuick } }}

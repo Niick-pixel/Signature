@@ -2011,6 +2011,8 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 [data-card-glass] > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-card-glass]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--card-fill); box-shadow: var(--card-inner); }
 .lg-card[data-quiet] > [data-card-glass]::after { box-shadow: none; }
+/* Pushed down by a panel opening above them (DropReveal): moved, not drawn again. */
+[data-pushing] ~ * .lg-card { will-change: transform; }
 @media print { [data-card-glass] { display: none; } }
 /* A row of choices lying straight on the page (Study's tabs, the Path's) is the same glass, or its words sit on the bare wallpaper. */
 :root[data-glass='liquid'] [data-track][data-drawn] { --text-dim: var(--card-soft); --text: var(--card-ink); box-shadow: 0 6px 18px rgb(20 30 60 / .1) !important; }
