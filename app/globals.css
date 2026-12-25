@@ -1910,9 +1910,12 @@ html[data-glass='liquid'] .lg.lg-sheet[data-pictured][data-pictured] { backdrop-
 html[data-glass='liquid'] .lg.lg-sheet.lg-read[data-pictured]:not(.lg-menu)[data-pictured]::after { display: block; }
 [data-window-picture] { position: absolute; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
 [data-window-picture] > canvas { position: absolute; display: block; max-width: none; }
-/* Its fill, and the kit's light inside its edge, which the window paints under the picture. */
+/* The window's fill, said as a colour: it is painted into the picture (windowPicture). And a sheet nobody sees, so the page under it is not drawn. */
+[data-window-picture] { color: color-mix(in srgb, var(--bg-raised) 62%, transparent); }
+[data-window-cover] { position: absolute; z-index: -1; background: rgb(128 128 128); pointer-events: none; will-change: transform; }
+/* The kit's light inside its edge, which the window paints under the picture. */
 [data-window-picture]::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--bg-raised) 62%, transparent);
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
   box-shadow: inset 0 0 14px rgb(255 255 255 / .1), inset 0 -8px 16px -10px rgb(255 255 255 / .3);
 }
 .lg[data-on='light'] > [data-window-picture]::after {
