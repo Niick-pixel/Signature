@@ -83,7 +83,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => {
     actedAt = performance.now();
     // The same windows by their key (check-in, prep, themes, studio, Settings): without a picture they had the live lens, drawn in every frame they are open.
-    if (/^[mplts]$/i.test(e.key) && shortcutAllowed(e)) void askPicture();
+    if (/^[mpltsg?]$/i.test(e.key) && shortcutAllowed(e)) void askPicture();
   }, true);
   window.addEventListener('pointerdown', (e) => {
     pressed = e.target instanceof Element ? e.target.closest('button, a, [role="button"], [role="combobox"], [data-liquid]') ?? e.target : null;

@@ -17,8 +17,10 @@ export function GoalsSheet() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const on = () => setOpen(true);
-    window.addEventListener(OPEN, on);
-    return () => window.removeEventListener(OPEN, on);
+    // Back goes to another screen: the window over the one you left goes with it.
+    const off = () => setOpen(false);
+    window.addEventListener(OPEN, on); window.addEventListener('popstate', off);
+    return () => { window.removeEventListener(OPEN, on); window.removeEventListener('popstate', off); };
   }, []);
   return (
     <Overlay open={open} onClose={() => setOpen(false)} className="relative w-[60rem] max-w-full max-h-[88vh] overflow-y-auto rounded-[calc(26px*var(--rk))] p-7"

@@ -1,5 +1,6 @@
 'use client';
 
+import { answer, lastAnswer } from '@/lib/lastAnswer';
 import { Fragment, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
@@ -27,7 +28,7 @@ import { signed } from '@/lib/signed';
 const WEEKDAY = ['M', 'T', 'W', 'T', 'F'];
 const faint = { color: 'var(--text-faint)' } as const;
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="text-[12px]" style={faint}>{children}</p>;
-const getJson = <T,>(url: string) => fetch(url).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
+const getJson = answer;
 
 /**
  * The Dashboard's bottom row, from your slots (Settings → Dashboard, or the
@@ -130,10 +131,10 @@ function Mini({ children, onClick, disabled, label, data }: { children: React.Re
 const HEAT_WEEKS = 12;
 const RING_MARK: Record<string, string> = { done: '✓', open: '○', na: '–' };
 function ProcessCard() {
-  const [r, setR] = useState<{ today: DayRings; days: DayRings[]; streak: Streak } | null>(null);
   const live = useLiveTick();
   const today = localDay();
   const first = addDays(mondayOf(today), -(HEAT_WEEKS - 1) * 7);
+  const [r, setR] = useState<{ today: DayRings; days: DayRings[]; streak: Streak } | null>(() => lastAnswer(`/api/consistency?today=${localDay()}&from=${first}`));
   useEffect(() => { void getJson<typeof r>(`/api/consistency?today=${localDay()}&from=${first}`).then(setR); }, [live, first]);
   if (!r) return null;
   const by = new Map(r.days.map((x) => [x.day, x]));
@@ -232,10 +233,11 @@ function ProcessCard() {
  * as one summary line each. No plan yet: one tap to the check-in's Plan tab.
  */
 function TodayPlanCard() {
-  const [plan, setPlan] = useState<SessionPlan | null | undefined>(undefined);
+  type Prep = { prep: { data: { plan?: SessionPlan | null } } | null };
+  const [plan, setPlan] = useState<SessionPlan | null | undefined>(() => { const j = lastAnswer<Prep>(`/api/prep?day=${localDay()}`); return j ? j.prep?.data.plan ?? null : undefined; });
   const live = useLiveTick();
   useEffect(() => {
-    void getJson<{ prep: { data: { plan?: SessionPlan | null } } | null }>(`/api/prep?day=${localDay()}`).then((j) => setPlan(j?.prep?.data.plan ?? null));
+    void getJson<Prep>(`/api/prep?day=${localDay()}`).then((j) => setPlan(j?.prep?.data.plan ?? null));
   }, [live]);
   if (plan === undefined) return null;
   const account = lastRealAccount();
@@ -331,15 +333,15 @@ function QuoteCard() {
 /** Study: minutes today against the goal, the streak, flashcards due. */
 function StudyCard() {
   const { prefs } = usePreferences();
-  const [s, setS] = useState<{ t: StudyTotals; due: number | null } | null>(null);
+  type Totals = { totals: StudyTotals }; type Cards = { stats: { due: number; fresh: number } };
+  const t = localDay();
+  const totals = `/api/study/sessions?today=${t}&goal=${prefs.studyMin}&max=${prefs.studyMax}`, cards = `/api/study/cards?today=${t}`;
+  const read = (a: Totals | null, b: Cards | null) => (a ? { t: a.totals, due: b ? b.stats.due + b.stats.fresh : null } : null);
+  const [s, setS] = useState<{ t: StudyTotals; due: number | null } | null>(() => read(lastAnswer(totals), lastAnswer(cards)));
   const live = useLiveTick();
   useEffect(() => {
-    const t = localDay();
-    void Promise.all([
-      getJson<{ totals: StudyTotals }>(`/api/study/sessions?today=${t}&goal=${prefs.studyMin}&max=${prefs.studyMax}`),
-      getJson<{ stats: { due: number; fresh: number } }>(`/api/study/cards?today=${t}`),
-    ]).then(([a, b]) => a && setS({ t: a.totals, due: b ? b.stats.due + b.stats.fresh : null }));
-  }, [prefs.studyMin, prefs.studyMax, live]);
+    void Promise.all([getJson<Totals>(totals), getJson<Cards>(cards)]).then(([a, b]) => { if (a) setS(read(a, b)); });
+  }, [totals, cards, live]);
   if (!s) return null;
   return (
     <Card title="Study" note={s.t.streak ? `streak ${s.t.streak}` : undefined} onTitle={() => navigate('/study')}>
@@ -351,9 +353,10 @@ function StudyCard() {
 
 /** Goals: each live goal with its streak and how today stands. */
 function GoalsCard() {
-  const [g, setG] = useState<Array<{ goal: { id: string; title: string; archived: boolean }; progress: { streak: number; unit: 'day' | 'week'; todayOk: boolean | null } }> | null>(null);
+  type Goals = Array<{ goal: { id: string; title: string; archived: boolean }; progress: { streak: number; unit: 'day' | 'week'; todayOk: boolean | null } }>;
+  const [g, setG] = useState<Goals | null>(() => lastAnswer<{ goals: Goals }>(`/api/goals?today=${localDay()}`)?.goals ?? null);
   const live = useLiveTick();
-  useEffect(() => { void getJson<{ goals: NonNullable<typeof g> }>(`/api/goals?today=${localDay()}`).then((j) => setG(j?.goals ?? [])); }, [live]);
+  useEffect(() => { void getJson<{ goals: Goals }>(`/api/goals?today=${localDay()}`).then((j) => setG(j?.goals ?? [])); }, [live]);
   if (!g) return null;
   const active = g.filter((x) => !x.goal.archived);
   return (

@@ -19,6 +19,9 @@ let version = 0;
 
 export function markStale(): void { stale = true; version += 1; }
 
+/** Goes up with every change: what was read at an earlier one is old. */
+export function journalVersion(): number { return version; }
+
 /** Whether anything changed since the last move, without clearing it. */
 export function peekStale(): boolean { return stale; }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { answer, lastAnswer } from '@/lib/lastAnswer';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { navigate } from '@/lib/nav';
@@ -11,11 +12,10 @@ import type { PathSummary } from '@/lib/pathSummary';
 
 /** Fetch the Path summary, and keep it current as trades are logged. */
 export function usePathSummary(initial: PathSummary | null = null): PathSummary | null {
-  const [summary, setSummary] = useState<PathSummary | null>(initial);
+  const [summary, setSummary] = useState<PathSummary | null>(() => initial ?? lastAnswer('/api/path?summary=1'));
   useEffect(() => {
     let alive = true;
-    const load = () => fetch('/api/path?summary=1').then((r) => (r.ok ? r.json() : null))
-      .then((s) => { if (alive && s) setSummary(s); }).catch(() => {});
+    const load = () => answer<PathSummary>('/api/path?summary=1').then((s) => { if (alive && s) setSummary(s); });
     void load();
     // A trade saved (Step 1 or Step 2) moves the counts: read them again at once.
     const events = [BOARD_SHOWN, JOURNAL_CHANGED, TRADE_SAVED, 'focus'];

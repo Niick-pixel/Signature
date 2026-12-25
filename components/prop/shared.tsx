@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { localDay } from '@/lib/day';
 import { JOURNAL_CHANGED } from '@/lib/freshness';
+import { answer, lastAnswer } from '@/lib/lastAnswer';
 import type { PropAccount, PropStanding, RuleLine } from '@/lib/prop';
 
 export const usd = (v: number | null | undefined, sign = false) => (v == null ? '—'
@@ -21,12 +22,15 @@ export interface HubRow { account: PropAccount; standing: Omit<PropStanding, 'da
 /** Fetches a prop endpoint with the reading options in Settings, again when they change or the journal does. */
 export function usePropFetch<T>(path: string | null): { data: T | null; error: string | null; reload: () => void } {
   const { prefs } = usePreferences();
-  const [data, setData] = useState<T | null>(null);
+  const asked = `${path}?${new URLSearchParams({ today: localDay(), boundary: prefs.propDayBoundary, warn: String(prefs.propWarnPct) })}`;
+  const [data, setData] = useState<T | null>(() => (path ? lastAnswer<T>(asked) : null));
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(() => {
     if (!path) return;
-    const q = new URLSearchParams({ today: localDay(), boundary: prefs.propDayBoundary, warn: String(prefs.propWarnPct) });
-    fetch(`${path}?${q}`).then(async (r) => { const j = await r.json(); if (r.ok) { setData(j as T); setError(null); } else setError(j.error ?? 'Could not load.'); })
+    const url = `${path}?${new URLSearchParams({ today: localDay(), boundary: prefs.propDayBoundary, warn: String(prefs.propWarnPct) })}`;
+    // The list of accounts: Home and the Today panel ask for it together, and show the last one at once.
+    if (path === '/api/prop') { void answer<T>(url).then((j) => { if (j) { setData(j); setError(null); } else setError('Could not load.'); }); return; }
+    fetch(url).then(async (r) => { const j = await r.json(); if (r.ok) { setData(j as T); setError(null); } else setError(j.error ?? 'Could not load.'); })
       .catch(() => setError('Could not load.'));
   }, [path, prefs.propDayBoundary, prefs.propWarnPct]);
   useEffect(() => {

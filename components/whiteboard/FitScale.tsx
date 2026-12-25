@@ -10,6 +10,15 @@ const STEPS = 32;
 const at = (k: number) => 1 + ((MOST - 1) * k) / STEPS;
 /** The step the last trade came to; -1 is one that needed to be smaller. */
 let last = 0;
+/** Kept between launches for this size of window: the first trade opened would else try half a dozen sizes, each a layout of the whole window. */
+const KEPT = 'signature:trade-size';
+let from = '';
+const windowSize = () => `${window.innerWidth}x${window.innerHeight}`;
+function recall() {
+  if (from === windowSize()) return;
+  from = windowSize();
+  try { const [size, step] = (localStorage.getItem(KEPT) ?? '').split('|'); if (size === from && Number(step) <= STEPS) last = Number(step); } catch { /* it is found again */ }
+}
 
 /**
  * Its contents as large as the window has room for, never larger than it can show without scrolling: a short trade
@@ -34,9 +43,10 @@ export function FitScale({ children, className, ...rest }: { children: ReactNode
       let lo = -1, hi = STEPS + 1;
       if (window.innerWidth < 1280) lo = 0;
       else {
+        recall();
         for (const k of [last + 1, last]) if (k > lo && k < hi) { if (fits(at(k))) lo = k; else hi = k; }
         while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (fits(at(mid))) lo = mid; else hi = mid; }
-        last = lo;
+        if (last !== lo) { last = lo; try { localStorage.setItem(KEPT, `${from}|${lo}`); } catch { /* found again next time */ } }
       }
       const z = lo >= 0 ? at(lo) : fits(LEAST) ? LEAST : 1;
       inner.style.zoom = String(z);

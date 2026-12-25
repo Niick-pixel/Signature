@@ -101,6 +101,20 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 
 /* ───────────────────────── the gallery ───────────────────────── */
 
+/** Drawn once it is near the screen: all the previews at once held the drawer as it slid in. */
+function OnView({ children }: { children: React.ReactNode }) {
+  const at = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = at.current;
+    if (!el) return;
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: '300px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <div ref={at} className="h-full">{near ? children : null}</div>;
+}
+
 export function Gallery({ open, onClose, widgets, previews, onAdd, onDragStart }: {
   open: boolean; onClose: () => void; widgets: Record<string, WidgetInfo>; previews: Record<string, WidgetState> | null;
   onAdd: (widget: string) => void; onDragStart: (widget: string, e: React.PointerEvent) => void;
@@ -141,7 +155,7 @@ export function Gallery({ open, onClose, widgets, previews, onAdd, onDragStart }
                   </div>
                   {/* A live preview from your own trades, drawn small. */}
                   <div className="pointer-events-none mt-1.5 overflow-hidden rounded-[10px] p-2" style={{ background: 'var(--bg-raised)', height: size === 'S' || size === 'M' || size === 'W' ? 96 : 150 }} aria-hidden>
-                    {p ? <WidgetBody vm={p.vm} size={size} cfg={{}} /> : <div className="h-full animate-pulse rounded-[8px]" style={{ background: 'var(--glass-fill)' }} />}
+                    {p ? <OnView><WidgetBody vm={p.vm} size={size} cfg={{}} /></OnView> : <div className="h-full animate-pulse rounded-[8px]" style={{ background: 'var(--glass-fill)' }} />}
                   </div>
                 </div>
               );

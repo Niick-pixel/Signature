@@ -38,6 +38,13 @@ export function DashboardView({ data, today, accounts = [] }: { data: Record<Das
   const jf = useJournalFilter(accounts);
   const { chosen, f, filtered } = jf;
   const [arranging, setArranging] = useState(false);
+  // Escape puts the Cards panel away, as it does every other menu.
+  useEffect(() => {
+    if (!arranging) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role="dialog"][aria-modal="true"]')) { e.preventDefault(); setArranging(false); } };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [arranging]);
   const [picked, setPicked] = useState<DashboardData | null>(null);
   // Filtered views are worked out on the server (app/api/dashboard); the three unfiltered worlds come with the page.
   const query = `accounts=${encodeURIComponent(chosen.join(','))}&world=${prefs.dashWorld}&period=${f.period}&session=${encodeURIComponent(f.sessions.join(','))}&dir=${encodeURIComponent(f.dirs.join(','))}&pregraded=${f.pregraded ? 1 : 0}&today=${today}`;

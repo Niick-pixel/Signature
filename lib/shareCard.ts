@@ -162,11 +162,16 @@ export function drawCardGround(canvas: HTMLCanvasElement, label: string, o: Shar
   const px = P; const py = P; const pw = w - 2 * P; const ph = h - 2 * P;
   ctx.save();
   rr(ctx, px, py, pw, ph, R); ctx.clip();
-  ctx.filter = 'blur(36px) saturate(165%)';
-  ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(1.08, 1.08); ctx.translate(-w / 2, -h / 2);
-  drawBackground(ctx, o, w, h);
-  ctx.restore();
-  ctx.filter = 'none';
+  // Blurred at a quarter of the size and stretched: under a blur that wide nothing is lost, and a sixteenth of the pixels are blurred.
+  const Q = 4, small = document.createElement('canvas'), blurred = document.createElement('canvas');
+  small.width = blurred.width = w / Q; small.height = blurred.height = h / Q;
+  const g = small.getContext('2d')!, b = blurred.getContext('2d')!;
+  g.scale(1 / Q, 1 / Q); g.translate(w / 2, h / 2); g.scale(1.08, 1.08); g.translate(-w / 2, -h / 2);
+  drawBackground(g, o, w, h);
+  b.filter = `blur(${36 / Q}px) saturate(165%)`;
+  b.drawImage(small, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(blurred, 0, 0, w, h);
   ctx.fillStyle = p.panel; ctx.fillRect(px, py, pw, ph);
   const sheen = ctx.createLinearGradient(0, py, 0, py + ph * 0.45);
   sheen.addColorStop(0, p.light ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.10)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');

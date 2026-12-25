@@ -503,26 +503,32 @@ export function writePreferences(prefs: Preferences): void {
 /** Pushes the preferences that are pure CSS onto the document. */
 export function applyPreferences(prefs: Preferences): void {
   const root = document.documentElement;
+  // Only what differs is written: the glass is built again for any of these that changes, and a value written over itself counts as a change.
+  const put = (name: string, value: string) => { if (root.dataset[name] !== value) root.dataset[name] = value; };
+  const style = (name: string, value: string | null) => {
+    if (root.style.getPropertyValue(name) === (value ?? '')) return;
+    if (value === null) root.style.removeProperty(name); else root.style.setProperty(name, value);
+  };
   // In the desktop app the size is Chromium's page zoom, set by the main
   // process from the window's size (electron/display.js). CSS zoom stays at 1
   // there — the two would multiply. In a browser the CSS zoom is all there is.
   const desktop = window.signature?.display;
-  root.style.setProperty('--text-scale', desktop ? '1' : String(prefs.textScale));
+  style('--text-scale', desktop ? '1' : String(prefs.textScale));
   if (desktop) void desktop.set({ fit: prefs.fitScreen, scale: prefs.textScale }).catch(() => {});
-  root.dataset.reduceMotion = prefs.reduceMotion ? 'true' : 'false';
-  root.dataset.glass = GLASS_STYLES.includes(prefs.glassStyle) ? prefs.glassStyle : 'liquid';
-  root.dataset.hidePnl = prefs.hidePnl ? 'true' : 'false';
+  put('reduceMotion', prefs.reduceMotion ? 'true' : 'false');
+  put('glass', GLASS_STYLES.includes(prefs.glassStyle) ? prefs.glassStyle : 'liquid');
+  put('hidePnl', prefs.hidePnl ? 'true' : 'false');
   // The side rail (components/shell/SideRail): the page moves over by its width (globals.css).
-  root.dataset.rail = prefs.nav === 'side' ? (prefs.railLabels ? 'labels' : 'icons') : 'off';
+  put('rail', prefs.nav === 'side' ? (prefs.railLabels ? 'labels' : 'icons') : 'off');
   // Full width (the default) or the centred column (globals.css, the page widths).
-  root.dataset.width = prefs.pageWidth === 'full' ? 'full' : 'centred';
+  put('width', prefs.pageWidth === 'full' ? 'full' : 'centred');
   // Your own accent over the theme's (the variable is "r g b").
   const rgb = hexToRgb(prefs.accent);
-  if (rgb) root.style.setProperty('--accent', rgb); else root.style.removeProperty('--accent');
+  if (rgb) style('--accent', rgb); else style('--accent', null);
   if (prefs.font !== 'theme') {
-    root.style.setProperty('--font-sans', FONT_STACK[prefs.font]);
-    root.style.setProperty('--font-display', FONT_STACK[prefs.font]);
-  } else { root.style.removeProperty('--font-sans'); root.style.removeProperty('--font-display'); }
+    style('--font-sans', FONT_STACK[prefs.font]);
+    style('--font-display', FONT_STACK[prefs.font]);
+  } else { style('--font-sans', null); style('--font-display', null); }
 }
 
 /** "#8a5205" → "138 82 5"; null for anything else. */

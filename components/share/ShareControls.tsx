@@ -57,7 +57,7 @@ export function ShareStage({ canvas, note }: { canvas: React.RefObject<HTMLCanva
   const { prefs } = usePreferences();
   const wide = prefs.shareFormat === 'wide';
   return (
-    <div className="relative min-h-0 shrink overflow-hidden rounded-[18px]" style={{ background: 'var(--bg)', aspectRatio: wide ? '16 / 9' : '1 / 1', maxHeight: '62vh', margin: '0 auto', width: wide ? '100%' : 'min(100%, 62vh)' }}>
+    <div className="relative min-h-0 shrink overflow-hidden rounded-[18px]" style={{ background: 'var(--bg)', aspectRatio: wide ? '16 / 9' : '1 / 1', maxHeight: '62vh', margin: '0 auto', width: wide ? 'min(100%, calc(62vh * 16 / 9))' : 'min(100%, 62vh)' }}>
       {/* One canvas for the sheet's life: a keyed swap would leave the ref on the leaving one, and Save would read nothing. */}
       <canvas ref={canvas} data-share-canvas className="block size-full" />
       {note && <div className="absolute inset-0 grid place-items-center text-[13px]" style={{ color: 'var(--text-faint)' }}>{note}</div>}

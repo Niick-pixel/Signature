@@ -1,5 +1,6 @@
 'use client';
 
+import { answer, lastAnswer } from '@/lib/lastAnswer';
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { REMINDERS_CHANGED, ago, openReminderRoute, patchReminder, type BellItem } from '@/components/shell/Reminders';
@@ -19,11 +20,11 @@ const DAY = 24 * 60;
  * to watch snoozes to tomorrow.
  */
 export function TodayNotifications() {
-  const [items, setItems] = useState<BellItem[] | null>(null);
+  const [items, setItems] = useState<BellItem[] | null>(() => lastAnswer<{ items: BellItem[] }>('/api/reminders')?.items ?? null);
   const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    void fetch('/api/reminders').then((r) => (r.ok ? r.json() : null)).then((j: { items: BellItem[] } | null) => { if (j) setItems(j.items); }).catch(() => {});
+    void answer<{ items: BellItem[] }>('/api/reminders').then((j) => { if (j) setItems(j.items); });
   }, []);
   useEffect(() => {
     load();

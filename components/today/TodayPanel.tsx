@@ -1,5 +1,6 @@
 'use client';
 
+import { answer } from '@/lib/lastAnswer';
 import { signed } from '@/lib/signed';
 import { useCallback, useEffect, useState } from 'react';
 import { useScreenPath } from '@/components/shell/useScreenPath';
@@ -60,9 +61,9 @@ export function TodayPanel() {
 
   const load = useCallback(() => {
     const today = localDay();
-    fetch(`/api/today?today=${today}`).then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => {});
-    fetch(`/api/consistency?today=${today}&from=${today}`).then((r) => (r.ok ? r.json() : null)).then(setProcess).catch(() => {});
-    fetch(`/api/goals?today=${today}`).then((r) => (r.ok ? r.json() : null)).then((d) => setGoals((d?.goals ?? []).filter((g: { goal: Goal }) => !g.goal.archived))).catch(() => {});
+    void answer<TodayData>(`/api/today?today=${today}`).then(setData);
+    void answer<ProcessOverview>(`/api/consistency?today=${today}&from=${today}`).then(setProcess);
+    void answer<{ goals: typeof goals }>(`/api/goals?today=${today}`).then((d) => setGoals((d?.goals ?? []).filter((g) => !g.goal.archived)));
   }, []);
   useEffect(() => {
     try {
