@@ -21,6 +21,13 @@ export function useRise(from: string, transition: Transition, delay = 0): (el: H
   });
   return useCallback((el: HTMLElement | null) => {
     if (!el || el.style.opacity !== '0' || document.documentElement.dataset.reduceMotion === 'true') return;
-    el.animate([{ transform: from }, { transform: 'none' }], { ...move, fill: 'backwards', id: 'rise' });
+    const rise = el.animate([{ transform: from }, { transform: 'none' }], { ...move, fill: 'backwards', id: 'rise' });
+    // One clock for both: left alone, each starts when the browser gets to it, and the move trails behind the fade.
+    const join = (tries: number) => requestAnimationFrame(() => {
+      const fade = el.getAnimations().find((a) => a !== rise && a.effect instanceof KeyframeEffect && a.effect.getKeyframes().some((k) => 'opacity' in k));
+      if (!fade) { if (tries > 0) join(tries - 1); return; }
+      void fade.ready.then(() => { if (fade.startTime !== null && rise.playState !== 'finished') rise.startTime = fade.startTime; }).catch(() => {});
+    });
+    join(4);
   }, [from, move]);
 }
