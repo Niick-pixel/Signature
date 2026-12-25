@@ -38,9 +38,9 @@ const only = process.env.E2E_ONLY;
 /*
   E2E_PART=2/3: one of three runs that together do every check, each on its own journal (the release build runs them
   at the same time). Checks stay in order and a part begins at a named one, never between a check and the ones that
-  use what it left behind (the Replay session). Whatever comes after the last name is in the last part.
+  use what it left behind (the Replay session, and the price days Cold Read deals from). Whatever comes after the last name is in the last part.
 */
-const PART_STARTS = ['One filter: the Dashboard, Stats and the Calendar show the same rows, ', 'Trade page: the position tool read off a Demo snapshot'];
+const PART_STARTS = ['One filter: the Dashboard, Stats and the Calendar show the same rows, ', 'Replay data: empty at first, a fetched folder imported'];
 const [part, parts] = (process.env.E2E_PART ?? '1/1').split('/').map(Number);
 if (parts !== 1 && !(parts === PART_STARTS.length + 1 && part >= 1 && part <= parts)) throw new Error(`E2E_PART is ${process.env.E2E_PART}; it should read like 2/${PART_STARTS.length + 1}.`);
 let at = 1;
