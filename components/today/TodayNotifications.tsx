@@ -47,7 +47,7 @@ export function TodayNotifications() {
   return (
     <section data-today-notifications>
       <div className="mb-1.5 flex items-baseline justify-between">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>Notifications</span>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>Reminders</span>
         {live.length > 0 && <span className="text-[10.5px] tabular-nums" style={faint}>{live.length} waiting</span>}
       </div>
       {items !== null && live.length === 0 && (

@@ -111,19 +111,22 @@ export function kitRole(el: HTMLElement): Role | null {
 interface Size { w: number; h: number; options: GlassOptions }
 const SIZES = 'signature:glass-sizes';
 const KEEP = 8;
-const sizes = (): Size[] => { try { const v = JSON.parse(localStorage.getItem(SIZES) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+/** The wide bars and panels of each screen, whose lens took part of the first switch to it. Below this area (px) one is drawn in a moment. */
+const BARS = 'signature:glass-bars', KEEP_BARS = 24, WIDE = 9000;
+const sizes = (of = SIZES): Size[] => { try { const v = JSON.parse(localStorage.getItem(of) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 /** The windows' lenses drawn since the app opened: one of these is ready at once. */
 const drawn = new Set<string>();
-function remember(size: Size) {
+function remember(size: Size, of = SIZES, keep = KEEP) {
   const key = JSON.stringify(size);
+  if (of === BARS && drawn.has(key)) return;
   drawn.add(key);
-  const next = [size, ...sizes().filter((x) => JSON.stringify(x) !== key)].slice(0, KEEP);
-  try { localStorage.setItem(SIZES, JSON.stringify(next)); } catch { /* storage full: drawn as they open, as before */ }
+  const next = [size, ...sizes(of).filter((x) => JSON.stringify(x) !== key)].slice(0, keep);
+  try { localStorage.setItem(of, JSON.stringify(next)); } catch { /* storage full: drawn as they open, as before */ }
 }
-/** Draws the remembered windows' lenses, one per quiet moment (Warmup). */
+/** Draws the remembered lenses, the windows' first, one per quiet moment (Warmup). */
 export async function drawAhead(idle: (cb: () => void) => void) {
   const k = await loadKit();
-  const todo = sizes();
+  const todo = [...sizes(), ...sizes(BARS)];
   const next = () => {
     const s = todo.shift();
     if (!s) return;
@@ -192,6 +195,7 @@ export class KitSurface {
     this.piece = kit.glass(this.el, { ...this.role.options, radius: this.radius });
     if (windowGlass() !== 'old') this.small = keepSmall(this.el, this.role.options.bezel ?? 20);
     if (this.role.classes.includes('lg-sheet')) remember(this.size());
+    else if (this.el.offsetWidth * this.el.offsetHeight >= WIDE) remember(this.size(), BARS, KEEP_BARS);
   }
 
   /**

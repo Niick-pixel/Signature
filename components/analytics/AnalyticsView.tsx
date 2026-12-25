@@ -371,7 +371,7 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
   return (
     <div className="grid gap-4 @5xl:grid-cols-3">
       <div className="space-y-4 @5xl:col-span-2">
-        <Card title={`Week of ${monday}`} note={<span className="flex gap-3"><button type="button" onClick={() => shift(-1)} aria-label="Previous week">←</button><button type="button" onClick={() => shift(1)} aria-label="Next week">→</button></span>}>
+        <Card title={`Week of ${new Date(`${monday}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`} note={<span className="flex gap-3"><button type="button" onClick={() => shift(-1)} aria-label="Previous week">←</button><button type="button" onClick={() => shift(1)} aria-label="Next week">→</button></span>}>
           <div className="grid gap-2 @xl:grid-cols-7" data-news-week>
             {v.week.map((d) => (
               <div key={d.day} className="min-h-[7rem] rounded-[calc(12px*var(--rk))] border p-2" style={{ borderColor: d.events.some((e) => e.impact === 'High') ? 'rgb(var(--outcome-loss) / 0.45)' : 'var(--glass-stroke)' }}>

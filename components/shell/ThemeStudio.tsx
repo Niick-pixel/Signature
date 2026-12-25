@@ -13,6 +13,7 @@ import { applyTheme, currentTheme, THEMES } from '@/lib/themes';
 import {
   ACCENT_PRESETS, ACCENT_NAMES, FONT_CHOICES, FONT_LABEL, FONT_STACK, TEXT_SCALE, TEXT_SIZES, textSizeOf, type Look, type Preferences,
 } from '@/lib/preferences';
+import { askPicture } from '@/lib/glass/windowPicture';
 import { Slider } from '@/components/ui/Slider';
 import {
   STUDIO_PRESETS, accentWarning, captureLook, currentParts, lookChanges, lookMatches, lookPatch, presetMatches, presetPatch,
@@ -21,7 +22,8 @@ import {
 
 /** Opens the studio from anywhere: the theme button's panel, Settings, the L key. */
 export const STUDIO_OPEN = 'signature:studio-open';
-export const openThemeStudio = () => window.dispatchEvent(new Event(STUDIO_OPEN));
+// The page's picture for its glass is asked for here, whichever button or key opened it (lib/glass/windowPicture).
+export const openThemeStudio = () => { void askPicture(); window.dispatchEvent(new Event(STUDIO_OPEN)); };
 
 interface BgFile { name: string; kind: 'image' | 'video' }
 const GLASS_LABEL: Record<Preferences['glassStyle'], string> = { liquid: 'Liquid', classic: 'Classic', solid: 'Solid' };
@@ -61,6 +63,8 @@ function Studio({ onClose, drop }: { onClose: () => void; drop: ReturnType<typeo
     return () => window.removeEventListener('signature:theme', on);
   }, []);
 
+  // The look can change while it is open: only Liquid glass is its own surface, Classic and Solid need one under the words.
+  const clear = drop.liquid && prefs.glassStyle === 'liquid';
   const now = currentParts(prefs, themeId);
   // What was on screen when the studio opened: "Put it back" returns to it.
   const [start] = useState(() => now);
@@ -99,8 +103,8 @@ function Studio({ onClose, drop }: { onClose: () => void; drop: ReturnType<typeo
         initial={drop.liquid ? false : { opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={drop.liquid ? drop.exit : { opacity: 0, y: 8, scale: 0.98, transition: exitQuick }} transition={springSoft}
         role="dialog" aria-modal="true" aria-label="Theme studio" data-theme-studio
-        className={`fixed inset-0 z-[70] m-auto flex h-[min(45rem,92vh)] w-[min(72rem,95vw)] flex-col overflow-hidden rounded-[calc(24px*var(--rk))] ${drop.liquid ? '' : 'border'}`}
-        style={drop.liquid ? undefined : { background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
+        className={`fixed inset-0 z-[70] m-auto flex h-[min(45rem,92vh)] w-[min(72rem,95vw)] flex-col overflow-hidden rounded-[calc(24px*var(--rk))] ${clear ? '' : 'border'}`}
+        style={clear ? undefined : { background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
 
         <header className="flex items-center gap-4 border-b px-6 py-3" style={{ borderColor: 'var(--glass-stroke)' }}>
           <div className="min-w-0 flex-1">

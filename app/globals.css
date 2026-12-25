@@ -2011,22 +2011,6 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
   so a row lit under the pointer cost the card with it. --cr is its corner, --ol to --ib its outer and inner edges
   in whole pixels and --cl to --cb the inner corner on each side, where the mask had them (lib/glass/cardGlass); a card without them keeps the mask, and the kit's ::before.
 */
-/* A card's own, not handed down: written, they styled the card alone again and not everything in it. Its two rims ask for theirs by name. */
-@property --cr { syntax: '*'; inherits: false; }
-@property --ol { syntax: '*'; inherits: false; }
-@property --ot { syntax: '*'; inherits: false; }
-@property --or { syntax: '*'; inherits: false; }
-@property --ob { syntax: '*'; inherits: false; }
-@property --il { syntax: '*'; inherits: false; }
-@property --it { syntax: '*'; inherits: false; }
-@property --ir { syntax: '*'; inherits: false; }
-@property --ib { syntax: '*'; inherits: false; }
-@property --cl { syntax: '*'; inherits: false; }
-@property --ct { syntax: '*'; inherits: false; }
-@property --cx { syntax: '*'; inherits: false; }
-@property --cb { syntax: '*'; inherits: false; }
-@property --ring { syntax: '*'; inherits: false; }
-:root[data-glass='liquid'] .lg-card[data-rim]::before, :root[data-glass='liquid'] .lg-card[data-rim]::after { --ring: inherit; }
 :root[data-glass='liquid'] .lg-card[data-rim] {
   --ring: shape(evenodd from calc(var(--ol) + var(--cr)) var(--ot),
     hline to calc(100% - var(--or) - var(--cr)), arc to calc(100% - var(--or)) calc(var(--ot) + var(--cr)) of var(--cr) cw, vline to calc(100% - var(--ob) - var(--cr)), arc to calc(100% - var(--or) - var(--cr)) calc(100% - var(--ob)) of var(--cr) cw,

@@ -33,7 +33,7 @@ async function post(body: Record<string, unknown> | FormData): Promise<HorizonsS
   return r.json();
 }
 
-const ABOUT = { next: 'Paths queued to start once the main one is done.', someday: 'Earned, not bought: what unlocks with payouts and steps.', trophies: 'Everything done, unlocked and paid, with what you wrote at the time.' } as const;
+const ABOUT = 'What you work towards: now, next, someday, and what is already done.';
 
 export function HorizonsView({ initial, tab, pages }: { initial: HorizonsSummary; tab: Exclude<Horizon, 'now'>; pages: React.ReactNode }) {
   const [s, setS] = useState(initial);
@@ -46,8 +46,8 @@ export function HorizonsView({ initial, tab, pages }: { initial: HorizonsSummary
   const refresh = async () => setS(await (await fetch('/api/horizons')).json());
   return (
     <div className="space-y-6" data-horizons={tab}>
-      <InTitleBar merged={<MergedHeader title="Path" data="path" sub={ABOUT[tab]}>{null}</MergedHeader>}
-        inline={<header><h1 className="text-[22px] font-semibold tracking-tight">Path</h1><p className="mt-1 text-[13px]" style={dim}>{ABOUT[tab]}</p></header>} />
+      <InTitleBar merged={<MergedHeader title="Path" data="path" sub={ABOUT}>{null}</MergedHeader>}
+        inline={<header><h1 className="text-[22px] font-semibold tracking-tight">Path</h1><p className="mt-1 text-[13px]" style={dim}>{ABOUT}</p></header>} />
       {pages}
       {error && <p role="alert" className="text-[12.5px]" style={{ color: 'rgb(var(--warn, 251 191 36))' }}>{error}</p>}
       {tab === 'next' && <NextTab s={s} run={run} />}
@@ -195,10 +195,10 @@ function Settings({ s, run }: { s: HorizonsSummary; run: Run }) {
   const save = (key: 'living' | 'parents', v: string) => run({ action: 'settings', [key]: v.trim() === '' ? null : Number(v) });
   return (
     <div className="flex flex-wrap gap-3" data-horizon-settings>
-      <div className="w-[13rem]"><Field label="Monthly living costs" quiet hint="Sets the Buffer (6 months of it) and the real-estate bar.">
+      <div className="w-[15rem]"><Field label="Monthly living costs" quiet hint="Sets the Buffer (6 months of it) and the real-estate bar.">
         <Input inputMode="decimal" value={living} onChange={(e) => setLiving(e.target.value)} onBlur={() => save('living', living)} data-living />
       </Field></div>
-      <div className="w-[13rem]"><Field label="Parents' monthly expenses" quiet hint="Needed for Retire my parents (2 × your living + theirs).">
+      <div className="w-[15rem]"><Field label="Parents' monthly expenses" quiet hint="Needed for Retire my parents (2 × your living + theirs).">
         <Input inputMode="decimal" value={parents} placeholder="Not set" onChange={(e) => setParents(e.target.value)} onBlur={() => save('parents', parents)} data-parents />
       </Field></div>
     </div>
@@ -377,7 +377,7 @@ function ItemForm({ item, s, run, onClose }: { item: ItemCard | null; s: Horizon
             {NEEDS_REF[c.kind] && <div className="w-[14rem]"><Select<string> value={c.ref} onChange={(r) => set(i, { ref: r })} options={refOptions(c.kind)} labelFor={(id) => refLabel(c.kind, id)} placeholder="Which…" compact /></div>}
             {NEEDS_VALUE.includes(c.kind) && (
               <>
-                {valueRefs(c.kind).length > 0 && <div className="w-[13rem]"><Select<string> value={c.value_ref ?? 'number'} onChange={(v) => set(i, { value_ref: v === 'number' ? null : v as ValueRef })}
+                {valueRefs(c.kind).length > 0 && <div className="w-[15rem]"><Select<string> value={c.value_ref ?? 'number'} onChange={(v) => set(i, { value_ref: v === 'number' ? null : v as ValueRef })}
                   options={['number', ...valueRefs(c.kind)]} labelFor={(v) => (v === 'number' ? 'A number' : REF_LABEL[v as ValueRef])} compact /></div>}
                 {!c.value_ref && <div className="w-[7rem]"><Input inputMode="decimal" value={c.value} onChange={(e) => set(i, { value: e.target.value })} placeholder={c.kind === 'payout_streak' ? 'months' : c.kind === 'funded_active' ? 'accounts' : '$'} /></div>}
               </>

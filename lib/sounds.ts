@@ -69,7 +69,8 @@ export function playSound(id: SoundId, volume = 0.6): void {
  */
 export function unlockAudioOnFirstTouch(): void {
   if (typeof window === 'undefined') return;
-  const go = () => { audio(); window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); };
+  // Just after, in a free moment: starting it is some 25 ms, and that press has its own work to do.
+  const go = () => { window.setTimeout(audio, 1200); window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); };
   window.addEventListener('pointerdown', go, { once: true });
   window.addEventListener('keydown', go, { once: true });
 }

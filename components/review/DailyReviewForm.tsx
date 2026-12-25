@@ -1,4 +1,5 @@
 'use client';
+import { navigate } from '@/lib/nav';
 import { GlassStrip } from '@/components/glass/GlassStrip';
 import { BarButton } from '@/components/ui/BarButton';
 
@@ -58,7 +59,7 @@ export function DailyReviewForm({ day, existing, tradesOnDay }: {
   const shift = (delta: number) => {
     const d = new Date(`${day}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + delta);
-    window.location.href = `/day?day=${d.toISOString().slice(0, 10)}`;
+    navigate(`/day?day=${d.toISOString().slice(0, 10)}`);
   };
 
   // ← and → walk the days, like the buttons in the corner.
@@ -89,7 +90,7 @@ export function DailyReviewForm({ day, existing, tradesOnDay }: {
           <BarButton kind="action"
             onClick={() => {
               if (window.history.length > 1) window.history.back();
-              else window.location.href = '/';
+              else navigate('/');
             }}
           >
             Close

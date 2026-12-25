@@ -121,7 +121,7 @@ export function TitleBar() {
   */
   const [crowded, setCrowded] = useState(false);
   /** The least the check-in chip shrinks to with the tabs still centred: its icons and a few words of the plan line. */
-  const CHECKIN_MIN = 150;
+  const CHECKIN_MIN = 172;
   /*
     Whether the tabs overflow and scroll sideways. Only then do the strip's ends fade: the fade is a mask,
     and a masked strip is the backdrop root of the active tab's glass, which then bends nothing.

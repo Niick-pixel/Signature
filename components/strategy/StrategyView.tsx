@@ -429,7 +429,6 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
               </motion.button>
             );
           })}
-          <button type="button" onClick={() => setCustomizing(true)} className="mt-4 px-2.5 text-[11.5px]" style={faint}>Customize this page</button>
         </nav>
 
         <div className="min-w-0 space-y-5">

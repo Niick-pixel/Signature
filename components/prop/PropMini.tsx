@@ -21,8 +21,8 @@ export function PropMini({ empty, frame = (l) => l, detail = false }: { empty?: 
           <li key={a.id}>
             <Link href={`/prop/${a.id}`} className="block hover:opacity-85">
               {/* Name and tag on one line (the name gives way), the plan under it: nothing runs into anything in a narrow card. */}
-              <div className="flex items-baseline justify-between gap-2 text-[12px]">
-                <span className="min-w-0 break-words font-medium">{a.label || a.firm}</span>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[12px]">
+                <span className="whitespace-nowrap font-medium">{a.label || a.firm}</span>
                 <span className="shrink-0 rounded-full px-1.5 text-[10px]" style={{ color: phaseTone(a) ?? 'var(--text-faint)', background: 'var(--glass-fill-strong)' }}>{phaseLabel(a)}</span>
               </div>
               <div className="text-[10.5px] leading-snug" style={{ color: 'var(--text-faint)' }}>{a.plan}</div>

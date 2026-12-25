@@ -1,4 +1,5 @@
 'use client';
+import { askPicture } from '@/lib/glass/windowPicture';
 import { BarGlyph } from '@/components/ui/BarButton';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -47,6 +48,7 @@ export type CheckInTab = 'morning' | 'chart';
 
 /** Opens the check-in from anywhere — the title bar chip, a shortcut — optionally on the chart half. */
 export function openCheckIn(tab?: CheckInTab) {
+  void askPicture();
   window.dispatchEvent(new CustomEvent(OPEN, { detail: tab }));
 }
 

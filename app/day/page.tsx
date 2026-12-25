@@ -59,7 +59,7 @@ export default async function DayPage(
           </div>
 
           {/* The daily review is about the day traded, not the day replayed. */}
-          {!backtests && <DailyReviewForm day={day} existing={getDailyReview(day)} tradesOnDay={onDay.length} />}
+          {!backtests && <DailyReviewForm key={day} day={day} existing={getDailyReview(day)} tradesOnDay={onDay.length} />}
         </div>
       </div>
     </div>

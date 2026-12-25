@@ -61,7 +61,7 @@ function TooEarlyState({ t, size }: { t: TooEarly; size: SizeKey }) {
         : t.ghost === 'number' ? <div className="text-[56px] font-semibold leading-none">—</div> : null;
   return (
     <div className="relative h-full min-h-0" data-too-early>
-      {ghost && <div className={`pointer-events-none absolute inset-0 opacity-[0.09] ${t.ghost === 'number' ? 'flex items-center justify-end pr-3' : ''}`} aria-hidden>{ghost}</div>}
+      {ghost && <div className={`pointer-events-none absolute inset-0 opacity-[0.05] ${t.ghost === 'number' ? 'flex items-center justify-end pr-3' : ''}`} aria-hidden>{ghost}</div>}
       <div className={`relative flex h-full flex-col justify-center ${small(size) ? 'gap-1' : 'gap-2'}`}>
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--text-faint)' }}>Too early</span>
         <p className={`${size === 'W' ? 'line-clamp-1' : 'line-clamp-3'} text-[13px]`} style={{ color: 'var(--text-dim)' }}>{t.text}</p>
@@ -331,7 +331,7 @@ function Flaw({ vm, size }: { vm: FlawVM; size: SizeKey }) {
     </div>
   );
   const proof = (
-    <p className="truncate text-[11.5px] tabular-nums" style={{ color: 'var(--text-dim)' }}>
+    <p className="line-clamp-2 text-[11.5px] leading-snug tabular-nums" style={{ color: 'var(--text-dim)' }}>
       {vm.costPer == null ? 'R impact too early' : `${sR(vm.costPer)} per time`} · live {vm.where.live} · demo {vm.where.demo}{vm.where.eval ? ` · eval ${vm.where.eval}` : ''} · backtest {vm.where.backtest}
     </p>
   );

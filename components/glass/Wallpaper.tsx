@@ -75,6 +75,14 @@ export function Wallpaper() {
   const still = prefs.reduceMotion || osStill;
   const on = kind !== 'plain' && prefs.glassStyle === 'liquid' && !base.startsWith('/lab') && !own && !contrast;
 
+  // Its first drawing waits a moment when Liquid glass is switched on: the page has just been styled again for it, and both at once held the press.
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const id = window.setTimeout(() => setGo(true), performance.now() < 5000 ? 0 : 120);
+    return () => { window.clearTimeout(id); setGo(false); };
+  }, [on]);
+
   // Ribbon and Waves take turns: the canvas fades out, the other is drawn, and it fades in.
   const [form, setForm] = useState<Form>('ribbon');
   const [fading, setFading] = useState(false);
@@ -117,7 +125,7 @@ export function Wallpaper() {
 
   useEffect(() => {
     const el = canvas.current;
-    if (!on || !el || kind === 'soft') return;
+    if (!on || !go || !el || kind === 'soft') return;
     const root = document.documentElement;
     const fps = wallpaperFps(tier, still);
     const rgb = (name: string): [number, number, number] => {
@@ -260,7 +268,7 @@ export function Wallpaper() {
       board.removeEventListener('webglcontextrestored', onBack);
       gl.deleteProgram(program);
     };
-  }, [on, kind, form, tier, plan, still, epoch]);
+  }, [on, go, kind, form, tier, plan, still, epoch]);
 
   // Soft colour is the glass kit's backdrop: three pools of the theme's own colours, fainter on a dark theme.
   useEffect(() => {

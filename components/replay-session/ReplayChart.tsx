@@ -83,7 +83,9 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
   const sessionKey = useRef('');
   useEffect(() => {
     const keys = new Set<string>();
-    for (const b of bars) keys.add(new Date(b.t + shiftOf(b.t)).toISOString().slice(0, 10));
+    // A date is written once a day, not once a bar.
+    let day = NaN;
+    for (const b of bars) { const at = b.t + shiftOf(b.t), d = Math.floor(at / 86_400_000); if (d !== day) { day = d; keys.add(new Date(at).toISOString().slice(0, 10)); } }
     dayKeys.current = [...keys].sort();
     sessionKey.current = new Date(sessionOpen + shiftOf(sessionOpen)).toISOString().slice(0, 10);
   }, [bars, sessionOpen]);

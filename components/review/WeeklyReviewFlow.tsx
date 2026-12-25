@@ -1,4 +1,5 @@
 'use client';
+import { navigate } from '@/lib/nav';
 import { GlassStrip } from '@/components/glass/GlassStrip';
 import { BarButton } from '@/components/ui/BarButton';
 
@@ -74,7 +75,7 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
   const shift = (delta: number) => {
     const d = new Date(`${week}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + delta * 7);
-    window.location.href = `/review?week=${d.toISOString().slice(0, 10)}`;
+    navigate(`/review?week=${d.toISOString().slice(0, 10)}`);
   };
 
   // The header's actions, once: in the title bar (side rail) or in the page's own header row.
@@ -83,7 +84,7 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
           <WeekViews week={week} on="trades" />
           <BarButton kind="icon" title="The week before" onClick={() => shift(-1)}>←</BarButton>
           <BarButton kind="icon" title="The week after" onClick={() => shift(1)}>→</BarButton>
-          <BarButton kind="action" onClick={() => { window.location.href = '/'; }}>Close</BarButton>
+          <BarButton kind="action" onClick={() => { navigate('/'); }}>Close</BarButton>
         </GlassStrip>
   </>);
   return (
