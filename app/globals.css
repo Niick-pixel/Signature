@@ -1881,7 +1881,8 @@ html[data-glass='liquid']:not([data-power~='flight']) .lg[data-glass-drop], html
 html[data-glass='liquid'] .lg.lg-sheet[data-lg-quiet] { --lg-lens: blur(18px) saturate(1.4) !important; }
 /* What pulses on the page holds still under an open window. */
 /* The Today panel stays behind New trade, a few pixels wider than it: not its scroll bar beside the window. */
-html[data-under-window] [data-today='open'] * { scrollbar-color: transparent transparent; }
+/* (Its one box that scrolls, by name: said of everything in it, the whole app was styled again as a window came and went.) */
+html[data-under-window] [data-today='open'] .overflow-y-auto { scrollbar-color: transparent transparent; }
 html[data-under-window] :is([data-titlebar-space] + *, header) :is(.checkin-ping, .need-pulse) { animation-play-state: paused; }
 /* Bigger than the screen: no frost in flight (lib/glass/dropPlayer, flyClear). */
 html[data-glass='liquid']:not([data-power~='flight']) .lg[data-glass-drop][data-fly-clear] { --lg-lens: none !important; --lg-fill: color-mix(in srgb, var(--bg-raised) 72%, transparent); }
