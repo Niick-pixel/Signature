@@ -186,7 +186,7 @@ function ProcessCard() {
         </div>
         {/* The last four weeks, ring by ring: which habit holds and which one slips. */}
         <div className="mt-2 border-t pt-2" style={{ borderColor: 'var(--glass-stroke)' }} data-dash-ring-rates>
-          <div className="mb-1 flex items-baseline justify-between text-[10px]" style={faint}>
+          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 text-[10px]" style={faint}>
             <span className="uppercase tracking-[0.08em]">Last 4 weeks</span>
             <span className="tabular-nums">{closedDays} of {recent.length} trading day{recent.length === 1 ? '' : 's'} closed</span>
           </div>

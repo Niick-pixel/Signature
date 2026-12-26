@@ -243,6 +243,18 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
       <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-28 pt-4">
         {/* Today against your limits, as on the board: information, never a lock. */}
         <div className="mb-2 flex justify-center empty:hidden"><RiskBanner trades={realTrades} /></div>
+        {!inTitle && onTrades && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-[22px] font-semibold tracking-tight">Trades</h1>
+            <div className="flex items-center gap-2">
+              <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search  /" aria-label="Search trades" data-library-search
+                onKeyDown={(e) => { if (e.key === 'Escape') { setQ(''); search.current?.blur(); } if (e.key === 'Enter' && order[0]) setOpenId(order[0].id); }}
+                className="w-44 rounded-full border px-3 py-1 text-[12px] outline-none focus:w-60"
+                style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)', transition: 'width 160ms ease' }} />
+              {discuss}
+            </div>
+          </div>
+        )}
         {/* One bar: the view, the grouping, the filters, the search. */}
         <div className="flex flex-wrap items-center gap-2" data-library-bar>
           <Pick label="Account" value={filters.account} options={['All', ...ACCOUNT_VALUES] as const} labelFor={(a) => (a === 'All' ? 'All accounts' : accountLabel(a))}
@@ -261,21 +273,14 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
           </div>
           <Pick label="Grade" value={String(filters.minGrade)} options={['0', '50', '60', '70', '80', '90'] as const}
             labelFor={(g) => (g === '0' ? 'Any grade' : `${gradeLetter(Number(g))} or better`)} onChange={(g) => setFilters({ ...filters, minGrade: Number(g) })} data="grade" />
-          <label className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-dim)' }}>
+          <label className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text)' }}>
             From <input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="From"
               className="rounded-[9px] border bg-transparent px-1.5 py-0.5 text-[11px] outline-none" style={{ borderColor: 'var(--glass-stroke)', color: filters.from ? 'var(--text)' : 'var(--text-faint)' }} />
             to <input type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} aria-label="To"
               className="rounded-[9px] border bg-transparent px-1.5 py-0.5 text-[11px] outline-none" style={{ borderColor: 'var(--glass-stroke)', color: filters.to ? 'var(--text)' : 'var(--text-faint)' }} />
           </label>
-          {!inTitle && (
-  <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search  /" aria-label="Search trades" data-library-search
-            onKeyDown={(e) => { if (e.key === 'Escape') { setQ(''); search.current?.blur(); } if (e.key === 'Enter' && order[0]) setOpenId(order[0].id); }}
-            className="ml-auto w-44 rounded-full border px-3 py-1 text-[12px] outline-none focus:w-60"
-            style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)', transition: 'width 160ms ease' }} />
-          )}
-          {!inTitle && onTrades && discuss}
         </div>
-        <div className="mt-2 flex items-center gap-3 text-[11.5px]" style={{ color: 'var(--text-dim)' }}>
+        <div className="mt-2 flex items-center gap-3 text-[11.5px]" style={{ color: 'var(--text)' }}>
           <span data-library-count>{visible.length} of {trades.filter((t) => !t.deleted_at).length} trades · {groups.length} group{groups.length === 1 ? '' : 's'}</span>
           {active && <button type="button" className="underline underline-offset-2" onClick={() => { setQ(''); setFilters({ ...EMPTY_FILTERS, account: filters.account }); }} data-library-clear>Clear filters</button>}
           {groups.length > 1 && (
@@ -327,19 +332,18 @@ const unfinishedTrade = (t: Trade) => Boolean(t.decided_at && !t.outcome_at);
  */
 function Unfinished({ trades, onDelete }: { trades: Trade[]; onDelete: (t: Trade) => void }) {
   return (
-    <section className="mt-5 rounded-[calc(18px*var(--rk))] border p-3" data-library-unfinished
-      style={{ borderColor: 'rgb(var(--accent) / 0.35)', background: 'rgb(var(--accent) / 0.04)' }}>
+    <section className="glass lg-card mt-5 rounded-[calc(18px*var(--rk))] p-3" data-library-unfinished>
       <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
         <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'rgb(var(--accent))' }}>
           Unfinished · {trades.length}
         </h2>
-        <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>Outcome not written yet — they count nowhere until it is.</span>
+        <span className="text-[11px]" style={{ color: 'var(--text-dim)' }}>Outcome not written yet — they count nowhere until it is.</span>
       </div>
       {/* Wide windows: two or three columns of rows, so a row is not a long gap between its facts and its buttons. */}
       <ul className="grid gap-x-6 lg:grid-cols-2 min-[1700px]:grid-cols-3">
         {trades.map((t) => (
           <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-1 py-2 text-[12.5px]" style={{ borderColor: 'var(--glass-stroke)' }} data-unfinished-row={t.id}>
-            <span className="tabular-nums" style={{ color: 'var(--text-faint)' }}>{tradeDay(t, { month: 'short', day: 'numeric' })} {t.date.slice(11, 16)}</span>
+            <span className="tabular-nums" style={{ color: 'var(--text-dim)' }}>{tradeDay(t, { month: 'short', day: 'numeric' })} {t.date.slice(11, 16)}</span>
             <span className="font-medium">{t.instrument} {t.direction}</span>
             <span style={{ color: 'var(--text-dim)' }}>{t.copies?.length ? `${accountLabel(t.account)} + ${t.copies.length}` : accountLabel(t.account)}</span>
             <span style={{ color: 'var(--text-dim)' }}>{t.decision ? DECISION_LABEL[t.decision as Decision] : '—'}</span>
@@ -423,7 +427,7 @@ function Pick<T extends string>({ label, value, options, labelFor, onChange, dat
 }) {
   return (
     <div className="flex items-center gap-1.5 text-[11.5px]" data-library-pick={data}>
-      <span style={{ color: 'var(--text-dim)' }}>{label}</span>
+      <span style={{ color: 'var(--text)' }}>{label}</span>
       <div className="min-w-[8.5rem]">
         <Select compact value={value} options={options} labelFor={labelFor} onChange={onChange} />
       </div>

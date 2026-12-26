@@ -1,4 +1,5 @@
 'use client';
+import { useCardClass } from '@/components/ui/Embedded';
 import { Choice } from '@/components/ui/Select';
 import { signed } from '@/lib/signed';
 import { localToNy, nyToLocal } from '@/lib/localTime';
@@ -118,8 +119,9 @@ export function AnalyticsView({ initialTab, embed = false }: { initialTab: Analy
 /* ───────────── shared bits ───────────── */
 
 function Card({ title, note, children, className = '' }: { title?: string; note?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  const card = useCardClass();
   return (
-    <section className={`glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4 ${className}`} data-card>
+    <section className={`${card} rounded-[calc(20px*var(--rk))] px-5 py-4 ${className}`} data-card>
       {title && <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</h2>
         {note && <span className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{note}</span>}

@@ -60,12 +60,11 @@ export function PropAccountView({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="mt-5 flex gap-1 overflow-x-auto border-b" style={{ borderColor: 'var(--glass-stroke)' }} role="tablist">
+      <div className="bar-seg mt-5 w-fit max-w-full overflow-x-auto" role="tablist">
         {TABS.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} data-prop-tab={t}
-            className="relative px-3 pb-2 pt-1 text-[12.5px] font-medium" style={{ color: tab === t ? 'var(--text)' : 'var(--text-faint)' }}>
+          <button key={t} type="button" role="tab" aria-selected={tab === t} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)} data-prop-tab={t}
+            className="bar-seg-opt">
             {TAB_LABEL[t]}
-            {tab === t && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
           </button>
         ))}
       </div>

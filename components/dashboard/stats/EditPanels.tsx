@@ -157,7 +157,7 @@ export function Gallery({ open, onClose, widgets, previews, onAdd, onDragStart }
                     <span className="shrink-0 text-[10.5px] tabular-nums" style={{ color: 'var(--text-faint)' }}>{CATEGORY_LABEL[w.category]} · {w.sizes.join(' ')}</span>
                   </div>
                   {/* A live preview from your own trades, drawn small. */}
-                  <div className="pointer-events-none mt-1.5 overflow-hidden rounded-[10px] p-2" style={{ background: 'var(--bg-raised)', height: size === 'S' || size === 'M' || size === 'W' ? 96 : 150 }} aria-hidden>
+                  <div className="pointer-events-none mt-1.5 overflow-hidden rounded-[10px] p-2" style={{ background: 'var(--bg-raised)', height: size === 'S' ? 128 : size === 'M' || size === 'W' ? 96 : 150 }} aria-hidden>
                     {p ? <OnView since={since}><WidgetBody vm={p.vm} size={size} cfg={{}} /></OnView> : <div className="h-full animate-pulse rounded-[8px]" style={{ background: 'var(--glass-fill)' }} />}
                   </div>
                 </div>

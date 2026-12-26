@@ -106,7 +106,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
         </p>
       </header>
         } />
-      {pages}
+      <div className="pt-2 empty:hidden">{pages}</div>
       {/* What to do next, under the title bar when the title moved up into it. */}
       {merged && active && <p className="max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }} data-path-next>Next: {active.nextAction}</p>}
 

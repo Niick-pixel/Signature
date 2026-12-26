@@ -279,7 +279,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
         {p.pinned && <span className="shrink-0 text-[10px]" title="Pinned">★</span>}
       </span>
       <span className="mt-0.5 block truncate text-[11px]" style={{ color: 'var(--text-faint)' }}>
-        {p.day}{p.snippet ? ` · ${p.snippet.slice(0, 44)}` : ''}
+        {dayWords(p.day)}{p.snippet ? ` · ${p.snippet.slice(0, 44)}` : ''}
       </span>
     </button>
   );
@@ -293,9 +293,9 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
       <WeekReviewButton />
       {discuss}
       {/* As wide as the writing tools are: where they do not fit beside the buttons they go to the next row, not over them. */}
-      <div ref={setTools} className="order-last flex max-w-full grow justify-center min-[1600px]:order-none" />
+      <div ref={setTools} className="order-last flex max-w-full grow min-[1600px]:order-none min-[1600px]:justify-center" />
       {open && (
-        <div className="ml-auto flex items-center gap-1.5 min-[1600px]:ml-0">
+        <div className="flex items-center gap-1.5">
           <BarButton kind="icon" on={open.pinned} onClick={() => patch(open.id, { pinned: !open.pinned })}
             title={open.pinned ? 'Unpin from the top of the spine' : 'Pin to the top of the spine'}
             aria-label={open.pinned ? 'Unpin this page' : 'Pin this page'}>{open.pinned ? '★' : '☆'}</BarButton>
@@ -304,7 +304,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
         </div>
       )}
     </GlassStrip>
-    <div className="grid min-h-0 gap-5 lg:flex-1 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="grid min-h-0 gap-5 lg:flex-1 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
       {/* ------------------------------------------------------------ spine */}
       {/*
         Both columns are the window's height from the first page, not grown
@@ -540,7 +540,7 @@ function PageSide({ page, trades, onInsert }: { page: JournalPage; trades: numbe
     <aside className="flex shrink-0 flex-col gap-4 lg:w-[17rem] lg:overflow-y-auto lg:border-l lg:pl-5" style={{ borderColor: 'var(--glass-stroke)' }} data-page-side>
       <div>
         <div className={label} style={{ color: 'var(--text-faint)' }}>Write about</div>
-        <div data-groove className="mt-2 flex flex-wrap gap-1" role="tablist">
+        <div data-groove className="mt-2 grid grid-cols-2 gap-1" role="tablist">
           {Object.keys(PROMPTS).map((g) => (
             <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setGroup(g)}
               className="ui-chip"
@@ -617,4 +617,9 @@ function RingNote({ day }: { day: string }) {
       {off ? (r.holiday ? `${r.holiday}: outside the rings` : 'Weekend: outside the rings') : r.rings.review === 'done' ? '✓ Closes this day’s Journal ring' : 'Counts once saved'}
     </span>
   );
+}
+
+/** A page's day in the list: "Dec 21", with its year once that is not this one. */
+function dayWords(day: string): string {
+  return new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: day.slice(0, 4) === localDay().slice(0, 4) ? undefined : 'numeric' });
 }

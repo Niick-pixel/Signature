@@ -137,7 +137,7 @@ export function StudyRoom() {
           ) : (
             <button type="button" onClick={() => startTimer(null, 'Studying')} className="bar-ctl" data-bar="primary">Start timer</button>
           )}
-          <button type="button" onClick={() => openFocus(selected)} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ST}>Close the door</button>
+          <BarButton kind="window" onClick={() => openFocus(selected)}>Close the door</BarButton>
         </div>
       </div>
         } />

@@ -26,7 +26,7 @@ export function useAnalyticsWorld(): { world: World; fixed: HubScopeValue | null
 export function HubScopeNote({ scope }: { scope: HubScopeValue }) {
   const label = { real: 'Real accounts', backtest: 'Backtests', all: 'Real and backtests' }[scope.world];
   return (
-    <span className="max-w-[22rem] truncate text-[11px]" style={{ color: 'var(--text-faint)' }} title={scope.note ?? undefined} data-hub-scope-note>
+    <span className="max-w-[22rem] truncate text-[11px]" style={{ color: 'var(--text-dim)' }} title={scope.note ?? undefined} data-hub-scope-note>
       {label}{scope.note ? ` · ${scope.note}` : ''}
     </span>
   );

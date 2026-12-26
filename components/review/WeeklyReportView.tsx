@@ -77,11 +77,11 @@ export function WeeklyReportView({ report: w, note, noTrade = [], reviewedIds, t
   const plannedOf = w.plan.in + w.plan.off;
   const head = (
     <GlassStrip className="mr-[3px] flex items-center gap-1.5" data-noprint="">
-      <WeekViews week={w.monday} on="report" />
-      <Link href={`/review/week?week=${addDays(w.monday, -7)}`} className="bar-ctl" data-bar="icon" aria-label="Previous week" title="Previous week">‹</Link>
-      {!thisWeek && <Link href={`/review/week?week=${addDays(w.monday, 7)}`} className="bar-ctl" data-bar="icon" aria-label="Next week" title="Next week">›</Link>}
+      <Link href={`/review/week?week=${addDays(w.monday, -7)}`} className="bar-ctl" data-bar="icon" aria-label="Previous week" title="Previous week">←</Link>
+      {!thisWeek && <Link href={`/review/week?week=${addDays(w.monday, 7)}`} className="bar-ctl" data-bar="icon" aria-label="Next week" title="Next week">→</Link>}
       <CopyWeekForDiscussion week={w.monday} note={text} />
       <BarButton kind="window" onClick={() => void savePdf()} data-report-pdf>Save as PDF</BarButton>
+      <WeekViews week={w.monday} on="report" />
     </GlassStrip>
   );
 

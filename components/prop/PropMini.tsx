@@ -32,10 +32,10 @@ export function PropMini({ empty, frame = (l) => l, detail = false }: { empty?: 
               </div>
               <ul className="mt-1.5 space-y-1.5">
                 {s.rules.filter((r) => r.key !== 'payout' || a.phase === 'funded').map((r) => (
-                  <li key={r.key} data-prop-rule={r.key}>
+                  <li key={r.key} data-prop-rule={r.key} title={r.label}>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[10.5px]">
-                      <span style={{ color: 'var(--text-dim)' }}>{r.label}</span>
-                      <span className="shrink-0 tabular-nums" style={{ color: STATE_COLOR[r.state] }} data-money="">{r.key === 'drawdown' ? (s.breachedOn ? 'breached' : `${usd(s.room)} room`) : r.key === 'target' && r.progress != null ? `${Math.round(r.progress * 100)}%` : r.key === 'days' ? r.text : r.state === 'ok' ? 'ok' : r.state === 'pending' ? 'not yet' : r.state === 'warn' ? 'close' : 'broken'}</span>
+                      <span style={{ color: 'var(--text-dim)' }}>{r.key === 'drawdown' ? 'Drawdown' : r.key === 'contracts' ? `Max ${a.max_contracts} contracts` : r.label}</span>
+                      <span className="shrink-0 tabular-nums" style={{ color: r.state === 'ok' ? 'var(--text)' : STATE_COLOR[r.state] }} data-money="">{r.key === 'drawdown' ? (s.breachedOn ? 'breached' : `${usd(s.room)} room`) : r.key === 'target' && r.progress != null ? `${Math.round(r.progress * 100)}%` : r.key === 'days' ? r.text : r.state === 'ok' ? 'ok' : r.state === 'pending' ? 'not yet' : r.state === 'warn' ? 'close' : 'broken'}</span>
                     </div>
                     {r.progress != null && <div className="mt-0.5"><Bar value={r.progress} color={STATE_COLOR[r.state]} height={3} /></div>}
                   </li>

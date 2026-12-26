@@ -12,7 +12,7 @@ export default function ReplayPage() {
   return (
     <div className="flex h-dvh flex-col">
       <TitleBarSpace />
-      <div className="signature-enter flex min-h-0 flex-1 flex-col px-4 pb-4 pt-2">
+      <div className="signature-enter flex min-h-0 flex-1 flex-col max-w-[var(--page-wide)] px-6 pb-4 pt-2">
         <InTitleBar
           merged={<MergedHeader title={<>Replay</>} sub={<>Blind sessions on your Replay data · no date until the end</>} data="replay" />}
           inline={<h1 className="mb-2 text-[22px] font-semibold tracking-tight">Replay</h1>}

@@ -5,6 +5,7 @@
  * sparkline; at M it adds its chart. A flaw at M is its chart and the drill;
  * at L, the whole card. Never the same layout scaled.
  */
+import { Embedded } from '@/components/ui/Embedded';
 import { RecentForm } from '@/components/stats/RecentForm';
 import { ReportsView } from '@/components/reports/ReportsView';
 import { AnalyticsView } from '@/components/analytics/AnalyticsView';
@@ -485,8 +486,8 @@ function Custom({ view, data }: { view: string; data: any }) {
     case 'anatomy': return <ScrollBox className="h-full"><AnatomyExplorer {...data} /></ScrollBox>;
     case 'similar': return <ScrollBox className="h-full"><SimilarLookup {...data} /></ScrollBox>;
     // The old Reports and Analytics pages, one tab each, as widgets: each reads its own data.
-    case 'report': return <ScrollBox className="h-full"><ReportsView initialTab={data.tab} embed /></ScrollBox>;
-    case 'analytics': return <ScrollBox className="h-full"><AnalyticsView initialTab={data.tab} embed /></ScrollBox>;
+    case 'report': return <ScrollBox className="h-full"><Embedded.Provider value><ReportsView initialTab={data.tab} embed /></Embedded.Provider></ScrollBox>;
+    case 'analytics': return <ScrollBox className="h-full"><Embedded.Provider value><AnalyticsView initialTab={data.tab} embed /></Embedded.Provider></ScrollBox>;
     case 'health': return (
       <ScrollBox className="h-full">
         <HealthPanel {...data} rates={hitRates(data.claims)} base={DEFAULT_THRESHOLDS} labelOf={(f: string) => fieldDef(f)?.label ?? f} />

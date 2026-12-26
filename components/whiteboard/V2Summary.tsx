@@ -175,7 +175,7 @@ export function V2Summary({ trade, plan, onChanged, words = true, split = false,
           <Row label="Decision" value={DECISION_LABEL[decision]} tone={taken ? undefined : 'var(--text-dim)'} />
           <Row label="Time" value={<>{trade.decision_seconds ?? '—'}s{trade.decision_limit ? ` of ${trade.decision_limit}s` : ' · untimed'}{over ? ' · over the limit' : ''}</>}
             tone={over ? 'rgb(var(--amber))' : undefined} />
-          <Row label="Direction" value={trade.direction} tone={`rgb(${trade.direction === 'Long' ? WIN : LOSS})`} />
+          <Row label="Direction" value={trade.direction} />
           {!own && <Row label="Scenario" value={scen ? SCENARIO_LABEL[scen] : null} />}
           {day && <Row label="Replay day" value={`Day ${day.sequence} · ${day.replay_date}${day.amended_at ? ' · amended' : ''}`} />}
           {planned && <p className="pb-1 text-right text-[11px]" style={faint} data-v2-planned>Planned: {scenarioLine(planned)}</p>}

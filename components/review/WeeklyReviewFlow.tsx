@@ -81,10 +81,10 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
   // The header's actions, once: in the title bar (side rail) or in the page's own header row.
   const headActions = (<>
         <GlassStrip className="mr-[3px] flex shrink-0 items-center gap-2">
-          <WeekViews week={week} on="trades" />
           <BarButton kind="icon" title="The week before" onClick={() => shift(-1)}>←</BarButton>
           <BarButton kind="icon" title="The week after" onClick={() => shift(1)}>→</BarButton>
           <BarButton kind="action" onClick={() => { navigate('/'); }}>Close</BarButton>
+          <WeekViews week={week} on="trades" />
         </GlassStrip>
   </>);
   return (

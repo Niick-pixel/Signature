@@ -55,9 +55,9 @@ export function phaseLabel(a: Pick<PropAccount, 'journal_account' | 'phase'>, lo
   if (isDemoEval(a)) return long ? 'Demo evaluation' : 'Demo eval';
   return long ? 'Evaluation' : 'Eval';
 }
-/** Its chip colour: funded green, a demo the backtest blue (practice), a paid evaluation plain. */
+/** Its chip colour: a demo the backtest blue (practice), the rest plain: green is for money. */
 export const phaseTone = (a: Pick<PropAccount, 'journal_account' | 'phase'>): string | undefined =>
-  a.phase === 'funded' ? 'rgb(var(--outcome-win))' : isDemoEval(a) ? 'rgb(var(--series-a))' : undefined;
+  isDemoEval(a) ? 'rgb(var(--series-a))' : undefined;
 
 /* ───────────────────────── presets ───────────────────────── */
 

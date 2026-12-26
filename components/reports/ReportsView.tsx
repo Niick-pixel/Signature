@@ -1,5 +1,6 @@
 'use client';
 
+import { useCardClass } from '@/components/ui/Embedded';
 import { signed } from '@/lib/signed';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { HubScope, HubScopeNote } from '@/components/analytics/HubScope';
@@ -94,8 +95,9 @@ export function ReportsView({ initialTab, embed = false }: { initialTab: Tab; em
 /* ───────────── bits ───────────── */
 
 function Card({ title, help, right, children }: { title?: string; help?: string; right?: React.ReactNode; children: React.ReactNode }) {
+  const card = useCardClass();
   return (
-    <section className="glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4" data-card>
+    <section className={`${card} rounded-[calc(20px*var(--rk))] px-5 py-4`} data-card>
       {title && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}{help && <Help>{help}</Help>}</h2>
         {right}

@@ -61,12 +61,12 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
   // The header's actions, once: in the title bar (side rail) or in the page's own header row.
   const headActions = (<>
         <GlassStrip className="mr-[3px] flex items-center gap-1.5 text-[12px]">
-          <WeekViews week={monday} on="process" />
-          <NavButton onClick={() => setMonday(addDays(monday, -7))} label="Previous week">‹</NavButton>
+          <NavButton onClick={() => setMonday(addDays(monday, -7))} label="Previous week">←</NavButton>
           <span className="min-w-[9.5rem] text-center font-medium tabular-nums" data-consistency-week={monday}>
             {monday === thisWeek ? 'This week' : `${fmt(monday)} – ${fmt(addDays(monday, 4))}`}
           </span>
-          <NavButton onClick={() => setMonday(addDays(monday, 7))} label="Next week" disabled={monday >= thisWeek}>›</NavButton>
+          <NavButton onClick={() => setMonday(addDays(monday, 7))} label="Next week" disabled={monday >= thisWeek}>→</NavButton>
+          <WeekViews week={monday} on="process" />
         </GlassStrip>
   </>);
   return (
@@ -211,9 +211,9 @@ function ProcessMonth({ today, breaks }: { today: string; breaks: Break[] }) {
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>Process calendar</span>
         <div className="flex items-center gap-1.5 text-[12px]">
           <span className="mr-2 text-[11px] tabular-nums" style={{ color: 'var(--text-faint)' }}>{days ? `${closed} of ${trading} trading days closed` : ''}</span>
-          <NavButton onClick={() => shift(-1)} label="Previous month">‹</NavButton>
+          <NavButton onClick={() => shift(-1)} label="Previous month">←</NavButton>
           <span className="min-w-[7.5rem] text-center font-medium">{MONTHS[Number(month.slice(5)) - 1]} {month.slice(0, 4)}</span>
-          <NavButton onClick={() => shift(1)} label="Next month" disabled={month >= today.slice(0, 7)}>›</NavButton>
+          <NavButton onClick={() => shift(1)} label="Next month" disabled={month >= today.slice(0, 7)}>→</NavButton>
         </div>
       </div>
       <SwapIn k={month}><div className="grid grid-cols-7 gap-1.5 text-center text-[10.5px]" style={{ color: 'var(--text-faint)' }}>

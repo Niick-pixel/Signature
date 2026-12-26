@@ -48,7 +48,7 @@ export function PropHub() {
         } />
 
       {data && (
-        <div className="mt-5 grid grid-cols-3 gap-3" data-prop-ledger>
+        <div className="mt-5 grid grid-cols-3 gap-4" data-prop-ledger>
           <Ledger label="Spent on firms" value={usd(data.ledger.spent)} hint="Every eval, reset, activation and fee logged (Costs, or the Path)." />
           <Ledger label="Paid to you" value={usd(data.ledger.received)} hint="Payouts marked paid, after the split." color={data.ledger.received > 0 ? 'rgb(var(--outcome-win))' : undefined} />
           <Ledger label="Net" value={usd(data.ledger.net, true)} color={tone(data.ledger.net)} hint="Paid to you minus spent." />

@@ -180,10 +180,10 @@ function Recent({ d, money, openIn }: { d: DashboardData; money: boolean; openIn
         <li key={t.id} className="flex min-h-[1.9rem] w-full flex-1 border-t first:border-t-0" style={{ borderColor: 'var(--glass-stroke)', maxHeight: '3.4rem' }}>
           <button type="button" className="flex w-full items-center justify-between gap-3 py-1 text-left text-[12px] hover:opacity-80"
             onClick={() => openTrade(t.id, openIn)}
-            title="Open on the board">
+            title={`Open on the board · ${t.account.replace(' (FX Replay)', '')}`}>
             <span className="min-w-0 truncate">
               <b className="font-medium">{t.setup} {t.direction}</b>
-              <span style={{ color: 'var(--text-faint)' }}> · {new Date(`${t.day}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · {t.account.replace(' (FX Replay)', '')}</span>
+              <span style={{ color: 'var(--text-faint)' }}> · {new Date(`${t.day}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
             </span>
             <span className="shrink-0 font-semibold tabular-nums" style={{ color: tone(t.r) }} data-money={money && t.money != null ? '' : undefined}>
               {money && t.money != null ? usd(t.money) : rr(t.r)}

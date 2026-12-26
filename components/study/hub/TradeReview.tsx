@@ -101,7 +101,7 @@ export function TradeReview() {
           <div className="mt-3 flex flex-wrap gap-1.5" data-review-rows>
             {t.singular_gap != null && <span className="rounded-full border px-2 py-0.5 text-[11px]" style={{ borderColor: 'var(--glass-stroke)', ...dim }}>Gate: {t.singular_gap ? 'one gap' : 'more than one'}</span>}
             {ROWS.map(([k, l]) => typeof t[k] === 'number' && (
-              <span key={k} className="rounded-full border px-2 py-0.5 text-[11px] tabular-nums" style={{ borderColor: 'var(--glass-stroke)', color: (t[k] as number) === 2 ? 'rgb(var(--outcome-win))' : (t[k] as number) === 0 ? 'rgb(var(--outcome-loss))' : 'var(--text)' }}>{l} {t[k]}</span>
+              <span key={k} className="rounded-full border px-2 py-0.5 text-[11px] tabular-nums" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text)' }}>{l} {t[k]}</span>
             ))}
           </div>
         )}
@@ -142,7 +142,7 @@ export function TradeReview() {
             {before.map((q) => <Ask key={q.id} q={q} value={given[q.id]} locked={Boolean(done)} onPick={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} then={q.id === 'grade' ? t.grade_letter : null} />)}
             {!showResult && (
               <motion.button type="button" whileTap={press} transition={spring} disabled={!beforeDone} onClick={() => setRevealed(true)} data-review-reveal
-                className="ui-btn ui-raw w-full disabled:opacity-40" data-variant="primary" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
+                className="ui-btn ui-raw disabled:opacity-40" data-variant="primary" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
                 Show the result
               </motion.button>
             )}
