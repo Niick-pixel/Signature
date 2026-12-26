@@ -32,6 +32,8 @@ const BRIEFLY = 60;
 const FRESH = 1500;
 /** The kit's numbers for a window (kitSurface, kitRole). */
 export const WINDOW_LENS = { depth: 46, bezel: 38, blur: 18 } as const;
+/** Under this (px, its shorter side) a shape has a rim in proportion: a button on its way to being a window. */
+const SMALL = 240;
 const IOR = 1.5, FRINGE = 0.06, SATURATE = 1.4;
 
 const bridge = () => (typeof window === 'undefined' ? undefined : window.signature?.pagePicture);
@@ -78,22 +80,22 @@ function take(key: string): Promise<PagePicture | null> {
 const VERTEX = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 /* The kit's bend (lib/glass/kit/glass.js, bendMap), worked out per pixel instead of read from a map. */
 const FRAGMENT = `precision highp float;
-uniform sampler2D sharp,soft;uniform vec2 wh,view,px,at;uniform vec4 wash;uniform float rad;
+uniform sampler2D sharp,soft;uniform vec2 wh,view,px,at;uniform vec4 wash,skin;uniform float rad;
 float edge(vec2 p){vec2 q=abs(p-wh/2.)-wh/2.+rad;return length(max(q,0.))+min(max(q.x,q.y),0.)-rad;}
 float ht(float u){return pow(1.-pow(1.-u,4.),.25);}
 vec2 on(vec2 p){return (at+p)/view;}
 vec3 near(vec2 p){return .25*(texture2D(sharp,on(p+vec2(-.4,-.4))).bgr+texture2D(sharp,on(p+vec2(.4,-.4))).bgr+texture2D(sharp,on(p+vec2(-.4,.4))).bgr+texture2D(sharp,on(p+vec2(.4,.4))).bgr);}
 void main(){
-vec2 p=vec2(gl_FragCoord.x,px.y-gl_FragCoord.y)*wh/px;float d=-edge(p);vec3 c=texture2D(soft,on(p)).rgb;
-if(d<${WINDOW_LENS.bezel}.){
-float u=max(.004,d/${WINDOW_LENS.bezel}.),t=clamp((u-.5)/.5,0.,1.),rim=1.-t*t*(3.-2.*t);
-float s=(ht(min(1.,u+.004))-ht(u-.004))/.008*(${WINDOW_LENS.depth}./${WINDOW_LENS.bezel}.),a=atan(s),b=asin(sin(a)/${IOR}),push=(ht(u)+.35)*${WINDOW_LENS.depth}.*tan(a-b);
+vec2 p=vec2(gl_FragCoord.x,px.y-gl_FragCoord.y)*wh/px;float d=-edge(p),k=min(1.,min(wh.x,wh.y)/${SMALL}.);vec3 c=texture2D(soft,on(p)).rgb;
+if(d<${WINDOW_LENS.bezel}.*k){
+float u=max(.004,d/(${WINDOW_LENS.bezel}.*k)),t=clamp((u-.5)/.5,0.,1.),rim=1.-t*t*(3.-2.*t);
+float s=(ht(min(1.,u+.004))-ht(u-.004))/.008*(${WINDOW_LENS.depth}./${WINDOW_LENS.bezel}.),a=atan(s),b=asin(sin(a)/${IOR}),push=(ht(u)+.35)*${WINDOW_LENS.depth}.*k*tan(a-b);
 vec2 n=vec2(edge(p+vec2(1.,0.))-edge(p-vec2(1.,0.)),edge(p+vec2(0.,1.))-edge(p-vec2(0.,1.)));n/=max(length(n),1e-4);
 c=mix(c,vec3(near(p-n*push*${1 - FRINGE}).r,near(p-n*push).g,near(p-n*push*${1 + FRINGE}).b),rim);}
 c=mix(c,wash.rgb,wash.a);
-float l=dot(c,vec3(.213,.715,.072));gl_FragColor=vec4(clamp(mix(vec3(l),c,${SATURATE}),0.,1.),1.);}`;
+float l=dot(c,vec3(.213,.715,.072));gl_FragColor=vec4(mix(clamp(mix(vec3(l),c,${SATURATE}),0.,1.),skin.rgb,skin.a),1.);}`;
 
-type Wash = [number, number, number, number];
+export type Wash = [number, number, number, number];
 
 /** One WebGL canvas and what it needs. Kept between openings: building it is the slow part. */
 class Painter {
@@ -120,7 +122,7 @@ class Painter {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['sharp', 'soft', 'wh', 'view', 'px', 'at', 'wash', 'rad']) this.at[n] = gl.getUniformLocation(program, n);
+    for (const n of ['sharp', 'soft', 'wh', 'view', 'px', 'at', 'wash', 'skin', 'rad']) this.at[n] = gl.getUniformLocation(program, n);
     gl.uniform1i(this.at.sharp, 0); gl.uniform1i(this.at.soft, 1);
   }
   private texture(unit: number) {
@@ -141,14 +143,15 @@ class Painter {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, soft);
     return gl.getError() === gl.NO_ERROR;
   }
-  draw(w: number, h: number, left: number, top: number, view: { w: number; h: number }, radius: number, wash: Wash) {
+  /** `size` is the canvas's own, when the window is drawn at another one on its way (it is then scaled to it). */
+  draw(w: number, h: number, left: number, top: number, view: { w: number; h: number }, radius: number, wash: Wash, size = { w, h }, skin: Wash = [0, 0, 0, 0]) {
     const { gl, canvas, at } = this;
     const dpr = window.devicePixelRatio || 1;
-    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    const pw = Math.round(size.w * dpr), ph = Math.round(size.h * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
     gl.viewport(0, 0, pw, ph);
     gl.uniform2f(at.wh, w, h); gl.uniform2f(at.px, pw, ph); gl.uniform2f(at.view, view.w, view.h); gl.uniform2f(at.at, left, top);
-    gl.uniform4f(at.wash, ...wash); gl.uniform1f(at.rad, Math.min(radius, w / 2, h / 2));
+    gl.uniform4f(at.wash, ...wash); gl.uniform4f(at.skin, ...skin); gl.uniform1f(at.rad, Math.min(radius, w / 2, h / 2));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   /** Draws once with nothing in it: the graphics card finishes building the shader only at its first drawing, which would land on the first window opened. */
@@ -193,7 +196,7 @@ export function layOver(under: Wash, over: Wash): Wash {
   const mix = (i: 0 | 1 | 2) => (over[i] * over[3] + under[i] * under[3] * (1 - over[3])) / a;
   return [mix(0), mix(1), mix(2), a];
 }
-function colourOf(css: string): Wash {
+export function colourOf(css: string): Wash {
   const c = document.createElement('canvas'); c.width = c.height = 1;
   const g = c.getContext('2d')!; g.fillStyle = 'transparent'; g.fillStyle = css; g.fillRect(0, 0, 1, 1);
   const d = g.getImageData(0, 0, 1, 1).data;
@@ -314,6 +317,12 @@ export function fitPicture(el: HTMLElement, radius: number) {
   const at = placeOf(el);
   p.radius = radius;
   aim(el, p, at.left, at.top);
+}
+
+/** On its way, at this size and place: its rim is bent for that size, not for the one it will have. `skin` is the colour laid over it. */
+export function bendAt(el: HTMLElement, at: { x: number; y: number; w: number; h: number; r: number }, skin: Wash) {
+  const p = shown.get(el);
+  if (p) p.painter.draw(at.w, at.h, at.x - at.w / 2, at.y - at.h / 2, p.view, at.r, p.wash, { w: el.offsetWidth, h: el.offsetHeight }, skin);
 }
 
 /** It has landed: its place is exact now. */

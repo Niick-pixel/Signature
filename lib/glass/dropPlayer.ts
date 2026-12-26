@@ -8,7 +8,8 @@
 import { carries, timeRun } from './power';
 import { addNote, bigWindow, frameTimes, glassNow } from './perf';
 import { shortcutAllowed } from '../keys';
-import { askPicture, givePicture, pictureLayers, rimAt, settlePicture } from './windowPicture';
+import { askPicture, bendAt, colourOf, givePicture, layOver, pictureLayers, rimAt, settlePicture, type Wash } from './windowPicture';
+import { CLOSE_FOR, OPEN_FOR, buttonLeft, stretchClose, stretchOpen } from './stretch';
 import { refractionSupported } from './client';
 import { CLOSE, LONGEST, MENU, boxOf, flightSeconds, type Box, type DropMotion, type Pose } from './drop';
 import { currentTier } from './tierStore';
@@ -233,7 +234,7 @@ const RATE = 100;
   animations; if those lag a frame the shape is off by a pixel, never the motion.
 */
 /** A path through time: the window's pose at t seconds, and how long it runs. */
-interface Path { T: number; at: (t: number) => Pose }
+interface Path { T: number; at: (t: number) => Pose; /** The button that grows (lib/glass/stretch): the colour laid over its glass at a pose, drawn with it on every frame. */ skin?: { at: (p: Pose) => Wash } }
 
 function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolean, rs: Rider[], onEnd: () => void): Flight {
   const T = path.T, n = Math.max(2, Math.ceil(T * RATE));
@@ -244,6 +245,8 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   const glass = pictureLayers(panel);
   const still: Keyframe[] = [], rim: Keyframe[] = [];
   const flips: [number, boolean][] = [];
+  const fill: Keyframe[] = [];
+  const poses: Pose[] = [];
   let held: { r: Pose['r']; v: ReturnType<typeof styleOf> } | null = null;
   let wasDroplet: boolean | null = null;
   for (let i = 0; i <= n; i++) {
@@ -253,20 +256,22 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     const b = Math.max(0, Math.min(1, (offset - 0.8) / 0.2));
     if (b > 0) { const k = b * b * (3 - 2 * b); pose = { x: pose.x + (exact.x - pose.x) * k, y: pose.y + (exact.y - pose.y) * k, w: pose.w + (exact.w - pose.w) * k, h: pose.h + (exact.h - pose.h) * k, r: pose.r + (exact.r - pose.r) * k, content: pose.content + (exact.content - pose.content) * k }; }
     const v = styleOf(home, pose);
+    poses.push(pose);
+    if (path.skin) fill.push({ offset, opacity: fillShown(v.sx).toFixed(3) });
     move.push({ offset, transform: v.transform });
     // The corner is painted, at the window's full size, each time it changes: a change nobody can see (a third of a pixel) waits.
     if (!held || i === n || Math.abs((held.r / held.v.sx) * v.sx - pose.r) > 0.35 || Math.abs((held.r / held.v.sy) * v.sy - pose.r) > 0.35 || v.droplet) held = { r: pose.r, v };
     // A plain circle wherever the stretch leaves it less than a pixel off one: the graphics card cuts those itself, an oval is
     // drawn as a mask the size of the window, again each time it changes.
     const rx = held.r / held.v.sx, ry = held.r / held.v.sy, round = Math.abs(rx - ry) * Math.max(held.v.sx, held.v.sy) < 1;
-    shape.push({ offset, borderRadius: round ? `${((rx + ry) / 2).toFixed(1)}px` : held.v.borderRadius, '--lg-ix': held.v.ix, '--lg-iy': held.v.iy } as Keyframe);
+    shape.push({ offset, borderRadius: round ? `${((rx + ry) / 2).toFixed(1)}px` : held.v.borderRadius, '--lg-ix': held.v.ix, '--lg-iy': held.v.iy, ...(path.skin && { '--ground-in': pose.content.toFixed(3) }) } as Keyframe);
     kids.push({ offset, transform: v.even, opacity: pose.content.toFixed(3) });
     fade.push({ offset, opacity: pose.content.toFixed(3) });
     if (glass) {
       still.push({ offset, transform: `scale(${(1 / v.sx).toFixed(5)}, ${(1 / v.sy).toFixed(5)}) translate(${(home.x - pose.x).toFixed(2)}px, ${(home.y - pose.y).toFixed(2)}px)` });
-      rim.push({ offset, opacity: rimAt(Math.min(v.sx, v.sy)).toFixed(3) });
+      rim.push({ offset, opacity: path.skin ? 1 : rimAt(Math.min(v.sx, v.sy)).toFixed(3) });
     }
-    const drop = v.droplet;
+    const drop = v.droplet && !path.skin;
     if (drop !== wasDroplet) { flips.push([t, drop]); wasDroplet = drop; }
   }
   const opts: KeyframeAnimationOptions = { duration: T * 1000, fill: 'both', easing: 'linear' };
@@ -276,7 +281,20 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   if (glass) {
     glass.page.style.transformOrigin = `${home.x.toFixed(2)}px ${home.y.toFixed(2)}px`;
     anims.push(glass.page.animate(still, opts), glass.rim.animate(rim, opts));
+    // The window's own fill takes over from the one drawn with the glass once it is nearly there: small, it is not cut round.
+    if (path.skin) anims.push(glass.page.closest('[data-window-picture]')!.animate(fill, { ...opts, pseudoElement: '::after' }));
   }
+  // Over the title bar while it moves, or the button would be seen to grow only once it is past it. Not where the form is scrolled: it is cut off at the bar there.
+  const root = path.skin ? panel.closest<HTMLElement>('[data-capture-root]') : null;
+  if (root && root.scrollTop < 1) { root.style.setProperty('--scrollbar', `${root.offsetWidth - root.clientWidth}px`); root.dataset.over = ''; }
+  let bending = 0;
+  const { skin } = path;
+  if (skin) (function bend() {
+    const i = Math.min(1, Number(anims[0].currentTime ?? 0) / (T * 1000)) * n, a = poses[Math.floor(i)], b = poses[Math.ceil(i)], k = i % 1;
+    const now = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k, r: a.r + (b.r - a.r) * k, content: 1 };
+    bendAt(panel, now, skin.at(now));
+    bending = requestAnimationFrame(bend);
+  })();
   const timers: number[] = [];
   const timed = opening && !glass && panel.offsetWidth >= 460 && carries('flight') ? timeRun('flight', 120) : null;
   const noted = panel.offsetWidth >= 460 ? noteFlight(panel, opening) : null;
@@ -285,6 +303,7 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     if (over) return; over = true;
     timed?.(); noted?.();
     for (const id of timers) clearTimeout(id);
+    cancelAnimationFrame(bending); delete root?.dataset.over;
     for (const a of anims) a.cancel();
     onEnd();
   };
@@ -302,7 +321,7 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
  * its own middle. The window must carry data-liquid so the engine makes it glass. `opt.motion` is no longer
  * read: every panel opens the same way. Returns a stop that lands it at once.
  */
-export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { motion?: DropMotion; onFly?: () => void; pace?: number } = {}): () => void {
+export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { motion?: DropMotion; onFly?: () => void; pace?: number; stretch?: boolean } = {}): () => void {
   flying.get(panel)?.stop();
   const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 22;
   const picture = givePicture(panel, radius);
@@ -319,7 +338,7 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
   return () => stop();
 }
 
-function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu', opt: { onFly?: () => void; pace?: number }): () => void {
+function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu', opt: { onFly?: () => void; pace?: number; stretch?: boolean }): () => void {
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
   const { pick, params: own } = oneLook();
   const params = { ...own, speed: own.speed * (opt.pace ?? 1) };
@@ -327,7 +346,9 @@ function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window
   panel.dataset.motionKind = kindOfPanel(panel, kind);
   panel.style.translate = '';
   const home = homeOf(panel);
-  const path: Path = { T: openSeconds(params, home), at: (t) => openPose(button, home, t, params) };
+  const skin = opt.stretch ? skinOf(panel, origin, button, home) : null;
+  const path: Path = skin && button ? { T: OPEN_FOR, at: (t) => stretchOpen(button, home, t), skin }
+    : { T: openSeconds(params, home), at: (t) => openPose(button, home, t, params) };
   for (const c of Array.from(panel.children)) for (const a of c.getAnimations()) if (a.id === 'lg-fade') a.cancel();
   const rs = riders(panel, 'window');
   panel.dataset.lgRadius = String(home.r);
@@ -339,7 +360,7 @@ function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window
   place(panel, home, path.at(0), rs);
   panel.style.visibility = '';
   opt.onFly?.();
-  if (!(origin && 'hw' in origin)) recoil(origin as Element | null, true);
+  if (!skin && !(origin && 'hw' in origin)) recoil(origin as Element | null, true);
   const flight = run(panel, home, home, path, true, rs, () => { rest(rs); land(panel); settlePicture(panel); flying.delete(panel); });
   const stop = () => { panel.style.visibility = ''; flight.stop(); flying.delete(panel); };
   flying.set(panel, { stop });
@@ -351,14 +372,15 @@ function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window
  * opened it) or, with none, shrinks away where it is. Resolves when it is gone (hidden) — the caller
  * unmounts it then.
  */
-export function dropClose(panel: HTMLElement, origin: Element | Box | null, pace = 1): Promise<void> {
+export function dropClose(panel: HTMLElement, origin: Element | Box | null, pace = 1, stretch = false): Promise<void> {
   flying.get(panel)?.stop();
   const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
   const { params: own } = oneLook();
   const params = { ...own, speed: own.speed * pace };
   const home = homeOf(panel);
-  const T = closeSeconds(!!button, params);
-  const path: Path = { T, at: (t) => closePose(home, button, t, params) };
+  const skin = stretch ? skinOf(panel, origin, button, home) : null;
+  const T = skin ? CLOSE_FOR : closeSeconds(!!button, params);
+  const path: Path = skin && button ? { T, at: (t) => stretchClose(home, button, t), skin } : { T, at: (t) => closePose(home, button, t, params) };
   const end = path.at(T);
   const to: Box = { x: end.x, y: end.y, hw: end.w / 2, hh: end.h / 2, r: end.r };
   // The contents only fade on the way out (their own layers, so the flight never repaints them).
@@ -381,6 +403,26 @@ export function dropClose(panel: HTMLElement, origin: Element | Box | null, pace
   });
 }
 
+/** How much of the window's own fill shows at a scale of the flight. */
+const fillShown = (scale: number) => Math.max(0, Math.min(1, (scale - 0.8) / 0.18));
+/**
+ * What lies over the glass on its way (the idea is liquidGL's, by NaughtyDuk: a pane drawn again at the size it has now, its dye with it):
+ * the button's colour going, the window's fill coming. Null where that cannot be drawn on every frame: the drop, then.
+ */
+function skinOf(panel: HTMLElement, origin: Element | Box | null, button: Box | null, home: Box): Path['skin'] | null {
+  if (!button || !(origin instanceof Element) || !pictureLayers(panel) || !carries('flight')) return null;
+  const from = colourOf(getComputedStyle(origin).backgroundColor), to = colourOf(getComputedStyle(panel.querySelector('[data-window-picture]')!, '::after').backgroundColor);
+  return { at: (p) => {
+    const scale = p.w / (2 * home.hw), own = to[3] * fillShown(scale), whole = to[3] * (0.35 + 0.65 * Math.min(1, scale * scale * 1.4));
+    // What the window's own fill does not cover yet of what there should be.
+    return layOver([to[0], to[1], to[2], Math.max(0, 1 - (1 - whole) / (1 - own))], [from[0], from[1], from[2], from[3] * buttonLeft(button, home, p)]);
+  } };
+}
+
+/** New trade opens as the button itself, stretched (lib/glass/stretch), or as the drop everything else uses. */
+export const STRETCH_KEY = 'signature:new-trade-opening';
+export const stretches = () => { try { return localStorage.getItem(STRETCH_KEY) !== 'drop'; } catch { return true; } };
+
 /** The biggest window crosses most of the screen: at a menu's pace it was there before it was seen to move. */
 const NEW_TRADE_PACE = 0.62;
 
@@ -389,5 +431,5 @@ const NEW_TRADE_PACE = 0.62;
  * menu uses (the MENU it passes is kept for older callers and not read). Its contents grow evenly, so no
  * text is squashed while it settles.
  */
-export const openNewTrade = (sheet: HTMLElement, onFly?: () => void) => dropOpen(sheet, newTradeButton(), 'window', { motion: MENU, onFly, pace: NEW_TRADE_PACE });
-export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton(), NEW_TRADE_PACE);
+export const openNewTrade = (sheet: HTMLElement, onFly?: () => void) => dropOpen(sheet, newTradeButton(), 'window', { motion: MENU, onFly, pace: NEW_TRADE_PACE, stretch: stretches() });
+export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton(), NEW_TRADE_PACE, stretches());

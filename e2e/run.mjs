@@ -3960,6 +3960,46 @@ await check('New trade opens over the screen you are on: its switches stay, no t
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('On a real graphics card New trade is its own button, stretched: over the bar, never smaller than the button, back into it, and the page keeps its address', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
+  const take = await withPagePicture(page);
+  await page.goto(`${BASE}/analytics?tab=overview&src=all`);
+  await page.waitForSelector('html[data-power~="flight"]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('[data-tab-capsule] > [data-strip-glass].lg', { timeout: 10000 });
+  await page.waitForTimeout(1500);
+  const address = await page.evaluate(() => location.pathname + location.search);
+  await take();
+  const trade = page.locator('[data-new-trade]:visible').first();
+  const from = await trade.boundingBox();
+  // Every pose of the flight, read from its own keyframes: a slow machine draws only a few of them.
+  const watch = () => page.evaluate(() => {
+    window.__flight = null;
+    const until = performance.now() + 9000;
+    (function look() {
+      const s = document.querySelector('[data-sheet]'), a = s?.getAnimations().find((x) => x.id === 'lg-drop');
+      if (a) window.__flight = { over: s.closest('[data-capture-root]').dataset.over != null, w: a.effect.getKeyframes().map((k) => new DOMMatrix(k.transform).a * s.offsetWidth) };
+      else if (performance.now() < until) requestAnimationFrame(look);
+    })();
+  });
+  await watch();
+  await trade.click();
+  await page.waitForFunction(() => window.__flight, null, { timeout: 15000 });
+  const out = await page.evaluate(() => window.__flight);
+  expect(out.over && Math.abs(out.w[0] - from.width) < 14 && Math.min(...out.w) >= out.w[0] - 1, `it grows from the button's own size: ${from.width} → ${out.w.slice(0, 5)}`);
+  await page.waitForFunction(() => { const w = document.querySelector('[data-sheet]'); return w && w.dataset.glassDrop == null && w.closest('[data-capture-root]').dataset.over == null; }, null, { timeout: 15000 });
+  await page.locator('[data-gate-noplan]').click({ timeout: 1500 }).catch(() => {});
+  await watch();
+  await trade.click();
+  await page.waitForFunction(() => window.__flight, null, { timeout: 8000 });
+  const back = await page.evaluate(() => window.__flight);
+  expect(back.w.at(-1) < 160 && back.w.every((w, i) => !i || w <= back.w[i - 1] + 0.5), `back into the button: ${back.w.slice(-3)}`);
+  await page.waitForFunction(() => !document.querySelector('[data-capture-root]'), null, { timeout: 8000 });
+  expect(await page.evaluate(() => location.pathname + location.search) === address, `the page keeps its address: ${address}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Path: a finished step is one line with its results, opens, and goes back to one line', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/path`);

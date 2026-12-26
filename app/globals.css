@@ -978,6 +978,8 @@ header nav[data-tabs]::-webkit-scrollbar { display: none; }
 html[data-nav] header.titlebar-drag { view-transition-name: titlebar; }
 /* New trade is open over the screen: the title bar (and its menus) stay above it. */
 html[data-capture] header.titlebar-drag { z-index: 56; }
+/* New trade on its way out of its button, or back into it: over the bar, and not cut off at it; its scrollbar's place is kept. */
+[data-capture-root][data-over] { z-index: 57 !important; overflow: visible !important; border-right: var(--scrollbar, 0px) solid transparent; }
 /* The active step on the Path: a soft glowing edge. Static — no animation to repaint. */
 .signature-path-active {
   box-shadow: var(--shadow-card), 0 0 0 1px rgb(var(--accent) / 0.28), 0 0 28px -10px rgb(var(--accent) / 0.55);
@@ -1929,6 +1931,8 @@ html[data-glass='liquid'] .lg.lg-read::after {
   --ground: color-mix(in srgb, var(--bg-raised) 60%, transparent);
   inset: 16px; border-radius: calc(16px * var(--rk)); opacity: 1; background: var(--ground); box-shadow: 0 0 8px 6px var(--ground);
 }
+/* Stretched out of its button (lib/glass/stretch), the ground comes and goes with the words on it: small, it has corners of its own. */
+html[data-glass='liquid'] .lg.lg-read[data-glass-drop]:not(.lg-menu)::after { opacity: var(--ground-in, 1); }
 html[data-glass='liquid'] .lg.lg-read.lg-menu::after { inset: 8px; border-radius: calc(10px * var(--rk)); box-shadow: 0 0 5px 3px var(--ground); }
 html[data-glass='liquid'] .lg.lg-sheet.lg-pane { --lg-fill: color-mix(in srgb, var(--bg-raised) 50%, transparent); }
 /* Another program in front: the lit rims step back. */

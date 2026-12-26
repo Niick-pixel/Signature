@@ -108,6 +108,9 @@ function exit(from: string, dir: number) {
 }
 /** The screen the New trade window was opened over. */
 let underneath: string | null = null;
+/** Its address after the path (?src=all): without it the screen came back with other figures. */
+let underneathQuery = '';
+const backUnder = () => (underneath && underneath !== '/new' ? underneath + underneathQuery : '/');
 
 /** Whether New trade, if open, is over the whiteboard. */
 export function boardUnderneath(): boolean { return underneath === '/'; }
@@ -118,7 +121,7 @@ export function boardUnderneath(): boolean { return underneath === '/'; }
  * you onto the board (and woke it, the lag spike) instead of where you were.
  * Opened on its own (a reload on /new), it falls back to the board.
  */
-export function closeCapture(): void { navigate(underneath && underneath !== '/new' ? underneath : '/'); }
+export function closeCapture(): void { navigate(backUnder()); }
 
 /** New trade to open again once the screen underneath has arrived (navigate). */
 let reopen: string | null = null;
@@ -197,14 +200,14 @@ export function navigate(href: string): void {
   const live = document.querySelector<HTMLElement>('[data-capture-root]');
   if (to === '/new' && from === '/new' && (!live || live.style.pointerEvents === 'none' || !document.querySelector('[data-sheet]'))) {
     reopen = href;
-    push(underneath && underneath !== '/new' ? underneath : '/');
+    push(backUnder());
     return;
   }
   if (to === from || !start || still()) { push(href); return; }
 
   // New trade opens over the current screen (components/capture/CaptureSheet
   // animates itself in), and closes by sliding away before the move.
-  if (to === '/new' && from !== '/new') { void askPicture(); underneath = from; sheetOpening = performance.now(); closeOnOpen = false; push(href); return; }
+  if (to === '/new' && from !== '/new') { void askPicture(); underneath = from; underneathQuery = window.location.search; sheetOpening = performance.now(); closeOnOpen = false; push(href); return; }
   if (from === '/new' && document.documentElement.dataset.capture !== undefined) {
     const back = underneath;
     const changed = peekStale();
