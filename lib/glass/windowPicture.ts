@@ -158,7 +158,9 @@ class Painter {
   prime() {
     const dot = document.createElement('canvas'); dot.width = dot.height = 1;
     if (!this.load({ width: 1, height: 1, data: new Uint8Array(4), small: { width: 1, height: 1, data: new Uint8Array(4) } }, dot)) return;
-    this.draw(8, 8, 0, 0, { w: 8, h: 8 }, 2, [0, 0, 0, 0]);
+    // As big as a window will be: the card sets that much aside now, not on the press.
+    const w = window.innerWidth, h = window.innerHeight;
+    this.draw(w, h, 0, 0, { w, h }, 2, [0, 0, 0, 0]);
     this.gl.readPixels(0, 0, 1, 1, this.gl.RGBA, this.gl.UNSIGNED_BYTE, new Uint8Array(4));
     this.empty();
   }

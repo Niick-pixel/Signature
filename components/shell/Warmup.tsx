@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { drawAhead } from '@/lib/glass/kitSurface';
 import { warmPainter, warmPicture } from '@/lib/glass/windowPicture';
+import { rehearse } from '@/lib/rehearse';
 import { watchPresses } from '@/lib/glass/perf';
 
 const QUIET = 3000;
@@ -31,7 +32,7 @@ export function Warmup() {
       if (done || document.hidden) return;
       done = true;
       // New trade: its page and its form, so its first opening has nothing left to fetch; then the glass of the big windows.
-      void fetch('/new', { headers: { 'x-signature-warmup': '1' } }).catch(() => {});
+      void fetch('/new', { headers: { 'x-signature-warmup': '1' } }).then((r) => (r.ok ? r.text() : '')).then((html) => { if (html) idle(() => rehearse(html)); }).catch(() => {});
       void import('@/components/capture/DecisionFlow').catch(() => {});
       if (document.documentElement.dataset.glass === 'liquid') { warmPicture(); void drawAhead(idle); }
     watchPresses();
