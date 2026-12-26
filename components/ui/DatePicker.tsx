@@ -54,11 +54,8 @@ export function DatePicker() {
 }
 
 function Picker({ open, field, onClose }: { open: boolean; field: { readonly current: HTMLInputElement | null }; onClose: () => void }) {
-  const { attach, liquid, liquidProps, exit } = useGlassDrop(open, { kind: 'menu', from: field });
   const [el, setEl] = useState<HTMLDivElement | null>(null);
-  const ref = useCallback((n: HTMLDivElement | null) => { setEl(n); attach(n); }, [attach]);
-
-  // Under the field, or over it when there is no room; never past the window's edge.
+  // Under the field, or over it when there is no room; never past the window's edge. Before the glass: it flies to where this puts it.
   useLayoutEffect(() => {
     if (!el || !open || !field.current) return;
     const r = field.current.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
@@ -66,6 +63,8 @@ function Picker({ open, field, onClose }: { open: boolean; field: { readonly cur
     el.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
     el.style.top = `${below ? r.bottom + GAP : Math.max(8, r.top - GAP - h)}px`;
   }, [el, open, field]);
+  const { attach, liquid, liquidProps, exit } = useGlassDrop(open, { kind: 'menu', from: field });
+  const ref = useCallback((n: HTMLDivElement | null) => { setEl(n); attach(n); }, [attach]);
 
   // A press in it is not a press outside the window or menu its field is in, and the field keeps the focus.
   useEffect(() => {

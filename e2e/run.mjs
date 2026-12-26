@@ -4064,6 +4064,49 @@ await check('On a real graphics card New trade is its own button, stretched: ove
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('On a real graphics card a menu and a dialog are what was pressed, stretched, and go back into it; Settings by its key comes from its button, whatever has the focus', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
+  await page.addInitScript(() => {
+    // The first and last box of every flight, and whether it ever looked like a droplet.
+    window.__flights = []; window.__droplet = false;
+    const was = Element.prototype.animate;
+    Element.prototype.animate = function (k, o) {
+      if (o?.id === 'lg-drop') {
+        const t = this.style.transform; this.style.transform = 'none'; const r = this.getBoundingClientRect(); this.style.transform = t;
+        const at = (f) => { const m = new DOMMatrix(f.transform); return { x: r.left + r.width / 2 + m.e, y: r.top + r.height / 2 + m.f, w: this.offsetWidth * m.a, h: this.offsetHeight * m.d }; };
+        window.__flights.push({ dir: this.dataset.glassDrop, ms: o.duration, a: at(k[0]), z: at(k.at(-1)) });
+        new MutationObserver(() => { if (this.dataset.droplet != null) window.__droplet = true; }).observe(this, { attributes: true });
+      }
+      return was.call(this, k, o);
+    };
+  });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('html[data-power~="flight"]', { state: 'attached', timeout: 10000 });
+  await page.waitForTimeout(1200);
+  const is = (box, b) => Math.abs(box.w - b.width) < 3 && Math.abs(box.h - b.height) < 3 && Math.hypot(box.x - b.x - b.width / 2, box.y - b.y - b.height / 2) < 6;
+  const landed = (sel) => page.waitForFunction((q) => { const e = document.querySelector(q); return e && e.dataset.glassDrop == null && !e.style.transform; }, sel, { timeout: 10000 });
+  for (const [name, opener, sel, key] of [
+    ['accounts menu', '[data-bar-accounts]:visible', '[data-filter-panel]'],
+    ['share dialog', '[data-share-open="week"]:visible', '[data-share-sheet]'],
+    ['Settings by its key', 'button[aria-label="Settings"]:visible', '[data-settings-window]', 's'],
+  ]) {
+    const from = page.locator(opener).first(), b = await from.boundingBox();
+    await page.evaluate(() => { window.__flights = []; });
+    if (key) { await page.locator('[data-tab="/journal"]').first().focus(); await page.keyboard.press(key); } else await from.click();
+    await page.waitForSelector(sel, { timeout: 8000 });
+    await landed(`:is([data-liquid], [role="dialog"]):is(${sel}, :has(${sel}))`);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(sel, { state: 'detached', timeout: 8000 });
+    const f = await page.evaluate(() => window.__flights);
+    expect(f.length === 2 && is(f[0].a, b) && is(f[1].z, b), `${name}: out of its button and back into it: ${JSON.stringify([b, f])}`);
+    expect(name !== 'accounts menu' || f[1].ms < 220, `a menu closes quickly: ${f[1]?.ms}`);
+  }
+  expect(!(await page.evaluate(() => window.__droplet)), 'never a droplet');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Path: a finished step is one line with its results, opens, and goes back to one line', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/path`);

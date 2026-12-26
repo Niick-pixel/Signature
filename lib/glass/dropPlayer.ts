@@ -9,7 +9,7 @@ import { carries, timeRun } from './power';
 import { addNote, bigWindow, frameTimes, glassNow } from './perf';
 import { shortcutAllowed } from '../keys';
 import { askPicture, bendAt, colourOf, givePicture, layOver, pictureLayers, rimAt, settlePicture, type Wash } from './windowPicture';
-import { CLOSE_FOR, OPEN_FOR, buttonLeft, stretchClose, stretchOpen } from './stretch';
+import { PACES, buttonLeft, middleOf, openFor, stretchClose, stretchOpen, type Pace } from './stretch';
 import { refractionSupported } from './client';
 import { CLOSE, LONGEST, MENU, boxOf, flightSeconds, type Box, type DropMotion, type Pose } from './drop';
 import { currentTier } from './tierStore';
@@ -21,7 +21,7 @@ import { CLOSE_FADE, ONE_DEFAULT, closePose, closeSeconds, openPose, openSeconds
  * Which of the Motion Lab's kinds a panel is: New trade and any large dialog are big windows, a smaller
  * dialog (a confirm, a card) is a small window, and a menu is a menu.
  */
-export function kindOfPanel(panel: HTMLElement, kind: 'window' | 'menu'): MotionKind {
+export function kindOfPanel(panel: HTMLElement, kind: 'window' | 'menu'): Exclude<MotionKind, 'toast'> {
   if (kind === 'menu') return 'menu';
   if (panel.matches('[data-sheet], [data-capture-root] *')) return 'window';
   return panel.offsetWidth >= 560 || panel.offsetHeight >= 520 ? 'window' : 'popover';
@@ -37,14 +37,22 @@ function dressFor(panel: HTMLElement, pick: AppliedMotion) {
 }
 
 /**
- * Every window, small window and menu opens with the one drop (lib/glass/oneDrop), whatever its size: the
- * same motion everywhere, only coming from a different place. Its glass, speed and bounce are the big
- * window's (the Motion Lab's pick for it, else the app's own), so they are one material too.
+ * Every window, small window and menu opens the same way, whatever its size: what was pressed stretches into it
+ * (lib/glass/stretch), or, where the card does not carry that, the one drop (lib/glass/oneDrop). Its glass, speed and
+ * bounce are the big window's (the Motion Lab's pick for it, else the app's own), so they are one material too.
  */
 function oneLook(): { pick: AppliedMotion | null; params: OneDropParams } {
   const pick = motionPick('window');
   return { pick, params: pick ? { speed: pick.params.speed, bounce: pick.params.bounce } : ONE_DEFAULT };
 }
+
+/** How fast a panel stretches: by its kind, and by the Motion Lab's speed. New trade (it brings a pace of its own) always takes the same time. */
+function paceOf(panel: HTMLElement, kind: 'window' | 'menu', own: OneDropParams, pace?: number): Pace {
+  const p = PACES[kindOfPanel(panel, kind)], k = pace ? 1 : timeScale(own);
+  return { reach: p.reach / k, close: p.close / k };
+}
+/** How long a stretched panel must stay mounted as it closes (ms). */
+export const stretchCloseMs = () => Math.ceil((PACES.window.close / timeScale(oneLook().params)) * 1000) + 30;
 
 /** The window's glass: lightly frosted (you read and type on it), bending clearly at its thick rim. */
 export const WINDOW_GLASS = { bezel: 24, refraction: 1.4, frost: 3.5 } as const;
@@ -80,22 +88,34 @@ const newTradeButton = () => Array.from(document.querySelectorAll<HTMLElement>('
   click on a row or a chip often leaves nothing focused.
 */
 let pressed: Element | null = null; let pressedAt = 0; let actedAt = 0;
+/** The last key, when it came after the last press: on what has the focus, or a shortcut. */
+let keyed: { at: number; on: 'focus' | string } | null = null;
+/** The button a shortcut stands for: its window grows out of it, as N does out of New trade. */
+const KEY_BUTTON: Record<string, string> = { s: 'button[aria-label="Settings"]', l: '[aria-label="Open the theme studio"]', t: '[aria-label="Open the theme studio"]', m: '[data-checkin-chip]', p: '[data-checkin-chip]' };
 if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => {
     actedAt = performance.now();
+    if (/^(Enter| |F4|Arrow.*)$/.test(e.key)) keyed = { at: actedAt, on: 'focus' };
+    else if (e.key.length === 1 && shortcutAllowed(e)) keyed = { at: actedAt, on: e.key.toLowerCase() };
     // The same windows by their key (check-in, prep, themes, studio, Settings): without a picture they had the live lens, drawn in every frame they are open.
     if (/^[mpltsg?]$/i.test(e.key) && shortcutAllowed(e)) void askPicture();
   }, true);
   window.addEventListener('pointerdown', (e) => {
-    pressed = e.target instanceof Element ? e.target.closest('button, a, [role="button"], [role="combobox"], [data-liquid]') ?? e.target : null;
-    pressedAt = actedAt = performance.now();
+    pressed = e.target instanceof Element ? e.target.closest('button, a, [role="button"], [role="combobox"], [data-liquid]') ?? e.target.closest('[data-tile]') ?? e.target : null;
+    pressedAt = actedAt = performance.now(); keyed = null;
     // The two windows drawn from a picture of the page: it is taken on the press, so it is there when they are.
     if (pressed?.matches(OPENS_BIG)) void askPicture();
   }, true);
   window.addEventListener('pointerover', (e) => { if (e.target instanceof Element && e.target.closest(OPENS_BIG)) void askPicture(true); }, { capture: true, passive: true });
 }
-/** What was pressed, if it was just now: a window opened by a key grows from its own middle instead. */
-export const lastPressed = () => (performance.now() - pressedAt < 1000 ? pressed : null);
+/** What was pressed, if it was just now: with the mouse, by a key on what has the focus, or by its shortcut. Otherwise a window grows from its own middle. */
+export function lastPressed(): Element | null {
+  const now = performance.now();
+  if (!keyed || now - keyed.at > 1000) return now - pressedAt < 1000 ? pressed : null;
+  if (keyed.on === 'focus') return document.activeElement;
+  const q = KEY_BUTTON[keyed.on];
+  return q ? Array.from(document.querySelectorAll<HTMLElement>(q)).find((el) => el.offsetParent !== null || el.getClientRects().length > 0) ?? null : null;
+}
 
 /** Any element on screen as a box, rounded by its own corner (a button, a chip, a row). */
 /*
@@ -110,8 +130,16 @@ function isOpener(el: Element | null): el is HTMLElement {
   return r.width <= MAX_OPENER.w && r.height <= MAX_OPENER.h;
 }
 
-export function boxOfElement(el: Element | null): Box | null {
-  if (!isOpener(el)) return null;
+/** What can stretch may be bigger (a long row, a card, a panel of Home), short of being the page. */
+function isWide(el: Element | null): el is HTMLElement {
+  if (!(el instanceof HTMLElement) || !el.isConnected || el === document.body || el === document.documentElement) return false;
+  const r = el.getBoundingClientRect();
+  return r.height <= window.innerHeight * 0.75 && r.width * r.height <= window.innerWidth * window.innerHeight * 0.4;
+}
+
+/** Where it is now; null once it is gone, or its own window is closed. */
+export function boxOfElement(el: Element | null, wide = false): Box | null {
+  if (!el || !(wide ? isWide(el) : isOpener(el)) || getComputedStyle(el).visibility === 'hidden') return null;
   const r = el.getBoundingClientRect();
   if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > window.innerHeight) return null;
   const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || Math.min(r.width, r.height) / 2;
@@ -184,13 +212,13 @@ function styleOf(home: Box, pose: Pose) {
   };
 }
 
-/** Puts the window at one pose with inline styles (the first frame, before the flight's animations start). */
-function place(panel: HTMLElement, home: Box, pose: Pose, rs: Rider[]) {
+/** Puts the window at one pose with inline styles (the first frame, before the flight's animations start). Stretched, it never looks like a droplet. */
+function place(panel: HTMLElement, home: Box, pose: Pose, rs: Rider[], stretched: boolean) {
   const v = styleOf(home, pose), st = panel.style;
   st.transformOrigin = '50% 50%';
   st.transform = v.transform; st.borderRadius = v.borderRadius;
   st.setProperty('--lg-ix', v.ix); st.setProperty('--lg-iy', v.iy);
-  if (v.droplet) panel.dataset.droplet = ''; else delete panel.dataset.droplet;
+  if (v.droplet && !stretched) panel.dataset.droplet = ''; else delete panel.dataset.droplet;
   for (const r of rs) { r.el.style.opacity = pose.content.toFixed(3); if (r.even) r.el.style.transform = v.even; }
 }
 
@@ -234,15 +262,14 @@ const RATE = 100;
   animations; if those lag a frame the shape is off by a pixel, never the motion.
 */
 /** A path through time: the window's pose at t seconds, and how long it runs. */
-interface Path { T: number; at: (t: number) => Pose; /** The button that grows (lib/glass/stretch): the colour laid over its glass at a pose, drawn with it on every frame. */ skin?: { at: (p: Pose) => Wash } }
+interface Path { T: number; at: (t: number) => Pose; /** What was pressed grows into it (lib/glass/stretch): no droplet, and its ground comes with its words. */ stretched?: boolean; /** There was nothing pressed to grow out of. */ alone?: boolean; /** With a picture of the page: the colour laid over its glass at a pose, drawn with it on every frame. */ skin?: { at: (p: Pose) => Wash } }
 
-function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolean, rs: Rider[], onEnd: () => void): Flight {
+function frames(to: Box, home: Box, path: Path, opening: boolean, glass: boolean) {
   const T = path.T, n = Math.max(2, Math.ceil(T * RATE));
   const last = path.at(opening ? LONGEST : T);
   const exact: Pose = { x: to.x, y: to.y, w: to.hw * 2, h: to.hh * 2, r: to.r, content: last.content };
   const move: Keyframe[] = [], shape: Keyframe[] = [], kids: Keyframe[] = [], fade: Keyframe[] = [];
-  // Glass drawn from a picture of the page: the page stays where it is while the window moves over it.
-  const glass = pictureLayers(panel);
+  // Glass drawn from a picture of the page (glass): the page stays where it is while the window moves over it.
   const still: Keyframe[] = [], rim: Keyframe[] = [];
   const flips: [number, boolean][] = [];
   const fill: Keyframe[] = [];
@@ -264,35 +291,52 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     // A plain circle wherever the stretch leaves it less than a pixel off one: the graphics card cuts those itself, an oval is
     // drawn as a mask the size of the window, again each time it changes.
     const rx = held.r / held.v.sx, ry = held.r / held.v.sy, round = Math.abs(rx - ry) * Math.max(held.v.sx, held.v.sy) < 1;
-    shape.push({ offset, borderRadius: round ? `${((rx + ry) / 2).toFixed(1)}px` : held.v.borderRadius, '--lg-ix': held.v.ix, '--lg-iy': held.v.iy, ...(path.skin && { '--ground-in': pose.content.toFixed(3) }) } as Keyframe);
+    shape.push({ offset, borderRadius: round ? `${((rx + ry) / 2).toFixed(1)}px` : held.v.borderRadius, '--lg-ix': held.v.ix, '--lg-iy': held.v.iy, ...(path.stretched && { '--ground-in': pose.content.toFixed(3), '--fly-solid': solidAt(Math.min(v.sx, v.sy)).toFixed(3) }) } as Keyframe);
     kids.push({ offset, transform: v.even, opacity: pose.content.toFixed(3) });
     fade.push({ offset, opacity: pose.content.toFixed(3) });
     if (glass) {
       still.push({ offset, transform: `scale(${(1 / v.sx).toFixed(5)}, ${(1 / v.sy).toFixed(5)}) translate(${(home.x - pose.x).toFixed(2)}px, ${(home.y - pose.y).toFixed(2)}px)` });
       rim.push({ offset, opacity: path.skin ? 1 : rimAt(Math.min(v.sx, v.sy)).toFixed(3) });
     }
-    const drop = v.droplet && !path.skin;
+    const drop = v.droplet && !path.stretched;
     if (drop !== wasDroplet) { flips.push([t, drop]); wasDroplet = drop; }
   }
+  return { n, move, shape, kids, fade, still, rim, fill, poses, flips };
+}
+
+/** `follow`: the box changed size on its way (a list arrived in it), and this is where it goes now. */
+interface Playing extends Flight { follow(home: Box, path: Path): void }
+
+function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolean, rs: Rider[], onEnd: () => void): Playing {
+  const T = path.T, glass = pictureLayers(panel);
+  let f = frames(to, home, path, opening, !!glass);
   const opts: KeyframeAnimationOptions = { duration: T * 1000, fill: 'both', easing: 'linear' };
   panel.style.willChange = 'transform';
-  const anims: Animation[] = [panel.animate(move, { ...opts, id: 'lg-drop' }), panel.animate(shape, opts)];
-  if (opening) for (const r of rs) anims.push(r.el.animate(r.even ? kids : fade, opts));
+  const anims: Animation[] = [panel.animate(f.move, { ...opts, id: 'lg-drop' }), panel.animate(f.shape, opts)];
+  const drawn: Array<(g: typeof f) => Keyframe[]> = [(g) => g.move, (g) => g.shape];
+  const play = (el: HTMLElement, of: (g: typeof f) => Keyframe[], how: KeyframeAnimationOptions = opts) => { anims.push(el.animate(of(f), how)); drawn.push(of); };
+  if (opening) for (const r of rs) play(r.el, (g) => (r.even ? g.kids : g.fade));
   if (glass) {
     glass.page.style.transformOrigin = `${home.x.toFixed(2)}px ${home.y.toFixed(2)}px`;
-    anims.push(glass.page.animate(still, opts), glass.rim.animate(rim, opts));
+    play(glass.page, (g) => g.still); play(glass.rim, (g) => g.rim);
     // The window's own fill takes over from the one drawn with the glass once it is nearly there: small, it is not cut round.
-    if (path.skin) anims.push(glass.page.closest('[data-window-picture]')!.animate(fill, { ...opts, pseudoElement: '::after' }));
+    const box = glass.page.closest<HTMLElement>('[data-window-picture]')!;
+    if (path.skin) play(box, (g) => g.fill, { ...opts, pseudoElement: '::after' });
+    // With nothing to come out of, it comes up as it grows, and goes the same way.
+    if (path.alone) panel.dataset.alone = opening ? 'bare' : '';
+    if (path.alone) anims.push(box.animate(opening ? [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], opts));
   }
   // Over the title bar while it moves, or the button would be seen to grow only once it is past it. Not where the form is scrolled: it is cut off at the bar there.
-  const root = path.skin ? panel.closest<HTMLElement>('[data-capture-root]') : null;
+  const root = path.stretched ? panel.closest<HTMLElement>('[data-capture-root]') : null;
+  // A menu of the bar, over its button's neighbours for the same reason.
+  const cell = path.stretched ? panel.closest<HTMLElement>('[data-strip] > *') : null;
+  if (cell) cell.dataset.over = '';
   if (root && root.scrollTop < 1) { root.style.setProperty('--over-gap', `${root.offsetWidth - root.clientWidth}px`); root.dataset.over = ''; }
   let bending = 0;
-  const { skin } = path;
-  if (skin) (function bend() {
-    const i = Math.min(1, Number(anims[0].currentTime ?? 0) / (T * 1000)) * n, a = poses[Math.floor(i)], b = poses[Math.ceil(i)], k = i % 1;
+  if (path.skin) (function bend() {
+    const { n, poses } = f, i = Math.min(1, Number(anims[0].currentTime ?? 0) / (T * 1000)) * n, a = poses[Math.floor(i)], b = poses[Math.ceil(i)], k = i % 1;
     const now = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k, r: a.r + (b.r - a.r) * k, content: 1 };
-    bendAt(panel, now, skin.at(now));
+    bendAt(panel, now, path.skin!.at(now));
     bending = requestAnimationFrame(bend);
   })();
   const timers: number[] = [];
@@ -303,25 +347,35 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     if (over) return; over = true;
     timed?.(); noted?.();
     for (const id of timers) clearTimeout(id);
-    cancelAnimationFrame(bending); delete root?.dataset.over;
+    cancelAnimationFrame(bending); delete root?.dataset.over; delete cell?.dataset.over;
+    delete panel.dataset.alone;
     for (const a of anims) a.cancel();
     onEnd();
   };
   void anims[0].ready.then(() => {
     if (over) return;
-    for (const [t, on] of flips) timers.push(window.setTimeout(() => { if (on) panel.dataset.droplet = ''; else delete panel.dataset.droplet; }, t * 1000));
+    // Its shadow with it: it lies on the window, not on the picture.
+    if (panel.dataset.alone != null) timers.push(window.setTimeout(() => { panel.dataset.alone = opening ? '' : 'going'; }, T * (opening ? 100 : 350)));
+    for (const [t, on] of f.flips) timers.push(window.setTimeout(() => { if (on) panel.dataset.droplet = ''; else delete panel.dataset.droplet; }, t * 1000));
   }).catch(() => {});
   // Cancelled from outside (a style change, the element leaving) counts as done too: a close must always resolve.
   anims[0].finished.then(finish, finish);
-  return { stop: finish };
+  return { stop: finish, follow: (box, way) => {
+    if (over) return;
+    path = way; f = frames(box, box, way, opening, !!glass);
+    drawn.forEach((of, i) => (anims[i].effect as KeyframeEffect).setKeyframes(of(f)));
+    if (glass) glass.page.style.transformOrigin = `${box.x.toFixed(2)}px ${box.y.toFixed(2)}px`;
+    for (const r of rs) if (r.even) r.el.style.transformOrigin = `${(panel.offsetWidth / 2 - r.el.offsetLeft - panel.clientLeft).toFixed(1)}px ${(panel.offsetHeight / 2 - r.el.offsetTop - panel.clientTop).toFixed(1)}px`;
+  } };
 }
 
 /**
- * Opens a window or a menu with the one drop (lib/glass/oneDrop) out of `origin` (what was pressed), or out of
+ * Opens a window or a menu: `origin` (what was pressed) stretches into it (lib/glass/stretch), or it grows out of
  * its own middle. The window must carry data-liquid so the engine makes it glass. `opt.motion` is no longer
- * read: every panel opens the same way. Returns a stop that lands it at once.
+ * read: every panel opens the same way. `opt.stretch: false` is the one drop. `opt.box` is where
+ * the origin was when it was pressed, for one in a window that closes meanwhile. Returns a stop that lands it at once.
  */
-export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { motion?: DropMotion; onFly?: () => void; pace?: number; stretch?: boolean } = {}): () => void {
+export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { motion?: DropMotion; onFly?: () => void; pace?: number; stretch?: boolean; box?: Box | null } = {}): () => void {
   flying.get(panel)?.stop();
   const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 22;
   const picture = givePicture(panel, radius);
@@ -338,16 +392,20 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
   return () => stop();
 }
 
-function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu', opt: { onFly?: () => void; pace?: number; stretch?: boolean }): () => void {
-  const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
+function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu', opt: { onFly?: () => void; pace?: number; stretch?: boolean; box?: Box | null }): () => void {
+  const stretched = mayStretch(opt.stretch), button = origin && 'hw' in origin ? origin : (stretched && opt.box) || boxOfElement(origin as Element | null, stretched);
   const { pick, params: own } = oneLook();
   const params = { ...own, speed: own.speed * (opt.pace ?? 1) };
   if (pick) dressFor(panel, pick);
   panel.dataset.motionKind = kindOfPanel(panel, kind);
   panel.style.translate = '';
   const home = homeOf(panel);
-  const skin = opt.stretch ? skinOf(panel, origin, button, home) : null;
-  const path: Path = skin && button ? { T: OPEN_FOR, at: (t) => stretchOpen(button, home, t), skin }
+  const { reach } = paceOf(panel, kind, own, opt.pace);
+  const stretchTo = (to: Box): Path => {
+    const from = button ?? middleOf(to);
+    return { T: openFor(reach), at: (t) => stretchOpen(from, to, t, reach), stretched, alone: !button, skin: skinOf(panel, button && origin, from, to) };
+  };
+  const path: Path = stretched ? stretchTo(home)
     : { T: openSeconds(params, home), at: (t) => openPose(button, home, t, params) };
   for (const c of Array.from(panel.children)) for (const a of c.getAnimations()) if (a.id === 'lg-fade') a.cancel();
   const rs = riders(panel, 'window');
@@ -357,41 +415,52 @@ function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window
   // Placed at the droplet straight away and flown at once: no frame of the full window, and no wait for the
   // glass — the drop is frosted glass in flight (globals.css), so it needs no maps to look like glass.
   lift(rs);
-  place(panel, home, path.at(0), rs);
+  place(panel, home, path.at(0), rs, stretched);
   panel.style.visibility = '';
   opt.onFly?.();
-  if (!skin && !(origin && 'hw' in origin)) recoil(origin as Element | null, true);
-  const flight = run(panel, home, home, path, true, rs, () => { rest(rs); land(panel); settlePicture(panel); flying.delete(panel); });
+  if (!stretched && !(origin && 'hw' in origin)) recoil(origin as Element | null, true);
+  const flight = run(panel, home, home, path, true, rs, () => { sized.disconnect(); rest(rs); land(panel); settlePicture(panel); flying.delete(panel); });
+  // What it shows can arrive on the way: from then on it grows to the size it has with that, or its first frames would be drawn as tall as the full list.
+  let left = panel.offsetLeft, top = panel.offsetTop, w = panel.offsetWidth, h = panel.offsetHeight, x = home.x - home.hw, y = home.y - home.hh;
+  const sized = new ResizeObserver(() => {
+    if (!stretched || (panel.offsetWidth === w && panel.offsetHeight === h && panel.offsetLeft === left && panel.offsetTop === top)) return;
+    x += panel.offsetLeft - left; y += panel.offsetTop - top;
+    left = panel.offsetLeft; top = panel.offsetTop; w = panel.offsetWidth; h = panel.offsetHeight;
+    const to = boxOf({ left: x, top: y, width: w, height: h }, home.r);
+    flight.follow(to, stretchTo(to));
+  });
+  sized.observe(panel);
   const stop = () => { panel.style.visibility = ''; flight.stop(); flying.delete(panel); };
   flying.set(panel, { stop });
   return stop;
 }
 
 /**
- * Closes a window as a drop: its contents fade, and the window runs back into `origin` (the button that
+ * Closes a window the way it opened: its contents fade, and the window runs back into `origin` (the button that
  * opened it) or, with none, shrinks away where it is. Resolves when it is gone (hidden) — the caller
  * unmounts it then.
  */
-export function dropClose(panel: HTMLElement, origin: Element | Box | null, pace = 1, stretch = false): Promise<void> {
+export function dropClose(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu' = 'window', opt: { pace?: number; stretch?: boolean } = {}): Promise<void> {
   flying.get(panel)?.stop();
-  const button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null);
+  const stretched = mayStretch(opt.stretch), button = origin && 'hw' in origin ? origin : boxOfElement(origin as Element | null, stretched);
   const { params: own } = oneLook();
-  const params = { ...own, speed: own.speed * pace };
+  const params = { ...own, speed: own.speed * (opt.pace ?? 1) };
   const home = homeOf(panel);
-  const skin = stretch ? skinOf(panel, origin, button, home) : null;
-  const T = skin ? CLOSE_FOR : closeSeconds(!!button, params);
-  const path: Path = skin && button ? { T, at: (t) => stretchClose(home, button, t), skin } : { T, at: (t) => closePose(home, button, t, params) };
+  const into = button ?? middleOf(home), { close } = paceOf(panel, kind, own, opt.pace);
+  const T = stretched ? close : closeSeconds(!!button, params);
+  const path: Path = stretched ? { T, at: (t) => stretchClose(home, into, t, close), stretched, alone: !button, skin: skinOf(panel, button && origin, into, home) }
+    : { T, at: (t) => closePose(home, button, t, params) };
   const end = path.at(T);
   const to: Box = { x: end.x, y: end.y, hw: end.w / 2, hh: end.h / 2, r: end.r };
   // The contents only fade on the way out (their own layers, so the flight never repaints them).
   const rs = riders(panel, 'menu');
   lift(rs);
-  for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: (CLOSE_FADE / timeScale(params)) * 1000, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+  for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: (stretched ? T * 0.285 : CLOSE_FADE / timeScale(params)) * 1000, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
   panel.dataset.lgRadius = String(home.r);
   panel.dataset.glassDrop = 'close';
   flyClear(panel, home);
   return new Promise<void>((resolve) => {
-    place(panel, home, path.at(0), []);
+    place(panel, home, path.at(0), [], stretched);
     const flight = run(panel, to, home, path, false, rs, () => {
       panel.style.visibility = 'hidden';
       delete panel.dataset.flyClear;
@@ -403,15 +472,20 @@ export function dropClose(panel: HTMLElement, origin: Element | Box | null, pace
   });
 }
 
+/** How much more solid a stretched panel is while it is small: frost scaled down with it hides nothing, and draws the page behind it several times over. */
+const solidAt = (scale: number) => 1 - Math.max(0, Math.min(1, (scale - 0.3) / 0.45));
 /** How much of the window's own fill shows at a scale of the flight. */
 const fillShown = (scale: number) => Math.max(0, Math.min(1, (scale - 0.8) / 0.18));
+/** Stretching is for a card that carries the glass through a flight (lib/glass/power); elsewhere the drop, as before. */
+const mayStretch = (asked = true) => asked && carries('flight');
 /**
  * What lies over the glass on its way (the idea is liquidGL's, by NaughtyDuk: a pane drawn again at the size it has now, its dye with it):
- * the button's colour going, the window's fill coming. Null where that cannot be drawn on every frame: the drop, then.
+ * the button's colour going, the window's fill coming. Only on a window drawn from a picture: live glass keeps its own look.
  */
-function skinOf(panel: HTMLElement, origin: Element | Box | null, button: Box | null, home: Box): Path['skin'] | null {
-  if (!button || !(origin instanceof Element) || !pictureLayers(panel) || !carries('flight')) return null;
-  const from = colourOf(getComputedStyle(origin).backgroundColor), to = colourOf(getComputedStyle(panel.querySelector('[data-window-picture]')!, '::after').backgroundColor);
+function skinOf(panel: HTMLElement, origin: Element | Box | null, button: Box, home: Box): Path['skin'] {
+  if (!pictureLayers(panel)) return undefined;
+  const from: Wash = origin instanceof Element ? colourOf(getComputedStyle(origin).backgroundColor) : [0, 0, 0, 0];
+  const to = colourOf(getComputedStyle(panel.querySelector('[data-window-picture]')!, '::after').backgroundColor);
   return { at: (p) => {
     const scale = p.w / (2 * home.hw), own = to[3] * fillShown(scale), whole = to[3] * (0.35 + 0.65 * Math.min(1, scale * scale * 1.4));
     // What the window's own fill does not cover yet of what there should be.
@@ -419,7 +493,7 @@ function skinOf(panel: HTMLElement, origin: Element | Box | null, button: Box | 
   } };
 }
 
-/** New trade opens as the button itself, stretched (lib/glass/stretch), or as the drop everything else uses. */
+/** New trade opens as the button itself, stretched (lib/glass/stretch), or as the drop it was. */
 export const STRETCH_KEY = 'signature:new-trade-opening';
 export const stretches = () => { try { return localStorage.getItem(STRETCH_KEY) !== 'drop'; } catch { return true; } };
 
@@ -427,9 +501,9 @@ export const stretches = () => { try { return localStorage.getItem(STRETCH_KEY) 
 const NEW_TRADE_PACE = 0.62;
 
 /**
- * The New trade window: out of, and back into, the New trade button, with the one drop every window and
- * menu uses (the MENU it passes is kept for older callers and not read). Its contents grow evenly, so no
+ * The New trade window: out of, and back into, the New trade button, as every window and
+ * menu does (the MENU it passes is kept for older callers and not read). Its contents grow evenly, so no
  * text is squashed while it settles.
  */
 export const openNewTrade = (sheet: HTMLElement, onFly?: () => void) => dropOpen(sheet, newTradeButton(), 'window', { motion: MENU, onFly, pace: NEW_TRADE_PACE, stretch: stretches() });
-export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton(), NEW_TRADE_PACE, stretches());
+export const closeNewTrade = (sheet: HTMLElement) => dropClose(sheet, newTradeButton(), 'window', { pace: NEW_TRADE_PACE, stretch: stretches() });
