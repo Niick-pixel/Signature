@@ -146,7 +146,14 @@ await step('Closed and opened again, it starts from the same journal', async () 
 });
 
 await step('No errors on the pages', async () => { want(!errors.length, [...new Set(errors)].slice(0, 3).join(' | ')); });
-await app.close().catch(() => {});
+// Once it never came back from here, and the whole check was stopped at its limit without a word about why.
+await step('It closes when it is told to', async () => {
+  let late = 0;
+  const closed = await Promise.race([app.close().then(() => true), new Promise((r) => { late = setTimeout(() => r(false), 20_000); })]);
+  clearTimeout(late);
+  if (!closed) app.process().kill();
+  want(closed, 'still running 20 s after it was closed');
+});
 fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 console.log(failed ? `${failed} failed` : 'The installed app works.');
 process.exit(failed ? 1 : 0);

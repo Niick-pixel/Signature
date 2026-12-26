@@ -3676,6 +3676,31 @@ await check('Under a big window the wallpaper rests and the page\'s cards keep t
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('The wallpaper freezes while another program is in front, and one chosen in Settings shows itself and rests like the last', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:wallpaper', 'midnight'); localStorage.setItem('signature:wallpaper-both', '1'); });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('canvas[data-wallpaper]', { state: 'attached' });
+  await page.waitForTimeout(1500);
+  const frame = () => page.evaluate(() => Number(document.querySelector('canvas[data-wallpaper]').dataset.wallpaperFrame));
+  const drew = async (ms) => { const a = await frame(); await page.waitForTimeout(ms); return (await frame()) - a; };
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(200);
+  expect(await drew(1200) === 0, 'frozen while another program is in front');
+  const held = await frame();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction((n) => Number(document.querySelector('canvas[data-wallpaper]').dataset.wallpaperFrame) > n, held, { timeout: 6000 });
+  await page.locator('[aria-label="Settings"]:visible').first().click();
+  await page.waitForSelector('html[data-under-window]', { state: 'attached', timeout: 8000 });
+  await page.locator('[data-settings-cat="personal"]').click();
+  await page.locator('[data-wallpaper-choice="waves"]').click();
+  await page.waitForSelector('canvas[data-wallpaper="waves"][data-wallpaper-frame]', { state: 'attached', timeout: 6000 });
+  await page.waitForTimeout(400);
+  expect(await drew(1200) === 0, 'the new one rests under Settings too');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('The glass kit: bars, New trade and Settings bend sharp at the rim over a frosted middle, the tab pill is a lens only while it moves, and Soft colour is its backdrop', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => localStorage.setItem('signature:wallpaper', 'soft'));
