@@ -35,6 +35,9 @@ export function carries(use: Use): boolean {
   return strongCard() && !eased.has(use);
 }
 
+/** Whether this is such a machine at all, eased off or not: for what costs nothing more on it, like the way a window moves. */
+export const strongHere = () => typeof document !== 'undefined' && document.documentElement.dataset.glassTier === 'full' && strongCard();
+
 /** Pure: whether a run of frame times (ms) was too slow. Short runs say nothing. */
 export function ranSlow(frames: number[]): boolean {
   if (frames.length < 12) return false;

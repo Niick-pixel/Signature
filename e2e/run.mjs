@@ -3676,6 +3676,44 @@ await check('Under a big window the wallpaper rests and the page\'s cards keep t
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('A trade unrolls out of its row and rolls back into it, steps without moving, and leaves nothing behind', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
+  // Even where slow flights have taken the glass down a step: the movement stays.
+  await page.addInitScript(() => {
+    sessionStorage.setItem('signature:glass-eased', '["flight"]');
+    window.__flights = [];
+    const real = Element.prototype.animate;
+    Element.prototype.animate = function (...a) {
+      if (a[1]?.id === 'lg-drop' && this.matches('[data-trade-window]')) {
+        const box = (t) => { const m = new DOMMatrix(t); return { w: Math.round(m.a * this.offsetWidth), h: Math.round(m.d * this.offsetHeight) }; };
+        window.__flights.push({ from: box(a[0][0].transform), to: box(a[0].at(-1).transform) });
+      }
+      return real.apply(this, a);
+    };
+  });
+  await page.goto(`${BASE}/`);
+  const row = page.locator('[data-library-row]:visible').nth(3);
+  await row.waitFor({ timeout: 10000 });
+  await page.waitForTimeout(800);
+  const size = await row.evaluate((el) => { const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
+  const near = (a, b) => Math.abs(a.w - b.w) <= 2 && Math.abs(a.h - b.h) <= 2;
+  await row.click();
+  await page.waitForFunction(() => { const w = document.querySelector('[data-trade-window]'); return window.__flights.length === 1 && w && !w.style.transform && !w.getAnimations().length; }, null, { timeout: 8000 });
+  const full = await page.locator('[data-trade-window]').evaluate((el) => ({ w: el.offsetWidth, h: el.offsetHeight, left: [...el.children].filter((c) => c.style.opacity || c.style.willChange).length }));
+  let f = await page.evaluate(() => window.__flights);
+  expect(near(f[0].from, size) && near(f[0].to, full) && !full.left, `out of its row: ${JSON.stringify({ size, full, f })}`);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(400);
+  expect((await page.evaluate(() => window.__flights.length)) === 1, 'the next trade is there at once');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[data-trade-window]'), null, { timeout: 8000 });
+  f = await page.evaluate(() => window.__flights);
+  expect(f.length === 2 && near(f[1].from, full) && near(f[1].to, size), `back into a row: ${JSON.stringify(f)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('The wallpaper freezes while another program is in front, and one chosen in Settings shows itself and rests like the last', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.setItem('signature:wallpaper', 'midnight'); localStorage.setItem('signature:wallpaper-both', '1'); });

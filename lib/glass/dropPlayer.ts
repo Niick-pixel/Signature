@@ -5,7 +5,7 @@
  * nothing is swapped while it moves (a drop that re-made its maps every few frames flickered, and was
  * empty until it landed), and its contents ride inside it from the first frame.
  */
-import { carries, timeRun } from './power';
+import { carries, strongHere, timeRun } from './power';
 import { addNote, bigWindow, frameTimes, glassNow } from './perf';
 import { shortcutAllowed } from '../keys';
 import { askPicture, bendAt, colourOf, givePicture, layOver, pictureLayers, rimAt, settlePicture, type Wash } from './windowPicture';
@@ -472,18 +472,46 @@ export function dropClose(panel: HTMLElement, origin: Element | Box | null, kind
   });
 }
 
+/** Whether a sheet can unroll out of its row here (unroll, below). */
+export const mayUnroll = () => dropsAllowed() && mayStretch();
+/**
+ * An open trade: a solid sheet, not glass, that unrolls out of its row in the list and rolls back into it. The same
+ * movement as every window, and nothing else of it: what lies on the sheet is styled as it was. Without a row on
+ * screen it grows from its own middle. Resolves when it is there, or gone (hidden).
+ */
+export function unroll(panel: HTMLElement, row: Element | null, opening: boolean): Promise<void> {
+  flying.get(panel)?.stop();
+  const home = homeOf(panel), end = boxOfElement(row, true) ?? middleOf(home), { reach, close } = paceOf(panel, 'window', oneLook().params);
+  const path: Path = { T: opening ? openFor(reach) : close, at: (t) => (opening ? stretchOpen(end, home, t, reach) : stretchClose(home, end, t, close)), stretched: true };
+  const rs = riders(panel, opening ? 'window' : 'menu');
+  lift(rs);
+  if (!opening) for (const { el } of rs) el.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'lg-fade', duration: path.T * 285, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+  place(panel, home, path.at(0), opening ? rs : [], true);
+  panel.style.visibility = '';
+  return new Promise((resolve) => {
+    flying.set(panel, run(panel, opening ? home : end, home, path, opening, rs, () => {
+      flying.delete(panel);
+      if (opening) { rest(rs); land(panel); } else panel.style.visibility = 'hidden';
+      resolve();
+    }));
+  });
+}
+
 /** How much more solid a stretched panel is while it is small: frost scaled down with it hides nothing, and draws the page behind it several times over. */
 const solidAt = (scale: number) => 1 - Math.max(0, Math.min(1, (scale - 0.3) / 0.45));
 /** How much of the window's own fill shows at a scale of the flight. */
 const fillShown = (scale: number) => Math.max(0, Math.min(1, (scale - 0.8) / 0.18));
-/** Stretching is for a card that carries the glass through a flight (lib/glass/power); elsewhere the drop, as before. */
-const mayStretch = (asked = true) => asked && carries('flight');
+/**
+ * Stretching is for a real graphics card (lib/glass/power); elsewhere the drop, as before. A few slow flights in a row take the glass
+ * down a step, never the movement: every window changing its way of opening halfway through a day read as a bug.
+ */
+const mayStretch = (asked = true) => asked && strongHere();
 /**
  * What lies over the glass on its way (the idea is liquidGL's, by NaughtyDuk: a pane drawn again at the size it has now, its dye with it):
  * the button's colour going, the window's fill coming. Only on a window drawn from a picture: live glass keeps its own look.
  */
 function skinOf(panel: HTMLElement, origin: Element | Box | null, button: Box, home: Box): Path['skin'] {
-  if (!pictureLayers(panel)) return undefined;
+  if (!pictureLayers(panel) || !carries('flight')) return undefined;
   const from: Wash = origin instanceof Element ? colourOf(getComputedStyle(origin).backgroundColor) : [0, 0, 0, 0];
   const to = colourOf(getComputedStyle(panel.querySelector('[data-window-picture]')!, '::after').backgroundColor);
   return { at: (p) => {

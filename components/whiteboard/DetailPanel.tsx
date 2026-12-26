@@ -5,7 +5,7 @@ import { accountsText, recordedAll } from '@/lib/tradeCopies';
 import { V2Mark } from '@/components/ui/V2Mark';
 import { TradeWords, V2GradeBlock, V2Summary } from './V2Summary';
 import { setupName, onDecisionForm } from '@/lib/decision';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CHECKLIST_PHASES, CONTEXT_FLAG_LIST, GATE_KEYS, OUTCOMES, SWEEP_TIER_SPEC,
@@ -15,7 +15,8 @@ import { DeleteTradeDialog } from './DeleteTradeDialog';
 import { dialogIsOpen } from '@/components/ui/Overlay';
 import { boardShown, captureOpen } from '@/lib/keys';
 import { GATES_SINCE, MODEL_GATE_MESSAGE, TRIAL_RUBRIC, gradeUnder, trialEventOf } from '@/lib/rubric';
-import { spring, springSoft, scrimExit, exitQuick } from '@/lib/motion';
+import { spring, scrimExit, exitQuick } from '@/lib/motion';
+import { mayUnroll, stretchCloseMs, unroll } from '@/lib/glass/dropPlayer';
 import { derivedAdherence } from '@/lib/adherence';
 import type { Trade } from '@/lib/types';
 import { Button } from '@/components/ui/Button';
@@ -103,9 +104,9 @@ interface DetailPanelProps {
 }
 
 /**
- * Springs out of the node it came from via a shared layoutId, so the card you
- * clicked visibly becomes the panel. Escape or a click on the scrim collapses
- * it back into the node.
+ * Unrolls out of the row it was opened from (lib/glass/dropPlayer), so the row
+ * you clicked visibly becomes the panel. Escape or a click on the scrim rolls
+ * it back into the row of the trade it shows by then; stepping (← →) is instant.
  */
 export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, nextLabel }: DetailPanelProps) {
   const [settling, setSettling] = useState(false);
@@ -118,6 +119,18 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
   const [galleryAt, setGalleryAt] = useState<number | null>(null);
   const [shots, setShots] = useState<GalleryShot[]>([]);
   const shown = trade != null;
+  const sheet = useRef<HTMLDivElement>(null);
+  const [unrolls, setUnrolls] = useState(false);
+  const [wasShown, setWasShown] = useState(false);
+  if (shown !== wasShown) { setWasShown(shown); if (shown) setUnrolls(mayUnroll()); }
+  const last = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const row = (id: string | null) => (id ? Array.from(document.querySelectorAll(`[data-library-row="${CSS.escape(id)}"]`)).find((el) => el.getClientRects().length > 0) ?? null : null);
+    if (!unrolls || !sheet.current) return;
+    if (shown) void unroll(sheet.current, row(trade?.id ?? null), true);
+    else if (last.current) void unroll(sheet.current, row(last.current), false);
+  }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (trade) last.current = trade.id; }, [trade]);
   useEffect(() => {
     if (!shown) return;
     document.documentElement.dataset.tradeOpen = '';
@@ -251,8 +264,9 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
               </button>
             )}
             <motion.div
-              layoutId={`trade-${trade.id}`}
-              transition={springSoft}
+              ref={sheet}
+              // Mounted for as long as it takes to roll back.
+              exit={{ opacity: 1, transition: { duration: unrolls ? stretchCloseMs() / 1000 : 0 } }}
               data-trade-window="" className="glass pointer-events-auto flex max-h-full w-full max-w-[122rem] flex-col lg:h-full rounded-[calc(28px*var(--rk))]"
               style={{
                 borderColor: `rgb(${OUTCOME_COLOR[trade.outcome]} / 0.45)`,
@@ -318,7 +332,7 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
               {/* The panel holds still and its words scroll inside it: scrolling itself, it left its glass behind. */}
               <FitScale className="min-h-0 flex-1 overflow-y-auto" data-window-scroll="">
               <motion.div
-                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                initial={unrolls ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ ...spring, delay: 0.06 }}
                 className="grid items-start gap-5 px-6 py-4 lg:min-h-full lg:grid-cols-2 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.75fr)]"
               >
@@ -671,7 +685,7 @@ function ChartImage({ path, onZoom }: { path: string; onZoom: () => void }) {
     const img = new Image();
     img.src = full;
     const decoded = img.decode().catch(() => {});
-    const opened = new Promise((r) => setTimeout(r, 450));
+    const opened = new Promise((r) => setTimeout(r, 760));
     void Promise.all([decoded, opened]).then(() => { if (alive) setReady(true); });
     return () => { alive = false; };
   }, [full]);
