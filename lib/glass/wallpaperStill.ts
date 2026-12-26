@@ -31,7 +31,7 @@ export function linkForm(gl: WebGLRenderingContext, fragment: string): WebGLProg
   Building one costs a program for the graphics card, so the pictures are kept for the theme they were drawn in:
   Settings → Personalization had to build every wallpaper each time it opened.
 */
-const KEPT = 'signature:wallpaper-stills-1';
+const KEPT = 'signature:wallpaper-stills-2';
 let kept: { look: string; urls: Partial<Record<Wallpaper, string>> } | null = null;
 function look(): string {
   const root = document.documentElement;
@@ -48,13 +48,13 @@ export function wallpaperStill(kind: Wallpaper): string | null {
   if (!url) return null;
   const now = look();
   kept = { look: now, urls: { ...(kept?.look === now ? kept.urls : {}), [kind]: url } };
-  try { localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* storage full: drawn again next time */ }
+  try { localStorage.removeItem('signature:wallpaper-stills-1'); localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* storage full: drawn again next time */ }
   return url;
 }
 
 /** One still picture of a wallpaper in the theme on screen, drawn small on this machine: what Settings shows to choose from. */
 let board: { el: HTMLCanvasElement; gl: WebGLRenderingContext } | null = null;
-function drawStill(kind: Wallpaper, w = 208, h = 128): string | null {
+function drawStill(kind: Wallpaper, w = 480, h = 288): string | null {
   if (kind === 'plain' || kind === 'soft') return null;
   const root = document.documentElement; const dark = root.dataset.mode === 'dark';
   if (!board || board.gl.isContextLost()) {
@@ -76,7 +76,7 @@ function drawStill(kind: Wallpaper, w = 208, h = 128): string | null {
   gl.uniform2f(at('u_res'), w, h); gl.uniform1f(at('u_t'), 40); gl.uniform1f(at('u_dark'), dark ? 1 : 0); gl.uniform3fv(at('u_g'), ground);
   gl.uniform3fv(at('u_a'), hslToUnit(c[0])); gl.uniform3fv(at('u_b'), hslToUnit(c[1])); gl.uniform3fv(at('u_c'), hslToUnit(c[2]));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  const url = el.toDataURL('image/jpeg', 0.86);
+  const url = el.toDataURL('image/jpeg', 0.9);
   gl.deleteProgram(program);
   return url;
 }
