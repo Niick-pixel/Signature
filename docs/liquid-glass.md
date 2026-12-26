@@ -536,3 +536,18 @@ uncompressed, four times, with every frame it submits: about 29 MB a frame for N
 
 To measure a change here, compare opening, resting, mouse, clicking and closing with the old glass and with none at all.
 Close to none is the bar. Software drawing on a build machine shows the order of things, not a real card's figures.
+
+## Everything stretches out of what was pressed
+
+New trade's opening (`lib/glass/stretch.ts`) is now every window's and menu's: what was pressed becomes the window, one shape
+from the first frame to the last, and it goes back the same way. Menus take 0.22 s to their size and 0.18 s to close, small
+dialogs 0.28 and 0.26, windows 0.36 and 0.34 (`PACES`).
+
+- **What it comes out of** is the button pressed, what has the focus for Enter and the arrows, or the button a shortcut
+  stands for (S, L, T, M, P: `KEY_BUTTON` in `dropPlayer.ts`). With none of those (`?`, G, one that opens by itself) it grows
+  from its own middle, from 60% of its size, and fades in where it is drawn from a picture.
+- **Live glass** (menus, dialogs without a picture) keeps the frost it flew with. A menu's is light, and scaled down with it
+  hides nothing, so it is nearly solid while small (`--fly-solid`).
+- **A list that arrives on the way** changes the size it grows to, mid-flight (`follow`).
+- Only where the graphics card carries a flight (`lib/glass/power`). Elsewhere, and with `signature:new-trade-opening` set to
+  `drop` for New trade, it is the one drop as before.

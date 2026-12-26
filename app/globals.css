@@ -1747,6 +1747,7 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 */
 [data-strip-glass] { position: absolute; inset: -3px; border-radius: 17px; pointer-events: none; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) > :not([data-strip-glass]) { z-index: 1; }
+[data-strip]:has(> [data-strip-glass][data-lg-on]) > [data-over]:not([data-strip-glass]) { z-index: 2; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) :is(.bar-ctl:not([data-bar='primary']), .bar-seg) { border-color: transparent; background: transparent; box-shadow: none; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl:not([data-bar='primary']):hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) .bar-ctl[data-on]:not([data-bar='primary']) { background: rgb(var(--accent) / 0.14); }
@@ -1879,6 +1880,9 @@ html[data-glass='liquid'] .lg.lg-sheet[data-lg-quiet] { --lg-lens: blur(18px) sa
 /* (Its one box that scrolls, by name: said of everything in it, the whole app was styled again as a window came and went.) */
 html[data-under-window] [data-today='open'] .overflow-y-auto { scrollbar-color: transparent transparent; }
 html[data-under-window] :is([data-titlebar-space] + *, header) :is(.checkin-ping, .need-pulse) { animation-play-state: paused; }
+/* A menu stretched out of what was pressed (lib/glass/stretch): nearly solid while it is small, clearing as it grows. */
+@property --fly-solid { syntax: '<number>'; inherits: false; initial-value: 0; }
+html[data-glass='liquid'][data-power~='flight'] .lg.lg-menu[data-glass-drop] { --lg-fill: color-mix(in srgb, var(--bg-raised) calc(62% + 34% * var(--fly-solid)), transparent); }
 /* Bigger than the screen: no frost in flight (lib/glass/dropPlayer, flyClear). */
 html[data-glass='liquid']:not([data-power~='flight']) .lg[data-glass-drop][data-fly-clear] { --lg-lens: none !important; --lg-fill: color-mix(in srgb, var(--bg-raised) 72%, transparent); }
 /*
@@ -1903,6 +1907,9 @@ html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu):not([data-glass-drop])::bef
   window's fill over it. The same all the way, on any graphics card, so none of the flight's own looks above apply.
 */
 html[data-glass='liquid'] .lg.lg-sheet[data-pictured][data-pictured] { backdrop-filter: none !important; background: none !important; transition: none; }
+/* Coming up out of nothing (dropPlayer, alone): no shadow before there is a window. */
+html[data-glass='liquid'] .lg.lg-sheet[data-pictured][data-alone]:not([data-alone='bare']) { transition: box-shadow .15s; }
+html[data-glass='liquid'] .lg.lg-sheet[data-pictured]:is([data-alone='bare'], [data-alone='going']) { box-shadow: none !important; }
 html[data-glass='liquid'] .lg.lg-sheet.lg-read[data-pictured]:not(.lg-menu)[data-pictured]::after { display: block; }
 [data-window-picture] { position: absolute; z-index: -1; border-radius: inherit; pointer-events: none; }
 /* Each layer in a round clip of its own: two in one had the whole window drawn aside and cut out again with every frame of a flight. */
@@ -1932,7 +1939,7 @@ html[data-glass='liquid'] .lg.lg-read::after {
   inset: 16px; border-radius: calc(16px * var(--rk)); opacity: 1; background: var(--ground); box-shadow: 0 0 8px 6px var(--ground);
 }
 /* Stretched out of its button (lib/glass/stretch), the ground comes and goes with the words on it: small, it has corners of its own. */
-html[data-glass='liquid'] .lg.lg-read[data-glass-drop]:not(.lg-menu)::after { opacity: var(--ground-in, 1); }
+html[data-glass='liquid'] .lg.lg-read[data-glass-drop]::after { opacity: var(--ground-in, 1); }
 html[data-glass='liquid'] .lg.lg-read.lg-menu::after { inset: 8px; border-radius: calc(10px * var(--rk)); box-shadow: 0 0 5px 3px var(--ground); }
 html[data-glass='liquid'] .lg.lg-sheet.lg-pane { --lg-fill: color-mix(in srgb, var(--bg-raised) 50%, transparent); }
 /* Another program in front: the lit rims step back. */
