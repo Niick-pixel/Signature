@@ -3,12 +3,14 @@
 import { useEffect } from 'react';
 import { drawAhead } from '@/lib/glass/kitSurface';
 import { warmPainter, warmPicture } from '@/lib/glass/windowPicture';
-import { rehearse } from '@/lib/rehearse';
-import { watchPresses } from '@/lib/glass/perf';
+import { inTheWay, rehearse } from '@/lib/rehearse';
+import { madeReady, watchPresses } from '@/lib/glass/perf';
 
 const QUIET = 3000;
 /** New trade's dry run comes sooner: whoever opens the app to log a trade presses it in the first seconds. */
 const SOON = 2000, SOON_QUIET = 900;
+/** How often it looks whether the window that was in its way has closed (ms), and how often a press may cut it short before it gives up. */
+const LOOK = 200, TRIES = 6;
 
 /**
  * Analytics is the heaviest screen: the first open paid for the server compiling its page and the window
@@ -37,11 +39,14 @@ export function Warmup() {
       document.addEventListener('visibilitychange', on);
     };
     // New trade: its page and its form, so its first opening has nothing left to fetch or to measure.
+    let cuts = 0;
     const dryRun = (html: string) => {
       const hidden = document.hidden;
-      if (document.querySelector('[data-sheet]')) return;
-      // Something else is open: once it is gone.
-      if (!rehearse(html)) { window.setTimeout(() => idle(() => dryRun(html), SOON_QUIET), QUIET); return; }
+      // New trade itself is open: that is the real thing.
+      if (gone || document.querySelector('[data-sheet]')) return;
+      // Something else is open (the morning check-in, What's new): as soon as it has closed, New trade may well be next.
+      if (inTheWay()) { window.setTimeout(() => { if (gone) return; if (inTheWay()) dryRun(html); else idle(() => dryRun(html), 0); }, LOOK); return; }
+      if (!rehearse(html, (drawn) => { if (drawn) madeReady('form'); else if (++cuts < TRIES) idle(() => dryRun(html), SOON_QUIET); })) return;
       // Minimised, it is only measured: drawn once it can be seen.
       if (hidden) seen(() => idle(() => dryRun(html), SOON_QUIET));
     };

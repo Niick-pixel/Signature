@@ -12,9 +12,11 @@ const LOADS = 'script, style, link, img, picture, source, video, audio, iframe, 
 /** What the app, a screen reader or a form knows an element by. */
 const KNOWN = /^(data-|aria-|on|xlink|(id|name|for|form|role|href|src|srcset|autofocus|tabindex|title)$)/;
 
-/** False when it could not run (a window open, nothing to run). In a window nobody sees it is only measured: nothing is drawn there. */
-export function rehearse(html: string): boolean {
-  if (document.querySelector('[data-sheet], [data-scrim]')) return false;
+/** False when it could not run (a window open, nothing to run). `over` hears whether it was drawn to its end or put away by a press. In a window nobody sees it is only measured: nothing is drawn there. */
+/** An open window: no dry run under it. */
+export const inTheWay = () => !!document.querySelector('[data-sheet], [data-scrim]');
+export function rehearse(html: string, over?: (drawn: boolean) => void): boolean {
+  if (inTheWay()) return false;
   const sheet = new DOMParser().parseFromString(html, 'text/html').querySelector<HTMLElement>('[data-sheet]');
   if (!sheet) return false;
   for (const el of sheet.querySelectorAll(LOADS)) el.remove();
@@ -32,13 +34,19 @@ export function rehearse(html: string): boolean {
   const column = document.createElement('div');
   column.className = 'mx-auto w-full max-w-[var(--page-form)] px-4 pt-4 sm:px-6';
   column.append(document.importNode(sheet, true)); host.append(column);
-  const gone = () => { host.remove(); window.removeEventListener('pointerdown', gone, true); window.removeEventListener('keydown', gone, true); };
+  const gone = () => host.remove();
   if (document.hidden) { document.body.append(host); void host.scrollHeight; void column.offsetHeight; gone(); return true; }
   // You are back: out of the way at once.
-  window.addEventListener('pointerdown', gone, true); window.addEventListener('keydown', gone, true);
+  let cut = false;
+  const away = () => { cut = true; gone(); window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', away, true); over?.(false); };
+  window.addEventListener('pointerdown', away, true); window.addEventListener('keydown', away, true);
   document.body.append(host);
   let left = FRAMES;
   const until = performance.now() + LEAST;
-  (function next() { if (left-- > 0 || performance.now() < until) requestAnimationFrame(next); else gone(); })();
+  (function next() {
+    if (cut) return;
+    if (left-- > 0 || performance.now() < until) { requestAnimationFrame(next); return; }
+    gone(); window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', away, true); over?.(true);
+  })();
   return true;
 }

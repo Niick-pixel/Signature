@@ -63,6 +63,7 @@ export function PerformancePage({ Section, version, onHide }: { Section: Section
     const root = document.documentElement.dataset;
     return [
       ['Version', version || 'unknown'],
+      ['Engine', /Electron\/[\d.]+/.exec(navigator.userAgent)?.[0].replace('/', ' ') ?? 'a browser'],
       ['Graphics card', gpu ? `${gpu.name}${gpu.soft ? ' (drawn by the processor)' : ''}` : 'unknown'],
       ['Window', `${window.innerWidth} × ${window.innerHeight} at ${Math.round((window.devicePixelRatio || 1) * 100)}%`],
       ['Screen', now.hz ? `about ${now.hz} Hz` : 'not measured'],

@@ -12,7 +12,7 @@
  * With no picture in time (a browser, a slow moment), or once the page behind changes (theme, wallpaper, window size), the
  * window has the live lens instead (lib/glass/kitSurface).
  */
-import { windowGlass } from './perf';
+import { madeReady, windowGlass } from './perf';
 
 /** The page as the desktop app hands it over: 4 bytes a pixel, blue first, and an eighth-size copy. */
 export interface PagePicture { width: number; height: number; data: Uint8Array; small: { width: number; height: number; data: Uint8Array } }
@@ -182,7 +182,7 @@ export function warmPicture(idle: (cb: () => void) => void) {
 function tryOut(page: PagePicture) {
   if (!spare || spare.lost) return;
   const view = { w: window.innerWidth, h: window.innerHeight };
-  if (spare.load(page, frosted(page, view))) spare.draw(view.w, view.h, 0, 0, view, 22, [0, 0, 0, 0]);
+  if (spare.load(page, frosted(page, view))) { spare.draw(view.w, view.h, 0, 0, view, 22, [0, 0, 0, 0]); madeReady('glass'); }
   spare.empty();
 }
 

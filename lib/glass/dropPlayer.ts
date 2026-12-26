@@ -6,7 +6,7 @@
  * empty until it landed), and its contents ride inside it from the first frame.
  */
 import { carries, strongHere, timeRun } from './power';
-import { addNote, bigWindow, frameTimes, glassNow } from './perf';
+import { addNote, bigWindow, frameTimes, glassNow, watchFlight } from './perf';
 import { shortcutAllowed } from '../keys';
 import { askPicture, bendAt, colourOf, givePicture, layOver, pictureLayers, rimAt, settlePicture, type Wash } from './windowPicture';
 import { PACES, buttonLeft, middleOf, openFor, stretchClose, stretchOpen, type Pace } from './stretch';
@@ -87,7 +87,7 @@ const newTradeButton = () => Array.from(document.querySelectorAll<HTMLElement>('
   What was pressed last, so a window can open out of it and close back into it. Focus is not enough: a
   click on a row or a chip often leaves nothing focused.
 */
-let pressed: Element | null = null; let pressedAt = 0; let actedAt = 0;
+let pressed: Element | null = null; let pressedAt = 0; let actedAt = 0; let letGoAt = 0;
 /** The last key, when it came after the last press: on what has the focus, or a shortcut. */
 let keyed: { at: number; on: 'focus' | string } | null = null;
 /** The button a shortcut stands for: its window grows out of it, as N does out of New trade. */
@@ -106,6 +106,7 @@ if (typeof window !== 'undefined') {
     // The two windows drawn from a picture of the page: it is taken on the press, so it is there when they are.
     if (pressed?.matches(OPENS_BIG)) void askPicture();
   }, true);
+  window.addEventListener('pointerup', () => { letGoAt = performance.now(); }, { capture: true, passive: true });
   window.addEventListener('pointerover', (e) => { if (e.target instanceof Element && e.target.closest(OPENS_BIG)) void askPicture(true); }, { capture: true, passive: true });
 }
 /** What was pressed, if it was just now: with the mouse, by a key on what has the focus, or by its shortcut. Otherwise a window grows from its own middle. */
@@ -160,8 +161,10 @@ function noteFlight(panel: HTMLElement, opening: boolean): (() => void) | null {
   const big = bigWindow(panel);
   if (big?.el !== panel) return null;
   const t0 = performance.now(), wait = t0 - actedAt < 3000 ? t0 - actedAt : 0;
-  const how = glassNow(panel), stop = frameTimes();
-  return () => addNote(`${big.name} ${opening ? 'opens' : 'closes'}`, how, wait, stop());
+  const how = glassNow(panel), what = `${big.name} ${opening ? 'opens' : 'closes'}`;
+  if (!opening) { const stop = frameTimes(); return () => addNote(what, how, wait, stop()); }
+  const flight = watchFlight(wait && actedAt === pressedAt && letGoAt > pressedAt ? letGoAt - pressedAt : 0), stop = frameTimes(flight.drawn);
+  return () => { const drawn = stop(); flight.done((more) => addNote(what, how, wait, drawn, more)); };
 }
 
 interface Flight { stop(): void }

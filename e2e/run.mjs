@@ -3928,6 +3928,34 @@ await check('The dry run of the form while the app sits idle: once, never to be 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('The dry run waits for an open window and comes right after it closes; put away by a press, it is tried again; the report says it was done', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.addInitScript(() => {
+    window.__at = [];
+    addEventListener('DOMContentLoaded', () => new MutationObserver((all) => {
+      for (const m of all) for (const el of m.addedNodes) if (el.dataset?.rehearsal !== undefined) {
+        window.__at.push(performance.now());
+        if (window.__at.length === 1) dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+      }
+    }).observe(document.body, { childList: true }));
+  });
+  await page.goto(`${BASE}/analytics`);
+  await page.locator('[aria-label="Settings"]:visible').first().click();
+  await page.waitForSelector('[data-settings-window]');
+  await page.waitForTimeout(5000);
+  expect(await page.evaluate(() => window.__at.length) === 0, 'not under an open window');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[data-scrim]'), null, { polling: 20 });
+  const closed = await page.evaluate(() => performance.now());
+  await page.waitForFunction(() => window.__at.length >= 1, null, { timeout: 5000, polling: 20 });
+  expect(await page.evaluate(() => window.__at[0]) - closed < 1500, 'right after it closed');
+  await page.waitForFunction(() => window.__at.length >= 2 && !document.querySelector('[data-rehearsal]'), null, { timeout: 15000, polling: 50 });
+  await page.waitForTimeout(3000);
+  expect(await page.evaluate(() => window.__at.length) === 2, 'once it was drawn to its end, no more');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('In the desktop app New trade and Settings have their glass from one picture of the page: no live lens, bent at the rim, gone on closing; without a picture the lens is live', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
