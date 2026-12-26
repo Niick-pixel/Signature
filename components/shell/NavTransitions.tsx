@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { arrived, escapeWhileOpening, navigate, registerNavigator } from '@/lib/nav';
-import { freshPush, watchWrites } from '@/lib/freshness';
+import { freshPush, peekStale, watchWrites } from '@/lib/freshness';
 import { CAPTURE_OUTSIDE } from '@/components/capture/CaptureSheet';
 import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 
@@ -28,7 +28,14 @@ export function NavTransitions() {
     const warm = () => { try { router.prefetch('/new', { kind: PrefetchKind.FULL }); } catch { /* only a warm-up */ } };
     const idle = window.requestIdleCallback?.(warm, { timeout: 2500 });
     const timer = idle == null ? window.setTimeout(warm, 1500) : 0;
-    return () => { if (idle != null) window.cancelIdleCallback(idle); window.clearTimeout(timer); };
+    // And again as the pointer reaches the button, when that screen has been used or dropped since: the press then waits for no server.
+    const near = (e: Event) => { if (!peekStale() && e.target instanceof Element && e.target.closest('[data-new-trade]:not([data-closes])')) warm(); };
+    window.addEventListener('pointerover', near, { passive: true });
+    window.addEventListener('pointerdown', near, { passive: true });
+    return () => {
+      if (idle != null) window.cancelIdleCallback(idle); window.clearTimeout(timer);
+      window.removeEventListener('pointerover', near); window.removeEventListener('pointerdown', near);
+    };
   }, [router]);
   // The new screen has rendered: let the transition (or entrance) play —
   // before the browser paints it, so the entrance owns its first frame.

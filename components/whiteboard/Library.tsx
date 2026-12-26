@@ -191,6 +191,8 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
       setPeek({ path, top, left });
     }, 220);
   }, []);
+  // One and the same for every row, or all of them (closed and out of sight too) were drawn again with every change of screen.
+  const onOpen = useCallback((id: string) => { onPeek(null); setOpenId(id); }, [onPeek]);
   const flip = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   /*
@@ -300,7 +302,7 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
         ) : (
           <div className="mt-5 space-y-6">
             {groups.map((g) => (
-              <Group key={g.key} g={g} folded={collapsed.has(g.key)} onToggle={() => toggle(g.key)} onOpen={(id) => { onPeek(null); setOpenId(id); }} onPeek={onPeek} />
+              <Group key={g.key} g={g} folded={collapsed.has(g.key)} onToggle={() => toggle(g.key)} onOpen={onOpen} onPeek={onPeek} />
             ))}
           </div>
         )}

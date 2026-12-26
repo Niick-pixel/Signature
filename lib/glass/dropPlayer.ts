@@ -286,7 +286,7 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   }
   // Over the title bar while it moves, or the button would be seen to grow only once it is past it. Not where the form is scrolled: it is cut off at the bar there.
   const root = path.skin ? panel.closest<HTMLElement>('[data-capture-root]') : null;
-  if (root && root.scrollTop < 1) { root.style.setProperty('--scrollbar', `${root.offsetWidth - root.clientWidth}px`); root.dataset.over = ''; }
+  if (root && root.scrollTop < 1) { root.style.setProperty('--over-gap', `${root.offsetWidth - root.clientWidth}px`); root.dataset.over = ''; }
   let bending = 0;
   const { skin } = path;
   if (skin) (function bend() {

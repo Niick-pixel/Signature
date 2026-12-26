@@ -43,8 +43,11 @@ let watching = false;
   was the lag on close.
 */
 const READ_POSTS = ['/api/similar', '/api/executions/preview', '/api/analytics/ask', '/api/client-error'];
-/** Not journal data: the reminder poll and the bell. Neither stale nor news. */
-const QUIET_PREFIXES = ['/api/reminders'];
+/**
+ * Not journal data: the reminder poll and the bell, and the small copies of screenshots the library asks for as the app
+ * starts (that one threw away the New trade screen fetched ahead, every time). Neither stale nor news.
+ */
+const QUIET_PREFIXES = ['/api/reminders', '/api/thumbs'];
 /*
   Writes a screen makes about its own layout — the board's card positions,
   notes and offsets, chart drawings, themes and backgrounds. They mark the
@@ -52,9 +55,7 @@ const QUIET_PREFIXES = ['/api/reminders'];
   screen that made them already shows them, and reloading it mid-drag would
   fight the hand on the mouse.
 */
-const LOCAL_PREFIXES = ['/api/board', '/api/trades/positions', '/api/drawings', '/api/themes', '/api/backgrounds', '/api/screenshot-settings',
-  // A small copy of a screenshot, made in the background: nothing in the journal changed.
-  '/api/thumbs'];
+const LOCAL_PREFIXES = ['/api/board', '/api/trades/positions', '/api/drawings', '/api/themes', '/api/backgrounds', '/api/screenshot-settings'];
 
 /*
   Live updates. Every other successful write is announced as JOURNAL_CHANGED

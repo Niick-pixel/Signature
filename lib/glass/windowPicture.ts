@@ -175,9 +175,15 @@ export function warmPainter(): boolean {
   if (!spare) { try { spare = new Painter(); spare.prime(); } catch { return false; /* the live lens, then */ } }
   return true;
 }
-/** That, and a first picture of the page to have one at hand. */
-export function warmPicture() {
-  if (warmPainter()) void askPicture(true);
+/** That, and a first picture of the page to have one at hand, put through the painter once: the first real one took three times the next. */
+export function warmPicture(idle: (cb: () => void) => void) {
+  if (warmPainter()) void askPicture(true)?.then((page) => { if (page) idle(() => tryOut(page)); });
+}
+function tryOut(page: PagePicture) {
+  if (!spare || spare.lost) return;
+  const view = { w: window.innerWidth, h: window.innerHeight };
+  if (spare.load(page, frosted(page, view))) spare.draw(view.w, view.h, 0, 0, view, 22, [0, 0, 0, 0]);
+  spare.empty();
 }
 
 interface Pictured {

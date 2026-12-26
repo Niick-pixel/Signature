@@ -3826,6 +3826,45 @@ async function withPagePicture(page) {
   return async () => page.evaluate((png) => window.__take(png), (await page.screenshot()).toString('base64'));
 }
 
+await check('The dry run of the form while the app sits idle: once, never to be found, pressed or fetched for, gone at a press, and again once a minimised app is seen', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.addInitScript(() => {
+    window.__runs = []; window.__hidden = sessionStorage.getItem('hidden') === '1';
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hidden });
+    addEventListener('DOMContentLoaded', () => new MutationObserver((all) => {
+      for (const m of all) for (const el of m.addedNodes) if (el.dataset?.rehearsal !== undefined) {
+        const s = getComputedStyle(el);
+        window.__runs.push({ seen: el.isConnected, words: el.textContent.length, faint: Number(s.opacity) < 0.005, inert: el.inert, pointer: s.pointerEvents,
+          found: el.querySelectorAll('[id], [role], [name], [href], [src], [data-sheet], [data-capture-root], [data-new-trade], .lg, .lg-card, .glass, img, script').length });
+        if (window.__press) { el.setAttribute('data-was', ''); dispatchEvent(new PointerEvent('pointerdown')); window.__stayed = document.querySelectorAll('[data-rehearsal]').length; }
+      }
+    }).observe(document.body, { childList: true }));
+  });
+  const runs = (n) => page.waitForFunction((n) => window.__runs.length >= n && !document.querySelector('[data-rehearsal]'), n, { timeout: 25000, polling: 50 });
+  await page.goto(`${BASE}/analytics`);
+  await runs(1);
+  const [first] = await page.evaluate(() => window.__runs);
+  expect(first.seen && first.words > 200 && first.faint && first.inert && first.pointer === 'none' && !first.found, `the form, out of reach: ${JSON.stringify(first)}`);
+  await page.waitForTimeout(4000);
+  expect(await page.evaluate(() => window.__runs.length) === 1, 'once is enough');
+  // You are back while it is there: it is gone at once.
+  await page.addInitScript(() => { window.__press = true; });
+  await page.goto(`${BASE}/analytics`);
+  await runs(1);
+  expect(await page.evaluate(() => window.__stayed) === 0, 'a press puts it away');
+  await page.locator('[data-new-trade]:visible').first().click();
+  await page.waitForFunction(() => { const s = document.querySelector('[data-sheet]'); return s && s.dataset.glassDrop == null; }, null, { timeout: 15000 });
+  // Started minimised: measured unseen, then drawn once it is seen.
+  await page.evaluate(() => sessionStorage.setItem('hidden', '1'));
+  await page.goto(`${BASE}/analytics`);
+  await runs(1);
+  expect(await page.evaluate(() => window.__runs[0].seen) === false, 'nothing is left on a page nobody sees');
+  await page.evaluate(() => { window.__hidden = false; document.dispatchEvent(new Event('visibilitychange')); });
+  await runs(2);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('In the desktop app New trade and Settings have their glass from one picture of the page: no live lens, bent at the rim, gone on closing; without a picture the lens is live', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
