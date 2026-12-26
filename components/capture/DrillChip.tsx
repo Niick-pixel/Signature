@@ -77,7 +77,7 @@ export function DrillChip({ drillKey, value, onChange, draft, onJump, compact = 
   const answer = group ? auto : value;
 
   return (
-    <section className="rounded-[calc(16px*var(--rk))] border p-3 text-[12px]" data-drill-chip={answer ?? 'unset'}
+    <section className="rounded-[calc(18px*var(--rk))] border p-3 text-[12px]" data-drill-chip={answer ?? 'unset'}
       style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>
@@ -101,7 +101,7 @@ export function DrillChip({ drillKey, value, onChange, draft, onJump, compact = 
       <p className="mt-1 leading-snug"><span style={{ color: 'var(--text-faint)' }}>The drill: </span>&ldquo;{info.drill}&rdquo;</p>
 
       {/* 3. This trade. */}
-      <div className="mt-2 rounded-[10px] px-2.5 py-1.5" data-drill-this={answer ?? ''}
+      <div className="mt-2 rounded-[calc(10px*var(--rk))] px-2.5 py-1.5" data-drill-this={answer ?? ''}
         style={{ background: answer === 'kept' ? 'rgb(var(--outcome-win) / 0.10)' : answer === 'broken' ? 'color-mix(in srgb, rgb(var(--grade-b)) 12%, transparent)' : 'var(--glass-fill-strong)' }}>
         <span style={{ color: 'var(--text-faint)' }}>This trade: </span>
         {group ? (

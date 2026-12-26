@@ -25,8 +25,8 @@ const usd = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(Math.round(v)).toLo
 const fmtDay = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const dim = { color: 'var(--text-dim)' } as const;
 const faint = { color: 'var(--text-faint)' } as const;
-const CARD = 'glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4';
-const SHEET = 'max-h-[calc(100vh-4rem)] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto rounded-[calc(26px*var(--rk))] p-6';
+const CARD = 'glass lg-card rounded-[calc(18px*var(--rk))] px-5 py-4';
+const SHEET = 'max-h-[calc(100vh-4rem)] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto rounded-[calc(24px*var(--rk))] p-6';
 
 async function post(body: Record<string, unknown> | FormData): Promise<HorizonsSummary | { error: string }> {
   const r = await fetch('/api/horizons', body instanceof FormData ? { method: 'POST', body } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -585,5 +585,5 @@ function Bar({ fraction }: { fraction: number }) {
   );
 }
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-[calc(16px*var(--rk))] border border-dashed px-4 py-4 text-[12.5px]" style={{ borderColor: 'var(--border)', ...faint }}>{children}</p>;
+  return <p className="rounded-[calc(18px*var(--rk))] border border-dashed px-4 py-4 text-[12.5px]" style={{ borderColor: 'var(--border)', ...faint }}>{children}</p>;
 }

@@ -188,7 +188,7 @@ export function Checklist({
                     }}
                     transition={spring}
                     title={item.hint || undefined}
-                    className="flex w-full items-center gap-1 rounded-[calc(12px*var(--rk))] border pr-2 text-left"
+                    className="flex w-full items-center gap-1 rounded-[calc(14px*var(--rk))] border pr-2 text-left"
                   >
                     <motion.button
                       type="button"
@@ -257,7 +257,7 @@ export function Checklist({
                         onClick={() => onChange(item.key, na ? false : null)}
                         whileTap={press}
                         transition={spring}
-                        className="shrink-0 rounded-[calc(7px*var(--rk))] px-1.5 py-0.5 tabular-nums text-[11px] font-semibold"
+                        className="shrink-0 rounded-[calc(6px*var(--rk))] px-1.5 py-0.5 tabular-nums text-[11px] font-semibold"
                         style={{
                           color: na ? 'var(--text-dim)' : on ? `rgb(${accent})` : 'var(--text-faint)',
                           background: na ? 'var(--glass-fill-strong)' : 'transparent',

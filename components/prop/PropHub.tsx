@@ -91,7 +91,7 @@ export function AccountCard({ row: { account: a, standing: s } }: { row: HubRow 
   const payout = s.rules.find((r) => r.key === 'payout');
   const dd = s.rules.find((r) => r.key === 'drawdown')!;
   return (
-    <Link href={`/prop/${a.id}`} className="glass lg-card block rounded-[calc(20px*var(--rk))] px-5 py-4 transition-transform hover:-translate-y-0.5" data-card data-prop-card={a.id}>
+    <Link href={`/prop/${a.id}`} className="glass lg-card block rounded-[calc(18px*var(--rk))] px-5 py-4 transition-transform hover:-translate-y-0.5" data-card data-prop-card={a.id}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-[13.5px] font-semibold">{a.firm}</div>

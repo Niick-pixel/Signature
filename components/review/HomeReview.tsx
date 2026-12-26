@@ -154,7 +154,7 @@ export function HomeReview({ sheet = false }: { sheet?: boolean }) {
       ) : (
         <motion.section key="card" data-home-review={data!.mode}
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8, transition: exitQuick }} transition={springSoft}
-          className="glass lg-card w-full rounded-[calc(20px*var(--rk))] p-4"
+          className="glass lg-card w-full rounded-[calc(18px*var(--rk))] p-4"
           style={{ background: 'color-mix(in srgb, var(--bg-raised) 95%, transparent)', borderColor: 'rgb(var(--accent) / 0.35)',
             boxShadow: 'var(--shadow-panel), 0 0 26px -12px rgb(var(--accent) / 0.55)' }}>
           <div className="flex items-baseline justify-between gap-2">

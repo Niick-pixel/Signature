@@ -4412,6 +4412,47 @@ await check('The week is one screen with three views on the same week; Playbook 
   }
 });
 
+await check('First start of the day: Home never shows before the logo and the welcome; the lens then moves by itself between the results and the limits', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', __welcome: true });
+  await page.addInitScript(() => {
+    window.__bare = 0; window.__intro = false;
+    const look = () => {
+      const covered = document.documentElement.dataset.welcomeDue != null || document.querySelector('[data-welcome-intro], [data-daily-welcome]');
+      if (document.body?.childElementCount && !covered) window.__bare += 1;
+      if (document.querySelector('[data-welcome-intro="on"]')) window.__intro = true;
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.evaluate(() => localStorage.removeItem('signature:welcome-day'));
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('[data-daily-welcome]', { timeout: 9000 });
+  const start = await page.evaluate(() => ({ bare: window.__bare, intro: window.__intro }));
+  expect(start.bare === 0 && start.intro, `Home bare for ${start.bare} frames, the logo ${start.intro ? 'played' : 'missing'}`);
+  const at = (side) => page.waitForFunction((s) => document.querySelector(`[data-welcome-lens="${s}"]`) && Number(getComputedStyle(document.querySelector(`[data-welcome-side="${s}"]`)).opacity) > 0.95, side, { timeout: 9000 });
+  await at('rich'); await at('risk');
+  const s = await page.evaluate(() => {
+    const box = (q) => document.querySelector(q).getBoundingClientRect(); const w = document.querySelector('[data-daily-welcome]');
+    return { fits: w.scrollHeight <= innerHeight + 1, apart: box('[data-welcome-pane]').top - box('[data-welcome-word]').bottom, limits: document.querySelectorAll('[data-welcome-limits] > div').length, cover: document.documentElement.dataset.welcomeDue ?? null };
+  });
+  expect(s.fits && s.apart > 0 && s.limits >= 2 && s.cover === null, JSON.stringify(s));
+  await at('rich');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('One shape for every choice: the tabs, the top-left switch and Analytics’ views have a 28px pill, 4px from the edge all round', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/analytics`); await page.waitForSelector('[data-hub-tabs] [data-pill]'); await page.waitForTimeout(1500);
+  const off = await page.evaluate(() => [['[data-tab-capsule] > [data-strip-glass]', '[data-tab-capsule] [data-pill]'], ['[data-bar-switches] > [data-strip-glass]', '[data-bar-switches] [data-pill]'], ['[data-hub-tabs]', '[data-hub-tabs] [data-pill]']].flatMap(([t, p]) => {
+    const T = document.querySelector(t).getBoundingClientRect(); const P = document.querySelector(p).getBoundingClientRect(); const n = [T.height, P.height, P.top - T.top, T.bottom - P.bottom].map((x) => Math.round(x * 10) / 10);
+    return n.join() === '36,28,4,4' ? [] : [`${t} ${n}`];
+  }));
+  expect(!off.length, off.join(' | '));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Start trading: Home is asked for at once and the welcome parts to show it', async () => {
   const { page, errors } = await open({ width: 1500, height: 950 }, { nav: 'top', __welcome: true });
   await page.evaluate(() => localStorage.removeItem('signature:welcome-day'));

@@ -327,7 +327,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
                 {sc.dir ? (
                   <Segmented strong value={sc.dir} onChange={() => {}} options={['Long', 'Short'] as const} accentFor={dirTone} />
                 ) : (
-                  <div className="glass flex rounded-[calc(16px*var(--rk))] p-1" data-track><span className="flex-1 px-3 py-2 text-center text-[12px]" style={dim}>Pick A&rsquo;s direction first</span></div>
+                  <div className="glass flex rounded-[20px] p-[3px]" data-track><span className="flex-1 px-3 py-2 text-center text-[12px]" style={dim}>Pick A&rsquo;s direction first</span></div>
                 )}
               </div>
             </Field>
@@ -361,7 +361,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
                 Always on: {STANDING_KILLS.length} rules <span aria-hidden>{standingOpen[k] ? '▴' : '▾'}</span>
               </button>
               {standingOpen[k] && (
-                <span className="absolute right-0 top-full z-30 mt-1 block w-[19rem] rounded-[calc(12px*var(--rk))] border p-2 text-left shadow-xl" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)' }} data-standing-list={k}>
+                <span className="absolute right-0 top-full z-30 mt-1 block w-[19rem] rounded-[calc(14px*var(--rk))] border p-2 text-left shadow-xl" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)' }} data-standing-list={k}>
                   <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>Standing · every day, never tapped</span>
                   {STANDING_KILLS.map((x) => <span key={x} className="block py-px text-[11.5px] leading-snug" style={{ color: 'var(--text)' }}>· {localizeNy(x, date)}</span>)}
                 </span>
@@ -422,7 +422,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
           ) : (
             <div className="p-1" data-placeholder-row>
               <Field quiet label="1H agrees with 4H">
-                <div className="glass flex rounded-[calc(16px*var(--rk))] p-1">
+                <div className="glass flex rounded-[calc(18px*var(--rk))] p-1">
                   <span className="flex-1 px-3 py-2 text-center text-[12px]" style={dim}>{context.h4 === 'None' ? 'No 4H direction — nothing to agree with' : 'Pick the 4H direction first'}</span>
                 </div>
               </Field>
@@ -466,7 +466,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
           ) : (
             <div className="p-1 md:col-span-2" data-placeholder-row>
               <Field quiet label="The draw">
-                <div className="glass flex rounded-[calc(16px*var(--rk))] p-1">
+                <div className="glass flex rounded-[calc(18px*var(--rk))] p-1">
                   <span className="flex-1 px-3 py-2 text-center text-[12px]" style={dim}>{context.drawSide === 'Unclear' ? 'No clear draw today' : 'Pick a side first'}</span>
                 </div>
               </Field>
@@ -517,7 +517,7 @@ function BuilderBody({ open, onClose, last, amend, instrument, onLocked, session
 type CloseProps = { open: boolean; onClose: () => void; day: ReplayDay | null; trades: ReplayState['trades']; onClosed: (planNext: boolean) => void };
 export function CloseDayDialog(props: CloseProps) {
   return (
-    <Overlay open={props.open} onClose={props.onClose} className="w-full max-w-[34rem] rounded-[22px] p-5" surface="color-mix(in srgb, var(--bg-raised) 96%, transparent)">
+    <Overlay open={props.open} onClose={props.onClose} className="w-full max-w-[34rem] rounded-[calc(24px*var(--rk))] p-5" surface="color-mix(in srgb, var(--bg-raised) 96%, transparent)">
       {props.open && props.day && <CloseDayBody {...props} day={props.day} />}
     </Overlay>
   );
@@ -757,7 +757,7 @@ export function PlanStrip({ cards, direction, title, empty, action, warning }: {
 }) {
   if (!cards) {
     return (
-      <div className="flex h-[3.25rem] items-center justify-between gap-3 rounded-[12px] border px-3 text-[11.5px]" data-plan-strip="none"
+      <div className="flex h-[3.25rem] items-center justify-between gap-3 rounded-[calc(14px*var(--rk))] border px-3 text-[11.5px]" data-plan-strip="none"
         style={{ borderColor: 'rgb(var(--amber) / 0.5)', background: 'rgb(var(--amber) / 0.08)' }}>
         <p className="min-w-0 leading-snug" data-no-plan>
           <b style={{ color: 'rgb(var(--amber))' }}>No plan · </b><span style={dim}>{empty}</span>
@@ -771,7 +771,7 @@ export function PlanStrip({ cards, direction, title, empty, action, warning }: {
       {cards.map((c) => {
         const match = direction != null && c.dir === direction;
         return (
-          <div key={c.k} className="flex min-w-0 flex-col justify-center rounded-[12px] border px-3 text-[11.5px]" data-plan-card={c.k} data-match={match || undefined}
+          <div key={c.k} className="flex min-w-0 flex-col justify-center rounded-[calc(14px*var(--rk))] border px-3 text-[11.5px]" data-plan-card={c.k} data-match={match || undefined}
             style={{ borderColor: match ? 'rgb(var(--accent))' : 'var(--glass-stroke)', background: 'var(--glass-fill)', boxShadow: match ? '0 0 0 1px rgb(var(--accent) / 0.3)' : undefined }}>
             <span className="truncate text-[10.5px]" style={faint}>
               <b className="text-[11.5px]" style={{ color: c.dir ? `rgb(${dirTone(c.dir)})` : 'var(--text)' }}>{c.k.toUpperCase()}</b>

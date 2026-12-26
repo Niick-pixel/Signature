@@ -112,7 +112,7 @@ export function ScreenshotDropzone({ file, onFile, existingUrl = null }: Screens
               transition={springBouncy}
               className="relative w-full"
             >
-              <img src={shown} alt="Chart screenshot" className="max-h-[420px] w-full rounded-[calc(16px*var(--rk))] object-contain" />
+              <img src={shown} alt="Chart screenshot" className="max-h-[420px] w-full rounded-[calc(18px*var(--rk))] object-contain" />
               <motion.button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onFile(null); }}

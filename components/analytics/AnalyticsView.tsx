@@ -121,7 +121,7 @@ export function AnalyticsView({ initialTab, embed = false }: { initialTab: Analy
 function Card({ title, note, children, className = '' }: { title?: string; note?: React.ReactNode; children: React.ReactNode; className?: string }) {
   const card = useCardClass();
   return (
-    <section className={`${card} rounded-[calc(20px*var(--rk))] px-5 py-4 ${className}`} data-card>
+    <section className={`${card} rounded-[calc(18px*var(--rk))] px-5 py-4 ${className}`} data-card>
       {title && <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</h2>
         {note && <span className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{note}</span>}
@@ -207,7 +207,7 @@ function Time({ v, minN, clock }: { v: TimeView; minN: number; clock: Preference
                     <td className="pr-2" style={{ color: 'var(--text-faint)' }}>{r.label}</td>
                     {r.cells.map((c) => (
                       <td key={c.hour} className="p-[2px]">
-                        <div className="grid h-8 min-w-[2rem] place-items-center rounded-[6px]" title={c.n ? `${r.label} ${c.hour}:00 · ${c.n} trades · ${signedR(c.avgR)} avg · ${signedR(c.netR)} net` : `${r.label} ${c.hour}:00 · no trades`}
+                        <div className="grid h-8 min-w-[2rem] place-items-center rounded-[calc(6px*var(--rk))]" title={c.n ? `${r.label} ${c.hour}:00 · ${c.n} trades · ${signedR(c.avgR)} avg · ${signedR(c.netR)} net` : `${r.label} ${c.hour}:00 · no trades`}
                           style={{ background: c.n ? heat(c.avgR, c.n, maxHeat) : 'var(--glass-fill)', color: c.n ? 'var(--text)' : 'transparent' }}>
                           {c.n || ''}
                         </div>
@@ -376,7 +376,7 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
         <Card title={`Week of ${new Date(`${monday}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`} note={<span className="flex gap-3"><button type="button" onClick={() => shift(-1)} aria-label="Previous week">←</button><button type="button" onClick={() => shift(1)} aria-label="Next week">→</button></span>}>
           <div className="grid gap-2 @xl:grid-cols-7" data-news-week>
             {v.week.map((d) => (
-              <div key={d.day} className="min-h-[7rem] rounded-[calc(12px*var(--rk))] border p-2" style={{ borderColor: d.events.some((e) => e.impact === 'High') ? 'rgb(var(--outcome-loss) / 0.45)' : 'var(--glass-stroke)' }}>
+              <div key={d.day} className="min-h-[7rem] rounded-[calc(14px*var(--rk))] border p-2" style={{ borderColor: d.events.some((e) => e.impact === 'High') ? 'rgb(var(--outcome-loss) / 0.45)' : 'var(--glass-stroke)' }}>
                 <div className="flex justify-between text-[10.5px]" style={{ color: 'var(--text-faint)' }}>
                   <span className="whitespace-nowrap">{new Date(`${d.day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
                   {d.trades > 0 && <span style={{ color: tone(d.netR) }}>{signedR(d.netR)}</span>}

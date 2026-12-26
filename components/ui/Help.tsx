@@ -11,7 +11,7 @@ export function Help({ children, side = 'right' }: { children: React.ReactNode; 
         className="grid size-[15px] cursor-help place-items-center rounded-full border text-[9.5px] font-semibold leading-none outline-none"
         style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)', background: 'var(--glass-fill)' }}>?</span>
       <span role="tooltip"
-        className={`pointer-events-none invisible absolute top-1/2 z-[90] w-[17rem] -translate-y-1/2 rounded-[10px] border px-3 py-2 text-[11.5px] font-normal normal-case leading-snug tracking-normal opacity-0 shadow-lg transition-opacity duration-100 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${side === 'right' ? 'left-[calc(100%+8px)]' : 'right-[calc(100%+8px)]'}`}
+        className={`pointer-events-none invisible absolute top-1/2 z-[90] w-[17rem] -translate-y-1/2 rounded-[calc(10px*var(--rk))] border px-3 py-2 text-[11.5px] font-normal normal-case leading-snug tracking-normal opacity-0 shadow-lg transition-opacity duration-100 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${side === 'right' ? 'left-[calc(100%+8px)]' : 'right-[calc(100%+8px)]'}`}
         style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', color: 'var(--text)', boxShadow: 'var(--shadow-panel)' }}>
         {children}
       </span>

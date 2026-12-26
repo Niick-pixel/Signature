@@ -399,7 +399,7 @@ function Costs({ data, reload }: { data: AccountData; reload: () => void }) {
           <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Date</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} style={INPUT_STYLE} aria-label="Cost date" /></label>
           <label className="block"><span className="mb-1 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Note</span><input value={note} onChange={(e) => setNote(e.target.value)} className={INPUT} style={INPUT_STYLE} aria-label="Cost note" /></label>
           {broken && (
-            <div className="rounded-[calc(12px*var(--rk))] border p-3 text-[11.5px]" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.35)' }} data-cost-broken>
+            <div className="rounded-[calc(14px*var(--rk))] border p-3 text-[11.5px]" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.35)' }} data-cost-broken>
               <p className="font-medium" style={{ color: 'rgb(var(--outcome-loss))' }}>This breaks a promise on your Path:</p>
               <ul className="mt-1" style={{ color: 'var(--text-dim)' }}>{broken.map((b, i) => <li key={i}>· {b.commitment.text} <span style={{ color: 'var(--text-faint)' }}>({b.step.title})</span></li>)}</ul>
               <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Why, in your own words — it is kept with the purchase." className={`${INPUT} mt-2`} style={INPUT_STYLE} aria-label="Reason" />

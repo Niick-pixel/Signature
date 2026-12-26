@@ -136,7 +136,7 @@ function Studio({ onClose, drop }: { onClose: () => void; drop: ReturnType<typeo
                   return (
                     <motion.button key={p.id} type="button" whileTap={press} transition={springSnappy} onClick={(e) => setPreset(p, at(e))}
                       aria-pressed={on} data-studio-preset={p.id}
-                      className="flex items-center gap-2.5 rounded-[calc(12px*var(--rk))] border p-2 text-left"
+                      className="flex items-center gap-2.5 rounded-[calc(14px*var(--rk))] border p-2 text-left"
                       style={{ borderColor: on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.08)' : 'transparent' }}>
                       <span aria-hidden className="relative size-8 shrink-0 overflow-hidden" style={{ background: t.bg, borderRadius: Math.max(4, t.radius * 0.7), border: `1px solid ${t.stroke}` }}>
                         <span className="absolute inset-x-1.5 top-1.5 h-2.5" style={{ background: t.raised, borderRadius: 2 }} />
@@ -187,7 +187,7 @@ function Studio({ onClose, drop }: { onClose: () => void; drop: ReturnType<typeo
               <div className="flex gap-1" data-studio-fonts>
                 {FONT_CHOICES.map((f) => (
                   <button key={f} type="button" onClick={() => update({ font: f })} aria-pressed={prefs.font === f} data-studio-font={f}
-                    className="min-w-0 truncate whitespace-nowrap rounded-[10px] border px-2 py-1 text-[11.5px]"
+                    className="min-w-0 truncate whitespace-nowrap rounded-[calc(10px*var(--rk))] border px-2 py-1 text-[11.5px]"
                     style={{ borderColor: prefs.font === f ? 'rgb(var(--accent))' : 'var(--glass-stroke)', fontFamily: f === 'theme' ? undefined : FONT_STACK[f] }}>
                     {FONT_LABEL[f]} <span style={{ color: 'var(--text-faint)' }}>1.5R</span>
                   </button>
@@ -203,11 +203,11 @@ function Studio({ onClose, drop }: { onClose: () => void; drop: ReturnType<typeo
             <Part label="Background" hint="Photos and loops from Settings → Personalization.">
               <div className="flex flex-wrap items-center gap-2" data-studio-backgrounds={files.length}>
                 <button type="button" onClick={() => update({ background: null })} aria-pressed={!prefs.background}
-                  className="grid h-10 w-16 place-items-center rounded-[8px] border text-[10.5px]"
+                  className="grid h-10 w-16 place-items-center rounded-[calc(10px*var(--rk))] border text-[10.5px]"
                   style={{ borderColor: !prefs.background ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: 'var(--text-faint)' }}>None</button>
                 {files.map((f) => (
                   <button key={f.name} type="button" onClick={() => update({ background: { name: f.name, kind: f.kind } })} aria-label="Use this background"
-                    aria-pressed={prefs.background?.name === f.name} className="block h-10 w-16 overflow-hidden rounded-[8px] border-2"
+                    aria-pressed={prefs.background?.name === f.name} className="block h-10 w-16 overflow-hidden rounded-[calc(10px*var(--rk))] border-2"
                     style={{ borderColor: prefs.background?.name === f.name ? 'rgb(var(--accent))' : 'transparent' }}>
                     {f.kind === 'video'
                       ? <video src={`/api/backgrounds/${f.name}`} muted preload="metadata" className="size-full object-cover" />
@@ -251,7 +251,7 @@ function Part({ label, hint, children }: { label: string; hint?: string; childre
 function Sample({ themeName, background, veil }: { themeName: string; background: Preferences['background']; veil: number }) {
   const line = 'M0 34 L14 30 L28 32 L42 22 L56 25 L70 16 L84 19 L98 9 L112 12 L126 4';
   return (
-    <div className="relative shrink-0 overflow-hidden rounded-[calc(16px*var(--rk))] border p-4" style={{ background: 'var(--bg)', borderColor: 'var(--glass-stroke)' }}
+    <div className="relative shrink-0 overflow-hidden rounded-[calc(18px*var(--rk))] border p-4" style={{ background: 'var(--bg)', borderColor: 'var(--glass-stroke)' }}
       aria-label={`A sample of the ${themeName} look`} role="img" data-studio-sample>
       {background?.kind === 'image' && (
         <>
@@ -317,7 +317,7 @@ function Looks({ now, onApply }: { now: Required<LookParts>; onApply: (l: LookPa
       </div>
       <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto" data-studio-looks={looks.length}>
         {!looks.length && (
-          <li className="rounded-[10px] border border-dashed px-3 py-2.5 text-[11.5px] leading-snug" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }}>
+          <li className="rounded-[calc(10px*var(--rk))] border border-dashed px-3 py-2.5 text-[11.5px] leading-snug" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }}>
             None saved yet. Get the screen how you like it, name it below, and it is one click away from then on — a light one for the morning, a dark one for the evening review.
           </li>
         )}
@@ -327,7 +327,7 @@ function Looks({ now, onApply }: { now: Required<LookParts>; onApply: (l: LookPa
             const on = matching === l.id;
             return (
               <motion.li key={l.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: exitQuick }} transition={springSnappy}
-                className="group flex items-center gap-2 rounded-[10px] border px-2 py-1.5 text-[12px]" data-studio-look={l.name}
+                className="group flex items-center gap-2 rounded-[calc(10px*var(--rk))] border px-2 py-1.5 text-[12px]" data-studio-look={l.name}
                 style={{ borderColor: on ? 'rgb(var(--accent) / 0.6)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.07)' : 'transparent' }}>
                 <span aria-hidden className="size-4 shrink-0 rounded-full border" style={{ background: t?.preview.bg ?? 'gray', borderColor: t?.preview.stroke,
                   boxShadow: `inset -5px 0 0 ${l.accent ?? t?.preview.accent ?? 'gray'}` }} />

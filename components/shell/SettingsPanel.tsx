@@ -345,7 +345,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             // With Liquid glass the window is one sheet of glass; the options are on a solid panel in it.
             data-liquid="" data-own-glass
             style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}
-            className="fixed inset-0 z-[70] m-auto flex h-[min(48rem,92vh)] w-[min(66rem,95vw)] overflow-hidden rounded-[calc(32px*var(--rk))] border"
+            className="fixed inset-0 z-[70] m-auto flex h-[min(48rem,92vh)] w-[min(66rem,95vw)] overflow-hidden rounded-[calc(28px*var(--rk))] border"
           >
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden" data-settings-panel style={{ background: 'var(--bg-raised)' }}>
             <nav className="flex w-[13.5rem] shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} aria-label="Settings categories">
@@ -353,7 +353,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               {/* Find a setting by what it is called: "backup", "sound", "font"… Enter opens the first match. */}
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search settings" aria-label="Search settings" data-settings-search
                 onKeyDown={(e) => { if (e.key === 'Enter' && shown[0]) { setCat(shown[0].id); } if (e.key === 'Escape' && q) { e.stopPropagation(); setQ(''); } }}
-                className="mb-2 w-full rounded-[10px] border px-2.5 py-1.5 text-[12px] outline-none"
+                className="mb-2 w-full rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[12px] outline-none"
                 style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)', color: 'var(--text)' }} />
               {GROUPS.map((g) => {
                 const items = shown.filter((c) => c.group === g);
@@ -363,13 +363,13 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                     <div className="px-2.5 pb-0.5 pt-1.5 text-[9.5px] font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--text-faint)' }}>{g}</div>
                     {items.map((c) => (
                       <button key={c.id} type="button" onClick={() => setCat(c.id)} data-settings-cat={c.id} aria-current={cat === c.id}
-                        className="relative block w-full rounded-[10px] px-2.5 py-1.5 text-left text-[12.5px] font-medium"
+                        className="relative block w-full rounded-[calc(10px*var(--rk))] px-2.5 py-1.5 text-left text-[12.5px] font-medium"
                         // Above its neighbours, so the pill travels over their labels and bends them going up as well as down:
                         // without it the rows after it in the list were drawn on top of it.
                         style={cat === c.id ? { color: 'var(--text)', fontWeight: 600, zIndex: 1 } : { color: 'var(--text-dim)' }}>
                         {/* The chosen category: a glass pill that slides to the next one (a lens with Liquid glass). */}
                         {cat === c.id && (
-                          <LensPill id="settings-cat" drawn="window" className="rounded-[10px]" transition={springSnappy} />
+                          <LensPill id="settings-cat" drawn="window" className="rounded-[calc(10px*var(--rk))]" transition={springSnappy} />
                         )}
                         <span className="relative">{c.label}</span>
                       </button>
@@ -571,7 +571,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                   placeholder="https://…"
                   spellCheck={false}
                   aria-label="Order-book heatmap link"
-                  className="w-full rounded-[calc(12px*var(--rk))] border px-3 py-2 text-[12px] outline-none"
+                  className="w-full rounded-[calc(14px*var(--rk))] border px-3 py-2 text-[12px] outline-none"
                   style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }}
                 />
               </label>
@@ -606,6 +606,18 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 <TogglePill checked={prefs.dailyWelcome} onChange={(dailyWelcome) => update({ dailyWelcome })} label="Welcome me once a day" hint="Off, the app opens straight on your screen." />
                 <Button onClick={() => { try { window.localStorage.removeItem('signature:welcome-day'); } catch { /* fine */ } window.location.reload(); }}>Show it again now</Button>
               </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="text-[12px]" style={{ color: 'var(--text-dim)' }}>
+                  <span className="mb-1.5 block">Behind your figures, with RICH / RISK</span>
+                  <Segmented<Preferences['welcomeStyle']> radio="Welcome style" value={prefs.welcomeStyle} onChange={(welcomeStyle) => update({ welcomeStyle })} options={['lens', 'still']}
+                    labelFor={(v) => (v === 'lens' ? 'Moving lens' : 'Still')} titleFor={(v) => (v === 'lens' ? 'A glass lens moves between RICH and RISK by itself: your results, then your limits' : 'The word at rest, your results only')} />
+                </div>
+                <label className="text-[12px]" style={{ color: 'var(--text-dim)' }}>
+                  <span className="mb-1.5 block">The line under the logo as it opens</span>
+                  <input value={prefs.welcomeSlogan} maxLength={80} onChange={(e) => update({ welcomeSlogan: e.target.value })} placeholder="Empty: the logo alone" data-welcome-slogan
+                    className="glass h-10 w-full rounded-full px-4 text-[12.5px] outline-none" style={{ color: 'var(--text)' }} />
+                </label>
+              </div>
               <WelcomeLog />
             </Section>
             <Section title="Logo" hint="The Signature mark, large and faint, at the centre of every screen — behind all the data.">
@@ -620,7 +632,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             </>)}
             {cat === 'data' && (<>
             <Section title="Journal folder" hint={`Back up this one folder and you have everything: the database and every screenshot.${desk?.mode === 'portable' ? ' Portable version: it sits beside Signature.exe.' : ''}`}>
-              <p className="break-all rounded-[calc(12px*var(--rk))] p-2.5 text-[11px] leading-relaxed"
+              <p className="break-all rounded-[calc(14px*var(--rk))] p-2.5 text-[11px] leading-relaxed"
                 style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
                 {info?.dataDir ?? 'Loading…'}
               </p>
@@ -708,7 +720,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                   {pwOpen && (
                     <form className="mt-2 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); void savePassword(pw); }}>
                       <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="At least 8 characters — keep it somewhere safe" autoFocus data-backup-password-input
-                        className="min-w-0 flex-1 rounded-[calc(12px*var(--rk))] border bg-transparent px-3 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)' }} />
+                        className="min-w-0 flex-1 rounded-[calc(14px*var(--rk))] border bg-transparent px-3 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)' }} />
                       <Button type="submit" disabled={backingUp || pw.length < 8}>Save</Button>
                     </form>
                   )}
@@ -724,11 +736,11 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 <Button onClick={() => void checkNow()} disabled={backingUp} title="SQLite's own check of the journal file">Check now</Button>
               </div>
               {askPw && (
-                <form className="mt-2 rounded-[calc(12px*var(--rk))] border px-3 py-2" style={{ borderColor: 'rgb(var(--amber) / 0.45)' }} data-restore-password
+                <form className="mt-2 rounded-[calc(14px*var(--rk))] border px-3 py-2" style={{ borderColor: 'rgb(var(--amber) / 0.45)' }} data-restore-password
                   onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem('pw') as HTMLInputElement).value; void restorePoint(askPw.point, v); }}>
                   <p className="text-[11.5px]" style={{ color: 'rgb(var(--amber))' }}>{askPw.error}</p>
                   <div className="mt-1.5 flex items-center gap-2">
-                    <input name="pw" type="password" autoFocus placeholder="The backup's password" className="min-w-0 flex-1 rounded-[calc(12px*var(--rk))] border bg-transparent px-3 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)' }} />
+                    <input name="pw" type="password" autoFocus placeholder="The backup's password" className="min-w-0 flex-1 rounded-[calc(14px*var(--rk))] border bg-transparent px-3 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)' }} />
                     <Button type="submit" disabled={backingUp}>Open</Button>
                     <Button onClick={() => setAskPw(null)}>Cancel</Button>
                   </div>

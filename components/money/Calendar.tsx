@@ -81,7 +81,7 @@ export function Calendar({
           const wt = w ? (w.value > 0 ? 'var(--outcome-win)' : w.value < 0 ? 'var(--outcome-loss)' : 'var(--outcome-neutral)') : null;
           return [square, (
             <div key={`week-${i}`} data-cal-week={i / 7 | 0}
-              className="flex min-h-[clamp(2.9rem,5.6vh,4.5rem)] flex-col justify-center rounded-[calc(12px*var(--rk))] px-2 text-right"
+              className="flex min-h-[clamp(2.9rem,5.6vh,4.5rem)] flex-col justify-center rounded-[calc(14px*var(--rk))] px-2 text-right"
               style={{ background: w ? `rgb(${wt} / 0.08)` : 'transparent', border: `1px dashed ${w ? `rgb(${wt} / 0.3)` : 'var(--glass-stroke)'}` }}
               title={w ? `${w.days} day${w.days === 1 ? '' : 's'} traded · ${w.taken} taken` : 'Nothing traded this week'}>
               {w ? (<>
@@ -97,7 +97,7 @@ export function Calendar({
 
   /** One day's square: empty, or coloured by what the day made or lost. */
   function daySquare(day: string | null, i: number) {
-          if (!day) return <div key={`pad-${i}`} className="min-h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(12px*var(--rk))]" />;
+          if (!day) return <div key={`pad-${i}`} className="min-h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(14px*var(--rk))]" />;
           const cell = cells.get(day);
           const isToday = day === today;
           const num = Number(day.slice(8));
@@ -110,7 +110,7 @@ export function Calendar({
             return (
               <Link key={day} href={`/day?day=${day}${dayQuery}`} prefetch={false} data-cal-none={day} data-cal-sat-out={why}
                 title={why ? `No trade: ${why.toLowerCase()}` : undefined}
-                className="flex min-h-[clamp(2.9rem,5.6vh,4.5rem)] flex-col justify-between rounded-[calc(12px*var(--rk))] border p-2"
+                className="flex min-h-[clamp(2.9rem,5.6vh,4.5rem)] flex-col justify-between rounded-[calc(14px*var(--rk))] border p-2"
                 style={{
                   borderColor: isToday ? 'rgb(var(--accent) / 0.55)' : 'var(--glass-stroke)',
                   background: 'var(--glass-fill)',
@@ -138,7 +138,7 @@ export function Calendar({
             // Not prefetched: a traded month asked for every one of its days at once, as the page was still opening.
             <Link key={day} href={`/day?day=${day}${dayQuery}`} prefetch={false}
               data-cell-in data-cal-day={day} data-cal-r={cell.totalR} data-cal-pnl={cell.pnl ?? undefined}
-              className="group min-h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(12px*var(--rk))] border p-2
+              className="group min-h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(14px*var(--rk))] border p-2
                 transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]
                 hover:-translate-y-[2px] hover:scale-[1.02] hover:[box-shadow:var(--shadow-card)]"
               style={{

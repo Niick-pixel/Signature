@@ -14,7 +14,7 @@ const KNOWN = /^(data-|aria-|on|xlink|(id|name|for|form|role|href|src|srcset|aut
 
 /** False when it could not run (a window open, nothing to run). `over` hears whether it was drawn to its end or put away by a press. In a window nobody sees it is only measured: nothing is drawn there. */
 /** An open window: no dry run under it. */
-export const inTheWay = () => !!document.querySelector('[data-sheet], [data-scrim]');
+export const inTheWay = () => !!document.querySelector('[data-sheet], [data-scrim], [data-welcome-intro]');
 export function rehearse(html: string, over?: (drawn: boolean) => void): boolean {
   if (inTheWay()) return false;
   const sheet = new DOMParser().parseFromString(html, 'text/html').querySelector<HTMLElement>('[data-sheet]');

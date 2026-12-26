@@ -62,7 +62,7 @@ export function Segmented<T extends string>({
     return () => ro.disconnect();
   }, [index]);
   return (
-    <div ref={box} data-track {...(radio ? { role: 'radiogroup', 'aria-label': radio } : {})} className={`glass relative flex rounded-[19px] p-1 ${compact ? 'gap-0.5' : 'flex-wrap gap-1'}`}>
+    <div ref={box} data-track {...(radio ? { role: 'radiogroup', 'aria-label': radio } : {})} className={`glass relative flex rounded-[20px] p-[3px] ${compact ? 'gap-0.5' : 'flex-wrap gap-1'}`}>
       {index >= 0 && (
         <span
           ref={pill}

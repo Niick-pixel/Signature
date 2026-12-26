@@ -153,10 +153,10 @@ function Week({ d, money: asMoney, today }: { d: DashboardData; money: boolean; 
           return (
             <div key={w.day} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1" title={`${w.day}: ${w.trades} trade${w.trades === 1 ? '' : 's'}, ${money ? usd(v) : rr(v, 1)}`}>
               {/* The day's track, and what it made or lost standing in it. */}
-              <div className="relative flex min-h-0 w-full flex-1 items-end overflow-hidden rounded-[9px]" style={{ background: 'var(--card-track, var(--glass-fill))', boxShadow: w.day === today ? 'inset 0 0 0 1.5px rgb(var(--accent) / 0.55)' : undefined }}>
+              <div className="relative flex min-h-0 w-full flex-1 items-end overflow-hidden rounded-[calc(10px*var(--rk))]" style={{ background: 'var(--card-track, var(--glass-fill))', boxShadow: w.day === today ? 'inset 0 0 0 1.5px rgb(var(--accent) / 0.55)' : undefined }}>
                 {w.trades > 0 && (
                   <motion.div initial={{ height: 0 }} animate={{ height: `${Math.max(8, (Math.abs(v) / max) * 82)}%` }} transition={springSoft}
-                    className="w-full rounded-[9px]" data-dash-bar style={{ background: `linear-gradient(180deg, rgb(var(${c}) / 0.85), rgb(var(${c}) / 0.35))` }} />
+                    className="w-full rounded-[calc(10px*var(--rk))]" data-dash-bar style={{ background: `linear-gradient(180deg, rgb(var(${c}) / 0.85), rgb(var(${c}) / 0.35))` }} />
                 )}
                 {w.trades > 0 && <span className="absolute inset-x-0 top-1.5 truncate text-center text-[10.5px] font-semibold tabular-nums" style={{ color: 'var(--text)' }} data-money={money ? '' : undefined}>{money ? usd(v) : rr(v, 1)}</span>}
               </div>

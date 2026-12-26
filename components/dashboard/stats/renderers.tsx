@@ -360,7 +360,7 @@ function Flaw({ vm, size }: { vm: FlawVM; size: SizeKey }) {
           <div className="min-w-0 truncate text-[17px] font-semibold tracking-tight">{vm.title}</div>
           {buttons}
         </div>
-        <div className="min-h-0 flex-1 rounded-[calc(12px*var(--rk))] p-3" style={{ background: 'var(--glass-fill)' }}><FlawChartView vm={vm} /></div>
+        <div className="min-h-0 flex-1 rounded-[calc(14px*var(--rk))] p-3" style={{ background: 'var(--glass-fill)' }}><FlawChartView vm={vm} /></div>
         <Strip cells={vm.timeline.map((t) => ({ id: t.id, hit: t.hit, title: sR(t.r, 1) }))} />
         <div className="flex justify-between text-[10px]" style={{ color: 'var(--text-faint)' }}><span>last {vm.timeline.length} trades</span><span>{vm.timeline.filter((t) => t.hit).length} with it</span></div>
         {vm.examples.length > 0 && <div className="shrink-0"><Thumbs ids={vm.examples.map((e) => e.id)} thumbs={Object.fromEntries(vm.examples.map((e) => [e.id, e]))} max={3} /></div>}
@@ -456,7 +456,7 @@ function Drill({ vm, size }: { vm: DrillVM; size: SizeKey }) {
           {([['Before', vm.before, vm.baselineN, 'muted'], ['Since', vm.after, vm.sinceN, 'good']] as const).map(([l, v, n, t]) => (
             <div key={l} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
               <span className="text-[15px] font-semibold tabular-nums">{per10(v)}</span>
-              <div className="w-[60%] rounded-t-[6px]" style={{ height: `${((v ?? 0) / max) * 55}%`, minHeight: 3, background: hue(t, t === 'muted' ? 1 : 0.85) }} />
+              <div className="w-[60%] rounded-t-[calc(6px*var(--rk))]" style={{ height: `${((v ?? 0) / max) * 55}%`, minHeight: 3, background: hue(t, t === 'muted' ? 1 : 0.85) }} />
               <span className="truncate text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{l} · {n} trades</span>
             </div>
           ))}

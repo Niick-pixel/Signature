@@ -20,11 +20,11 @@ function Sample({ id }: { id: Glass }) {
       ? { background: 'color-mix(in srgb, var(--bg-raised) 70%, transparent)', border: '1px solid var(--glass-stroke)', boxShadow: 'inset 0 1px 0 color-mix(in srgb, var(--glass-specular) 60%, transparent)' }
       : { background: 'var(--bg-raised)', border: '1px solid var(--glass-stroke)' };
   return (
-    <div className="relative h-[58px] overflow-hidden rounded-[10px]" style={{ background: 'var(--bg)' }} aria-hidden>
+    <div className="relative h-[58px] overflow-hidden rounded-[calc(10px*var(--rk))]" style={{ background: 'var(--bg)' }} aria-hidden>
       <div className="absolute -left-3 top-1 size-12 rounded-full" style={{ background: 'rgb(var(--accent) / 0.55)', filter: 'blur(6px)' }} />
       <div className="absolute right-2 top-5 size-10 rounded-full" style={{ background: 'rgb(var(--outcome-win) / 0.45)', filter: 'blur(6px)' }} />
-      <div className="absolute left-2.5 right-8 top-2.5 h-[22px] rounded-[7px]" style={panel} />
-      <div className="absolute bottom-2 left-6 right-2.5 h-[18px] rounded-[7px]" style={panel} />
+      <div className="absolute left-2.5 right-8 top-2.5 h-[22px] rounded-[calc(6px*var(--rk))]" style={panel} />
+      <div className="absolute bottom-2 left-6 right-2.5 h-[18px] rounded-[calc(6px*var(--rk))]" style={panel} />
     </div>
   );
 }
@@ -37,9 +37,9 @@ export function GlassChoice({ value, onChange }: { value: Glass; onChange: (v: G
         return (
           <motion.button key={c.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(c.id)}
             whileTap={press} transition={springSnappy} data-glass-choice={c.id}
-            className="relative rounded-[14px] p-1.5 text-left"
+            className="relative rounded-[calc(14px*var(--rk))] p-1.5 text-left"
             style={{ border: `1px solid ${on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)'}`, background: 'var(--glass-fill)', zIndex: on ? 1 : undefined }}>
-            {on && <motion.span layoutId="glass-choice" data-liquid="" data-lg-sel transition={springSnappy} className="absolute inset-0 rounded-[14px]"
+            {on && <motion.span layoutId="glass-choice" data-liquid="" data-lg-sel transition={springSnappy} className="absolute inset-0 rounded-[calc(14px*var(--rk))]"
               style={{ boxShadow: '0 0 0 3px rgb(var(--accent) / 0.18)' }} />}
             <Sample id={c.id} />
             <span className="mt-1.5 block px-1 text-[12.5px] font-semibold">{c.label}</span>

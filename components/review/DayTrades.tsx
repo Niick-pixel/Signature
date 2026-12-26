@@ -64,7 +64,7 @@ export function DayTrades({ trades }: { trades: Trade[] }) {
             className="flex items-center gap-3 rounded-[calc(14px*var(--rk))] border px-3.5 py-2.5 transition-transform hover:scale-[1.01]"
             style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}
           >
-            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center px-1 rounded-[calc(9px*var(--rk))] text-[11px] font-semibold"
+            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center px-1 rounded-[calc(10px*var(--rk))] text-[11px] font-semibold"
               style={{
                 color: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']})`,
                 background: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']} / 0.14)`,

@@ -28,7 +28,7 @@ export function FilterRow({ label, hint, children }: { label: string; hint?: str
     <>
       <span className="pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }} title={hint}>{label}</span>
       {/* A groove the picks float in, as every choice row (Liquid glass: globals.css, grooves). */}
-      <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-[calc(16px*var(--rk))] p-1" data-track data-filter-row={label}>{children}</div>
+      <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-[calc(18px*var(--rk))] p-1" data-track data-filter-row={label}>{children}</div>
     </>
   );
 }

@@ -121,7 +121,7 @@ function Shots({ place, shots, edit, a, examples = false }: { place: string; sho
   return (
     <div data-shots={place} className={`grid gap-3 ${examples ? 'sm:grid-cols-2 xl:grid-cols-3' : 'sm:grid-cols-2'}`}>
       {mine.map((s) => (
-        <figure key={s.id} className="group overflow-hidden rounded-[calc(16px*var(--rk))] border" style={{ borderColor: s.kind === 'failed' ? 'rgb(var(--outcome-loss) / 0.4)' : 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-shot={s.id}>
+        <figure key={s.id} className="group overflow-hidden rounded-[calc(18px*var(--rk))] border" style={{ borderColor: s.kind === 'failed' ? 'rgb(var(--outcome-loss) / 0.4)' : 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-shot={s.id}>
           <div className="relative">
             <button type="button" onClick={() => a.open(s)} className="block w-full" aria-label="Open the chart full size"><img src={`/api/screenshots/${s.path}?w=720`} alt={s.caption || 'Chart'} loading="lazy" className="aspect-[16/9] w-full object-cover" /></button>
             {s.kind && !edit && <span className="absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium" style={{ background: 'var(--bg-raised)', color: s.kind === 'failed' ? 'rgb(var(--outcome-loss))' : 'var(--text)' }}>{s.kind === 'failed' ? 'Failed' : 'Textbook'}</span>}
@@ -139,7 +139,7 @@ function Shots({ place, shots, edit, a, examples = false }: { place: string; sho
         <button type="button" onClick={() => input.current?.click()} data-drop={place} disabled={a.busy === place}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); a.add(place, Array.from(e.dataTransfer.files)); }}
-          className={`grid place-items-center rounded-[calc(16px*var(--rk))] border border-dashed px-4 text-center text-[12px] transition-colors ${mine.length ? 'min-h-[8rem]' : 'min-h-[4.5rem] sm:col-span-full'}`}
+          className={`grid place-items-center rounded-[calc(18px*var(--rk))] border border-dashed px-4 text-center text-[12px] transition-colors ${mine.length ? 'min-h-[8rem]' : 'min-h-[4.5rem] sm:col-span-full'}`}
           style={{ borderColor: over ? 'rgb(var(--accent))' : 'var(--glass-stroke)', background: over ? 'rgb(var(--accent) / 0.06)' : 'var(--glass-fill)', ...faint }}>
           <span>{a.busy === place ? 'Adding…' : <><b className="font-medium" style={dim}>Add a chart</b><br />Paste it while you are here, drop it, or click.</>}</span>
         </button>
@@ -423,7 +423,7 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
             const shown = visible.includes(x); const on = current === x.key && shown;
             return (
               <motion.button key={x.key} type="button" whileTap={press} transition={spring} onClick={() => { if (shown) go(x.key); else { setEdit(true); window.setTimeout(() => go(x.key), 60); } }} aria-current={on ? 'true' : undefined} data-outline={x.key} data-filled={isFilled[x.key] || undefined}
-                title={x.ask} className="flex w-full items-center gap-2.5 rounded-[calc(12px*var(--rk))] px-2.5 py-1.5 text-left text-[12.5px] transition-colors" style={{ background: on ? 'rgb(var(--accent) / 0.1)' : undefined, color: isFilled[x.key] ? 'var(--text)' : 'var(--text-faint)', fontWeight: on ? 600 : 450 }}>
+                title={x.ask} className="flex w-full items-center gap-2.5 rounded-[calc(14px*var(--rk))] px-2.5 py-1.5 text-left text-[12.5px] transition-colors" style={{ background: on ? 'rgb(var(--accent) / 0.1)' : undefined, color: isFilled[x.key] ? 'var(--text)' : 'var(--text-faint)', fontWeight: on ? 600 : 450 }}>
                 <span aria-hidden className="grid size-4 shrink-0 place-items-center rounded-full border text-[9px]" style={isFilled[x.key] ? { background: 'rgb(var(--accent))', borderColor: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { borderColor: 'var(--glass-stroke)' }}>{isFilled[x.key] ? '✓' : i + 1}</span>
                 {x.title}
               </motion.button>
@@ -445,7 +445,7 @@ export function StrategyView({ initial, startEditing }: { initial: StrategyPage;
         </div>
       </div>
 
-      <Overlay open={big != null} onClose={() => setBig(null)} className="max-h-[calc(100dvh-2rem)] w-[min(96vw,110rem)] overflow-hidden rounded-[calc(22px*var(--rk))] p-3" scrim={{ opacity: 0.6 }}>
+      <Overlay open={big != null} onClose={() => setBig(null)} className="max-h-[calc(100dvh-2rem)] w-[min(96vw,110rem)] overflow-hidden rounded-[calc(24px*var(--rk))] p-3" scrim={{ opacity: 0.6 }}>
         {bigShown && <button type="button" onClick={() => setBig(null)} className="block w-full" aria-label="Close the chart"><img src={`/api/screenshots/${bigShown.path}`} alt={bigShown.caption || 'Chart'} className="mx-auto max-h-[calc(100dvh-6rem)] rounded-[calc(14px*var(--rk))] object-contain" />{bigShown.caption && <span className="mt-2 block text-[12.5px]" style={dim}>{bigShown.caption}</span>}</button>}
       </Overlay>
       <StrategyCustomize open={customizing} onClose={() => setCustomizing(false)} doc={doc} shots={shots} change={change} onRemoveOwn={removeOwn}

@@ -249,7 +249,7 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
   }
   return (
     <li ref={card} data-path-step={step.status} data-quiet={locked || undefined} data-wide={wide || undefined}
-      className={`glass lg-card rounded-[calc(22px*var(--rk))] p-5 ${wide ? 'xl:col-span-2' : ''} ${isActive ? 'signature-path-active' : ''}`}
+      className={`glass lg-card rounded-[calc(24px*var(--rk))] p-5 ${wide ? 'xl:col-span-2' : ''} ${isActive ? 'signature-path-active' : ''}`}
       style={{ borderColor: isActive ? 'rgb(var(--accent) / 0.5)' : undefined }}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -373,7 +373,7 @@ function ManualRow({ step, p, onChanged }: { step: StepView; p: StepView['progre
         <div className="mt-2 space-y-2">
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} data-path-note
             placeholder={c.proof === 'screenshot_or_note' ? 'A note — or attach the screenshot below' : 'A note'}
-            className="glass w-full resize-none rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
+            className="glass w-full resize-none rounded-[calc(14px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
           {c.proof === 'screenshot_or_note' && (
             <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-[11.5px]" />
           )}

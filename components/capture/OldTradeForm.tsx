@@ -672,7 +672,7 @@ export function OldTradeForm({ trade, pastLessons = {}, backtestLessons = {} }: 
           <Field quiet label="Date & time"
             hint={backtest ? 'Dated, like every trade — it shows on the Backtest calendar, Home and Analytics. "No date" keeps a replay off the calendar.' : undefined}>
             {noDate ? (
-              <div data-undated className="flex h-[38px] items-center justify-between gap-2 rounded-[calc(12px*var(--rk))] border border-dashed px-3 text-[12.5px]"
+              <div data-undated className="flex h-[38px] items-center justify-between gap-2 rounded-[calc(14px*var(--rk))] border border-dashed px-3 text-[12.5px]"
                 style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)' }}>
                 <span>Undated backtest</span>
                 <button type="button" data-add-date onClick={() => setUndated(false)}
@@ -783,7 +783,7 @@ export function OldTradeForm({ trade, pastLessons = {}, backtestLessons = {} }: 
                 <motion.div key="gate" data-gate-banner role="alert"
                   initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: exitQuick }}
                   transition={springSoft}
-                  className="rounded-[calc(12px*var(--rk))] border px-3 py-2 text-[12.5px] font-semibold leading-snug"
+                  className="rounded-[calc(14px*var(--rk))] border px-3 py-2 text-[12.5px] font-semibold leading-snug"
                   style={{
                     color: 'rgb(var(--outcome-loss))', borderColor: 'rgb(var(--outcome-loss) / 0.45)',
                     background: 'rgb(var(--outcome-loss) / 0.10)',
@@ -901,7 +901,7 @@ export function OldTradeForm({ trade, pastLessons = {}, backtestLessons = {} }: 
         <SetupAnatomy a={anat} set={setA} />
 
         {/* The result, in one card: stage, how it ended, what it paid, how it ran, how it was closed. */}
-        <div data-outcome-card className="space-y-4 rounded-[calc(16px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)' }}>
+        <div data-outcome-card className="space-y-4 rounded-[calc(18px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)' }}>
         <Field quiet
           label="Stage"
          

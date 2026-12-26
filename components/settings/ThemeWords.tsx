@@ -30,7 +30,7 @@ export function ThemeWords() {
   };
   const del = async (id: string) => { await fetch(`/api/themes?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); load(); };
   const title = (id: string) => THEMES.find((d) => d.id === id)?.title ?? id;
-  const input = 'rounded-[10px] border px-2 py-1 text-[12px]';
+  const input = 'rounded-[calc(10px*var(--rk))] border px-2 py-1 text-[12px]';
   const st = { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' };
   return (
     <L label="Your words for mistake themes" help="Phrases you write in lessons, mapped to a theme. Matched with stemming (wait, waited, waiting) and never right after a negation — unless the phrase is itself negative, like “didn't wait”.">

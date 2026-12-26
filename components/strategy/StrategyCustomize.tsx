@@ -46,7 +46,7 @@ export function StrategyCustomize({ open, onClose, doc, shots, change, onRemoveO
     );
   };
   return (
-    <Overlay open={open} onClose={onClose} className="flex max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100vw-2rem))] flex-col rounded-[calc(26px*var(--rk))] p-6">
+    <Overlay open={open} onClose={onClose} className="flex max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100vw-2rem))] flex-col rounded-[calc(24px*var(--rk))] p-6">
       <div className="flex min-h-0 flex-1 flex-col" data-strategy-customize>
         <div className="flex items-start justify-between gap-4">
           <div><h2 className="text-[17px] font-semibold tracking-tight">Customize this page</h2>
@@ -78,7 +78,7 @@ export function StrategyCustomize({ open, onClose, doc, shots, change, onRemoveO
               <div className="grid grid-cols-3 gap-2 p-1 sm:grid-cols-4">
                 {shots.map((x) => (
                   <button key={x.id} type="button" onClick={() => set({ cover: look.cover === x.id ? null : x.id })} aria-pressed={look.cover === x.id} data-cover={x.id} aria-label={x.caption || 'Chart'}
-                    className="overflow-hidden rounded-[calc(12px*var(--rk))] border" style={{ borderColor: look.cover === x.id ? 'rgb(var(--accent))' : 'var(--glass-stroke)', boxShadow: look.cover === x.id ? '0 0 0 2px rgb(var(--accent) / 0.4)' : undefined }}>
+                    className="overflow-hidden rounded-[calc(14px*var(--rk))] border" style={{ borderColor: look.cover === x.id ? 'rgb(var(--accent))' : 'var(--glass-stroke)', boxShadow: look.cover === x.id ? '0 0 0 2px rgb(var(--accent) / 0.4)' : undefined }}>
                     <img src={`/api/screenshots/${x.path}?w=360`} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" /></button>
                 ))}
               </div>

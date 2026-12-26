@@ -104,7 +104,7 @@ export function DecisionPanel({ startedAt, limit, cards, planTitle, noBiasDay, o
 
   const tone = c.tone === 'red' ? 'rgb(var(--outcome-loss))' : c.tone === 'amber' ? 'rgb(var(--grade-b))' : 'var(--text)';
   return (
-    <div className="flex max-h-full w-[min(440px,100%)] flex-col rounded-[calc(16px*var(--rk))] border p-3.5 shadow-xl backdrop-blur-xl"
+    <div className="flex max-h-full w-[min(440px,100%)] flex-col rounded-[calc(18px*var(--rk))] border p-3.5 shadow-xl backdrop-blur-xl"
       style={{ borderColor: 'var(--glass-stroke)', background: 'color-mix(in srgb, var(--bg-raised, var(--bg)) 94%, transparent)' }} data-replay-decision>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-semibold">Step 1 · decide</p>

@@ -420,13 +420,13 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
             {/* The existing replay plan builder (Scenario A/B), blind: no date field, locked as this session's replay day.
                 Looking at the chart only hides it: every tap is still there on the way back. */}
             <div className={showPlan ? 'absolute inset-0 z-20 flex items-start justify-center overflow-y-auto p-3' : 'hidden'} style={{ background: 'color-mix(in srgb, var(--bg, #000) 25%, transparent)' }}>
-              <div className="w-[min(86rem,100%)] rounded-[calc(20px*var(--rk))] border p-5 shadow-xl" style={{ ...card, background: solid }} data-replay-plan>
+              <div className="w-[min(86rem,100%)] rounded-[calc(18px*var(--rk))] border p-5 shadow-xl" style={{ ...card, background: solid }} data-replay-plan>
                 <BlindPlanBuilder open={showPlan} blind={{ label: `Session #${s.number}`, timesDay: nyDay(s.open), onSave: lockPlan }} onClose={() => setShowPlan(false)} />
               </div>
             </div>
             {!showPlan && (
               <div className="absolute inset-x-0 bottom-9 z-20 flex justify-center px-3" data-replay-reading>
-                <div className="flex items-center gap-3 rounded-[calc(16px*var(--rk))] border py-2 pl-4 pr-2 text-[12px] shadow-xl" style={{ ...card, background: solid }}>
+                <div className="flex items-center gap-3 rounded-[calc(18px*var(--rk))] border py-2 pl-4 pr-2 text-[12px] shadow-xl" style={{ ...card, background: solid }}>
                   <span style={dim}>Look as long as you like. Your taps are kept.</span>
                   <Button variant="primary" onClick={() => setShowPlan(true)} data-replay-plan-open>Back to the plan · C</Button>
                 </div>
@@ -518,7 +518,7 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
 /** One thing left to do after a session. */
 function Todo({ done, title, children }: { done: boolean; title: string; children?: React.ReactNode }) {
   return (
-    <li className="rounded-[calc(12px*var(--rk))] border px-3.5 py-2.5" style={{ borderColor: 'var(--glass-stroke)' }} data-replay-todo={done ? 'done' : 'open'}>
+    <li className="rounded-[calc(14px*var(--rk))] border px-3.5 py-2.5" style={{ borderColor: 'var(--glass-stroke)' }} data-replay-todo={done ? 'done' : 'open'}>
       <p className="text-[12.5px] font-semibold" style={done ? faint : { color: 'var(--text)' }}><span aria-hidden>{done ? '✓' : '○'}</span> {title}</p>
       {children}
     </li>
@@ -543,7 +543,7 @@ function Ended({ number, day, trades: first, replayDay, sessionId, onHome, onNew
   const blocked = Boolean(replayDay && !closed);
   return (
     <div className="h-full overflow-y-auto">
-    <div className="glass lg-card mx-auto mt-6 max-w-[620px] rounded-[calc(20px*var(--rk))] p-6" data-replay-ended>
+    <div className="glass lg-card mx-auto mt-6 max-w-[620px] rounded-[calc(18px*var(--rk))] p-6" data-replay-ended>
       <p className="text-[12px]" style={faint}>Session #{number} was</p>
       <p className="text-[24px] font-semibold tracking-tight" data-replay-day>{long}</p>
       <p className="mt-1 text-[12.5px] tabular-nums" style={dim}>

@@ -118,7 +118,7 @@ export function TargetCheckBlock({ s, set, ctx }: {
     eqhl_checks: s.targetType === 'EQH/EQL' ? s.eqhl : null, r_to_nearest_bucket: s.rBucket,
   });
   return (
-    <div data-target-check className="space-y-3 rounded-[calc(16px*var(--rk))] border p-3.5" style={{ borderColor: 'var(--glass-stroke)' }}>
+    <div data-target-check className="space-y-3 rounded-[calc(18px*var(--rk))] border p-3.5" style={{ borderColor: 'var(--glass-stroke)' }}>
       <span className="block text-[10.5px] font-medium uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>Target check</span>
       <Field quiet label="Nearest liquidity, my direction" hint="The nearest clear pool inside the current dealing range.">
         <Select value={s.nearestType as typeof TARGET_TYPES[number] | null} onChange={(v) => set({ nearestType: v })} options={TARGET_TYPES} placeholder="Which…" />
@@ -144,7 +144,7 @@ export function TargetCheckBlock({ s, set, ctx }: {
       </div>
 
       {s.targetType === 'EQH/EQL' && (
-        <div data-eqhl className="space-y-1.5 rounded-[calc(12px*var(--rk))] px-3 py-2.5" style={{ background: 'rgb(var(--accent) / 0.06)' }}>
+        <div data-eqhl className="space-y-1.5 rounded-[calc(14px*var(--rk))] px-3 py-2.5" style={{ background: 'rgb(var(--accent) / 0.06)' }}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-[11.5px]">
             <b>Is it really an EQH/EQL?</b>
             {ctx && ctx.eqhl.n > 0 && <span className="tabular-nums" style={{ color: 'var(--text-dim)' }} data-eqhl-record>Your EQH/EQL targets: {recordLine(ctx.eqhl)}</span>}

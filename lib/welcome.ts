@@ -4,6 +4,7 @@
 */
 import type { Trade } from './types';
 import { isReal, isTaken } from './domain';
+import { riskSizing } from './stats';
 import { pnlAll } from './tradeCopies';
 
 export interface WelcomeFigures {
@@ -25,20 +26,41 @@ export interface WelcomeFigures {
   /** The last 30 traded days, cumulative ($ when every day has it, else R): the line the welcome draws. */
   curve: number[];
   curveUnit: '$' | 'R';
+  /** What keeps today's loss small, from your own rules and trades. */
+  limits?: WelcomeLimits;
   /** The figures could not be read today: the welcome opens without them. */
   unavailable?: boolean;
 }
 
-const sum = (ts: Trade[]) => { const v = ts.map(pnlAll).filter((x): x is number => x != null && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+/** Your limits before the day starts: the rules you set, the size you usually take, the room your prop accounts have left. */
+export interface WelcomeLimits {
+  stopAfter: number;
+  minConfidence: number;
+  /** The usual (median) $ at risk of the last 30 real trades that say. Null when none does. */
+  usualRisk: number | null;
+  /** Stopping where your rule says, at that size: the most the day should cost. */
+  dayCost: number | null;
+  /** The least drawdown left on an active prop account. Null without one. */
+  room: number | null;
+}
+
 /** A usable day: a row without one (an odd import, a half-saved trade) is left out, never fatal. */
 const DAY = /^\d{4}-\d{2}-\d{2}/;
+const real = (all: readonly Trade[]) => all.filter((t) => !t.deleted_at && typeof t.date === 'string' && DAY.test(t.date) && typeof t.account === 'string' && isReal(t.account) && isTaken(t.outcome) && !t.undated).sort((a, b) => a.date.localeCompare(b.date));
+
+export function welcomeLimits(all: readonly Trade[], rules: { stopAfter: number; minConfidence: number }, rooms: readonly number[]): WelcomeLimits {
+  const usualRisk = riskSizing(real(all), 30).usual;
+  return { ...rules, usualRisk, dayCost: usualRisk != null && rules.stopAfter > 0 ? usualRisk * rules.stopAfter : null, room: rooms.length ? Math.max(0, Math.min(...rooms)) : null };
+}
+
+const sum = (ts: Trade[]) => { const v = ts.map(pnlAll).filter((x): x is number => x != null && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
 const rOf = (t: Trade) => (typeof t.r_multiple === 'number' && Number.isFinite(t.r_multiple) ? t.r_multiple : 0);
 
 /** Nothing to count: what the welcome shows when there are no real trades yet (or the figures could not be read). */
 export const EMPTY_FIGURES: WelcomeFigures = { total: null, month: null, week: null, monthR: 0, tradesMonth: 0, winRate: null, decided: 0, greenStreak: 0, lastDay: null, totalR: 0, curve: [], curveUnit: 'R' };
 
 export function welcomeFigures(all: Trade[], today: string): WelcomeFigures {
-  const ts = all.filter((t) => !t.deleted_at && typeof t.date === 'string' && DAY.test(t.date) && typeof t.account === 'string' && isReal(t.account) && isTaken(t.outcome) && !t.undated).sort((a, b) => a.date.localeCompare(b.date));
+  const ts = real(all);
   const day = (t: Trade) => t.date.slice(0, 10);
   const d = new Date(`${today}T12:00:00`);
   const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));

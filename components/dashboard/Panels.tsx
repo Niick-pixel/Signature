@@ -409,7 +409,7 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
               onClick={() => setPinned((p) => (p === focus.key ? null : focus.key))} title={tip(focus.key)}
               initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.1 } }} transition={springSoft}
               whileTap={{ scale: 0.985 }} data-tone={pinned === focus.key ? 'pinned' : undefined}
-              className="lg-inset block h-full w-full overflow-hidden rounded-[calc(12px*var(--rk))] px-2.5 py-1.5 text-left text-[11px] leading-snug">
+              className="lg-inset block h-full w-full overflow-hidden rounded-[calc(14px*var(--rk))] px-2.5 py-1.5 text-left text-[11px] leading-snug">
               <div className="mb-0.5 flex items-baseline justify-between gap-2 font-semibold">
                 <span>{hot || pinned ? focus.label : <>Lowest: {focus.label}</>} <span className="tabular-nums" style={{ color: 'var(--text-dim)' }}>{d.axes[focus.key] ?? '—'}</span></span>
                 <span className="shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={{ color: pinned === focus.key ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>

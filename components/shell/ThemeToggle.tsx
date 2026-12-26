@@ -84,14 +84,14 @@ export function ThemeToggle() {
             exit={dropLiquid ? dropExit : { opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.12 } }}
             transition={springSoft}
             style={dropLiquid ? { ['--lg-tint' as string]: 'var(--lg-menu-tint)' } : { transformOrigin: 'bottom left' }}
-            className={`${dropLiquid ? '' : 'glass '}absolute bottom-full left-0 z-50 mb-3 w-[21rem] rounded-[calc(20px*var(--rk))] p-3.5`}
+            className={`${dropLiquid ? '' : 'glass '}absolute bottom-full left-0 z-50 mb-3 w-[21rem] rounded-[calc(18px*var(--rk))] p-3.5`}
           >
             <p className="mb-2.5 px-0.5 text-[11px] font-medium uppercase tracking-[0.07em]" style={{ color: 'var(--text-faint)' }}>
               Theme
             </p>
             <ThemeGrid compact />
             <button type="button" onClick={() => { setOpen(false); openThemeStudio(); }} data-open-studio
-              className="mt-3 flex w-full items-center justify-between rounded-[calc(12px*var(--rk))] border px-3 py-2 text-left text-[12px] font-medium"
+              className="mt-3 flex w-full items-center justify-between rounded-[calc(14px*var(--rk))] border px-3 py-2 text-left text-[12px] font-medium"
               style={{ borderColor: 'var(--glass-stroke)', color: 'rgb(var(--accent))' }}
               title="Theme, accent, glass, type, size and background in one window, with looks you can save (L)">
               <span>Theme studio <span className="font-normal" style={{ color: 'var(--text-faint)' }}>· accent, glass, type, saved looks</span></span>

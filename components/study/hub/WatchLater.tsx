@@ -50,7 +50,7 @@ export function WatchLater({ onOpenNote }: { onOpenNote: (id: string) => void })
         {items && !open.length && <Faint>Nothing saved. Paste a video you mean to study — a lesson, a recap, a breakdown of a setup.</Faint>}
         <ul className="space-y-2">
           {open.map((w) => (
-            <li key={w.id} className="flex items-start gap-3 rounded-[calc(12px*var(--rk))] px-3 py-2.5" style={{ background: 'var(--glass-fill)' }} data-watch-item={w.id}>
+            <li key={w.id} className="flex items-start gap-3 rounded-[calc(14px*var(--rk))] px-3 py-2.5" style={{ background: 'var(--glass-fill)' }} data-watch-item={w.id}>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-medium">{w.title || w.url}</div>
                 {w.why && <p className="mt-0.5 text-[12px]" style={{ color: 'var(--text-dim)' }}>{w.why}</p>}

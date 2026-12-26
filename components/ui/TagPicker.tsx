@@ -35,7 +35,7 @@ export function TagPicker<T extends string>({
 
   return (
     // Named only when asked: inside a Field group the field already names it.
-    <div className="glass grid gap-1 rounded-[calc(16px*var(--rk))] p-1" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr)' }}
+    <div className="glass grid gap-1 rounded-[calc(18px*var(--rk))] p-1" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr)' }}
       data-tag-picker={tone} {...(name ? { role: 'group', 'aria-label': name } : {})}>
       {rows.flatMap((row, r) => row.map((tag, c) => {
         if (!tag) return <span key={`empty-${r}-${c}`} aria-hidden />;
@@ -56,7 +56,7 @@ export function TagPicker<T extends string>({
               boxShadow: on ? `0 0 18px rgb(${hue} / 0.22)` : '0 0 0 rgb(0 0 0 / 0)',
             }}
             transition={spring}
-            className={`flex min-w-0 items-center justify-center rounded-[calc(12px*var(--rk))] border text-center font-medium leading-tight ${small ? 'min-h-[30px] px-2 py-1.5 text-[11.5px]' : 'min-h-[34px] px-3 py-2 text-[12px]'}`}
+            className={`flex min-w-0 items-center justify-center rounded-[calc(14px*var(--rk))] border text-center font-medium leading-tight ${small ? 'min-h-[30px] px-2 py-1.5 text-[11.5px]' : 'min-h-[34px] px-3 py-2 text-[12px]'}`}
           >
             <span className="line-clamp-2">{tag}</span>
           </motion.button>

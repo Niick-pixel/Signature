@@ -29,7 +29,7 @@ export function PathTabs({ tabs, current, onNew }: { tabs: PathTab[]; current: s
         return (
           <button key={t.meta.id} type="button" data-path-tab={t.meta.id} aria-current={on ? 'page' : undefined}
             onClick={() => { if (!on) goTo(router, t.meta.id); }}
-            className="glass lg-card group relative flex min-w-[9.5rem] flex-col gap-1.5 overflow-hidden rounded-[calc(16px*var(--rk))] px-3.5 py-2 text-left transition-transform active:scale-[0.98]"
+            className="glass lg-card group relative flex min-w-[9.5rem] flex-col gap-1.5 overflow-hidden rounded-[calc(18px*var(--rk))] px-3.5 py-2 text-left transition-transform active:scale-[0.98]"
             style={on ? { borderColor: 'rgb(var(--accent) / 0.55)', boxShadow: '0 0 0 1px rgb(var(--accent) / 0.25)' } : undefined}>
             <span className="flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: on ? 'var(--text)' : 'var(--text-dim)' }}>
               <span className="truncate">{t.meta.name}</span>
@@ -46,7 +46,7 @@ export function PathTabs({ tabs, current, onNew }: { tabs: PathTab[]; current: s
         );
       })}
       <button type="button" onClick={onNew} data-path-new
-        className="glass lg-card self-stretch rounded-[calc(16px*var(--rk))] px-4 py-3 text-[12px] font-semibold transition-transform active:scale-[0.98]"
+        className="glass lg-card self-stretch rounded-[calc(18px*var(--rk))] px-4 py-3 text-[12px] font-semibold transition-transform active:scale-[0.98]"
         style={{ color: 'var(--text)' }}>+ New path</button>
     </nav>
   );
@@ -66,7 +66,7 @@ export function PathInfo({ meta, progress, onEdit }: { meta: PathMeta; progress:
     return out;
   };
   return (
-    <section className="glass lg-card flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[calc(22px*var(--rk))] px-5 py-4" data-path-info>
+    <section className="glass lg-card flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[calc(24px*var(--rk))] px-5 py-4" data-path-info>
       <div className="min-w-[14rem] flex-1">
         {meta.why ? <p className="max-w-[48rem] text-[12.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>{meta.why}</p>
           : <button type="button" className="text-[12px]" style={{ color: 'var(--text-faint)' }} onClick={onEdit}>Why this path? Add a line in Edit.</button>}
@@ -130,7 +130,7 @@ export function NewPathSheet({ open, onClose, current }: { open: boolean; onClos
 
   const card = (id: TemplateId | 'copy', title: string, blurb: string, mode: string) => (
     <button key={id} type="button" data-path-template={id} onClick={() => setPick(id)}
-      className="rounded-[calc(16px*var(--rk))] border px-4 py-3 text-left transition-colors"
+      className="rounded-[calc(18px*var(--rk))] border px-4 py-3 text-left transition-colors"
       style={pick === id ? { borderColor: 'rgb(var(--accent) / 0.6)', background: 'rgb(var(--accent) / 0.08)' } : { borderColor: 'var(--glass-stroke)' }}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[13px] font-medium">{title}</span>
@@ -141,7 +141,7 @@ export function NewPathSheet({ open, onClose, current }: { open: boolean; onClos
   );
 
   return (
-    <Overlay open={open} onClose={onClose} className="max-h-[calc(100vh-4rem)] w-[min(44rem,calc(100vw-2rem))] overflow-y-auto rounded-[calc(26px*var(--rk))] p-6"
+    <Overlay open={open} onClose={onClose} className="max-h-[calc(100vh-4rem)] w-[min(44rem,calc(100vw-2rem))] overflow-y-auto rounded-[calc(24px*var(--rk))] p-6"
       scrim={{ opacity: 0.5 }} surface="color-mix(in srgb, var(--bg-raised) 97%, transparent)">
       <div className="space-y-4" data-path-new-sheet>
         <div>
@@ -308,7 +308,7 @@ export function StepDone({ step, mode, onChanged }: { step: StepView; mode: Path
         <div className="mt-2 space-y-2">
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} data-path-done-note
             placeholder={step.progress.length && !step.complete ? 'Why it counts as done (optional, kept with the step)' : 'A note (optional)'}
-            className="glass w-full resize-none rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
+            className="glass w-full resize-none rounded-[calc(14px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
           <Button variant="primary" onClick={() => void send(true)} data-path-done-save>Mark done</Button>
         </div>
       </Reveal>

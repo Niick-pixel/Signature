@@ -195,14 +195,14 @@ export function PathEditor({ steps, path, onDone }: { steps: StepView[]; path?: 
       {error && <p className="text-[12px]" style={{ color: 'rgb(var(--outcome-loss))' }} role="alert">{error}</p>}
 
       {path && (
-        <section className="glass lg-card rounded-[calc(20px*var(--rk))] p-5" data-path-meta>
+        <section className="glass lg-card rounded-[calc(18px*var(--rk))] p-5" data-path-meta>
           <div className={caps} style={{ color: 'var(--text-faint)' }}>The path</div>
           <div className="mt-3 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
             <div className="space-y-2">
               <Input value={name} onChange={(e) => touch(setName)(e.target.value)} placeholder="Name it — Funded trader, Full-time by 2030…" aria-label="Path name" data-path-name />
               <textarea value={why} onChange={(e) => touch(setWhy)(e.target.value)} rows={2} aria-label="What it is for"
                 placeholder="What it is for — the bigger goal, in a line or two"
-                className="glass w-full resize-none rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" data-path-why />
+                className="glass w-full resize-none rounded-[calc(14px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" data-path-why />
             </div>
             <div className="space-y-3">
               <div>
@@ -236,7 +236,7 @@ export function PathEditor({ steps, path, onDone }: { steps: StepView[]; path?: 
         {/* The outline: every step at a glance, in order; pick one to set it up. */}
         {/* Sticky on a wrapper: .glass makes its own box position: relative, which would turn top-4 into an offset. */}
         <div className="lg:sticky lg:top-4">
-        <nav className="glass lg-card space-y-1 rounded-[calc(20px*var(--rk))] p-3" aria-label="Steps" data-path-outline>
+        <nav className="glass lg-card space-y-1 rounded-[calc(18px*var(--rk))] p-3" aria-label="Steps" data-path-outline>
           <div className={`${caps} px-2 pb-1 pt-1`} style={{ color: 'var(--text-faint)' }}>Steps {mode === 'free' ? '· any order' : '· in order'}</div>
           {drafts.map((d, i) => {
             const on = d.key === current?.key;
@@ -244,7 +244,7 @@ export function PathEditor({ steps, path, onDone }: { steps: StepView[]; path?: 
             return (
               <div key={d.key} className="group relative">
                 <button type="button" onClick={() => setAt(d.key)} aria-current={on ? 'step' : undefined} data-path-outline-step={i + 1}
-                  className="flex w-full items-start gap-2.5 rounded-[calc(12px*var(--rk))] px-2 py-2 pr-14 text-left transition-colors"
+                  className="flex w-full items-start gap-2.5 rounded-[calc(14px*var(--rk))] px-2 py-2 pr-14 text-left transition-colors"
                   style={on ? { background: 'rgb(var(--accent) / 0.1)' } : undefined}>
                   <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full text-[10.5px] font-semibold tabular-nums"
                     style={d.completed_at ? { background: 'rgb(var(--outcome-win) / 0.16)', color: 'rgb(var(--outcome-win))' }
@@ -268,7 +268,7 @@ export function PathEditor({ steps, path, onDone }: { steps: StepView[]; path?: 
             );
           })}
           <button type="button" onClick={addStep} data-path-add-step
-            className="mt-1 w-full rounded-[calc(12px*var(--rk))] border border-dashed px-3 py-2 text-left text-[12px] font-medium"
+            className="mt-1 w-full rounded-[calc(14px*var(--rk))] border border-dashed px-3 py-2 text-left text-[12px] font-medium"
             style={{ borderColor: 'rgb(var(--accent) / 0.45)', color: 'rgb(var(--accent))' }}>+ Add a step</button>
         </nav>
         </div>
@@ -312,7 +312,7 @@ function StepCard({ d, index, count, hidden, patch, onMove, onRemove, onReopen, 
   const picking = adding || !d.criteria.length;
 
   return (
-    <section hidden={hidden} className="glass lg-card space-y-6 rounded-[calc(20px*var(--rk))] p-5" data-path-step-editor={index + 1}>
+    <section hidden={hidden} className="glass lg-card space-y-6 rounded-[calc(18px*var(--rk))] p-5" data-path-step-editor={index + 1}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-[12px] font-semibold tabular-nums" style={{ color: 'var(--text-faint)' }}>
           Step {index + 1} of {count}{d.completed_at ? ' · done' : ''}
@@ -328,7 +328,7 @@ function StepCard({ d, index, count, hidden, patch, onMove, onRemove, onReopen, 
       <Part n={1} title="What is this step?" hint="A name you will recognise at a glance, and why it matters.">
         <Input value={d.title} onChange={(e) => patch({ title: e.target.value })} placeholder="Name it — Backtest sample, Pass the demo eval…" aria-label="Step name" data-path-step-title />
         <textarea value={d.why} onChange={(e) => patch({ why: e.target.value })} rows={2} placeholder="Why this step (optional)" aria-label="Why this step"
-          className="glass w-full resize-none rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
+          className="glass w-full resize-none rounded-[calc(14px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
         <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
           <Input value={d.next_action} onChange={(e) => patch({ next_action: e.target.value })} aria-label="Next action"
             placeholder="The next thing to do (optional — worked out from part 2 when empty)" />

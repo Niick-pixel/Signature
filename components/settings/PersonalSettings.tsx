@@ -63,11 +63,11 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
         <L label="Your own background — a photo or a short video loop, kept on this computer. It shows instead of the wallpaper.">
           <input ref={file} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }} />
           <div className="flex flex-wrap gap-2" data-backgrounds={files.length}>
-            <button type="button" onClick={() => update({ background: null })} className="grid h-16 w-24 place-items-center rounded-[10px] border text-[11px]"
+            <button type="button" onClick={() => update({ background: null })} className="grid h-16 w-24 place-items-center rounded-[calc(10px*var(--rk))] border text-[11px]"
               style={{ borderColor: !prefs.background ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: 'var(--text-faint)' }}>None</button>
             {files.map((f) => (
               <div key={f.name} className="group relative">
-                <button type="button" onClick={() => update({ background: { name: f.name, kind: f.kind } })} className="block h-16 w-24 overflow-hidden rounded-[10px] border-2"
+                <button type="button" onClick={() => update({ background: { name: f.name, kind: f.kind } })} className="block h-16 w-24 overflow-hidden rounded-[calc(10px*var(--rk))] border-2"
                   style={{ borderColor: prefs.background?.name === f.name ? 'rgb(var(--accent))' : 'transparent' }} aria-label="Use this background">
                   {f.kind === 'video'
                     ? <video src={`/api/backgrounds/${f.name}`} muted preload="metadata" className="size-full object-cover" />
@@ -77,7 +77,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
                   style={{ background: 'var(--bg-raised)', boxShadow: 'var(--shadow-card)' }}>✕</button>
               </div>
             ))}
-            <button type="button" disabled={busy} onClick={() => { target.current = 'background'; file.current?.click(); }} className="grid h-16 w-24 place-items-center rounded-[10px] border border-dashed text-[11px]" style={{ borderColor: 'var(--glass-stroke)' }}>
+            <button type="button" disabled={busy} onClick={() => { target.current = 'background'; file.current?.click(); }} className="grid h-16 w-24 place-items-center rounded-[calc(10px*var(--rk))] border border-dashed text-[11px]" style={{ borderColor: 'var(--glass-stroke)' }}>
               {busy ? 'Adding…' : '+ Add'}
             </button>
           </div>
@@ -97,19 +97,19 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
         {/* The daily welcome's wallpaper: full screen behind your P&L, once a day. */}
         <L label="Welcome wallpaper — behind the daily welcome, full screen. The same photos and loops as above, or a new one.">
           <div className="flex flex-wrap gap-2" data-welcome-wallpapers>
-            <button type="button" onClick={() => update({ welcomeWallpaper: null, welcomeWord: true })} className="grid h-16 w-24 place-items-center rounded-[10px] border" aria-label="RICH / RISK" title="RICH / RISK" data-welcome-word-pick
+            <button type="button" onClick={() => update({ welcomeWallpaper: null, welcomeWord: true })} className="grid h-16 w-24 place-items-center rounded-[calc(10px*var(--rk))] border" aria-label="RICH / RISK" title="RICH / RISK" data-welcome-word-pick
               style={{ borderColor: !prefs.welcomeWallpaper && prefs.welcomeWord ? 'rgb(var(--accent))' : 'var(--glass-stroke)' }}><RichRisk className="w-16" /></button>
-            <button type="button" onClick={() => update({ welcomeWallpaper: null, welcomeWord: false })} className="grid h-16 w-24 place-items-center rounded-[10px] border text-[11px]"
+            <button type="button" onClick={() => update({ welcomeWallpaper: null, welcomeWord: false })} className="grid h-16 w-24 place-items-center rounded-[calc(10px*var(--rk))] border text-[11px]"
               style={{ borderColor: !prefs.welcomeWallpaper && !prefs.welcomeWord ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: 'var(--text-faint)' }}>The theme</button>
             {files.map((f) => (
-              <button key={f.name} type="button" onClick={() => update({ welcomeWallpaper: { name: f.name, kind: f.kind } })} className="block h-16 w-24 overflow-hidden rounded-[10px] border-2"
+              <button key={f.name} type="button" onClick={() => update({ welcomeWallpaper: { name: f.name, kind: f.kind } })} className="block h-16 w-24 overflow-hidden rounded-[calc(10px*var(--rk))] border-2"
                 style={{ borderColor: prefs.welcomeWallpaper?.name === f.name ? 'rgb(var(--accent))' : 'transparent' }} aria-label="Use as the welcome wallpaper" data-welcome-wallpaper={f.name}>
                 {f.kind === 'video'
                   ? <video src={`/api/backgrounds/${f.name}`} muted preload="metadata" className="size-full object-cover" />
                   : <img src={`/api/backgrounds/${f.name}`} alt="" className="size-full object-cover" />}
               </button>
             ))}
-            <button type="button" disabled={busy} onClick={() => { target.current = 'welcome'; file.current?.click(); }} className="grid h-16 w-24 place-items-center rounded-[10px] border border-dashed text-[11px]" style={{ borderColor: 'var(--glass-stroke)' }} data-welcome-wallpaper-add>
+            <button type="button" disabled={busy} onClick={() => { target.current = 'welcome'; file.current?.click(); }} className="grid h-16 w-24 place-items-center rounded-[calc(10px*var(--rk))] border border-dashed text-[11px]" style={{ borderColor: 'var(--glass-stroke)' }} data-welcome-wallpaper-add>
               {busy ? 'Adding…' : '+ Add'}
             </button>
           </div>
@@ -139,7 +139,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
         <L label="Type — faces already on this computer, so nothing is downloaded">
           <div className="flex flex-wrap gap-1.5">
             {FONT_CHOICES.map((f) => (
-              <button key={f} type="button" onClick={() => update({ font: f })} className="rounded-[10px] border px-3 py-1.5 text-[12.5px]"
+              <button key={f} type="button" onClick={() => update({ font: f })} className="rounded-[calc(10px*var(--rk))] border px-3 py-1.5 text-[12.5px]"
                 style={{ borderColor: prefs.font === f ? 'rgb(var(--accent))' : 'var(--glass-stroke)', fontFamily: f === 'theme' ? undefined : FONT_STACK[f] }}>
                 {FONT_LABEL[f]} <span style={{ color: 'var(--text-faint)' }}>Aa 1.5R</span>
               </button>

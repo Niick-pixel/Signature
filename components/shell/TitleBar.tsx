@@ -296,7 +296,7 @@ export function TitleBar() {
                   title={active && !folded ? undefined : tab.label}
                   data-tab-on={active || undefined}
                   data-tab={tab.href}
-                  className="tab-item relative flex h-[30px] items-center justify-center rounded-full text-[12px] font-medium outline-none"
+                  className="tab-item relative flex h-[28px] items-center justify-center rounded-full text-[12px] font-medium outline-none"
                   // Over the others, so its pill passes above their icons whichever way it travels.
                   style={{ width: active && !folded ? 112 : 34, color: active && !folded ? 'var(--text)' : 'var(--text-dim)', zIndex: active ? 1 : undefined }}
                 >

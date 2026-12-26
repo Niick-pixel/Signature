@@ -159,7 +159,7 @@ export function StudyRoom() {
       {!reading && prefs.quoteInStudy && <QuoteOfDay className="mt-6" />}
 
       <div className={`mt-6 flex flex-wrap items-center justify-between gap-3 ${reading ? 'hidden' : ''}`} data-study-tabs>
-        <nav className="glass flex flex-wrap gap-1 rounded-full p-1" aria-label="Study room" data-track>
+        <nav className="glass flex flex-wrap gap-1 rounded-full p-[3px]" aria-label="Study room" data-track>
           {TABS.map((t) => {
             const n = t === 'later' ? waiting : null;
             const on = tab === t;
@@ -185,7 +185,7 @@ export function StudyRoom() {
         {tab === 'cold' && <ColdRead onReading={setReading} onExit={() => go('today')} />}
         {tab === 'notes' && (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-          <aside className="glass lg-card flex max-h-[calc(100dvh-14rem)] min-h-[24rem] flex-col rounded-[calc(20px*var(--rk))] p-3" data-card>
+          <aside className="glass lg-card flex max-h-[calc(100dvh-14rem)] min-h-[24rem] flex-col rounded-[calc(18px*var(--rk))] p-3" data-card>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search notes" aria-label="Search notes" className={INPUT} style={ST} />
             <div data-groove className="mt-2 flex flex-wrap gap-1">
               {(['all', ...STUDY_KINDS] as const).map((k) => (
@@ -196,7 +196,7 @@ export function StudyRoom() {
             <ul className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto" data-study-list={shown.length}>
               {shown.map((n) => (
                 <li key={n.id}>
-                  <button type="button" onClick={() => setSelected(n.id)} className="w-full rounded-[10px] px-2.5 py-2 text-left"
+                  <button type="button" onClick={() => setSelected(n.id)} className="w-full rounded-[calc(10px*var(--rk))] px-2.5 py-2 text-left"
                     style={{ background: selected === n.id ? 'var(--glass-fill-strong, var(--glass-fill))' : undefined }}>
                     <div className="flex items-center gap-1.5 text-[12.5px] font-medium">
                       {n.pinned && <span style={{ color: 'rgb(var(--accent))' }}>●</span>}<span className="truncate">{n.title || 'Untitled'}</span>
@@ -216,7 +216,7 @@ export function StudyRoom() {
             const rest = (notes ?? []).filter((x) => x.id !== selected);
             setNotes(rest); setSelected(rest[0]?.id ?? null); void loadNotes();
           }} /> : (
-            <div className="glass lg-card grid min-h-[24rem] place-items-center rounded-[calc(20px*var(--rk))] text-[12.5px]" style={{ color: 'var(--text-faint)' }} data-card>Pick a note, or start one.</div>
+            <div className="glass lg-card grid min-h-[24rem] place-items-center rounded-[calc(18px*var(--rk))] text-[12.5px]" style={{ color: 'var(--text-faint)' }} data-card>Pick a note, or start one.</div>
           )}
         </div>
         )}
@@ -265,7 +265,7 @@ function Editor({ id, onChanged, onDeleted }: { id: string; onChanged: () => voi
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void patch({ title: v.title, body: v.body, url: v.url, tags: v.tags.split(',').map((t) => t.trim()).filter(Boolean) }), 600);
   };
-  if (!d) return <div className="glass lg-card min-h-[24rem] rounded-[calc(20px*var(--rk))]" data-card />;
+  if (!d) return <div className="glass lg-card min-h-[24rem] rounded-[calc(18px*var(--rk))]" data-card />;
   const n = d.note;
   const remove = async () => {
     if (!(await confirm({ title: 'Delete this note?', body: 'Its text and video marks go. The trades it links to stay as they are.', action: 'Delete note' }))) return;
@@ -280,7 +280,7 @@ function Editor({ id, onChanged, onDeleted }: { id: string; onChanged: () => voi
   };
 
   return (
-    <section className="glass lg-card min-w-0 rounded-[calc(20px*var(--rk))] px-6 py-5" data-card data-study-editor={n.kind}>
+    <section className="glass lg-card min-w-0 rounded-[calc(18px*var(--rk))] px-6 py-5" data-card data-study-editor={n.kind}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div data-groove className="flex gap-1">
           {STUDY_KINDS.map((k) => (
@@ -305,7 +305,7 @@ function Editor({ id, onChanged, onDeleted }: { id: string; onChanged: () => voi
 
       <textarea value={draft.body} onChange={(e) => edit({ body: e.target.value })} aria-label="Body" rows={n.kind === 'playbook' ? 14 : 10}
         placeholder={n.kind === 'playbook' ? 'The setup, step by step:\n1. Context — …\n2. The sweep — …\n3. The trigger — …\n4. Where it fails — …' : n.kind === 'video' ? 'What the video taught, in your words.' : 'Write it down.'}
-        className="mt-4 w-full resize-y rounded-[calc(12px*var(--rk))] border bg-transparent px-3 py-2.5 text-[13px] leading-relaxed outline-none" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text)' }} />
+        className="mt-4 w-full resize-y rounded-[calc(14px*var(--rk))] border bg-transparent px-3 py-2.5 text-[13px] leading-relaxed outline-none" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text)' }} />
 
       <div className="mt-5">
         <div className="mb-2 flex items-baseline justify-between">
@@ -325,10 +325,10 @@ function TradeList({ items, noteId, reload, openIn }: { items: LinkedTrade[]; no
   return (
     <ul className="grid gap-2 sm:grid-cols-2" data-study-trades={items.length}>
       {items.map((t) => (
-        <li key={t.id} className="flex items-center gap-3 rounded-[calc(12px*var(--rk))] border p-2" style={{ borderColor: 'var(--glass-stroke)' }}>
+        <li key={t.id} className="flex items-center gap-3 rounded-[calc(14px*var(--rk))] border p-2" style={{ borderColor: 'var(--glass-stroke)' }}>
           {t.shot
-            ? <img decoding="async" src={`/api/screenshots/${t.shot}?w=360`} alt="" className="h-12 w-20 shrink-0 rounded-[6px] object-cover" />
-            : <div className="h-12 w-20 shrink-0 rounded-[6px]" style={{ background: 'var(--glass-fill)' }} />}
+            ? <img decoding="async" src={`/api/screenshots/${t.shot}?w=360`} alt="" className="h-12 w-20 shrink-0 rounded-[calc(6px*var(--rk))] object-cover" />
+            : <div className="h-12 w-20 shrink-0 rounded-[calc(6px*var(--rk))]" style={{ background: 'var(--glass-fill)' }} />}
           <button type="button" onClick={() => openTrade(t.id, openIn)} className="min-w-0 flex-1 text-left">
             <div className="truncate text-[12px] font-medium">{t.setup} {t.direction === 'Long' ? '↗' : '↘'} <span style={{ color: tone(t.r) }}>{signedR(t.r)}</span></div>
             <div className="truncate text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{t.undated ? 'Backtest' : t.date.slice(0, 10)} · {t.account} · {t.grade}</div>

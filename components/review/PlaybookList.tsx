@@ -124,7 +124,7 @@ export function PlaybookList({ entries }: { entries: Entry[] }) {
           <motion.div key="empty" data-playbook-empty
             initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: exitQuick }}
             transition={springBouncy}
-            className="glass lg-card flex flex-col items-center rounded-[calc(22px*var(--rk))] px-8 py-12 text-center">
+            className="glass lg-card flex flex-col items-center rounded-[calc(24px*var(--rk))] px-8 py-12 text-center">
             <motion.span aria-hidden className="mb-4 grid size-12 place-items-center rounded-full text-[20px]"
               style={{ background: 'rgb(var(--accent) / 0.12)', color: 'rgb(var(--accent))' }}
               initial={{ scale: 0.6, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ ...springBouncy, delay: 0.08 }}>

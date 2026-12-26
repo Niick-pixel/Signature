@@ -63,7 +63,7 @@ function Progress({ steps, at }: { steps: string[]; at: number }) {
 function Tile({ on, onClick, children, data }: { on?: boolean; onClick: () => void; children: React.ReactNode; data?: Record<string, string> }) {
   return (
     <motion.button type="button" whileHover={{ y: -2 }} whileTap={press} transition={springSnappy} onClick={onClick} {...data}
-      className="glass relative w-full rounded-[calc(16px*var(--rk))] p-4 text-left" data-lift
+      className="glass relative w-full rounded-[calc(18px*var(--rk))] p-4 text-left" data-lift
       style={on ? { outline: '1.5px solid rgb(var(--accent) / 0.7)', outlineOffset: -1 } : undefined}>
       {children}
     </motion.button>
@@ -223,7 +223,7 @@ export function AccountWizard() {
               return (
                 <Tile key={f} on={firm === f} onClick={() => { setFirm(f); go('plan'); }} data={{ 'data-wizard-firm': f }}>
                   <div className="flex items-center gap-2.5">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-[10px] text-[12px] font-bold tracking-tight"
+                    <span className="grid size-9 shrink-0 place-items-center rounded-[calc(10px*var(--rk))] text-[12px] font-bold tracking-tight"
                       style={{ background: 'var(--glass-fill-strong, var(--glass-fill))', border: '1px solid var(--glass-stroke)' }}>{initials(f)}</span>
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-semibold">{f}</span>
@@ -277,7 +277,7 @@ export function AccountWizard() {
                 ['Drawdown', usd(Number(rules.max_drawdown) || 0), DRAWDOWN_LABEL[rules.drawdown_type as keyof typeof DRAWDOWN_LABEL] ?? ''],
                 ['Daily loss', rules.daily_loss ? usd(Number(rules.daily_loss)) : 'None'],
               ] as Array<[string, string, string?]>).map(([k, v, sub]) => (
-                <div key={k} className="rounded-[calc(12px*var(--rk))] border px-3 py-2" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
+                <div key={k} className="rounded-[calc(14px*var(--rk))] border px-3 py-2" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
                   <div className="text-[10.5px] uppercase tracking-[0.08em]" style={faint}>{k}</div>
                   <div className="truncate text-[13px] font-semibold tabular-nums">{v}</div>
                   {sub && <div className="truncate text-[10.5px]" style={faint}>{sub}</div>}
@@ -353,7 +353,7 @@ export function AccountWizard() {
   const steps = prop ? ['Kind', 'Firm', 'Plan', 'Rules', 'Done'] : ['Kind', 'Balance', 'Done'];
 
   return (
-    <Overlay open={open} onClose={close} className="flex max-h-[90vh] w-[min(46rem,94vw)] flex-col rounded-[calc(26px*var(--rk))] p-6" scrim={{ opacity: 0.5 }}>
+    <Overlay open={open} onClose={close} className="flex max-h-[90vh] w-[min(46rem,94vw)] flex-col rounded-[calc(24px*var(--rk))] p-6" scrim={{ opacity: 0.5 }}>
       <div className="flex min-h-0 flex-col gap-4" data-account-wizard={step}>
         <div className="flex items-center justify-between gap-3">
           <div>

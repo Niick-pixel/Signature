@@ -142,7 +142,7 @@ function WatchFolder({ platform, zone, window: win }: { platform: string; zone: 
   };
   const last = w?.last;
   return (
-    <div className="rounded-[calc(12px*var(--rk))] border px-3 py-2.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-exec-watch={folder ? 'on' : 'off'}>
+    <div className="rounded-[calc(14px*var(--rk))] border px-3 py-2.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-exec-watch={folder ? 'on' : 'off'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 text-[11.5px]" style={{ color: 'var(--text-dim)' }}>
           <span className="font-medium" style={{ color: 'var(--text)' }}>Watch a folder</span>{' · '}

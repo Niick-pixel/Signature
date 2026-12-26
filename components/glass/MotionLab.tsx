@@ -169,11 +169,11 @@ export function MotionLab() {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[250px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)]" data-motion-lab>
       {/* The kinds, and each animation of the kind as its own section to pick. */}
-      <aside className="glass flex min-h-0 flex-col gap-2 overflow-y-auto rounded-[18px] p-3" data-motion-list>
+      <aside className="glass flex min-h-0 flex-col gap-2 overflow-y-auto rounded-[calc(18px*var(--rk))] p-3" data-motion-list>
         <div className="grid grid-cols-2 gap-1" role="tablist" aria-label="What opens">
           {MOTION_KINDS.map((k) => (
             <button key={k} type="button" role="tab" aria-selected={kind === k} data-motion-kind={k} onClick={() => setKind(k)}
-              className="rounded-[10px] px-2 py-1.5 text-[11.5px] font-semibold"
+              className="rounded-[calc(10px*var(--rk))] px-2 py-1.5 text-[11.5px] font-semibold"
               style={kind === k ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>{KIND_LABEL[k]}</button>
           ))}
         </div>
@@ -183,7 +183,7 @@ export function MotionLab() {
           return (
             <button key={d.id} type="button" data-motion-def={d.id} aria-pressed={on}
               onClick={() => { if (on) void play(!openRef.current); else setSelected((s) => ({ ...s, [kind]: d.id })); }}
-              className="rounded-[12px] border p-2.5 text-left"
+              className="rounded-[calc(14px*var(--rk))] border p-2.5 text-left"
               style={{ borderColor: on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.08)' : 'var(--glass-fill)' }}>
               <span className="flex items-center gap-1.5 text-[12.5px] font-semibold">
                 {d.name}
@@ -197,7 +197,7 @@ export function MotionLab() {
       </aside>
 
       {/* The stage: a busy backdrop for the glass to bend, the button, and the panel itself. */}
-      <div className="relative min-h-[520px] overflow-hidden rounded-[18px] lg:min-h-0" data-motion-stage
+      <div className="relative min-h-[520px] overflow-hidden rounded-[calc(18px*var(--rk))] lg:min-h-0" data-motion-stage
         style={{ background: 'linear-gradient(135deg,#efe9e1,#e3e6ee 55%,#ecdfe4)' }}>
         <div aria-hidden className="motion-lab-blobs pointer-events-none absolute inset-0">
           <span style={{ background: '#f39a2c', left: '8%', top: '14%', width: 190, height: 190 }} />
@@ -209,7 +209,7 @@ export function MotionLab() {
           style={{ color: '#151515', fontSize: 'clamp(48px, 12vh, 150px)', opacity: 0.86 }}>Liquid<br />Motion</div>
         <div aria-hidden className="pointer-events-none absolute inset-x-6 bottom-6 grid grid-cols-3 gap-3 opacity-90">
           {['+$1,284.50', '62% win rate', '2.1R avg'].map((t, i) => (
-            <div key={t} className="rounded-[12px] p-3 text-[13px] font-bold" style={{ background: '#fffc', color: i === 0 ? '#1f8a5a' : '#222' }}>{t}</div>
+            <div key={t} className="rounded-[calc(14px*var(--rk))] p-3 text-[13px] font-bold" style={{ background: '#fffc', color: i === 0 ? '#1f8a5a' : '#222' }}>{t}</div>
           ))}
         </div>
 
@@ -225,7 +225,7 @@ export function MotionLab() {
             <div className="flex items-center justify-between"><span className="text-[17px] font-semibold">New trade <span className="text-[12px] font-medium" style={{ color: 'var(--text-faint)' }}>· Step 1 of 2</span></span><span className="text-[12px]" style={{ color: 'var(--text-dim)' }}>Close ✕</span></div>
             <div className="grid flex-1 grid-cols-3 gap-2.5">
               {['Sweep', 'Inversion', 'Path', 'Target', 'Direction', 'Planned R'].map((l, i) => (
-                <div key={l} className="rounded-[12px] p-2.5" style={{ background: 'color-mix(in srgb, var(--bg-raised) 55%, transparent)' }}>
+                <div key={l} className="rounded-[calc(14px*var(--rk))] p-2.5" style={{ background: 'color-mix(in srgb, var(--bg-raised) 55%, transparent)' }}>
                   <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{l}</div>
                   <div className="mt-1 text-[18px] font-semibold">{['2', '2', '1', '2', 'Long', '2R'][i]}</div>
                 </div>
@@ -239,7 +239,7 @@ export function MotionLab() {
             <div className="mt-auto flex gap-2"><span className="rounded-full px-3 py-1 text-[12px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Open trade</span><span className="rounded-full border px-3 py-1 text-[12px]" style={{ borderColor: 'var(--glass-stroke)' }}>Share</span></div>
           </>}
           {kind === 'menu' && MENU_ROWS.map((r, i) => (
-            <div key={r} data-mrow className="rounded-[10px] px-3 py-2 text-[12.5px]" style={i === 1 ? { background: 'rgb(var(--accent) / 0.14)', fontWeight: 600 } : undefined}>{r}</div>
+            <div key={r} data-mrow className="rounded-[calc(10px*var(--rk))] px-3 py-2 text-[12.5px]" style={i === 1 ? { background: 'rgb(var(--accent) / 0.14)', fontWeight: 600 } : undefined}>{r}</div>
           ))}
           {kind === 'toast' && (
             <div className="flex items-center gap-3">
@@ -250,14 +250,14 @@ export function MotionLab() {
         </div>
 
         {!liquid && (
-          <div className="absolute left-3 top-3 z-30 max-w-[60%] rounded-[10px] px-2.5 py-1.5 text-[11px]" style={{ background: '#fffd', color: '#333' }} data-motion-no-liquid>
+          <div className="absolute left-3 top-3 z-30 max-w-[60%] rounded-[calc(10px*var(--rk))] px-2.5 py-1.5 text-[11px]" style={{ background: '#fffd', color: '#333' }} data-motion-no-liquid>
             Glass is not set to Liquid, so the panels are frosted instead of bending. Settings → Appearance → Glass → Liquid shows the refraction.
           </div>
         )}
       </div>
 
       {/* The controls: play, time, motion, glass, close, and the picks. */}
-      <aside className="glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[18px] p-4" data-motion-controls>
+      <aside className="glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[calc(18px*var(--rk))] p-4" data-motion-controls>
         <div>
           <h2 className="text-[15px] font-semibold">{def.name} <span className="text-[11.5px] font-medium" style={{ color: 'var(--text-faint)' }}>· {KIND_LABEL[kind]}</span></h2>
           <p className="mt-1 text-[11.5px] tabular-nums" style={{ color: 'var(--text-dim)' }} data-motion-timing>
@@ -320,7 +320,7 @@ export function MotionLab() {
           {presets.length > 0 && (
             <ul className="space-y-1" data-motion-presets>
               {presets.map((p) => (
-                <li key={`${p.name}-${p.savedAt}`} className="flex items-center gap-2 rounded-[10px] px-2 py-1 text-[11.5px]" style={{ background: 'var(--glass-fill)' }}>
+                <li key={`${p.name}-${p.savedAt}`} className="flex items-center gap-2 rounded-[calc(10px*var(--rk))] px-2 py-1 text-[11.5px]" style={{ background: 'var(--glass-fill)' }}>
                   <button type="button" className="min-w-0 flex-1 truncate text-left" title="Load this preset"
                     onClick={() => { setSelected((s) => ({ ...s, [kind]: p.motion })); update({ ...state, tuned: { ...state.tuned, [p.motion]: p.params } }); }}>
                     <b>{p.name}</b> <span style={{ color: 'var(--text-faint)' }}>· {motionById(p.motion)?.name}</span>
@@ -354,7 +354,7 @@ export function MotionLab() {
           {importing && (
             <div className="space-y-1.5">
               <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={4} data-motion-import placeholder="Paste a copied set here"
-                className="w-full rounded-[10px] border bg-transparent p-2 font-mono text-[11px] outline-none" style={{ borderColor: 'var(--glass-stroke)' }} />
+                className="w-full rounded-[calc(10px*var(--rk))] border bg-transparent p-2 font-mono text-[11px] outline-none" style={{ borderColor: 'var(--glass-stroke)' }} />
               <button type="button" data-motion-import-apply className="rounded-full px-3 py-1.5 text-[12px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}
                 onClick={() => {
                   try {

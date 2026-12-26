@@ -100,7 +100,7 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
   return (
     <>
       <Section title="Replay data" hint="1-minute bars for the Replay, downloaded by you from Dukascopy. Signature itself never downloads anything. They are kept beside the journal but aren't part of it: not in the backups or the export, and they can always be downloaded again.">
-        <div className="rounded-[calc(12px*var(--rk))] border px-3 py-2.5" style={card} data-replay-data={s ? (s.files ? 'some' : 'none') : 'loading'}>
+        <div className="rounded-[calc(14px*var(--rk))] border px-3 py-2.5" style={card} data-replay-data={s ? (s.files ? 'some' : 'none') : 'loading'}>
           <p className="text-[11.5px] font-medium" style={{ color: 'var(--text)' }}>{s?.label ?? 'Loading…'}</p>
           <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-faint)' }}>No volume · no spread · close to NQ, not the same contract</p>
           {s && s.files > 0 && (
@@ -136,7 +136,7 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
         </div>
       </Section>
       <Section title="Get the bars" hint="Download from Dukascopy in your browser, choose the files here, then check them. There is no folder to copy anything into: choose the files wherever they were saved.">
-        <div className="mb-3 rounded-[calc(12px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)', borderColor: 'rgb(var(--accent) / 0.45)' }} data-replay-quick>
+        <div className="mb-3 rounded-[calc(14px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)', borderColor: 'rgb(var(--accent) / 0.45)' }} data-replay-quick>
           <p className="text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>The quick way: a whole year in one file</p>
           <p className="mt-0.5">The Replay tab walks you through it: one click on HistData.com, then drop the zip on the page. Same prices as below, from {HISTDATA_FIRST_YEAR} on.</p>
           <p className="mt-2"><Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))}><Button variant="primary" tabIndex={-1}>Go to the Replay tab</Button></Link></p>
@@ -197,7 +197,7 @@ const PICKS: [string, string, string?][] = [
 
 function Step({ n: num, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-[calc(12px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)' }} data-replay-step={num}>
+    <div className="rounded-[calc(14px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)' }} data-replay-step={num}>
       <p className="mb-1 text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>{num} · {title}</p>
       {children}
     </div>
@@ -273,7 +273,7 @@ function LookAtADay({ days, start, label, Section }: { days: string[]; start: st
         </Choice>
         <Segmented value={tf} onChange={setTf} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} compact />
       </div>
-      <div className="mt-2 rounded-[calc(12px*var(--rk))] border p-1.5" style={card}>
+      <div className="mt-2 rounded-[calc(14px*var(--rk))] border p-1.5" style={card}>
         {data && data.bars.length > 0
           ? <BarsChart bars={data.bars} tf={data.tf} label={label} />
           : <p className="p-6 text-center text-[11.5px]" style={{ color: 'var(--text-faint)' }}>{data ? 'No bars in this trading day.' : 'Loading…'}</p>}
@@ -295,7 +295,7 @@ function CompareCandle({ day, bar }: { day: string; bar: Bar }) {
   const here = utcToWall(nyWallToUtc(day, 9.5)).toISOString().slice(11, 16);
   const cells: [string, number][] = [['Open', bar.o], ['High', bar.h], ['Low', bar.l], ['Close', bar.c]];
   return (
-    <div className="mt-2 rounded-[calc(12px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)' }} data-replay-compare>
+    <div className="mt-2 rounded-[calc(14px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)' }} data-replay-compare>
       <p><b style={strong}>Compare with TradingView</b> · {longDay(day)}, 5-minute candle at 09:30 New York{here !== '09:30' ? ` (${here} on your clock)` : ''}</p>
       <div className="mt-1.5 grid grid-cols-4 gap-2 tabular-nums">
         {cells.map(([k, v]) => <span key={k}><span className="block text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{k}</span><b style={strong}>{v.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 2 })}</b></span>)}

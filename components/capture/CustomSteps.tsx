@@ -22,7 +22,7 @@ function Gate({ step, value, onPick, focused, onFocus, flash, readOnly }: {
   const required = v == null && !readOnly;
   return (
     <div data-row={step.id} data-kind="gate" data-focused={focused || undefined} data-score={v ?? ''} title={step.help || undefined}
-      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[calc(16px*var(--rk))] border px-3 py-2 xl:col-span-2 ${flash ? 'need-flash' : ''}`}
+      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[calc(18px*var(--rk))] border px-3 py-2 xl:col-span-2 ${flash ? 'need-flash' : ''}`}
       style={{
         borderColor: v === 'fail' ? 'rgb(var(--outcome-loss) / 0.55)' : focused ? 'rgb(var(--accent) / 0.6)' : 'var(--glass-stroke)',
         background: v === 'fail' ? 'rgb(var(--outcome-loss) / 0.05)' : 'var(--glass-fill)', boxShadow: focused ? '0 0 0 1px rgb(var(--accent) / 0.25)' : undefined,
@@ -85,7 +85,7 @@ export function FactFields({ definition, answers, onAnswer, flash = false, readO
 export function CustomGradeChip({ grade, untouched = false }: { grade: CustomGrade; untouched?: boolean }) {
   const tone = LETTER_TONE[grade.letter];
   return (
-    <div className="min-w-[9.5rem] max-w-[17rem] rounded-[calc(16px*var(--rk))] border px-3 py-2" data-grade={grade.letter}
+    <div className="min-w-[9.5rem] max-w-[17rem] rounded-[calc(18px*var(--rk))] border px-3 py-2" data-grade={grade.letter}
       style={{ borderColor: `color-mix(in srgb, ${tone} 45%, transparent)`, background: `color-mix(in srgb, ${tone} 9%, transparent)` }}>
       <div className="flex items-baseline gap-2">
         <span className="text-[24px] font-semibold leading-none" style={{ color: tone }}>{grade.letter}</span>

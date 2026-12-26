@@ -254,7 +254,7 @@ export function CustomDecideStep({ rubric, onSaved, onFresh, keep, switcher, imp
                 <AnimatePresence mode="wait" initial={false}>
                   {asking ? (
                     <motion.div key="ask" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={spring}
-                      className="flex items-stretch gap-2 rounded-[calc(16px*var(--rk))] border p-1 pl-3" data-override role="alertdialog" aria-label={OVERRIDE_PROMPT}
+                      className="flex items-stretch gap-2 rounded-[calc(18px*var(--rk))] border p-1 pl-3" data-override role="alertdialog" aria-label={OVERRIDE_PROMPT}
                       style={{ background: 'color-mix(in srgb, rgb(var(--grade-f)) 6%, var(--bg-raised))', borderColor: 'rgb(var(--grade-f) / 0.7)' }}>
                       <p className="flex min-w-0 flex-1 items-center text-[12.5px] font-semibold leading-tight" style={{ color: 'rgb(var(--grade-f))' }}>{OVERRIDE_PROMPT}</p>
                       <button type="button" onClick={() => { setAsking(false); void save('take', true); }} data-override-take

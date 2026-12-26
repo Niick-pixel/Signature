@@ -161,7 +161,7 @@ export function MorningCheckIn() {
     {/* Today's plan, tappable: what the title bar chip opens once the morning is answered. */}
     <DayPlanWindow onEdit={(t) => openCheckIn(t)} />
     {/* The chart prep is one fixed window, as the backtest plan builder: the same size on every page, never scrolled. */}
-    <Overlay open={open} onClose={close} className={`${tab === 'chart' && small ? 'flex w-[min(34rem,calc(100vw-2rem))] flex-col overflow-hidden px-6 pb-5 pt-5' : tab === 'chart' ? 'flex max-h-[calc(100dvh-2rem)] w-[min(86rem,calc(100vw-2rem))] flex-col overflow-hidden pt-3' : 'max-h-[calc(100dvh-2rem)] w-[min(66rem,calc(100vw-2rem))] overflow-y-auto px-7 py-6'} max-w-full rounded-[calc(26px*var(--rk))]`}
+    <Overlay open={open} onClose={close} className={`${tab === 'chart' && small ? 'flex w-[min(34rem,calc(100vw-2rem))] flex-col overflow-hidden px-6 pb-5 pt-5' : tab === 'chart' ? 'flex max-h-[calc(100dvh-2rem)] w-[min(86rem,calc(100vw-2rem))] flex-col overflow-hidden pt-3' : 'max-h-[calc(100dvh-2rem)] w-[min(66rem,calc(100vw-2rem))] overflow-y-auto px-7 py-6'} max-w-full rounded-[calc(24px*var(--rk))]`}
       // Something to work through, not glance at: solid enough that the board behind stays behind.
       surface="color-mix(in srgb, var(--bg-raised) 94%, transparent)">
       {/* The two halves of the morning, in one window. */}
@@ -344,7 +344,7 @@ function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }
             <div className="min-w-0 space-y-4">
               {/* The Path first: the step I am on and the one thing to do next. */}
               {path?.step && (
-                <div data-checkin-path className="signature-path-active glass rounded-[calc(16px*var(--rk))] px-4 py-3"
+                <div data-checkin-path className="signature-path-active glass rounded-[calc(18px*var(--rk))] px-4 py-3"
                   style={{ borderColor: 'rgb(var(--accent) / 0.45)' }}>
                   <div className="text-[10px] font-medium uppercase tracking-[0.08em]" style={{ color: 'rgb(var(--accent))' }}>
                     Step {path.step.index} of {path.total} · {path.step.title}

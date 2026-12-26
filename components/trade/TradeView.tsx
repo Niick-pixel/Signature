@@ -296,7 +296,7 @@ export function TradeView(p: TradeViewProps) {
 function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={springSoft}
-      className="glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4" data-card>
+      className="glass lg-card rounded-[calc(18px*var(--rk))] px-5 py-4" data-card>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="text-[13px] font-semibold">{title}</h2>
         {note && <span className="truncate text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{note}</span>}

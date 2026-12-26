@@ -18,7 +18,7 @@ export function InfoBox({ label, hint, tone, accent = false, mark = 'auto', chil
     <div className="p-1" {...data}>
       <Field quiet label={label} hint={hint}>
         <div className="flex min-h-[2.5rem] items-center gap-2.5 rounded-[calc(10px*var(--rk))] border border-dashed px-3 py-1.5" style={{ borderColor: ring, background: fill }}>
-          <span className="shrink-0 rounded-[6px] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]"
+          <span className="shrink-0 rounded-[calc(6px*var(--rk))] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]"
             style={{ color: tone ? `rgb(${tone})` : 'rgb(var(--accent))', background: tone ? `rgb(${tone} / 0.12)` : 'rgb(var(--accent) / 0.12)' }} aria-hidden>{mark}</span>
           <span className="min-w-0 flex-1">{children}</span>
         </div>

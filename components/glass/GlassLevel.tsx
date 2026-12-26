@@ -30,7 +30,7 @@ export function GlassLevel({ onOpenLab }: { onOpenLab?: () => void }) {
     <div className="mt-3 max-w-[30rem] space-y-2" data-glass-level={tier}>
       <div className="flex items-center gap-3">
         <span className="text-[12px] font-medium">Refraction</span>
-        <div className="flex gap-1 rounded-full p-0.5" data-track role="radiogroup" aria-label="Glass level" style={{ background: 'var(--glass-fill)' }}>
+        <div className="flex gap-1 rounded-full p-1" data-track role="radiogroup" aria-label="Glass level" style={{ background: 'var(--glass-fill)' }}>
           {CHOICES.map((c) => (
             <button key={c.id} type="button" role="radio" aria-checked={choice === c.id} onClick={() => setChoice(c.id)} data-glass-level-choice={c.id}
               className="relative rounded-full px-2.5 py-1 text-[11.5px] font-medium" style={{ color: choice === c.id ? 'var(--text)' : 'var(--text-dim)', zIndex: choice === c.id ? 1 : undefined }}>

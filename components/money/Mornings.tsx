@@ -42,7 +42,7 @@ function Factor({ factor }: { factor: ConditionFactor }) {
   const max = Math.max(0.0001, ...factor.rows.map((row) => Math.abs(row.stats.avgR ?? 0)));
 
   return (
-    <div data-factor={factor.key} className="flex min-w-0 flex-col rounded-[calc(16px*var(--rk))] border px-3 py-2.5"
+    <div data-factor={factor.key} className="flex min-w-0 flex-col rounded-[calc(18px*var(--rk))] border px-3 py-2.5"
       style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <h3 className="truncate text-[12.5px] font-semibold">{factor.title}</h3>

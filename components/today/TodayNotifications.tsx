@@ -66,7 +66,7 @@ export function TodayNotifications() {
                 ref={rise} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 exit={{ opacity: 0, height: 0, marginTop: 0, scale: 0.97, transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] } }}
                 transition={soft}
-                className="lg-inset overflow-hidden rounded-[calc(12px*var(--rk))]" data-tone={n.urgent ? 'warn' : n.read_at ? undefined : 'accent'}>
+                className="lg-inset overflow-hidden rounded-[calc(14px*var(--rk))]" data-tone={n.urgent ? 'warn' : n.read_at ? undefined : 'accent'}>
                 <button type="button" onClick={() => setOpen(expanded ? null : n.id)} className="block w-full px-2.5 pb-1.5 pt-2 text-left" aria-expanded={expanded}>
                   <div className="flex items-baseline gap-1.5">
                     {!n.read_at && <span className="size-1.5 shrink-0 translate-y-[-1px] rounded-full" style={{ background: 'rgb(var(--accent))' }} />}

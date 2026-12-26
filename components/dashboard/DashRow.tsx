@@ -257,8 +257,8 @@ function TodayPlanCard() {
           {/* A and B in full, each a button: tap to open New trade with the scenario filled in. */}
           {(['a', 'b'] as const).map((k) => <PlanScenarioButton key={k} k={k} sc={plan.scenarios[k]} account={account} />)}
           <div className="mt-auto flex flex-wrap gap-1" data-dash-plan-read>
-            {blackoutLines(plan.context.blackout, localDay()).map((l) => <span key={l} className="rounded-[6px] border px-1.5 py-px text-[10.5px] font-semibold leading-snug" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.5)', color: 'rgb(var(--outcome-loss))' }} data-dash-blackout>{l}</span>)}
-            {(plan.context.read ?? []).map((f) => <span key={f} className="rounded-[6px] border px-1.5 py-px text-[10.5px] leading-snug" style={{ borderColor: 'rgb(var(--amber) / 0.5)', background: 'rgb(var(--amber) / 0.08)', color: 'rgb(var(--amber))' }} title={f} data-dash-read>{f.split(': ')[0]}</span>)}
+            {blackoutLines(plan.context.blackout, localDay()).map((l) => <span key={l} className="rounded-[calc(6px*var(--rk))] border px-1.5 py-px text-[10.5px] font-semibold leading-snug" style={{ borderColor: 'rgb(var(--outcome-loss) / 0.5)', color: 'rgb(var(--outcome-loss))' }} data-dash-blackout>{l}</span>)}
+            {(plan.context.read ?? []).map((f) => <span key={f} className="rounded-[calc(6px*var(--rk))] border px-1.5 py-px text-[10.5px] leading-snug" style={{ borderColor: 'rgb(var(--amber) / 0.5)', background: 'rgb(var(--amber) / 0.08)', color: 'rgb(var(--amber))' }} title={f} data-dash-read>{f.split(': ')[0]}</span>)}
             {plan.context.read && !plan.context.read.length && !(plan.context.blackout ?? []).length && <span className="text-[10.5px]" style={faint}>No conflicts</span>}
           </div>
         </div>
@@ -278,7 +278,7 @@ function PlanScenarioButton({ k, sc, account }: { k: 'a' | 'b'; sc: SessionPlan[
   return (
     <button type="button" disabled={!written} onClick={() => tradeTodayScenario(k)} data-dash-plan-line={k} data-dash-plan-pick={k}
       title={written ? `New trade on Scenario ${k.toUpperCase()}, on ${account}: direction, target and planned R filled in.` : 'Not written'}
-      className="group lg-inset w-full rounded-[calc(12px*var(--rk))] px-2.5 py-2 text-left disabled:opacity-60"
+      className="group lg-inset w-full rounded-[calc(14px*var(--rk))] px-2.5 py-2 text-left disabled:opacity-60"
       data-side={sc.dir === 'Long' ? 'up' : sc.dir === 'Short' ? 'down' : undefined}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="text-[12.5px] font-semibold" style={{ color: `rgb(${tone})` }}>{k.toUpperCase()} · {sc.dir ?? '—'}</span>
@@ -310,14 +310,14 @@ function QuoteCard() {
       <div className="flex h-full flex-col gap-2.5" data-dash-quote-card>
         <QuoteOfDay className="text-left" />
         {drill && (
-          <button type="button" onClick={() => navigate('/study')} className="lg-inset rounded-[calc(12px*var(--rk))] px-3 py-2 text-left" data-dash-drill>
+          <button type="button" onClick={() => navigate('/study')} className="lg-inset rounded-[calc(14px*var(--rk))] px-3 py-2 text-left" data-dash-drill>
             {label(drill.active ? 'The drill you are running' : 'The last drill')}
             <div className="mt-0.5 text-[11px] font-medium" style={{ color: 'var(--text-dim)' }}>{drill.title}</div>
             <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-snug">“{drill.drill}”</p>
           </button>
         )}
         {lesson && (
-          <button type="button" onClick={() => openTrade(lesson.tradeId, prefs.openTradeIn)} className="lg-inset rounded-[calc(12px*var(--rk))] px-3 py-2 text-left" data-dash-lesson>
+          <button type="button" onClick={() => openTrade(lesson.tradeId, prefs.openTradeIn)} className="lg-inset rounded-[calc(14px*var(--rk))] px-3 py-2 text-left" data-dash-lesson>
             {label('Your last lesson')}
             <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-snug">{lesson.lesson}</p>
             <div className="mt-0.5 text-[10px] tabular-nums" style={faint}>

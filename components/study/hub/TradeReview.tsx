@@ -80,13 +80,13 @@ export function TradeReview() {
           {t.screenshot_path
             ? <figure className="min-w-0">
                 {showResult && data.resultShot && <figcaption className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>The entry</figcaption>}
-                <img decoding="async" src={shotSrc(t.screenshot_path, 1400)} alt="The entry chart" className="block max-h-[22rem] w-full rounded-[calc(12px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
+                <img decoding="async" src={shotSrc(t.screenshot_path, 1400)} alt="The entry chart" className="block max-h-[22rem] w-full rounded-[calc(14px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
               </figure>
-            : <div className="grid h-40 place-items-center rounded-[calc(12px*var(--rk))] border text-[12px]" style={{ borderColor: 'var(--glass-stroke)', ...faint }}>No chart was pasted on this trade.</div>}
+            : <div className="grid h-40 place-items-center rounded-[calc(14px*var(--rk))] border text-[12px]" style={{ borderColor: 'var(--glass-stroke)', ...faint }}>No chart was pasted on this trade.</div>}
           {showResult && data.resultShot && (
             <motion.figure className="min-w-0" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={spring} data-review-result-shot>
               <figcaption className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>The result</figcaption>
-              <img decoding="async" src={shotSrc(data.resultShot, 1400)} alt="The result chart" className="block max-h-[22rem] w-full rounded-[calc(12px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
+              <img decoding="async" src={shotSrc(data.resultShot, 1400)} alt="The result chart" className="block max-h-[22rem] w-full rounded-[calc(14px*var(--rk))] border object-contain" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
             </motion.figure>
           )}
         </div>
@@ -112,7 +112,7 @@ export function TradeReview() {
         <AnimatePresence initial={false}>
           {showResult ? (
             <motion.div key="r" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={spring}
-              className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-[calc(12px*var(--rk))] border px-3 py-2.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-review-result>
+              className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-[calc(14px*var(--rk))] border px-3 py-2.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-review-result>
               <span className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={faint}>The result</span>
               <span className="text-[20px] font-semibold tabular-nums" style={{ color: rTone(r) }}>{signedR(r)}</span>
               <span className="text-[12.5px]" style={dim}>{notTaken ? `${t.decision === 'missed' ? 'Missed' : 'Passed'} · what it would have done` : t.outcome}{t.pnl_dollars != null && !notTaken ? ` · $${t.pnl_dollars.toFixed(2)}` : ''}</span>
@@ -127,7 +127,7 @@ export function TradeReview() {
               {t.lesson?.trim() && <p className="mt-2 text-[12.5px] leading-relaxed" data-review-lesson><span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.07em]" style={faint}>Lesson then</span>{t.lesson}</p>}
             </motion.div>
           ) : (
-            <motion.div key="h" exit={{ opacity: 0 }} className="mt-4 rounded-[calc(12px*var(--rk))] border border-dashed px-3 py-2.5 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', ...faint }} data-review-hidden>
+            <motion.div key="h" exit={{ opacity: 0 }} className="mt-4 rounded-[calc(14px*var(--rk))] border border-dashed px-3 py-2.5 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', ...faint }} data-review-hidden>
               The result is hidden until the first three questions are answered.
             </motion.div>
           )}
@@ -150,7 +150,7 @@ export function TradeReview() {
             {showResult && !done && (
               <>
                 <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="One line, if there is something to keep (optional)" data-review-note
-                  className="w-full rounded-[10px] border px-2.5 py-1.5 text-[12.5px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)', color: 'var(--text)' }} />
+                  className="w-full rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[12.5px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)', color: 'var(--text)' }} />
                 {error && <p className="text-[12px]" style={{ color: 'rgb(var(--outcome-loss))' }} role="alert">{error}</p>}
                 <motion.button type="button" whileTap={press} transition={spring} disabled={saving || !allDone} onClick={() => void save()} data-review-save
                   className="ui-btn ui-raw w-full disabled:opacity-40" data-variant="primary" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>
@@ -182,7 +182,7 @@ export function TradeReview() {
           {data.recent.length > 0 && (
             <ul className="mt-2 space-y-1">
               {data.recent.map((x) => (
-                <li key={x.day}><button type="button" onClick={() => openTrade(x.trade_id, 'page')} className="flex w-full items-baseline justify-between gap-2 rounded-[8px] px-1.5 py-1 text-left text-[11.5px] hover:bg-[var(--glass-fill)]">
+                <li key={x.day}><button type="button" onClick={() => openTrade(x.trade_id, 'page')} className="flex w-full items-baseline justify-between gap-2 rounded-[calc(10px*var(--rk))] px-1.5 py-1 text-left text-[11.5px] hover:bg-[var(--glass-fill)]">
                   <span className="truncate"><span style={faint}>{x.day.slice(5)}</span> {x.title}</span>
                   <span className="shrink-0 tabular-nums" style={{ color: rTone(x.r) }}>{signedR(x.r)}</span>
                 </button></li>

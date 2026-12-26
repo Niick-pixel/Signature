@@ -84,7 +84,7 @@ export function WeekendReview() {
   }
 
   return (
-    <Overlay open={open} onClose={later} className="w-[min(38rem,calc(100vw-2rem))] max-h-[86vh] overflow-y-auto rounded-[calc(26px*var(--rk))] p-6"
+    <Overlay open={open} onClose={later} className="w-[min(38rem,calc(100vw-2rem))] max-h-[86vh] overflow-y-auto rounded-[calc(24px*var(--rk))] p-6"
       surface="color-mix(in srgb, var(--bg-raised) 97%, transparent)">
       <div data-weekend-review className="space-y-5">
         <div>
@@ -115,7 +115,7 @@ export function WeekendReview() {
           )}
           <textarea value={progress} onChange={(e) => setProgress(e.target.value)} rows={2} data-weekend-progress
             placeholder="How the step went this week…"
-            className="glass w-full resize-none rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
+            className="glass w-full resize-none rounded-[calc(14px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
         </section>
 
         <section className="space-y-2">
@@ -126,7 +126,7 @@ export function WeekendReview() {
             : <p className="text-[12.5px]" style={{ color: 'var(--text-faint)' }}>None broken this week.</p>}
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
             placeholder="Anything about the promises worth writing down…"
-            className="glass w-full resize-none rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
+            className="glass w-full resize-none rounded-[calc(14px*var(--rk))] px-3 py-2 text-[12.5px] outline-none" />
         </section>
 
         <section className="space-y-2">

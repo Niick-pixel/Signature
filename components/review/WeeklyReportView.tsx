@@ -172,7 +172,7 @@ export function WeeklyReportView({ report: w, note, noTrade = [], reviewedIds, t
         </div>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} data-report-note data-noprint
           placeholder={w.base.next.ifThen ? `What the week taught you. The record's own suggestion for next week: ${w.base.next.ifThen}` : 'What the week taught you, in your words.'}
-          className="w-full resize-none rounded-[calc(12px*var(--rk))] border bg-transparent px-3 py-2 text-[13px] outline-none"
+          className="w-full resize-none rounded-[calc(14px*var(--rk))] border bg-transparent px-3 py-2 text-[13px] outline-none"
           style={{ borderColor: 'var(--glass-stroke)' }} />
         <p className="hidden whitespace-pre-wrap text-[13px]" data-print-only>{text || '—'}</p>
       </section>

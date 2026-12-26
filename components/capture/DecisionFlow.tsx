@@ -467,7 +467,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher, imported }: { imported: 
               options={['A', 'B', 'none'] as const} labelFor={(v) => (v === 'none' ? 'Unplanned' : v)} titleFor={(v) => SCENARIO_LABEL[v]} accentFor={scenarioTone} />
             {gate && (
               // No replay day planned: said here, on the question it changes, not over the whole window.
-              <div className="mt-2 rounded-[calc(12px*var(--rk))] border px-3 py-2" data-replay-gate
+              <div className="mt-2 rounded-[calc(14px*var(--rk))] border px-3 py-2" data-replay-gate
                 style={{ borderColor: 'rgb(var(--outcome-loss) / 0.45)', background: 'rgb(var(--outcome-loss) / 0.08)' }}>
                 <p className="text-[11.5px] leading-snug" style={{ color: 'rgb(var(--outcome-loss))' }}>
                   <b>No replay day is planned.</b> Plan A and B for it, or accept trading it unplanned — capped at B. The clock starts after.
@@ -546,7 +546,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher, imported }: { imported: 
           <AnimatePresence mode="wait" initial={false}>
             {asking ? (
               <motion.div key="ask" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={spring}
-                className="flex items-stretch gap-2 rounded-[calc(16px*var(--rk))] border p-1 pl-3"
+                className="flex items-stretch gap-2 rounded-[calc(18px*var(--rk))] border p-1 pl-3"
                 style={{ background: 'color-mix(in srgb, rgb(var(--grade-f)) 6%, var(--bg-raised))', borderColor: 'rgb(var(--grade-f) / 0.7)' }}
                 data-override role="alertdialog" aria-label={OVERRIDE_PROMPT}>
                 <p className="flex min-w-0 flex-1 items-center text-[12.5px] font-semibold leading-tight" style={{ color: 'rgb(var(--grade-f))' }}>{OVERRIDE_PROMPT}</p>
@@ -631,7 +631,7 @@ function DecideStep({ onSaved, onFresh, keep, switcher, imported }: { imported: 
 function GateBar({ value, onChange, flash = false, readOnly = false }: { value: SingularGap | null; onChange: (v: SingularGap) => void; flash?: boolean; readOnly?: boolean }) {
   const required = value == null && !readOnly;
   return (
-    <div data-gate={value ?? ''} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[calc(16px*var(--rk))] border px-3 py-2 ${flash ? 'need-flash' : ''}`}
+    <div data-gate={value ?? ''} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[calc(18px*var(--rk))] border px-3 py-2 ${flash ? 'need-flash' : ''}`}
       style={{ borderColor: value === 'many' ? 'rgb(var(--outcome-loss) / 0.55)' : 'var(--glass-stroke)', background: value === 'many' ? 'rgb(var(--outcome-loss) / 0.05)' : 'var(--glass-fill)' }}>
       <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: required ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
         {required && <span aria-hidden className="size-1.5 rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
@@ -651,7 +651,7 @@ function GateBar({ value, onChange, flash = false, readOnly = false }: { value: 
 function GradeChip({ grade }: { grade: V2Grade }) {
   const tone = LETTER_TONE[grade.letter];
   return (
-    <div className="min-w-[9.5rem] max-w-[17rem] rounded-[calc(16px*var(--rk))] border px-3 py-2" data-grade={grade.letter}
+    <div className="min-w-[9.5rem] max-w-[17rem] rounded-[calc(18px*var(--rk))] border px-3 py-2" data-grade={grade.letter}
       style={{ borderColor: `color-mix(in srgb, ${tone} 45%, transparent)`, background: `color-mix(in srgb, ${tone} 9%, transparent)` }}>
       <div className="flex items-baseline gap-2">
         <span className="text-[24px] font-semibold leading-none" style={{ color: tone }}>{grade.letter}</span>
@@ -959,7 +959,7 @@ function OutcomeStep({ trade, onNext, onBack, imported }: { trade: Trade; import
               {ROWS.map((row) => {
                 const v = trade[row.key];
                 return (
-                  <div key={row.key} className="rounded-[10px] px-1.5 py-1 text-center" data-score-tile title={v == null ? 'Not scored' : row.defs[v as 0 | 1 | 2]}>
+                  <div key={row.key} className="rounded-[calc(10px*var(--rk))] px-1.5 py-1 text-center" data-score-tile title={v == null ? 'Not scored' : row.defs[v as 0 | 1 | 2]}>
                     <div className="text-[9.5px] uppercase tracking-[0.06em]" style={faint}>{row.label}</div>
                     <div className="text-[15px] font-semibold tabular-nums" style={{ color: v === 2 ? 'rgb(var(--grade-a))' : v === 1 ? 'rgb(var(--grade-b))' : v === 0 ? 'rgb(var(--grade-f))' : 'var(--text-faint)' }}>{v ?? '—'}</div>
                   </div>
@@ -1057,7 +1057,7 @@ function OutcomeStep({ trade, onNext, onBack, imported }: { trade: Trade; import
           )}
           {flags.length > 0 && (
             <ul className="space-y-1 text-[11.5px]" data-consistency>
-              {flags.map((f) => <li key={f} className="rounded-[10px] px-2.5 py-1.5" style={{ background: 'color-mix(in srgb, rgb(var(--grade-b)) 12%, transparent)', color: 'var(--text)' }}>⚠ {f}</li>)}
+              {flags.map((f) => <li key={f} className="rounded-[calc(10px*var(--rk))] px-2.5 py-1.5" style={{ background: 'color-mix(in srgb, rgb(var(--grade-b)) 12%, transparent)', color: 'var(--text)' }}>⚠ {f}</li>)}
             </ul>
           )}
           <div data-field="regrade">
@@ -1146,14 +1146,14 @@ function ReasonRow({ decision, reasons, main, onTap, flash }: { decision: Decisi
         {title}{required && <span className="font-medium normal-case tracking-normal">· required</span>}
         <Help>Pick every reason that applies. Tap a picked one again to make it the main reason (★); a third tap removes it. Analytics compares them — fear passes against rule passes.</Help>
       </span>
-      <div className={`grid grid-cols-2 gap-1.5 rounded-[calc(16px*var(--rk))] border p-2 md:grid-cols-4 ${flash ? 'need-flash' : required ? 'need-glow' : ''}`}
+      <div className={`grid grid-cols-2 gap-1.5 rounded-[calc(18px*var(--rk))] border p-2 md:grid-cols-4 ${flash ? 'need-flash' : required ? 'need-glow' : ''}`}
         style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
         {PASS_REASONS.map((r) => {
           const on = reasons.includes(r);
           const isMain = main === r && on;
           return (
             <button key={r} type="button" onClick={() => onTap(r)} aria-pressed={on} data-reason={r} data-main={isMain || undefined}
-              className="flex min-h-[2.5rem] items-center justify-center gap-1.5 rounded-[calc(11px*var(--rk))] border px-2 py-1.5 text-[12px] transition-colors"
+              className="flex min-h-[2.5rem] items-center justify-center gap-1.5 rounded-[calc(10px*var(--rk))] border px-2 py-1.5 text-[12px] transition-colors"
               style={{
                 borderColor: isMain ? 'rgb(var(--accent))' : on ? 'rgb(var(--accent) / 0.45)' : 'transparent',
                 background: on ? `rgb(var(--accent) / ${isMain ? 0.16 : 0.08})` : 'transparent',
@@ -1175,7 +1175,7 @@ export function DecisionReplay({ trade, compact = false, plain = false }: { trad
   // The scale is what happened (the limit is drawn only when it falls inside), so close answers stay apart.
   const end = (Math.max(r?.total ?? 0, ...(r?.marks.map((m) => m.at) ?? [0])) || 1) * 1.04;
   return (
-    <section className={plain ? '' : 'rounded-[calc(16px*var(--rk))] border p-3'} style={plain ? undefined : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-decision-replay={r ? r.marks.length : 0}>
+    <section className={plain ? '' : 'rounded-[calc(18px*var(--rk))] border p-3'} style={plain ? undefined : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-decision-replay={r ? r.marks.length : 0}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>Decision replay</span>
         <span className="text-[11px] tabular-nums" style={dim}>
@@ -1229,7 +1229,7 @@ function RubricProgress() {
   if (!p) return null;
   const share = Math.min(1, p.logged / p.firstReview);
   return (
-    <section className="rounded-[calc(16px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-rubric-progress={p.logged}>
+    <section className="rounded-[calc(18px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-rubric-progress={p.logged}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>Signature Grade progress</span>
         <span className="text-[11px] tabular-nums" style={dim}><b style={{ color: 'var(--text)' }}>{p.logged}</b> / {p.firstReview} until the first review</span>
@@ -1265,7 +1265,7 @@ function TagGrid({ options, value, onToggle, blocked, cols, tone, auto = [], dat
 }) {
   const hue = tone === 'win' ? 'var(--outcome-win)' : tone === 'market' ? 'var(--amber)' : 'var(--outcome-loss)';
   return (
-    <div className={`grid h-full auto-rows-fr gap-1 rounded-[calc(16px*var(--rk))] border p-1.5 ${cols === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}
+    <div className={`grid h-full auto-rows-fr gap-1 rounded-[calc(18px*var(--rk))] border p-1.5 ${cols === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}
       style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-tag-grid={data}>
       {options.map((tag) => {
         const on = value.includes(tag);
@@ -1274,7 +1274,7 @@ function TagGrid({ options, value, onToggle, blocked, cols, tone, auto = [], dat
         return (
           <button key={tag} type="button" disabled={isAuto} aria-pressed={on} data-tag={tag} data-blocked={why ? 'true' : undefined}
             onClick={() => onToggle(tag)} title={isAuto ? 'Computed from Max R, the planned R and the exit — not tapped' : why ?? undefined}
-            className="relative flex min-h-[2.1rem] items-center justify-center rounded-[calc(11px*var(--rk))] border px-2 py-1 text-center text-[11.5px] leading-snug transition-colors"
+            className="relative flex min-h-[2.1rem] items-center justify-center rounded-[calc(10px*var(--rk))] border px-2 py-1 text-center text-[11.5px] leading-snug transition-colors"
             style={{
               borderColor: on ? `rgb(${hue} / 0.6)` : 'transparent',
               background: on ? `rgb(${hue} / 0.12)` : 'transparent',
@@ -1296,7 +1296,7 @@ function TagBlock({ title, help, children, need = false }: { title: string; help
       <span className="mb-1 flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={faint}>
         {title}{help && <Help>{help}</Help>}
       </span>
-      <div className={`min-h-0 flex-1 rounded-[calc(16px*var(--rk))] ${need ? 'need-glow' : ''}`} data-tag-need={need ? '' : undefined}>{children}</div>
+      <div className={`min-h-0 flex-1 rounded-[calc(18px*var(--rk))] ${need ? 'need-glow' : ''}`} data-tag-need={need ? '' : undefined}>{children}</div>
     </div>
   );
 }
@@ -1419,7 +1419,7 @@ function LockedStep1({ trade, onForward, onEdited }: { trade: Trade; onForward: 
           )}
         </div>
         <div className="flex items-center gap-3">
-        <div className="rounded-[calc(16px*var(--rk))] border px-3 py-2" style={{ borderColor: `color-mix(in srgb, ${LETTER_TONE[letter]} 45%, transparent)`, background: `color-mix(in srgb, ${LETTER_TONE[letter]} 9%, transparent)` }} data-locked-grade={letter}>
+        <div className="rounded-[calc(18px*var(--rk))] border px-3 py-2" style={{ borderColor: `color-mix(in srgb, ${LETTER_TONE[letter]} 45%, transparent)`, background: `color-mix(in srgb, ${LETTER_TONE[letter]} 9%, transparent)` }} data-locked-grade={letter}>
           <span className="text-[24px] font-semibold leading-none" style={{ color: LETTER_TONE[letter] }}>{letter}</span>
           <span className="ml-2 text-[12px] tabular-nums" style={faint}>{g.total}/8 · v2</span>
           {(g.gate || g.caps.length > 0 || g.lowR) && <p className="mt-0.5 max-w-[16rem] text-[10.5px]" style={dim}>{g.reason}</p>}
@@ -1506,7 +1506,7 @@ function FillsStrip({ trade, onUse }: { trade: Trade; onUse: (f: FillsSummary) =
   if (!f) return null;
   const money = f.net == null ? null : `${f.net > 0 ? '+' : f.net < 0 ? '−' : ''}$${Math.abs(f.net).toFixed(2)}`;
   return (
-    <div className="flex items-center justify-between gap-3 rounded-[calc(12px*var(--rk))] border px-3 py-1.5 text-[11.5px]" data-fills-strip
+    <div className="flex items-center justify-between gap-3 rounded-[calc(14px*var(--rk))] border px-3 py-1.5 text-[11.5px]" data-fills-strip
       style={{ borderColor: 'rgb(var(--accent) / 0.35)', background: 'rgb(var(--accent) / 0.06)' }}>
       <span className="min-w-0 truncate" style={{ color: 'var(--text-dim)' }}>
         <b style={{ color: 'var(--text)' }}>From your fills</b> · {f.qty} contract{f.qty === 1 ? '' : 's'} · exit {f.exitAt.slice(11, 16)}

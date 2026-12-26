@@ -59,7 +59,7 @@ export function SharePictures() {
         onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }}
         onDrop={(e) => { e.preventDefault(); void add([...e.dataTransfer.files]); }}>
         <motion.button type="button" whileTap={press} disabled={busy} onClick={() => input.current?.click()} data-share-picture-add
-          className="grid h-14 w-[5.5rem] shrink-0 place-items-center rounded-[12px] border border-dashed text-[11.5px] font-medium" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
+          className="grid h-14 w-[5.5rem] shrink-0 place-items-center rounded-[calc(14px*var(--rk))] border border-dashed text-[11.5px] font-medium" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
           {busy ? 'Adding…' : '+ Add'}
         </motion.button>
         {pics?.map(({ name }, i) => {
@@ -67,7 +67,7 @@ export function SharePictures() {
           return (
             <div key={name} className="group relative shrink-0">
               <motion.button type="button" whileTap={press} transition={springSnappy} onClick={() => update({ sharePicture: name })} aria-pressed={on} aria-label={`Use picture ${i + 1}`} data-share-picture={name}
-                className="block h-14 w-[5.5rem] overflow-hidden rounded-[12px]" style={{ boxShadow: on ? '0 0 0 2px rgb(var(--accent)), 0 0 14px rgb(var(--accent) / 0.35)' : '0 0 0 1px var(--glass-stroke)' }}>
+                className="block h-14 w-[5.5rem] overflow-hidden rounded-[calc(14px*var(--rk))]" style={{ boxShadow: on ? '0 0 0 2px rgb(var(--accent)), 0 0 14px rgb(var(--accent) / 0.35)' : '0 0 0 1px var(--glass-stroke)' }}>
                 <img src={`/api/share/pictures/${name}`} alt="" loading="lazy" draggable={false} className="size-full object-cover" />
               </motion.button>
               <button type="button" onClick={() => void remove(name)} aria-label={`Delete picture ${i + 1}`}

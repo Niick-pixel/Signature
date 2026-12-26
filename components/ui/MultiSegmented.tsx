@@ -26,7 +26,7 @@ export function MultiSegmented<T extends string>({
     onChange(max && next.length > max ? next.slice(next.length - max) : next);
   };
   return (
-    <div data-track className="glass flex flex-wrap gap-1 rounded-[19px] p-1" role="group">
+    <div data-track className="glass flex flex-wrap gap-1 rounded-[20px] p-[3px]" role="group">
       {options.map((option) => {
         const active = value.includes(option);
         const own = accentFor?.(option);

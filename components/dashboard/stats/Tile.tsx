@@ -274,7 +274,7 @@ function TileHelp({ text }: { text: string }) {
         className="grid size-[15px] cursor-help place-items-center rounded-full border text-[9.5px] font-semibold leading-none outline-none"
         style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-faint)', background: 'var(--glass-fill)' }}>?</button>
       {at && createPortal(
-        <span role="tooltip" className="pointer-events-none fixed z-[90] w-[18rem] rounded-[10px] border px-3 py-2 text-[11.5px] leading-snug"
+        <span role="tooltip" className="pointer-events-none fixed z-[90] w-[18rem] rounded-[calc(10px*var(--rk))] border px-3 py-2 text-[11.5px] leading-snug"
           style={{ top: at.top, left: at.left, background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', color: 'var(--text)', boxShadow: 'var(--shadow-panel)' }}>{text}</span>,
         document.body,
       )}

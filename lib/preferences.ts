@@ -49,6 +49,10 @@ export interface Preferences {
   welcomeDim: number;
   /** RICH / RISK behind the daily welcome (components/shell/RichRisk); a wallpaper of your own takes its place. */
   welcomeWord: boolean;
+  /** On RICH / RISK: a glass lens that moves between the two endings by itself, your results on one and your limits on the other; or the word at rest. */
+  welcomeStyle: 'lens' | 'still';
+  /** The line under the logo as the welcome opens. Empty: the logo alone. */
+  welcomeSlogan: string;
   /**
    * Open the morning check-in by itself on the first screen of a trading day. Off by default: it waits in the
    * title bar (or M). A new key — the old `askCheckIn` was on in every saved set of preferences, so a new
@@ -341,6 +345,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   welcomeWallpaper: null,
   welcomeDim: 45,
   welcomeWord: true,
+  welcomeStyle: 'lens',
+  welcomeSlogan: 'Only take trades you’d sign.',
   cockpitAuto: true,
   cockpitButton: true,
   heatmapUrl: 'https://openmarket.xyz/chart/JUSJIzyA',

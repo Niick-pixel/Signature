@@ -107,7 +107,7 @@ function ReplayDatesBody({ onClose }: { onClose: () => void }) {
             const v = dates[d.id] ?? d.replay_date;
             const moved = v !== d.replay_date;
             return (
-              <div key={d.id} className="grid grid-cols-[4.5rem_1fr_10rem_auto] items-center gap-3 rounded-[12px] border px-3 py-1.5" data-replay-date-row={d.sequence}
+              <div key={d.id} className="grid grid-cols-[4.5rem_1fr_10rem_auto] items-center gap-3 rounded-[calc(14px*var(--rk))] border px-3 py-1.5" data-replay-date-row={d.sequence}
                 style={{ borderColor: moved ? 'rgb(var(--accent) / 0.5)' : 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
                 <span className="text-[12px] font-semibold">Day {d.sequence}</span>
                 <span className="text-[11.5px]" style={dim}>
@@ -132,7 +132,7 @@ function ReplayDatesBody({ onClose }: { onClose: () => void }) {
               const v = groups[g.day] ?? g.day;
               const moved = v !== g.day;
               return (
-                <div key={g.day} className="grid grid-cols-[7.5rem_1fr_10rem_auto] items-center gap-3 rounded-[12px] border px-3 py-1.5" data-loose-row={g.day}
+                <div key={g.day} className="grid grid-cols-[7.5rem_1fr_10rem_auto] items-center gap-3 rounded-[calc(14px*var(--rk))] border px-3 py-1.5" data-loose-row={g.day}
                   style={{ borderColor: moved ? 'rgb(var(--accent) / 0.5)' : 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
                   <span className="text-[12px] font-semibold">Logged {g.day.slice(5)}</span>
                   <span className="text-[11.5px]" style={dim}>{moved ? <>→ {weekdayOf(v) ?? 'weekend'} · </> : null}{g.count} trade{g.count === 1 ? '' : 's'}</span>

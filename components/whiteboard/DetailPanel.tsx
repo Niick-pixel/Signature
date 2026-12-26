@@ -52,7 +52,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function Group({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="lg-inset rounded-[calc(16px*var(--rk))] px-4 py-2"
+      className="lg-inset rounded-[calc(18px*var(--rk))] px-4 py-2"
       style={{ background: 'var(--glass-fill)' }}
     >
       {children}
@@ -251,14 +251,14 @@ export function DetailPanel({ trade, onClose, onChanged, onStep, prevLabel, next
             {/* The trade before and after (← →): the same order as the charts' own arrows. */}
             {onStep && prevLabel != null && (
               <button type="button" aria-label="Previous trade" title="Previous trade (←)" onClick={() => onStep(-1)} data-detail-prev
-                className="glass pointer-events-auto fixed left-3 top-1/2 z-[51] flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[18px] px-2.5 py-3 text-[22px] leading-none transition-transform hover:-translate-x-0.5 sm:left-6"
+                className="glass pointer-events-auto fixed left-3 top-1/2 z-[51] flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[calc(18px*var(--rk))] px-2.5 py-3 text-[22px] leading-none transition-transform hover:-translate-x-0.5 sm:left-6"
                 style={{ color: 'var(--text)', background: 'color-mix(in srgb, var(--bg-raised) 88%, transparent)' }}>
                 ‹<span className="hidden max-w-[5.5rem] text-[10px] leading-tight min-[1700px]:block" style={{ color: 'var(--text-faint)' }}>{prevLabel}</span>
               </button>
             )}
             {onStep && nextLabel != null && (
               <button type="button" aria-label="Next trade" title="Next trade (→)" onClick={() => onStep(1)} data-detail-next
-                className="glass pointer-events-auto fixed right-3 top-1/2 z-[51] flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[18px] px-2.5 py-3 text-[22px] leading-none transition-transform hover:translate-x-0.5 sm:right-6"
+                className="glass pointer-events-auto fixed right-3 top-1/2 z-[51] flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[calc(18px*var(--rk))] px-2.5 py-3 text-[22px] leading-none transition-transform hover:translate-x-0.5 sm:right-6"
                 style={{ color: 'var(--text)', background: 'color-mix(in srgb, var(--bg-raised) 88%, transparent)' }}>
                 ›<span className="hidden max-w-[5.5rem] text-[10px] leading-tight min-[1700px]:block" style={{ color: 'var(--text-faint)' }}>{nextLabel}</span>
               </button>

@@ -169,7 +169,7 @@ function MarkEntries({ n, onMarked }: { n: number; onMarked: () => void }) {
             <Button onClick={() => setList(null)}>Done</Button>
           </div>
           <img key={cur.id} decoding="async" src={`/api/screenshots/${cur.shot}?w=1400`} alt="A past setup: click its entry candle" draggable={false} onError={next} data-cold-mark-shot={cur.id}
-            className="max-h-[52vh] max-w-full cursor-crosshair rounded-[calc(12px*var(--rk))] border" style={{ borderColor: 'var(--glass-stroke)' }}
+            className="max-h-[52vh] max-w-full cursor-crosshair rounded-[calc(14px*var(--rk))] border" style={{ borderColor: 'var(--glass-stroke)' }}
             onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); void mark(Math.round(((e.clientX - b.left) / b.width) * 1000) / 1000); }} />
         </>
       ) : (
@@ -192,7 +192,7 @@ function StatsCards({ s }: { s: Stats }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-cold-stats data-cold-n={s.n}>
       {tiles.map((t) => (
-        <div key={t.k} className="glass lg-card rounded-[calc(16px*var(--rk))] p-4" data-cold-stat={t.k}>
+        <div key={t.k} className="glass lg-card rounded-[calc(18px*var(--rk))] p-4" data-cold-stat={t.k}>
           <p className="text-[11px] font-semibold uppercase tracking-wide" style={faint}>{t.label}</p>
           <p className="mt-1 text-[24px] font-semibold tabular-nums">{t.value}</p>
           <p className="mt-1 text-[11px] leading-snug" style={dim}>{t.sub}</p>
@@ -283,7 +283,7 @@ function ItemView({ item, reveal, onReveal, onNext, onDone, onExit }: { onExit: 
         </div>
       </div>
 
-      <div className="glass lg-card flex flex-col gap-2 rounded-[calc(16px*var(--rk))] p-3.5 text-[11.5px]">
+      <div className="glass lg-card flex flex-col gap-2 rounded-[calc(18px*var(--rk))] p-3.5 text-[11.5px]">
         <ol className="grid grid-cols-4 gap-1.5" aria-label="The four steps" data-cold-step={step + 1}>
           {['Read', 'Grade', 'Decide', 'See'].map((t, i) => (
             <li key={t} className="flex items-center gap-1.5" aria-current={i === step ? 'step' : undefined} style={{ color: i === step ? 'var(--text)' : 'var(--text-dim)' }}>

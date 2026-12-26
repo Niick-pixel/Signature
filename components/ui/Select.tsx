@@ -226,7 +226,7 @@ export function Select<T extends string>({
                     transition={stagger(i)}
                     onPointerEnter={() => setActive(i)}
                     onClick={() => commit(option)}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-[calc(11px*var(--rk))] px-3 py-2 text-[13px]"
+                    className="flex cursor-pointer items-center gap-2.5 rounded-[calc(10px*var(--rk))] px-3 py-2 text-[13px]"
                     style={{
                       background: i === active ? `rgb(${optionAccent} / 0.16)` : 'transparent',
                       color: selected ? `rgb(${optionAccent})` : 'var(--text)',

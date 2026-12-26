@@ -264,7 +264,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
       onClick={() => void openPage(p.id)}
       data-tint
       data-journal-row={p.id}
-      className="block w-full rounded-[calc(13px*var(--rk))] border px-3 py-2.5 text-left"
+      className="block w-full rounded-[calc(14px*var(--rk))] border px-3 py-2.5 text-left"
       style={{
         borderColor: p.id === openId ? 'rgb(var(--accent) / 0.5)' : 'transparent',
         // Unset when not chosen, so the hover tint can show.
@@ -342,7 +342,7 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
               {months.map((m) => (
                 <section key={m.month} data-journal-month={m.month}>
                   <button type="button" onClick={() => toggle(m.month)} aria-expanded={shown.has(m.month)} data-tint
-                    className={`${heading} flex w-full items-center justify-between rounded-[calc(9px*var(--rk))] px-1 py-1 text-left`} style={{ color: 'var(--text-faint)' }}>
+                    className={`${heading} flex w-full items-center justify-between rounded-[calc(10px*var(--rk))] px-1 py-1 text-left`} style={{ color: 'var(--text-faint)' }}>
                     <span>{monthName(m.month)}</span>
                     <span className="flex items-center gap-1.5 tabular-nums">
                       {m.count}

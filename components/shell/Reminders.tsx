@@ -192,7 +192,7 @@ export function NotificationBell() {
             initial={dropLiquid ? false : { opacity: 0, scale: 0.92, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={dropLiquid ? dropExit : { opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }} transition={springBouncy}
             style={{ transformOrigin: 'top right', background: 'color-mix(in srgb, var(--bg-raised) 94%, transparent)', ['--lg-tint' as string]: 'var(--lg-menu-tint)' }}
-            className="glass absolute right-0 top-[calc(100%+6px)] z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-[calc(16px*var(--rk))] p-1.5">
+            className="glass absolute right-0 top-[calc(100%+6px)] z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-[calc(18px*var(--rk))] p-1.5">
             <div className="flex items-center justify-between px-2 pb-1.5 pt-1">
               <span className="text-[10.5px] font-medium uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>Reminders</span>
               <div className="flex items-center gap-3 text-[11px]">
@@ -210,7 +210,7 @@ export function NotificationBell() {
                 const snoozed = Boolean(n.snoozed_until);
                 return (
                   <motion.div key={n.id} data-bell-item={n.id} initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={stagger(Math.min(i, 8))}
-                    className="group relative rounded-[calc(11px*var(--rk))] px-2.5 py-2 hover:bg-[var(--glass-fill-strong)]" style={{ opacity: snoozed ? 0.55 : 1 }}>
+                    className="group relative rounded-[calc(10px*var(--rk))] px-2.5 py-2 hover:bg-[var(--glass-fill-strong)]" style={{ opacity: snoozed ? 0.55 : 1 }}>
                     <button type="button" onClick={() => go(n)} className="block w-full text-left">
                       <div className="flex items-baseline gap-2">
                         {!n.read_at && <span className="size-1.5 shrink-0 translate-y-[-1px] rounded-full" style={{ background: 'rgb(var(--accent))' }} />}

@@ -34,7 +34,7 @@ const SCORE_TONE: Record<RowScore, string> = { 2: 'rgb(var(--grade-aplus))', 1: 
 
 function Section({ title, right, children, data }: { title: string; right?: React.ReactNode; children: React.ReactNode; data?: string }) {
   return (
-    <section className="lg-inset rounded-[calc(16px*var(--rk))] px-4 py-2.5" style={{ background: 'var(--glass-fill)' }} data-v2-section={data}>
+    <section className="lg-inset rounded-[calc(18px*var(--rk))] px-4 py-2.5" style={{ background: 'var(--glass-fill)' }} data-v2-section={data}>
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <span className="text-[12.5px] font-semibold">{title}</span>
         {right}
@@ -79,7 +79,7 @@ export function V2GradeBlock({ trade }: { trade: Trade }) {
   const letter = stored ?? (custom ? '—' : 'No trade');
   const tone = V2_TONE[letter] ?? 'var(--text-faint)';
   return (
-    <div className="rounded-[calc(16px*var(--rk))] border px-3.5 py-2 text-right" data-v2-grade={letter}
+    <div className="rounded-[calc(18px*var(--rk))] border px-3.5 py-2 text-right" data-v2-grade={letter}
       style={{ borderColor: `color-mix(in srgb, ${tone} 45%, transparent)`, background: `color-mix(in srgb, ${tone} 9%, transparent)` }}>
       <span className="text-[26px] font-semibold leading-none" style={{ color: tone }}>{letter}</span>
       <span className="ml-2 text-[12px] tabular-nums" style={faint}>{g.total}/{g.max}</span>
@@ -100,7 +100,7 @@ function CustomGradeSection({ trade }: { trade: Trade }) {
           const a = answers[s.id];
           const tone = a == null ? 'var(--text-faint)' : s.kind === 'score' ? SCORE_TONE[a as RowScore] : s.kind === 'gate' ? (a ? 'rgb(var(--grade-aplus))' : 'rgb(var(--grade-f))') : 'var(--text)';
           return (
-            <div key={s.id} className="rounded-[12px] border px-3 py-2" data-v2-row={s.id} data-score={a == null ? '' : String(a)}
+            <div key={s.id} className="rounded-[calc(14px*var(--rk))] border px-3 py-2" data-v2-row={s.id} data-score={a == null ? '' : String(a)}
               style={{ borderColor: a != null && s.kind !== 'fact' ? `color-mix(in srgb, ${tone} 40%, transparent)` : 'var(--glass-stroke)' }}>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 text-[11.5px] font-semibold">{s.label}</span>
@@ -250,7 +250,7 @@ export function V2Summary({ trade, plan, onChanged, words = true, split = false,
       {/* 1. The grade, row by row, and how it is measured. */}
       {trade.rubric_record ? <CustomGradeSection trade={trade} /> : <Section title="Signature Grade · how it was graded" data="grade"
         right={<span className="text-[11px] tabular-nums" style={dim}>{g.total}/8 · {g.reason}</span>}>
-        <div className="mb-2 flex items-center justify-between gap-3 rounded-[10px] px-2.5 py-1.5 text-[11.5px]" data-v2-gate={gap ?? ''}
+        <div className="mb-2 flex items-center justify-between gap-3 rounded-[calc(10px*var(--rk))] px-2.5 py-1.5 text-[11.5px]" data-v2-gate={gap ?? ''}
           style={{ background: gap === 'many' ? `rgb(${LOSS} / 0.10)` : 'var(--glass-fill-strong)' }}>
           <span><span style={faint}>Gate · </span>singular gap</span>
           <b style={{ color: gap === 'one' ? 'rgb(var(--grade-aplus))' : gap === 'many' ? `rgb(${LOSS})` : 'var(--text-faint)' }}>
@@ -261,7 +261,7 @@ export function V2Summary({ trade, plan, onChanged, words = true, split = false,
           {ROWS.map((r) => {
             const v = trade[r.key] as RowScore | null;
             return (
-              <div key={r.key} className="rounded-[12px] border px-3 py-2" data-v2-row={r.key} data-score={v ?? ''}
+              <div key={r.key} className="rounded-[calc(14px*var(--rk))] border px-3 py-2" data-v2-row={r.key} data-score={v ?? ''}
                 style={{ borderColor: v != null ? `color-mix(in srgb, ${SCORE_TONE[v]} 40%, transparent)` : 'var(--glass-stroke)' }}>
                 <div className="flex items-baseline justify-between">
                   <span className="text-[11.5px] font-semibold">{r.label}</span>
@@ -347,7 +347,7 @@ function WhenRow({ trade, onChanged }: { trade: Trade; onChanged?: () => void })
     <div className="py-1" data-v2-when-edit>
       <div className="flex items-center justify-end gap-2">
         <input type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} aria-label="When the trade happened"
-          className="rounded-[10px] border bg-transparent px-2 py-1 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
+          className="rounded-[calc(10px*var(--rk))] border bg-transparent px-2 py-1 text-[12px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} />
         <button type="button" onClick={() => void save()} className="ui-btn ui-raw" data-variant="primary" data-size="small" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }} data-save-date>Save</button>
         <button type="button" onClick={() => setEditing(false)} className="text-[11.5px]" style={dim}>Cancel</button>
       </div>

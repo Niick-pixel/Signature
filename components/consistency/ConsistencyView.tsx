@@ -237,7 +237,7 @@ function ProcessMonth({ today, breaks }: { today: string; breaks: Break[] }) {
 }
 
 function Card({ children, className = '', ...rest }: { children: React.ReactNode; className?: string } & Record<`data-${string}`, string>) {
-  return <section {...rest} className={`glass lg-card rounded-[calc(20px*var(--rk))] p-5 ${className}`}>{children}</section>;
+  return <section {...rest} className={`glass lg-card rounded-[calc(18px*var(--rk))] p-5 ${className}`}>{children}</section>;
 }
 function Head({ title, right }: { title: string; right?: string }) {
   return (

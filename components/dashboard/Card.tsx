@@ -9,7 +9,7 @@ export function Card({ title, note, children, grow, onTitle, delay = 0 }: { titl
   const rise = useRise('translateY(10px) scale(0.985)', springSoft, delay);
   return (
     <motion.section ref={rise} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ ...springSoft, delay }}
-      className={`glass lg-card flex min-h-0 flex-col rounded-[calc(20px*var(--rk))] px-4 py-3.5 ${grow ? 'h-full' : ''}`}>
+      className={`glass lg-card flex min-h-0 flex-col rounded-[calc(18px*var(--rk))] px-4 py-3.5 ${grow ? 'h-full' : ''}`}>
       <div className="flex items-baseline justify-between gap-3">
         {onTitle
           ? <button type="button" onClick={onTitle} className={`${note ? 'shrink-0 whitespace-nowrap' : 'min-w-0'} text-left text-[10.5px] font-semibold uppercase tracking-[0.08em] hover:underline`} style={{ color: 'var(--text-faint)' }}>{title}{'\u00a0'}→</button>

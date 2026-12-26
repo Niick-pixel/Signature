@@ -16,7 +16,7 @@ type Result = { shot: string; read: PositionRead & { ms: number }; chips: ToolCh
 
 const faint = { color: 'var(--text-faint)' } as const;
 const dim = { color: 'var(--text-dim)' } as const;
-const card = 'glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4';
+const card = 'glass lg-card rounded-[calc(18px*var(--rk))] px-5 py-4';
 const fmt = (f: ToolField, v: number | null) => (v == null ? '—' : f === 'contracts' ? String(v) : v.toLocaleString('en-US', { minimumFractionDigits: f === 'pnl_dollars' ? 2 : 1, maximumFractionDigits: 5 }));
 
 export function ToolReadSection({ id }: { id: string }) {
@@ -98,7 +98,7 @@ export function ToolReadSection({ id }: { id: string }) {
                   return (
                     <button key={c.field} type="button" disabled={done} onClick={() => void apply([c])} title={c.note}
                       data-tool-chip={c.field} data-state={applied.includes(c.field) ? 'applied' : c.state}
-                      className="flex flex-col items-start rounded-[calc(12px*var(--rk))] border px-3 py-2 text-left tabular-nums transition-colors"
+                      className="flex flex-col items-start rounded-[calc(14px*var(--rk))] border px-3 py-2 text-left tabular-nums transition-colors"
                       style={{ borderColor: done ? 'var(--glass-stroke)' : 'rgb(var(--accent))', opacity: done ? 0.75 : 1 }}>
                       <span className="text-[10.5px] font-semibold uppercase tracking-wide" style={faint}>{TOOL_FIELD_LABEL[c.field]}</span>
                       <span className="text-[15px] font-semibold">{fmt(c.field, c.value)}</span>

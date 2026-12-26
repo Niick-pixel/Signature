@@ -33,7 +33,7 @@ export function TradeRules({ tradeId, version }: { tradeId: string; version?: un
       ) : (
         <ul className="space-y-1.5">
           {rules.map((r) => (
-            <li key={r.id} className="rounded-[calc(12px*var(--rk))] border px-3 py-2 text-[12px] leading-snug"
+            <li key={r.id} className="rounded-[calc(14px*var(--rk))] border px-3 py-2 text-[12px] leading-snug"
               style={{ borderColor: 'rgb(var(--outcome-loss) / 0.3)', background: 'rgb(var(--outcome-loss) / 0.06)' }}>
               <b style={{ color: 'rgb(var(--outcome-loss))' }}>{r.short}</b>
               {r.scope === 'day' && <span className="ml-1 text-[10.5px]" style={{ color: 'var(--text-faint)' }}>· day rule</span>}

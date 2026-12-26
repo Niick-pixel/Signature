@@ -88,7 +88,7 @@ export function ReviewExport({ month, label, options, title, blurb }: {
 function Option({ href, title, note, onPick }: { href: string; title: string; note: string; onPick?: () => void }) {
   return (
     <a href={href} download onClick={onPick ? (e) => { e.preventDefault(); onPick(); } : undefined}
-      className="block rounded-[calc(12px*var(--rk))] px-2.5 py-2 outline-none transition-colors duration-150
+      className="block rounded-[calc(14px*var(--rk))] px-2.5 py-2 outline-none transition-colors duration-150
         hover:bg-[var(--glass-fill-strong)] focus-visible:bg-[var(--glass-fill-strong)]">
       <span className="block text-[12.5px] font-medium">{title}</span>
       <span className="block text-[11px]" style={{ color: 'var(--text-faint)' }}>{note}</span>

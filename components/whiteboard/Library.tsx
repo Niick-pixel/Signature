@@ -277,9 +277,9 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
             labelFor={(g) => (g === '0' ? 'Any grade' : `${gradeLetter(Number(g))} or better`)} onChange={(g) => setFilters({ ...filters, minGrade: Number(g) })} data="grade" />
           <label className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--text)' }}>
             From <input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} aria-label="From"
-              className="rounded-[9px] border bg-transparent px-1.5 py-0.5 text-[11px] outline-none" style={{ borderColor: 'var(--glass-stroke)', color: filters.from ? 'var(--text)' : 'var(--text-faint)' }} />
+              className="rounded-[calc(10px*var(--rk))] border bg-transparent px-1.5 py-0.5 text-[11px] outline-none" style={{ borderColor: 'var(--glass-stroke)', color: filters.from ? 'var(--text)' : 'var(--text-faint)' }} />
             to <input type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} aria-label="To"
-              className="rounded-[9px] border bg-transparent px-1.5 py-0.5 text-[11px] outline-none" style={{ borderColor: 'var(--glass-stroke)', color: filters.to ? 'var(--text)' : 'var(--text-faint)' }} />
+              className="rounded-[calc(10px*var(--rk))] border bg-transparent px-1.5 py-0.5 text-[11px] outline-none" style={{ borderColor: 'var(--glass-stroke)', color: filters.to ? 'var(--text)' : 'var(--text-faint)' }} />
           </label>
         </div>
         <div className="mt-2 flex items-center gap-3 text-[11.5px]" style={{ color: 'var(--text)' }}>
@@ -309,7 +309,7 @@ export function Library({ trades: initial }: { trades: Trade[] }) {
       </div>
 
       {peek && (
-        <div className="pointer-events-none fixed z-40 overflow-hidden rounded-[12px] border shadow-lg" data-library-peek
+        <div className="pointer-events-none fixed z-40 overflow-hidden rounded-[calc(14px*var(--rk))] border shadow-lg" data-library-peek
           style={{ top: peek.top, left: peek.left, width: 340, borderColor: 'var(--glass-stroke)', background: 'var(--bg-raised)' }}>
           <img src={`/api/screenshots/${peek.path}?w=480`} alt="" className="aspect-[16/10] w-full object-cover" decoding="async" />
         </div>
@@ -393,7 +393,7 @@ function Group({ g, folded, onToggle, onOpen, onPeek }: {
         <Stat label="Avg grade" value={s.avgGrade == null ? '—' : gradeLetter(Math.round(s.avgGrade))} />
       </button>
       {!folded && (
-        <div className="lg-card mt-2 overflow-hidden rounded-[calc(16px*var(--rk))]"
+        <div className="lg-card mt-2 overflow-hidden rounded-[calc(18px*var(--rk))]"
           onMouseLeave={() => onPeek(null)}>
           {g.trades.slice(0, limit).map((t, i) => <Row key={t.id} t={t} first={i === 0} onOpen={onOpen} onPeek={onPeek} />)}
         </div>
@@ -477,7 +477,7 @@ const Row = memo(function Row({ t, first, onOpen, onPeek }: { t: Trade; first: b
           : t.decision === 'missed' ? `Missed${t.would_be_r != null ? ` · ${signedR(t.would_be_r)}` : ''}`
           : t.outcome === 'Not taken' ? `Passed${t.would_be_r != null && t.decision ? ` · ${signedR(t.would_be_r)}` : ''}` : t.outcome}
       </span>
-      <span className="flex h-6 min-w-6 items-center justify-center rounded-[7px] px-1 text-[10.5px] font-semibold"
+      <span className="flex h-6 min-w-6 items-center justify-center rounded-[calc(6px*var(--rk))] px-1 text-[10.5px] font-semibold"
         style={{ color: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']})`, background: `rgb(${GRADE_COLOR[t.grade_letter ?? 'F']} / 0.14)` }}>{t.grade_letter ?? '—'}<V2Mark t={t} /></span>
       <span className="truncate text-[11.5px]" style={{ color: 'rgb(var(--outcome-loss))' }} title={t.mistake_tags.join(' · ') || undefined}>{t.mistake_tags.join(' · ')}</span>
       <span aria-label={t.screenshot_path ? 'Has a chart' : undefined} className="text-[11px]" style={{ color: 'var(--text-faint)' }}>{t.screenshot_path ? '▣' : ''}</span>

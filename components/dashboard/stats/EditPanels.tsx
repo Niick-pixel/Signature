@@ -33,7 +33,7 @@ export function Drawer({ open, title, onClose, children, width = 360 }: { open: 
     <AnimatePresence>
       {open && (
         <motion.aside initial={{ x: width + 24, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: width + 24, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-          className="glass fixed bottom-3 right-3 z-40 flex flex-col rounded-[calc(20px*var(--rk))]" style={{ width, top: 'var(--board-head, 100px)', boxShadow: 'var(--shadow-panel)' }} data-drawer={title}>
+          className="glass fixed bottom-3 right-3 z-40 flex flex-col rounded-[calc(18px*var(--rk))]" style={{ width, top: 'var(--board-head, 100px)', boxShadow: 'var(--shadow-panel)' }} data-drawer={title}>
           <div className="flex items-center justify-between px-4 pb-2 pt-3">
             <h2 className="text-[14px] font-semibold">{title}</h2>
             <button type="button" onClick={onClose} aria-label="Close" className="grid size-7 place-items-center rounded-full text-[15px]" style={{ color: 'var(--text-dim)' }}>×</button>
@@ -56,10 +56,10 @@ function Row({ label, children, hint }: { label: string; children: React.ReactNo
 }
 function Pills<T extends string>({ value, options, onChange, labels }: { value: T; options: readonly T[]; onChange: (v: T) => void; labels?: Partial<Record<T, string>> }) {
   return (
-    <div className="flex flex-wrap gap-1 rounded-[12px] p-0.5" style={{ background: 'var(--glass-fill)' }}>
+    <div className="flex flex-wrap gap-1 rounded-[calc(14px*var(--rk))] p-0.5" style={{ background: 'var(--glass-fill)' }}>
       {options.map((o) => (
         <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={o === value}
-          className="flex-[1_0_auto] rounded-[10px] px-2.5 py-1 text-[12px] font-medium"
+          className="flex-[1_0_auto] rounded-[calc(10px*var(--rk))] px-2.5 py-1 text-[12px] font-medium"
           style={o === value ? { background: 'var(--bg-raised)', color: 'var(--text)', boxShadow: 'var(--shadow-card)' } : { color: 'var(--text-dim)' }}>{labels?.[o] ?? o}</button>
       ))}
     </div>
@@ -148,7 +148,7 @@ export function Gallery({ open, onClose, widgets, previews, onAdd, onDragStart }
               const p = previews?.[w.id];
               return (
                 <div key={w.id} role="button" tabIndex={0} onPointerDown={(e) => onDragStart(w.id, e)} onKeyDown={(e) => { if (e.key === 'Enter') onAdd(w.id); }}
-                  className="cursor-grab select-none rounded-[14px] border p-2.5 active:cursor-grabbing" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-gallery-item={w.id}>
+                  className="cursor-grab select-none rounded-[calc(14px*var(--rk))] border p-2.5 active:cursor-grabbing" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-gallery-item={w.id}>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5">
                       {w.lean && <span className="size-1.5 shrink-0 rounded-full" style={{ background: w.lean === 'fix' ? 'rgb(var(--outcome-loss))' : 'rgb(var(--outcome-win))' }} title={w.lean === 'fix' ? 'About a flaw to fix' : 'About a strength to keep'} />}
@@ -157,8 +157,8 @@ export function Gallery({ open, onClose, widgets, previews, onAdd, onDragStart }
                     <span className="shrink-0 text-[10.5px] tabular-nums" style={{ color: 'var(--text-faint)' }}>{CATEGORY_LABEL[w.category]} · {w.sizes.join(' ')}</span>
                   </div>
                   {/* A live preview from your own trades, drawn small. */}
-                  <div className="pointer-events-none mt-1.5 overflow-hidden rounded-[10px] p-2" style={{ background: 'var(--bg-raised)', height: size === 'S' ? 156 : size === 'M' || size === 'W' ? 96 : 150 }} aria-hidden>
-                    {p ? <OnView since={since}><WidgetBody vm={p.vm} size={size} cfg={{}} /></OnView> : <div className="h-full animate-pulse rounded-[8px]" style={{ background: 'var(--glass-fill)' }} />}
+                  <div className="pointer-events-none mt-1.5 overflow-hidden rounded-[calc(10px*var(--rk))] p-2" style={{ background: 'var(--bg-raised)', height: size === 'S' ? 156 : size === 'M' || size === 'W' ? 96 : 150 }} aria-hidden>
+                    {p ? <OnView since={since}><WidgetBody vm={p.vm} size={size} cfg={{}} /></OnView> : <div className="h-full animate-pulse rounded-[calc(10px*var(--rk))]" style={{ background: 'var(--glass-fill)' }} />}
                   </div>
                 </div>
               );
@@ -192,7 +192,7 @@ export function WidgetSettings({ open, onClose, tile, item, info, schema, sizes,
   return (
     <Drawer open={open} title={info.title} onClose={onClose}>
       <Row label="Title"><input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => set({ title: title.trim() || undefined })} placeholder={info.title}
-        className="w-full rounded-[10px] border bg-transparent px-2.5 py-1.5 text-[13px]" style={{ borderColor: 'var(--glass-stroke)' }} data-setting="title" /></Row>
+        className="w-full rounded-[calc(10px*var(--rk))] border bg-transparent px-2.5 py-1.5 text-[13px]" style={{ borderColor: 'var(--glass-stroke)' }} data-setting="title" /></Row>
       <Row label="Size" hint={tile.items.length > 1 ? 'Only the sizes every widget in this stack has.' : undefined}>
         <Pills value={tile.size} options={sizes} onChange={onSize} labels={Object.fromEntries(sizes.map((s) => [s, `${SIZES[s].label} ${SIZES[s].w}×${SIZES[s].h}`]))} />
       </Row>
@@ -207,14 +207,14 @@ export function WidgetSettings({ open, onClose, tile, item, info, schema, sizes,
           </Row>
           <Row label="Period">
             <Choice value={c.period ?? 'board'} onChange={(e) => set({ period: e.target.value === 'board' ? undefined : e.target.value }, true)}
-              className="w-full rounded-[10px] border bg-transparent px-2 py-1.5 text-[13px]" style={{ borderColor: 'var(--glass-stroke)' }}>
+              className="w-full rounded-[calc(10px*var(--rk))] border bg-transparent px-2 py-1.5 text-[13px]" style={{ borderColor: 'var(--glass-stroke)' }}>
               <option value="board">The board&apos;s</option>
               {PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
             </Choice>
           </Row>
           <Row label="Last N trades"><input type="number" min={5} max={2000} value={c.lastN ?? ''} placeholder="All"
             onChange={(e) => set({ lastN: e.target.value ? Math.max(5, Number(e.target.value)) : undefined }, true)}
-            className="w-28 rounded-[10px] border bg-transparent px-2.5 py-1 text-[13px] tabular-nums" style={{ borderColor: 'var(--glass-stroke)' }} /></Row>
+            className="w-28 rounded-[calc(10px*var(--rk))] border bg-transparent px-2.5 py-1 text-[13px] tabular-nums" style={{ borderColor: 'var(--glass-stroke)' }} /></Row>
         </>
       )}
       {schema.fields?.map((f) => (
@@ -239,7 +239,7 @@ export function WidgetSettings({ open, onClose, tile, item, info, schema, sizes,
         <Row label="This stack">
           <ul className="flex flex-col gap-1" data-stack-items>
             {tile.items.map((it, i) => (
-              <li key={it.uid} className="flex items-center gap-1 rounded-[10px] px-2 py-1 text-[12.5px]" style={{ background: it.uid === item.uid ? 'rgb(var(--accent) / 0.1)' : 'var(--glass-fill)' }}>
+              <li key={it.uid} className="flex items-center gap-1 rounded-[calc(10px*var(--rk))] px-2 py-1 text-[12.5px]" style={{ background: it.uid === item.uid ? 'rgb(var(--accent) / 0.1)' : 'var(--glass-fill)' }}>
                 <span className="min-w-0 flex-1 truncate">{it.cfg.title || names[it.widget] || it.widget}</span>
                 <button type="button" disabled={i === 0} onClick={() => onStack('up', it.uid)} aria-label="Move up" className="px-1 disabled:opacity-30">↑</button>
                 <button type="button" disabled={i === tile.items.length - 1} onClick={() => onStack('down', it.uid)} aria-label="Move down" className="px-1 disabled:opacity-30">↓</button>
@@ -291,7 +291,7 @@ export function BoardSettingsPanel({ open, onClose, s, onChange }: { open: boole
           <div key={k} className="mb-1.5 flex items-center gap-2">
             <span className="w-12 text-[12px] capitalize" style={{ color: 'var(--text-dim)' }}>{k}</span>
             <Choice value={SEM.includes(s.semantic[k] as typeof SEM[number]) ? s.semantic[k] : 'custom'} onChange={(e) => e.target.value !== 'custom' && onChange({ semantic: { ...s.semantic, [k]: e.target.value } })}
-              className="flex-1 rounded-[10px] border bg-transparent px-2 py-1 text-[12.5px]" style={{ borderColor: 'var(--glass-stroke)' }}>
+              className="flex-1 rounded-[calc(10px*var(--rk))] border bg-transparent px-2 py-1 text-[12.5px]" style={{ borderColor: 'var(--glass-stroke)' }}>
               {SEM.map((x) => <option key={x} value={x}>{semLabel[x]}</option>)}
               <option value="custom">Custom</option>
             </Choice>
@@ -324,11 +324,11 @@ export function Menu({ items, label = 'More' }: { items: MenuItem[]; label?: str
         {open && (
           <motion.ul ref={dropAttach} {...dropProps} role="listbox" aria-label={label}
             initial={dropLiquid ? false : { opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={dropLiquid ? dropExit : { opacity: 0, y: -4 }} transition={{ duration: 0.14 }}
-            className="absolute right-0 top-9 z-50 min-w-[13rem] rounded-[14px] border p-1" style={dropLiquid ? { borderColor: 'transparent' } : { background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
+            className="absolute right-0 top-9 z-50 min-w-[13rem] rounded-[calc(14px*var(--rk))] border p-1" style={dropLiquid ? { borderColor: 'transparent' } : { background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
             {items.map((it) => (
               <li key={it.label}>
                 <button type="button" disabled={it.disabled} onClick={() => { setOpen(false); it.onClick(); }}
-                  className="w-full rounded-[10px] px-3 py-1.5 text-left text-[13px] disabled:opacity-40" style={{ color: it.danger ? 'rgb(var(--outcome-loss))' : 'var(--text)' }}>{it.label}</button>
+                  className="w-full rounded-[calc(10px*var(--rk))] px-3 py-1.5 text-left text-[13px] disabled:opacity-40" style={{ color: it.danger ? 'rgb(var(--outcome-loss))' : 'var(--text)' }}>{it.label}</button>
               </li>
             ))}
           </motion.ul>

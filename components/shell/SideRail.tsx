@@ -60,7 +60,7 @@ export function SideRail() {
       {/* The primary action, in the same place on every screen. */}
       <motion.div className="mx-2 mt-4" whileTap={press} whileHover={{ y: -1 }} transition={spring}>
         <Link href="/new" prefetch={false} aria-label="New trade" title={labels ? undefined : 'New trade'} data-new-trade
-          className="flex h-10 items-center gap-3 overflow-hidden whitespace-nowrap rounded-[calc(12px*var(--rk))] px-[14px] text-[13px] font-semibold outline-none"
+          className="flex h-10 items-center gap-3 overflow-hidden whitespace-nowrap rounded-[calc(14px*var(--rk))] px-[14px] text-[13px] font-semibold outline-none"
           style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)', boxShadow: '0 6px 18px -8px rgb(var(--accent) / 0.8)' }}>
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="shrink-0"><path d="M10 4.5v11M4.5 10h11" /></svg>
           <span className="truncate" data-rail-label aria-hidden={!labels}>New trade</span>
@@ -73,7 +73,7 @@ export function SideRail() {
             <motion.div key={t.href} whileTap={press} transition={spring}>
               <Link href={t.href} prefetch={false} onMouseEnter={() => router.prefetch(t.href)} onFocus={() => router.prefetch(t.href)}
                 title={labels ? undefined : t.label} aria-label={t.label} aria-current={active ? 'page' : undefined} data-rail-tab={t.href}
-                className="relative flex h-10 items-center gap-3 whitespace-nowrap rounded-[calc(12px*var(--rk))] px-[14px] outline-none transition-colors"
+                className="relative flex h-10 items-center gap-3 whitespace-nowrap rounded-[calc(14px*var(--rk))] px-[14px] outline-none transition-colors"
                 style={active ? { background: 'var(--glass-fill-strong)', boxShadow: 'inset 0 0 0 1px var(--glass-stroke)', color: 'var(--text)' } : { color: 'var(--text-faint)' }}>
                 {active && <span aria-hidden className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">{ICON[t.href]}</svg>

@@ -115,7 +115,7 @@ export function ReplaySetup({ files, over, more = false, days }: { files: Return
 
 function Panel({ n: num, title, on, children }: { n: number; title: string; on: boolean; children: React.ReactNode }) {
   return (
-    <section className="rounded-[calc(16px*var(--rk))] border p-4 text-left text-[12px] leading-relaxed transition-colors" data-setup-step={num} data-on={on || undefined}
+    <section className="rounded-[calc(18px*var(--rk))] border p-4 text-left text-[12px] leading-relaxed transition-colors" data-setup-step={num} data-on={on || undefined}
       style={{ ...card, ...dim, borderColor: on ? 'rgb(var(--accent) / 0.55)' : 'var(--glass-stroke)' }}>
       <p className="mb-1.5 flex items-center gap-2 text-[14px] font-semibold" style={{ color: 'var(--text)' }}>
         <span className="grid size-5 place-items-center rounded-full border text-[11px]" style={{ borderColor: on ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: on ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>{num}</span>

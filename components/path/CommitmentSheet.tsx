@@ -38,7 +38,7 @@ export function CommitmentSheet({
   const close = () => { setReason(''); onCancel(); };
 
   return (
-    <Overlay open={open} onClose={close} className="w-[min(34rem,calc(100vw-2rem))] rounded-[calc(26px*var(--rk))] p-6"
+    <Overlay open={open} onClose={close} className="w-[min(34rem,calc(100vw-2rem))] rounded-[calc(24px*var(--rk))] p-6"
       scrim={{ opacity: 0.55 }} surface="color-mix(in srgb, var(--bg-raised) 97%, transparent)">
       <div data-commitment-sheet className="space-y-4">
         <div className="flex items-center gap-2.5">

@@ -19,7 +19,7 @@ const SINCE: Array<{ id: Preferences['behaviourSince']; label: string }> = [{ id
 function Card({ title, note, children }: { title?: string; note?: React.ReactNode; children: React.ReactNode }) {
   const card = useCardClass();
   return (
-    <section className={`${card} rounded-[calc(20px*var(--rk))] px-5 py-4`} data-card>
+    <section className={`${card} rounded-[calc(18px*var(--rk))] px-5 py-4`} data-card>
       {title && <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</h2>
         {note && <span className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{note}</span>}
@@ -31,7 +31,7 @@ function Card({ title, note, children }: { title?: string; note?: React.ReactNod
 function SincePicker() {
   const { prefs, update } = usePreferences();
   return (
-    <div data-groove className="flex rounded-full border p-0.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
+    <div data-groove className="flex" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
       {SINCE.map((o) => <button key={o.id} type="button" onClick={() => update({ behaviourSince: o.id })} className="ui-chip" data-on={(prefs.behaviourSince === o.id) || undefined}
         style={prefs.behaviourSince === o.id ? { background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' } : { color: 'var(--text-faint)' }}>{o.label}</button>)}
     </div>

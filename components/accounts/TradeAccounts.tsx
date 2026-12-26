@@ -11,7 +11,7 @@ const usd = (v: number | null) => (v == null ? '—' : `${v < 0 ? '−' : '+'}$$
 const num = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const COLS = 'grid grid-cols-[minmax(0,1fr)_3.25rem_5.5rem_1.5rem] items-center gap-1.5';
 // Plain inputs: the shared Input keeps onBlur for its glow, and these save on it.
-const FIELD = 'glass w-full rounded-[10px] bg-transparent px-2 py-1.5 text-right text-[12.5px] tabular-nums outline-none placeholder:text-[color:var(--text-faint)] focus-visible:ring-1 focus-visible:ring-[rgb(var(--accent)/0.5)]';
+const FIELD = 'glass w-full rounded-[calc(10px*var(--rk))] bg-transparent px-2 py-1.5 text-right text-[12.5px] tabular-nums outline-none placeholder:text-[color:var(--text-faint)] focus-visible:ring-1 focus-visible:ring-[rgb(var(--accent)/0.5)]';
 
 /**
  * The accounts one trade was on, each with its size and money (on the trade's page). A copy follows the trade: the

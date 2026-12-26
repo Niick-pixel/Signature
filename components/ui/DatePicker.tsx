@@ -102,7 +102,7 @@ function Picker({ open, field, onClose }: { open: boolean; field: { readonly cur
         <motion.div ref={ref} role="dialog" aria-label={field.current.type === 'time' ? 'Choose a time' : 'Choose a date'} data-date-picker {...liquidProps}
           initial={liquid ? false : { opacity: 0, scale: 0.95, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={liquid ? exit : { opacity: 0, scale: 0.97, y: -4, transition: { duration: 0.12 } }} transition={springSnappy}
-          className="glass fixed z-[140] rounded-[calc(20px*var(--rk))]" style={{ background: 'var(--bg-raised)', color: 'var(--text)' }}>
+          className="glass fixed z-[140] rounded-[calc(18px*var(--rk))]" style={{ background: 'var(--bg-raised)', color: 'var(--text)' }}>
           <Body field={field.current} onClose={onClose} />
         </motion.div>
       )}
@@ -130,7 +130,7 @@ function Body({ field, onClose }: { field: HTMLInputElement; onClose: () => void
 
   const pick = (p: Partial<Picked>, done: boolean) => { write(field, writePick(kind, { ...at, ...p })); if (done) onClose(); };
   const quiet = { color: 'var(--text-dim)' };
-  const cell = 'grid place-items-center rounded-[10px] text-[12.5px] tabular-nums outline-none transition-colors hover:bg-[var(--glass-fill-strong)] focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent)/0.6)] disabled:pointer-events-none disabled:opacity-35';
+  const cell = 'grid place-items-center rounded-[calc(10px*var(--rk))] text-[12.5px] tabular-nums outline-none transition-colors hover:bg-[var(--glass-fill-strong)] focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent)/0.6)] disabled:pointer-events-none disabled:opacity-35';
   const chosen = { background: 'rgb(var(--accent))', color: 'var(--on-accent)', fontWeight: 700 };
   const arrow = (d: 'back' | 'on') => (
     <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d === 'back' ? 'M7.5 2.5 4 6l3.5 3.5' : 'M4.5 2.5 8 6 4.5 9.5'} /></svg>

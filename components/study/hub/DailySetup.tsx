@@ -61,7 +61,7 @@ export function DailySetup() {
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(21rem,1fr)]" data-daily-setup={done ? 'done' : 'open'}>
       <Card data-setup-trade={t.id}>
         <Head title={`Today’s setup · ${t.title}`} right={<><b style={{ color: 'var(--text)' }}>{t.grade}</b> · {t.account} · {nice(t.date)}</>} />
-        <ShotWithDrawing key={shot} shot={shot} drawing={shot === t.shot ? t.drawing : null} w={1600} className="rounded-[calc(12px*var(--rk))]" />
+        <ShotWithDrawing key={shot} shot={shot} drawing={shot === t.shot ? t.drawing : null} w={1600} className="rounded-[calc(14px*var(--rk))]" />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           {after?.resultShot ? (
             <div className="flex gap-1.5" role="group" aria-label="Which chart">
@@ -134,7 +134,7 @@ export function DailySetup() {
 
 function Words({ label, text, none, data }: { label: string; text: string | null; none: string; data: string }) {
   return (
-    <div className="lg-inset mt-3 rounded-[calc(12px*var(--rk))] px-3 py-2.5" data-side="accent" data-setup-words={data}>
+    <div className="lg-inset mt-3 rounded-[calc(14px*var(--rk))] px-3 py-2.5" data-side="accent" data-setup-words={data}>
       <p className="text-[11px] font-semibold" style={faint}>{label}</p>
       <p className="mt-0.5 max-h-40 overflow-y-auto whitespace-pre-line text-[12.5px] leading-relaxed" style={text ? undefined : dim}>{text ?? none}</p>
     </div>

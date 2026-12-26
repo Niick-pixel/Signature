@@ -188,7 +188,7 @@ export function GlassLab() {
     <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_292px] lg:grid-rows-[minmax(0,1fr)]" data-glass-lab>
       <div className="grid min-h-[560px] grid-cols-2 grid-rows-2 gap-3 lg:min-h-0">
         {/* A */}
-        <div ref={sceneA} className="relative overflow-hidden rounded-[18px]" data-lab-scene="lens"
+        <div ref={sceneA} className="relative overflow-hidden rounded-[calc(18px*var(--rk))]" data-lab-scene="lens"
           style={{ background: 'linear-gradient(135deg,#efe9e1,#e6e6ec 60%,#ecdfe4)' }}>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center font-black leading-[0.9] tracking-[-0.04em]"
             style={{ color: '#151515', fontSize: 'clamp(40px, 11vh, 140px)' }}>
@@ -199,14 +199,14 @@ export function GlassLab() {
           <Tag>Lens over moving solids</Tag>
         </div>
         {/* B */}
-        <div ref={sceneB} className="relative overflow-hidden rounded-[18px]" data-lab-scene="merge"
+        <div ref={sceneB} className="relative overflow-hidden rounded-[calc(18px*var(--rk))]" data-lab-scene="merge"
           style={{ background: 'linear-gradient(#0000 calc(100% - 1px), #0002 0) 0 0/110px 110px, linear-gradient(90deg,#0000 calc(100% - 1px), #0002 0) 0 0/110px 110px, linear-gradient(110deg,#f2f2f4,#c9ccd3 70%,#8d929c)' }}>
           <div ref={ballB} className="absolute left-0 top-0 rounded-full" style={{ background: '#f39a2c' }} />
           <div ref={dropB} className="absolute left-0 top-0" style={{ ['--lg-tint' as string]: tint('255 255 255') }} />
           <Tag>Two drops, one surface</Tag>
         </div>
         {/* C */}
-        <div ref={sceneC} className="relative flex items-center justify-center overflow-hidden rounded-[18px]" data-lab-scene="press" style={{ background: '#000' }}>
+        <div ref={sceneC} className="relative flex items-center justify-center overflow-hidden rounded-[calc(18px*var(--rk))]" data-lab-scene="press" style={{ background: '#000' }}>
           <div className="grid grid-cols-4 gap-[10px]">
             {KEYS.map(([label, kind], n) => (
               <div key={label} ref={(el) => { keysC.current[n] = el; }} className="grid h-[48px] w-[84px] place-items-center rounded-full text-[22px] text-white"
@@ -217,12 +217,12 @@ export function GlassLab() {
           <Tag dark>A press catches the orange beside it</Tag>
         </div>
         {/* D */}
-        <div ref={sceneD} className="relative overflow-hidden rounded-[18px]" data-lab-scene="drop" style={{ background: 'var(--bg)' }}>
+        <div ref={sceneD} className="relative overflow-hidden rounded-[calc(18px*var(--rk))]" data-lab-scene="drop" style={{ background: 'var(--bg)' }}>
           {(['#f39a2c', '#2f9d6b', '#7a6cc4'] as const).map((c, n) => <div key={c} ref={(el) => { blobsD.current[n] = el; }} className="absolute left-0 top-0 rounded-full opacity-90" style={{ background: c }} />)}
           <div className="absolute inset-4 grid grid-cols-[1fr_2fr] grid-rows-[auto_1fr] gap-3">
-            <div className="rounded-[14px] p-3 text-[12.5px] font-semibold" style={{ background: 'var(--bg-raised)' }}>Today<div className="mt-1 text-[24px] font-extrabold" style={{ color: 'rgb(var(--outcome-win))' }}>+$1,284.50</div></div>
-            <div className="rounded-[14px] p-3 text-[12.5px] font-semibold" style={{ background: 'var(--bg-raised)' }}>NQ · Long · A <span className="float-right" style={{ color: 'rgb(var(--outcome-win))' }}>+2.1R</span><br /><br />NQ · Short · B <span className="float-right" style={{ color: 'rgb(var(--outcome-loss))' }}>−1.0R</span></div>
-            <div className="col-span-2 rounded-[14px] p-3 text-[12.5px]" style={{ background: 'var(--bg-raised)' }}>Swept PDL, inverted the 5m gap, targeted the session high. Session: NY AM. Planned 2R.</div>
+            <div className="rounded-[calc(14px*var(--rk))] p-3 text-[12.5px] font-semibold" style={{ background: 'var(--bg-raised)' }}>Today<div className="mt-1 text-[24px] font-extrabold" style={{ color: 'rgb(var(--outcome-win))' }}>+$1,284.50</div></div>
+            <div className="rounded-[calc(14px*var(--rk))] p-3 text-[12.5px] font-semibold" style={{ background: 'var(--bg-raised)' }}>NQ · Long · A <span className="float-right" style={{ color: 'rgb(var(--outcome-win))' }}>+2.1R</span><br /><br />NQ · Short · B <span className="float-right" style={{ color: 'rgb(var(--outcome-loss))' }}>−1.0R</span></div>
+            <div className="col-span-2 rounded-[calc(14px*var(--rk))] p-3 text-[12.5px]" style={{ background: 'var(--bg-raised)' }}>Swept PDL, inverted the 5m gap, targeted the session high. Session: NY AM. Planned 2R.</div>
           </div>
           <div ref={plusD} className="absolute bottom-5 right-5 grid size-11 place-items-center rounded-full text-[20px] font-semibold" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>+</div>
           <div ref={winD} className="absolute left-0 top-0" style={{ ['--lg-tint' as string]: `color-mix(in srgb, var(--glass-fill) ${Math.min(90, 30 + optics.tint * 3)}%, transparent)` }} />
@@ -230,7 +230,7 @@ export function GlassLab() {
         </div>
       </div>
 
-      <aside className="glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[18px] p-4" data-lab-panel>
+      <aside className="glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[calc(18px*var(--rk))] p-4" data-lab-panel>
         <div>
           <h1 className="text-[15px] font-semibold">Glass Lab</h1>
           <p className="mt-0.5 text-[11.5px] leading-snug" style={{ color: 'var(--text-faint)' }}>
@@ -238,7 +238,7 @@ export function GlassLab() {
           </p>
         </div>
 
-        <div className="rounded-[12px] p-2.5" style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }} data-lab-meter>
+        <div className="rounded-[calc(14px*var(--rk))] p-2.5" style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }} data-lab-meter>
           <div className="flex items-baseline justify-between">
             <span className="text-[26px] font-semibold tabular-nums" data-lab-fps>{meter.fps ? meter.fps.toFixed(0) : '—'}</span>
             <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>frames a second</span>
@@ -295,7 +295,7 @@ export function GlassLab() {
 
 function Tag({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
   return (
-    <div className="pointer-events-none absolute left-2 top-2 z-20 rounded-[6px] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]"
+    <div className="pointer-events-none absolute left-2 top-2 z-20 rounded-[calc(6px*var(--rk))] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]"
       style={dark ? { background: '#fff2', color: '#fff' } : { background: '#fffc', color: '#222' }}>{children}</div>
   );
 }

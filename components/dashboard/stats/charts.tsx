@@ -29,7 +29,7 @@ export function FloatTip({ at, children }: { at: Pt | null; children: ReactNode 
   const left = at.x > window.innerWidth - 260;
   const up = at.y > window.innerHeight - 150;
   return createPortal(
-    <div className="pointer-events-none fixed z-[200] max-w-[15rem] rounded-[10px] border px-2.5 py-1.5 text-[11.5px] leading-snug shadow-xl"
+    <div className="pointer-events-none fixed z-[200] max-w-[15rem] rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[11.5px] leading-snug shadow-xl"
       style={{ left: left ? undefined : at.x + 14, right: left ? window.innerWidth - at.x + 14 : undefined, top: up ? undefined : at.y + 12, bottom: up ? window.innerHeight - at.y + 12 : undefined,
         borderColor: 'var(--glass-stroke)', background: 'color-mix(in srgb, var(--bg-raised) 96%, transparent)', color: 'var(--text)', backdropFilter: 'blur(8px)' }}
       data-chart-tip>
@@ -195,7 +195,7 @@ export function BarChart({ items, horizontal, marker, max, flow, fit, bare }: { 
       <div className={`flex flex-col ${flow ? 'gap-2 py-0.5' : `h-full justify-center ${fit ? 'flex-wrap content-start gap-x-8 overflow-hidden' : ''} gap-y-[clamp(4px,1.6vh,12px)]`}`} data-chart="bars-h">
         {tip}
         {items.map((it, i) => (
-          <div key={it.label} className={`grid ${fit ? 'w-full' : ''} cursor-pointer items-center gap-3 rounded-[6px] transition-[opacity,background-color] duration-150`} {...hand(i)}
+          <div key={it.label} className={`grid ${fit ? 'w-full' : ''} cursor-pointer items-center gap-3 rounded-[calc(6px*var(--rk))] transition-[opacity,background-color] duration-150`} {...hand(i)}
             style={{ gridTemplateColumns: 'minmax(5rem, 34%) 1fr auto', opacity: dim(i), background: focus === i ? 'var(--glass-fill)' : undefined }}>
             <span className="truncate text-[12px]" style={{ color: focus === i ? 'var(--text)' : 'var(--text-dim)', fontWeight: focus === i ? 600 : undefined }}>{it.label}{it.sub ? <span style={{ color: 'var(--text-faint)' }}> · {it.sub}</span> : null}</span>
             <div className={`relative ${flow ? 'h-2.5' : 'h-[clamp(8px,1.6vh,14px)]'} rounded-full`} style={{ background: 'var(--glass-fill-strong)' }}>
@@ -218,7 +218,7 @@ export function BarChart({ items, horizontal, marker, max, flow, fit, bare }: { 
         return (
           <div key={it.label} className="flex min-w-0 flex-1 cursor-pointer flex-col items-center transition-opacity duration-150" {...hand(i)} style={{ opacity: dim(i) }}>
             <div className="relative w-full flex-1">
-              <div className="absolute rounded-[6px] transition-all duration-150" style={{ left: focus === i ? '6%' : '12%', right: focus === i ? '6%' : '12%', bottom: `${bottom}%`, height: `${Math.max(1, top - bottom)}%`, background: it.value >= 0 ? `linear-gradient(180deg, ${hue(it.tone, focus === i ? 1 : 0.9)}, ${hue(it.tone, focus === i ? 0.7 : 0.45)})` : `linear-gradient(0deg, ${hue(it.tone, focus === i ? 1 : 0.9)}, ${hue(it.tone, focus === i ? 0.7 : 0.45)})`, boxShadow: focus === i ? `0 0 14px ${hue(it.tone, 0.45)}` : undefined }} />
+              <div className="absolute rounded-[calc(6px*var(--rk))] transition-all duration-150" style={{ left: focus === i ? '6%' : '12%', right: focus === i ? '6%' : '12%', bottom: `${bottom}%`, height: `${Math.max(1, top - bottom)}%`, background: it.value >= 0 ? `linear-gradient(180deg, ${hue(it.tone, focus === i ? 1 : 0.9)}, ${hue(it.tone, focus === i ? 0.7 : 0.45)})` : `linear-gradient(0deg, ${hue(it.tone, focus === i ? 1 : 0.9)}, ${hue(it.tone, focus === i ? 0.7 : 0.45)})`, boxShadow: focus === i ? `0 0 14px ${hue(it.tone, 0.45)}` : undefined }} />
               {!bare && <span className="absolute inset-x-0 text-center text-[10.5px] font-semibold tabular-nums" style={{ bottom: `calc(${top}% + 2px)` }}>{it.display}</span>}
               {marker && <div className="absolute inset-x-0 h-px" style={{ bottom: `${pos(marker.value)}%`, background: 'var(--text-faint)' }} />}
             </div>
@@ -258,14 +258,14 @@ export function Heatmap({ rows, cols, cells, minN = 5 }: { rows: string[]; cols:
         <span key={r} className="self-center pr-2 text-[10.5px] transition-colors" style={{ color: f?.r === ri ? 'var(--text)' : 'var(--text-dim)', fontWeight: f?.r === ri ? 700 : undefined }}>{r}</span>,
         ...cols.map((c, ci) => {
           const cell = at.get(`${ri}:${ci}`);
-          if (!cell) return <div key={`${r}${c}`} className="rounded-[6px]" style={{ background: 'var(--glass-fill)' }} />;
+          if (!cell) return <div key={`${r}${c}`} className="rounded-[calc(6px*var(--rk))]" style={{ background: 'var(--glass-fill)' }} />;
           // Capped at about half strength: the label sits on every cell in the theme's own ink, and above ~0.55
           // neither ink clears 4:1 on the mid-strength fills of every theme (contrast sweep, Dec 15).
           const a = 0.12 + 0.4 * Math.min(1, Math.abs(cell.value) / max);
           const on = f?.r === ri && f?.c === ci;
           const line = f && (f.r === ri || f.c === ci);
           return (
-            <div key={`${r}${c}`} className="grid min-h-0 cursor-pointer place-items-center rounded-[6px] text-[10.5px] font-semibold tabular-nums transition-[transform,opacity,box-shadow] duration-150"
+            <div key={`${r}${c}`} className="grid min-h-0 cursor-pointer place-items-center rounded-[calc(6px*var(--rk))] text-[10.5px] font-semibold tabular-nums transition-[transform,opacity,box-shadow] duration-150"
               onMouseMove={(e) => setHov({ r: ri, c: ci, at: pointer(e) })} onMouseLeave={() => setHov(null)}
               onClick={() => setPin((p) => (p && p.r === ri && p.c === ci ? null : { r: ri, c: ci }))} data-heat-focus={on ? '' : undefined}
               // --heat-k: a theme whose outcome colours are light pastels on a mid ground (Smoke) scales the fill

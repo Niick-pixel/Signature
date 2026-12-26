@@ -373,14 +373,25 @@ function createWindow(port) {
 
   // No white flash: wait until the first frame is actually ready — and come
   // back the way the window was left.
-  mainWindow.once('ready-to-show', () => {
-    if (state.fullscreen) mainWindow.setFullScreen(true);
-    else if (state.maximize) mainWindow.maximize();
-    mainWindow.show();
+  mainWindow.once('ready-to-show', async () => {
+    const win = mainWindow;
+    // Its size and its zoom change as it is maximised, and the page is laid out again for each: that is done before it is
+    // seen, with the loading window still in front of you. It was visible as a flash of white and a jump in size.
+    win.setOpacity(0);
+    if (state.fullscreen) win.setFullScreen(true);
+    else if (state.maximize) win.maximize();
+    win.show();
+    try {
+      applyZoom(true);
+      const drawn = "new Promise((done) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => done(true))), 120))";
+      await Promise.race([win.webContents.executeJavaScript(drawn), new Promise((done) => { setTimeout(done, 1200); })]);
+    } catch { /* shown as it is */ }
+    if (win.isDestroyed()) return;
+    win.setOpacity(1);
     closeSplash();
     // The loading window had the focus: hand it to the journal, so what waits for "the window in use"
     // (the daily welcome) starts at once rather than on the first click.
-    mainWindow.focus();
+    win.focus();
   });
   // Tell the page when the window comes on screen or into use. Chromium's own focus signal can lag (or never
   // come: an app started at login gets no focus on Windows); the daily welcome listens to this instead.

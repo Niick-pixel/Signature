@@ -1213,9 +1213,16 @@ html[data-rail='icons'] [data-inline-header], html[data-rail='labels'] [data-inl
 .bar-switch { position: relative; display: inline-block; width: 18px; height: 10px; flex-shrink: 0; border-radius: 999px; border: 1px solid currentColor; opacity: 0.8; }
 .bar-switch > span { position: absolute; top: 1px; left: 1px; width: 6px; height: 6px; border-radius: 999px; background: currentColor; transition: transform 180ms ease; }
 .bar-switch[data-on] > span { transform: translateX(8px); }
-/* A choice of several (the Stats boards, an account): one pill holding its options, the bar's height. */
-.bar-seg { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 2px; border-radius: 999px; border: 1px solid var(--glass-stroke); background: var(--glass-fill); scrollbar-width: none; }
-.bar-seg-opt { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--text-dim); transition: color 150ms ease, background-color 150ms ease; }
+/*
+  ONE SHAPE FOR EVERY CHOICE. A track is 36px tall and its pill 28px, 4px from the edge on every side, and the track's
+  corner is the pill's plus those 4px, so the two curves run side by side: .bar-seg, the tabs' capsule, [data-strip-glass],
+  components/ui/Segmented and MultiSegmented (20px: two rows of 32px pills), [data-groove] (16px: 24px chips).
+  Everything else rounds by six steps, times the theme's --rk: 6 tag, 10 small, 14 control, 18 inner, 24 card, 28 window
+  (tests/corners.test.mts).
+*/
+/* A choice of several (the Stats boards, an account): one pill holding its options. */
+.bar-seg { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 3px; border-radius: 999px; border: 1px solid var(--glass-stroke); background: var(--glass-fill); scrollbar-width: none; }
+.bar-seg-opt { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--text-dim); transition: color 150ms ease, background-color 150ms ease; }
 .bar-seg-opt:hover { color: var(--text); }
 .bar-seg-opt[aria-current='page'], .bar-seg-opt[aria-pressed='true'] { background: var(--bg-raised); color: var(--text); box-shadow: var(--shadow-card); }
 /*
@@ -1252,7 +1259,7 @@ html[data-rail='icons'] [data-inline-header], html[data-rail='labels'] [data-inl
 .ui-chip:not(.ui-tone):is([data-on], [aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
   background-color: color-mix(in srgb, var(--text) 13%, transparent) !important; color: var(--text) !important; border-color: color-mix(in srgb, var(--text) 34%, transparent) !important;
 }
-[data-groove] { width: fit-content; max-width: 100%; gap: 2px; padding: 3px; border-radius: 16px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+[data-groove] { width: fit-content; max-width: 100%; gap: 2px; padding: 4px; border-radius: 16px; background: color-mix(in srgb, var(--text) 5%, transparent); }
 /* Straight on the page, over the wallpaper: enough of the cards' own colour behind the words to read them. */
 [data-library-bar] :is([data-groove], input[type="date"]) { background: var(--card-fill, var(--glass-fill)); }
 [data-library-bar] .ui-chip:not([aria-pressed='true']) { color: var(--text) !important; }
@@ -1747,7 +1754,12 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
   Glass rules (docs/liquid-glass.md). A strip is one piece of glass under a group of controls (GlassStrip); the
   controls lie flat on it and only answer the pointer with a soft fill. Its glass is a layer of its own.
 */
-[data-strip-glass] { position: absolute; inset: -3px; border-radius: 17px; pointer-events: none; }
+[data-strip-glass] { position: absolute; inset: -4px; border-radius: 18px; pointer-events: none; }
+/* On a strip the strip is the track: the choice lies straight on it, its pill as far from the edge as every other. */
+:root[data-glass='liquid'] [data-strip] .bar-seg.bar-seg { height: 28px; padding: 0; border-width: 0; background: transparent !important; box-shadow: none !important; }
+/* Classic and Solid have no glass under the strip: the choice keeps a groove of its own there, the height of the buttons beside it. */
+:root:not([data-glass='liquid']) [data-strip] .bar-seg { height: 28px; padding: 2px; }
+:root:not([data-glass='liquid']) [data-strip] .bar-seg-opt { height: 22px; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) > :not([data-strip-glass]) { z-index: 1; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) > [data-over]:not([data-strip-glass]) { z-index: 2; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) :is(.bar-ctl:not([data-bar='primary']), .bar-seg) { border-color: transparent; background: transparent; box-shadow: none; }
@@ -1763,12 +1775,13 @@ html[data-glass='liquid'] [data-lg-on]:is(button, [role='button'], a[href]):not(
 :root { --panel: var(--glass-fill); }
 :root[data-glass='liquid'][data-wallpaper] { --panel: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
 /* A group's figures on Trades are read, so over a wallpaper they lie on the list's paper too. */
-:root[data-glass='liquid'][data-wallpaper] [data-library-head] { padding: 7px 14px; border-radius: calc(12px * var(--rk)); background: var(--panel); }
+:root[data-glass='liquid'][data-wallpaper] [data-library-head] { padding: 7px 14px; border-radius: calc(14px * var(--rk)); background: var(--panel); }
 /* The tabs' capsule is one of those panes: its own fill, line and groove step aside. */
 /* The Journal's writing tools lie flat on the strip too, a hairline between groups. */
 [data-strip]:has(> [data-strip-glass][data-lg-on]) [data-tool-group] { background: transparent !important; border-color: transparent !important; }
 [data-strip]:has(> [data-strip-glass][data-lg-on]) [data-tool-group] + [data-tool-group] { box-shadow: -4px 0 0 -3px color-mix(in srgb, var(--text) 16%, transparent); border-radius: 0; }
-[data-tab-capsule] > [data-strip-glass] { inset: 0; border-radius: inherit; }
+/* Over the capsule's own 1px line too, which steps aside for it: the same 4px round the pill. */
+[data-tab-capsule] > [data-strip-glass] { inset: -1px; border-radius: 18px; }
 :root[data-glass='liquid'] [data-tab-capsule]:has(> [data-strip-glass][data-lg-on]) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 /* With the tabs on top nothing on the bar is bare text: the page runs under it as it is, and the capsules bend it sharp. */
 html[data-rail='off'][data-glass='liquid']:is([data-glass-tier='full'], [data-glass-tier='lens']) header.titlebar-drag::before {
@@ -1790,7 +1803,7 @@ html[data-theme='smoke'][data-glass='liquid'] .lg { --lg-fill: color-mix(in srgb
 html[data-glass='liquid'] .lg.lg-tint { --tint: rgb(var(--accent)); --lg-fill: color-mix(in srgb, var(--tint) 82%, transparent); color: var(--on-accent); }
 html[data-glass='liquid'] .lg.lg-sheet { --lg-fill: color-mix(in srgb, var(--bg-raised) 62%, transparent); color: var(--text); }
 /* The kit's own position and corner give way to an app's, but this app's utility classes sit in a layer, which gives way first. */
-.lg[data-settings-window] { position: fixed; border-radius: calc(32px * var(--rk)); }
+.lg[data-settings-window] { position: fixed; border-radius: calc(28px * var(--rk)); }
 .lg:is(.lg-read, .lg-pane, button:not(.bar-ctl, .ui-btn, .ui-switch)) { border-radius: revert-layer; }
 [data-lg-sel].lg:not(.lg-tint) { position: absolute; border-radius: 9999px; }
 /* The kit's button is 48px tall; this app's toolbar buttons keep their own size, words and movement. */
@@ -1951,7 +1964,7 @@ html[data-glass='liquid'] .lg.lg-sheet.lg-pane { --lg-fill: color-mix(in srgb, v
 html[data-glass='liquid'] .lg[data-settings-window] > [data-settings-panel] { background: transparent !important; }
 /* The names start past the bezel (38px): in it they would sit on the page's bent figures. */
 html[data-glass='liquid'] .lg[data-settings-window] nav { background: transparent !important; border-color: transparent !important; width: 15.5rem; padding: 34px 14px 30px 30px; }
-html[data-glass='liquid'] .lg[data-settings-window] [data-settings-options] { margin: 12px 12px 12px 0; border-radius: calc(20px * var(--rk)); overflow: hidden; background: var(--bg-raised); box-shadow: 0 0 0 1px var(--glass-stroke); }
+html[data-glass='liquid'] .lg[data-settings-window] [data-settings-options] { margin: 12px 12px 12px 0; border-radius: calc(16px * var(--rk)); overflow: hidden; background: var(--bg-raised); box-shadow: 0 0 0 1px var(--glass-stroke); }
 html[data-glass='liquid'] [data-settings-panel] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab'], [data-segmented-pill], [data-track]) { background-image: none !important; box-shadow: none !important; }
 html[data-glass='liquid'] [data-settings-options] .ui-btn:not([data-variant='primary']) { background-color: color-mix(in srgb, var(--text) 7%, var(--bg-raised)) !important; border-color: transparent !important; }
 /* No wash behind New trade: it began under the title bar and read as fog. The page is there as it is, and the window's frame bends it. */
@@ -2243,6 +2256,26 @@ html:not([data-rail='icons'], [data-rail='labels']) [data-corner-clear] { paddin
   from { clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%, 0 50%, 100% 50%, 100% 100%, 0 100%); }
   to { clip-path: polygon(0 0, 100% 0, 100% 0%, 0 0%, 0 100%, 100% 100%, 100% 100%, 0 100%); }
 }
+/* The first start of the day: the page waits under the theme's own ground until the welcome is drawn (lib/welcomeCover). */
+html[data-welcome-due]::after { content: ''; position: fixed; inset: 0; z-index: 94; background: var(--bg); }
+/* The logo signs itself (WelcomeIntro): the gap, the pen along the S with a candle at each end, the ink, then the words. */
+[data-welcome-intro] [data-wi] { opacity: 0; transform-box: fill-box; }
+[data-welcome-intro='on'] [data-wi='gap'] { transform-origin: 0 50%; animation: wi-gap 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+[data-welcome-intro='on'] [data-wi='pen'] { stroke-dasharray: 1 1; animation: wi-pen 1150ms cubic-bezier(0.5, 0, 0.2, 1) 200ms both; }
+[data-welcome-intro='on'] [data-wi='high'] { transform-origin: 50% 100%; animation: wi-candle 620ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both; }
+[data-welcome-intro='on'] [data-wi='low'] { transform-origin: 50% 0; animation: wi-candle 620ms cubic-bezier(0.22, 1, 0.36, 1) 760ms both; }
+[data-welcome-intro='on'] [data-wi='ink'] { animation: wi-ink 460ms ease-out 1180ms both; }
+[data-welcome-intro='on'] [data-wi='name'] { animation: wi-word 620ms cubic-bezier(0.22, 1, 0.36, 1) 1280ms both; }
+[data-welcome-intro='on'] [data-wi='line'] { animation: wi-word 620ms cubic-bezier(0.22, 1, 0.36, 1) 1480ms both; }
+@keyframes wi-gap { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
+@keyframes wi-pen { 0% { opacity: 1; stroke-dashoffset: 1; } 100% { opacity: 1; stroke-dashoffset: 0; } }
+@keyframes wi-candle { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: none; } }
+@keyframes wi-ink { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wi-word { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* The ending the welcome's lens is not on steps back. */
+[data-rich-risk] [data-rr] { transition: opacity 900ms cubic-bezier(0.4, 0, 0.2, 1); }
+[data-rich-risk][data-ending='rich'] [data-rr='sk'], [data-rich-risk][data-ending='risk'] [data-rr='ch'] { opacity: 0.3; }
 [data-rich-risk][data-parting] { overflow: visible; }
 [data-rich-risk][data-parting] [data-rr='ri'] { animation: rr-fade 320ms ease-in 420ms both; }
 [data-rich-risk][data-parting] [data-rr='ch'] { animation: rr-up 950ms cubic-bezier(0.7, 0, 0.2, 1) 480ms both; }

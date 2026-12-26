@@ -13,7 +13,7 @@ export function SimilarLookup({ options, picked, result, thumbs }: { options: Ar
     <div data-similar>
       <label className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">
         <span style={{ color: 'var(--text-faint)' }}>Setup</span>
-        <Choice value={picked ?? ''} onChange={(e) => pick(e.target.value)} className="max-w-full rounded-[10px] border px-2 py-1" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-similar-pick>
+        <Choice value={picked ?? ''} onChange={(e) => pick(e.target.value)} className="max-w-full rounded-[calc(10px*var(--rk))] border px-2 py-1" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-similar-pick>
           {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
         </Choice>
       </label>

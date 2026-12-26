@@ -30,7 +30,7 @@ export function ShareSheet() {
   const close = useCallback(() => setOpen(false), []);
   const what = req?.what;
   return (
-    <Overlay open={open} onClose={close} className="flex max-h-[94vh] w-[min(68rem,96vw)] flex-col overflow-y-auto rounded-[calc(26px*var(--rk))] p-5" scrim={{ opacity: 0.55 }}>
+    <Overlay open={open} onClose={close} className="flex max-h-[94vh] w-[min(68rem,96vw)] flex-col overflow-y-auto rounded-[calc(24px*var(--rk))] p-5" scrim={{ opacity: 0.55 }}>
       <div data-share-sheet className="flex min-h-0 flex-col gap-3">
         {what && ('trade' in what ? <TradeShare key={req.n} id={what.trade} /> : <PeriodShare key={req.n} start={what} />)}
       </div>

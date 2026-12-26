@@ -46,7 +46,7 @@ export function WallpaperPicker() {
           return (
             <button key={w} type="button" role="radio" aria-checked={on} title={WALLPAPER_ABOUT[w]} data-wallpaper-choice={w}
               onClick={() => { setWallpaper(w); if (prefs.background && w !== 'plain') update({ background: null }); }} className="min-w-0 text-left">
-              <span className="block h-16 rounded-[12px] bg-cover bg-center transition-shadow" style={{
+              <span className="block h-16 rounded-[calc(14px*var(--rk))] bg-cover bg-center transition-shadow" style={{
                 backgroundColor: 'var(--glass-fill-strong)',
                 backgroundImage: stills[w] ? `url(${stills[w]})` : w === 'soft' ? 'radial-gradient(circle at 25% 30%, rgb(var(--accent) / .55), transparent 60%), radial-gradient(circle at 80% 75%, rgb(var(--accent) / .3), transparent 60%)' : undefined,
                 boxShadow: on ? '0 0 0 2px var(--bg-raised), 0 0 0 4px rgb(var(--accent))' : 'inset 0 0 0 1px var(--glass-stroke)' }} />

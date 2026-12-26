@@ -119,7 +119,7 @@ export function CockpitView() {
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2.5 py-2" data-cockpit-compact>
           {/* The next thing only. */}
           {s && (s.countdowns[0] ? (
-            <div className="flex items-baseline justify-between gap-2 rounded-[9px] px-2 py-1" style={{ background: 'var(--glass-fill)' }} data-cockpit-next>
+            <div className="flex items-baseline justify-between gap-2 rounded-[calc(10px*var(--rk))] px-2 py-1" style={{ background: 'var(--glass-fill)' }} data-cockpit-next>
               <span className="min-w-0 truncate text-[11.5px]" style={{ color: 'var(--text-dim)' }}>{s.countdowns[0].label}</span>
               <span className="shrink-0 text-[11.5px] font-semibold tabular-nums" style={{ color: s.countdowns[0].key === 'news' && s.countdowns[0].inMin <= 10 ? `rgb(${AMBER})` : 'var(--text)' }}>in {fmtIn(s.countdowns[0].inMin)}</span>
             </div>
@@ -131,7 +131,7 @@ export function CockpitView() {
               { k: 'losses', label: 'Losses', value: t ? `${t.losses}/${t.stopAfter}` : '—', tone: lossesTone },
               { k: 'r', label: 'R', value: t && t.trades ? signed(t.r, 1) : '—', tone: t && t.r < 0 ? LOSS : t && t.r > 0 ? WIN : null },
             ].map((x) => (
-              <div key={x.k} className="rounded-[9px] border px-1.5 py-1 text-center" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-cockpit-stat={x.k}>
+              <div key={x.k} className="rounded-[calc(10px*var(--rk))] border px-1.5 py-1 text-center" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-cockpit-stat={x.k}>
                 <div className="text-[9px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{x.label}</div>
                 <div className="text-[14px] font-semibold leading-tight tabular-nums" style={{ color: x.tone ? `rgb(${x.tone})` : 'var(--text)' }}>{x.value}</div>
               </div>
@@ -141,7 +141,7 @@ export function CockpitView() {
           {(() => {
             const n = s?.nudges.find((x) => x.level === 'stop') ?? s?.nudges.find((x) => x.level === 'warn') ?? s?.nudges[0];
             return n ? (
-              <p className="line-clamp-2 rounded-[9px] border px-2 py-1 text-[11px] leading-snug" title={n.text} data-nudge={n.kind} data-level={n.level}
+              <p className="line-clamp-2 rounded-[calc(10px*var(--rk))] border px-2 py-1 text-[11px] leading-snug" title={n.text} data-nudge={n.kind} data-level={n.level}
                 style={{ borderColor: `rgb(${TONE[n.level]} / 0.45)`, background: `rgb(${TONE[n.level]} / 0.07)`, color: n.level === 'note' ? 'var(--text-dim)' : 'var(--text)' }}>{n.text}</p>
             ) : null;
           })()}
@@ -151,14 +151,14 @@ export function CockpitView() {
               {s.plans.map((p) => (
                 <motion.button key={p.k} type="button" onClick={() => pick(p.k)} whileTap={press} transition={springSoft} data-cockpit-plan={p.k}
                   title={`${p.line ?? 'Not written'} — New trade on Scenario ${p.k.toUpperCase()}, on ${account}`}
-                  className="rounded-[9px] border px-2 py-1 text-left text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
+                  className="rounded-[calc(10px*var(--rk))] border px-2 py-1 text-left text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
                   <b>{p.k.toUpperCase()}</b> <span style={{ color: p.dir === 'Long' ? `rgb(${WIN})` : p.dir === 'Short' ? `rgb(${LOSS})` : 'var(--text-faint)' }}>{p.dir ?? '—'}</span>
                   <span className="float-right" style={{ color: 'rgb(var(--accent))' }}>▸</span>
                 </motion.button>
               ))}
             </div>
           ) : (
-            <button type="button" onClick={() => openInMain('checkin:chart')} className="w-full rounded-[9px] border border-dashed px-2 py-1 text-[11px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }} data-cockpit-no-plan>
+            <button type="button" onClick={() => openInMain('checkin:chart')} className="w-full rounded-[calc(10px*var(--rk))] border border-dashed px-2 py-1 text-[11px]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }} data-cockpit-no-plan>
               No plan yet — plan the session ▸
             </button>
           )}
@@ -168,7 +168,7 @@ export function CockpitView() {
         {/* What is next. */}
         <div className="space-y-1" data-cockpit-countdowns>
           {(s?.countdowns ?? []).map((c) => (
-            <div key={c.key} className="flex items-baseline justify-between gap-2 rounded-[10px] px-2.5 py-1.5" style={{ background: 'var(--glass-fill)' }}>
+            <div key={c.key} className="flex items-baseline justify-between gap-2 rounded-[calc(10px*var(--rk))] px-2.5 py-1.5" style={{ background: 'var(--glass-fill)' }}>
               <span className="min-w-0 truncate" style={{ color: 'var(--text-dim)' }}>{c.label}</span>
               <span className="shrink-0 font-semibold tabular-nums" style={{ color: c.key === 'news' && c.inMin <= 10 ? `rgb(${AMBER})` : 'var(--text)' }}>in {fmtIn(c.inMin)}</span>
             </div>
@@ -183,7 +183,7 @@ export function CockpitView() {
             { k: 'losses', label: 'Losses', value: t ? `${t.losses}/${t.stopAfter}` : '—', tone: lossesTone, title: 'Losses today against your stop after N losses' },
             { k: 'r', label: 'R today', value: t && t.trades ? signed(t.r, 2) : '—', tone: t && t.r < 0 ? LOSS : t && t.r > 0 ? WIN : null, title: 'Net R today, real accounts' },
           ].map((x) => (
-            <div key={x.k} title={x.title} className="rounded-[12px] border px-2 py-1.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-cockpit-stat={x.k}>
+            <div key={x.k} title={x.title} className="rounded-[calc(14px*var(--rk))] border px-2 py-1.5" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-cockpit-stat={x.k}>
               <div className="text-[9.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{x.label}</div>
               <div className="text-[17px] font-semibold tabular-nums" style={{ color: x.tone ? `rgb(${x.tone})` : 'var(--text)' }}>{x.value}</div>
             </div>
@@ -194,7 +194,7 @@ export function CockpitView() {
         <AnimatePresence initial={false}>
           {(s?.nudges ?? []).map((n) => (
             <motion.p key={n.key} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={spring}
-              className="rounded-[10px] border px-2.5 py-1.5 leading-snug" data-nudge={n.kind} data-level={n.level}
+              className="rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 leading-snug" data-nudge={n.kind} data-level={n.level}
               style={{ borderColor: `rgb(${TONE[n.level]} / 0.45)`, background: `rgb(${TONE[n.level]} / 0.07)`, color: n.level === 'note' ? 'var(--text-dim)' : 'var(--text)' }}>
               {n.text}
             </motion.p>
@@ -212,7 +212,7 @@ export function CockpitView() {
               <div className="space-y-1.5">
                 {s.plans.map((p) => (
                   <motion.button key={p.k} type="button" onClick={() => pick(p.k)} whileTap={press} whileHover={{ y: -1 }} transition={springSoft} data-cockpit-plan={p.k}
-                    className="block w-full rounded-[12px] border px-2.5 py-2 text-left" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}
+                    className="block w-full rounded-[calc(14px*var(--rk))] border px-2.5 py-2 text-left" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}
                     title={`New trade on Scenario ${p.k.toUpperCase()}, on ${account}, in the main window`}>
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="font-semibold">Scenario {p.k.toUpperCase()} <span className="text-[10.5px] font-medium" style={{ color: 'rgb(var(--accent))' }}>trade on {account} ▸</span></span>
@@ -223,10 +223,10 @@ export function CockpitView() {
                   </motion.button>
                 ))}
               </div>
-              {s.scenarioC && <p className="mt-1.5 rounded-[10px] border border-dashed px-2.5 py-1.5 leading-snug" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}><b style={{ color: 'var(--text)' }}>C</b> — {s.scenarioC}</p>}
+              {s.scenarioC && <p className="mt-1.5 rounded-[calc(10px*var(--rk))] border border-dashed px-2.5 py-1.5 leading-snug" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}><b style={{ color: 'var(--text)' }}>C</b> — {s.scenarioC}</p>}
             </>
           ) : (
-            <button type="button" onClick={() => openInMain('checkin:chart')} className="w-full rounded-[12px] border border-dashed px-3 py-3 text-center" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }} data-cockpit-no-plan>
+            <button type="button" onClick={() => openInMain('checkin:chart')} className="w-full rounded-[calc(14px*var(--rk))] border border-dashed px-3 py-3 text-center" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }} data-cockpit-no-plan>
               No plan for today — plan the session ▸
             </button>
           )}

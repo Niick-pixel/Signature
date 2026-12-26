@@ -105,14 +105,14 @@ export function TodayPanel() {
       {folded ? (
         <motion.button key="tab" type="button" onClick={() => fold(false)} data-today="folded"
           initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: exitQuick }} transition={springSoft}
-          className="lg-card fixed right-0 top-1/3 z-[40] rounded-l-[12px] rounded-r-none px-1.5 py-3 text-[11px] font-medium [writing-mode:vertical-rl]"
+          className="lg-card fixed right-0 top-1/3 z-[40] rounded-l-[calc(14px*var(--rk))] rounded-r-none px-1.5 py-3 text-[11px] font-medium [writing-mode:vertical-rl]"
           style={{ color: 'rgb(var(--accent))' }}>
           Today
         </motion.button>
       ) : (
         <motion.aside key="panel" data-today="open"
           initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12, transition: exitQuick }} transition={springSoft}
-          className="fixed bottom-4 right-4 top-[3.4rem] z-[40] flex w-[19rem] flex-col overflow-hidden rounded-[calc(22px*var(--rk))] lg-card">
+          className="fixed bottom-4 right-4 top-[3.4rem] z-[40] flex w-[19rem] flex-col overflow-hidden rounded-[calc(24px*var(--rk))] lg-card">
           <div className="flex items-center justify-between px-4 pb-1 pt-3.5">
             <h2 className="text-[13px] font-semibold tracking-tight">Today</h2>
             <CloseX kind="minimize" onClick={() => fold(true)} label="Fold to the edge" />

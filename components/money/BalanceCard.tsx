@@ -252,7 +252,7 @@ export function BalanceCard({ balance, account, events }: BalanceCardProps) {
         </div>
 
         {error && (
-          <p className="mt-4 rounded-[calc(12px*var(--rk))] p-2.5 text-[12px]"
+          <p className="mt-4 rounded-[calc(14px*var(--rk))] p-2.5 text-[12px]"
             style={{ color: 'rgb(var(--outcome-loss))', background: 'rgb(var(--outcome-loss) / 0.10)' }}>
             {error}
           </p>

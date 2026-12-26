@@ -98,6 +98,8 @@ export function kitRole(el: HTMLElement): Role | null {
     ? { options: { depth: 22, bezel: 14, blur: 14 }, classes: ['lg-sheet', 'lg-read', 'lg-menu'] }
     : { options: { depth: 46, bezel: 38, blur: 18 }, classes: ['lg-sheet', 'lg-read'] };
   if (el.matches('[data-welcome-pane], [data-payout-pane]')) return { options: { depth: 46, bezel: 38, blur: 18 }, classes: ['lg-sheet', 'lg-pane'] };
+  // The welcome's moving lens: clear, so the letters under it are read through it, bent only at its edge.
+  if (el.matches('[data-welcome-lens]')) { const edge = Math.min(30, Math.round(el.offsetHeight * 0.105)); return { options: { blur: 0, bezel: edge, depth: edge, zoom: 0.05, fringe: 0.05 }, classes: ['lg-pane'] }; }
   // The one tinted piece on its screen.
   if (el.matches('[data-new-trade].bar-ctl, [data-welcome-trade], [data-payout-close]')) return { options: {}, classes: ['lg-tint'] };
   if (el.matches('[data-lg-sel]')) return { options: { blur: 0, bezel: 15, depth: 14, zoom: 0.12, fringe: 0.07 }, classes: [] };

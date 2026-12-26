@@ -28,7 +28,7 @@ export function VerdictChip({ v, title }: { v: Verdict | null | undefined; title
 /** A glass card with a heading — sections A–D, always open. */
 export function Card({ title, help, right, children, data }: { title: string; help?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; data?: string }) {
   return (
-    <section className="glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4" data-card={data ?? ''}>
+    <section className="glass lg-card rounded-[calc(18px*var(--rk))] px-5 py-4" data-card={data ?? ''}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}{help && <Help>{help}</Help>}</h2>
         {right}
@@ -47,10 +47,10 @@ export function Thumbs({ ids, thumbs, max = 8 }: { ids: readonly string[]; thumb
   return (
     <div className="flex flex-wrap gap-1.5" data-thumbs>
       {list.map((t) => (
-        <Link key={t.id} href={`/trade/${t.id}`} className="group relative block h-[46px] w-[72px] overflow-hidden rounded-[8px] border" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} title={`${t.day} · ${sR(t.r)}`}>
+        <Link key={t.id} href={`/trade/${t.id}`} className="group relative block h-[46px] w-[72px] overflow-hidden rounded-[calc(10px*var(--rk))] border" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} title={`${t.day} · ${sR(t.r)}`}>
           {t.shot ? <ShotImg src={`/api/screenshots/${t.shot}?w=240`} />
             : <span className="grid size-full place-items-center text-[9.5px]" style={{ color: 'var(--text-faint)' }}>no chart</span>}
-          <span className="absolute bottom-0 right-0 rounded-tl-[6px] px-1 text-[9px] font-semibold tabular-nums" style={{ background: 'var(--bg-raised)', color: (t.r ?? 0) > 0.1 ? 'rgb(var(--outcome-win))' : (t.r ?? 0) < -0.1 ? 'rgb(var(--outcome-loss))' : 'var(--text-dim)' }}>{sR(t.r, 1)}</span>
+          <span className="absolute bottom-0 right-0 rounded-tl-[calc(6px*var(--rk))] px-1 text-[9px] font-semibold tabular-nums" style={{ background: 'var(--bg-raised)', color: (t.r ?? 0) > 0.1 ? 'rgb(var(--outcome-win))' : (t.r ?? 0) < -0.1 ? 'rgb(var(--outcome-loss))' : 'var(--text-dim)' }}>{sR(t.r, 1)}</span>
         </Link>
       ))}
     </div>

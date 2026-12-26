@@ -33,7 +33,7 @@ export function AlsoOn({ own, picked, onChange }: { own: { account: string; acco
   const on = new Set(picked.map(accountId));
   return (
     <div role="group" aria-label="Also taken on" data-also-on title="The same trade on more than one account: it counts once, and each account gets its own money."
-      className="glass flex flex-wrap items-center gap-0.5 rounded-[18px] p-0.5 text-[11.5px]">
+      className="glass flex flex-wrap items-center gap-0.5 rounded-[calc(18px*var(--rk))] p-0.5 text-[11.5px]">
       <span className="pl-2.5 pr-1" style={{ color: 'var(--text-faint)' }}>{unnamed(own, options) ? 'Taken on' : 'Also on'}</span>
       {others.map((o) => {
         const id = accountId(o); const active = on.has(id);

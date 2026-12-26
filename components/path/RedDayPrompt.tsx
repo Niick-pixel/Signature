@@ -53,7 +53,7 @@ export function RedDayPrompt() {
       {pending && (
         <motion.div data-red-day-prompt
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10, transition: exitQuick }} transition={springSoft}
-          className="glass fixed bottom-6 left-1/2 z-[45] flex w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-[calc(20px*var(--rk))] px-5 py-3.5"
+          className="glass fixed bottom-6 left-1/2 z-[45] flex w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-[calc(18px*var(--rk))] px-5 py-3.5"
           style={{ background: 'color-mix(in srgb, var(--bg-raised) 96%, transparent)', borderColor: 'rgb(var(--outcome-loss) / 0.35)', boxShadow: 'var(--shadow-panel), 0 0 26px -12px rgb(var(--outcome-loss) / 0.6)' }}>
           <div className="min-w-0 text-[13px] leading-snug">
             <b>You had a red day on {when}.</b> Write the page.

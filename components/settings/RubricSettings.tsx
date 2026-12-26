@@ -58,7 +58,7 @@ export function RubricSettings({ Section }: { Section: SectionComp }) {
   const card = (id: string | null, name: string, about: string, buttons?: React.ReactNode) => {
     const on = data?.active === id;
     return (
-      <div key={id ?? 'signature'} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[calc(16px*var(--rk))] border px-3.5 py-3" data-rubric-card={id ?? 'signature'} data-active={on || undefined}
+      <div key={id ?? 'signature'} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[calc(18px*var(--rk))] border px-3.5 py-3" data-rubric-card={id ?? 'signature'} data-active={on || undefined}
         style={{ borderColor: on ? 'rgb(var(--accent) / 0.55)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.06)' : 'var(--glass-fill)' }}>
         <motion.button type="button" role="radio" aria-checked={on} whileTap={press} transition={spring} onClick={() => { if (!on) void send('/api/rubrics', 'PUT', { active: id }); }}
           className="flex min-w-0 flex-1 basis-[15rem] items-center gap-3 text-left" title="New trade opens with this one">
@@ -100,13 +100,13 @@ export function RubricSettings({ Section }: { Section: SectionComp }) {
           {ALL_STARTERS.map((s) => (
             <motion.button key={s.id} type="button" whileTap={press} transition={spring} data-starter={s.id}
               onClick={() => setEditing({ id: null, name: s.id === 'blank' ? '' : s.name, description: '', definition: s.definition })}
-              className="rounded-[calc(16px*var(--rk))] border px-3.5 py-3 text-left" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
+              className="rounded-[calc(18px*var(--rk))] border px-3.5 py-3 text-left" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
               <span className="block text-[12.5px] font-semibold">{s.name}</span>
               <span className="mt-0.5 block text-[11px] leading-snug" style={faint}>{s.about}</span>
             </motion.button>
           ))}
           <motion.button type="button" whileTap={press} transition={spring} onClick={() => file.current?.click()} data-rubric-open-file
-            className="rounded-[calc(16px*var(--rk))] border border-dashed px-3.5 py-3 text-left" style={{ borderColor: 'rgb(var(--accent) / 0.45)' }}>
+            className="rounded-[calc(18px*var(--rk))] border border-dashed px-3.5 py-3 text-left" style={{ borderColor: 'rgb(var(--accent) / 0.45)' }}>
             <span className="block text-[12.5px] font-semibold" style={{ color: 'rgb(var(--accent))' }}>Open a rubric file</span>
             <span className="mt-0.5 block text-[11px] leading-snug" style={faint}>One another trader shared with you.</span>
           </motion.button>

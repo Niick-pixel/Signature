@@ -185,7 +185,7 @@ const sR = (v: number | null) => (v == null ? '—' : `${signed(v, 2)}R`);
 /** Shown at the moment the outcome fields open: what setups like this one did. Kept, so the engine can score it later. */
 export function SimilarCard({ s, loading }: { s: SimilarResult | null; loading: boolean }) {
   return (
-    <div className="rounded-[calc(16px*var(--rk))] border px-4 py-3 text-[12.5px]" data-similar
+    <div className="rounded-[calc(18px*var(--rk))] border px-4 py-3 text-[12.5px]" data-similar
       style={{ borderColor: 'rgb(var(--accent) / 0.3)', background: 'rgb(var(--accent) / 0.05)' }}>
       <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'rgb(var(--accent))' }}>
         Similar past setups

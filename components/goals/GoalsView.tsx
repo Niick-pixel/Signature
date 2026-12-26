@@ -73,7 +73,7 @@ export function GoalsView({ inWindow = false }: { inWindow?: boolean } = {}) {
         inline={header} />}
 
       {rows && !live.length && (
-        <div className="glass lg-card rounded-[calc(20px*var(--rk))] px-6 py-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }}>
+        <div className="glass lg-card rounded-[calc(18px*var(--rk))] px-6 py-10 text-center text-[13px]" style={{ color: 'var(--text-dim)' }}>
           No goals yet. Pick one habit you keep breaking — one is plenty to start.
         </div>
       )}
@@ -108,7 +108,7 @@ export function GoalsView({ inWindow = false }: { inWindow?: boolean } = {}) {
         </div>
       )}
 
-      <Overlay open={adding} onClose={() => setAdding(false)} className="w-[34rem] max-w-full max-h-[90vh] overflow-y-auto rounded-[calc(22px*var(--rk))] p-6" surface="var(--bg-raised)">
+      <Overlay open={adding} onClose={() => setAdding(false)} className="w-[34rem] max-w-full max-h-[90vh] overflow-y-auto rounded-[calc(24px*var(--rk))] p-6" surface="var(--bg-raised)">
         <AddGoal onClose={() => setAdding(false)} onAdded={() => { setAdding(false); load(); }} />
       </Overlay>
     </div>
@@ -130,7 +130,7 @@ function GoalCard({ row, week, checkin, past, onArchive, onDelete, onCheckin }: 
   const ended = g.end_day && g.end_day < localDay();
 
   return (
-    <div className="glass lg-card rounded-[calc(20px*var(--rk))] px-5 py-4" data-goal-card={g.kind}>
+    <div className="glass lg-card rounded-[calc(18px*var(--rk))] px-5 py-4" data-goal-card={g.kind}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold tracking-tight">{g.title}</h2>
@@ -238,7 +238,7 @@ function AddGoal({ onClose, onAdded }: { onClose: () => void; onAdded: () => voi
         <div className="grid grid-cols-2 gap-2">
           {GOAL_KINDS.map((k) => (
             <button key={k.kind} type="button" onClick={() => pick(k.kind)} data-goal-kind={k.kind}
-              className="rounded-[calc(12px*var(--rk))] px-3 py-2 text-left"
+              className="rounded-[calc(14px*var(--rk))] px-3 py-2 text-left"
               style={kind === k.kind ? { background: 'rgb(var(--accent) / 0.16)', border: '1px solid rgb(var(--accent) / 0.55)', color: 'var(--text)' } : { background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
               <div className="text-[12.5px] font-semibold">{k.label}</div>
               <div className="text-[10.5px] opacity-75">{k.hint}</div>

@@ -43,7 +43,7 @@ export function RubricEditor({ target, onClose, onSaved }: { target: EditorTarge
   const leave = useCallback(() => { setLeaving(false); setDirty(false); onClose(); }, [onClose]);
   const ask = useCallback(() => { if (dirty) setLeaving(true); else leave(); }, [dirty, leave]);
   return (
-    <Overlay open={target != null} onClose={ask} className="flex h-[min(54rem,calc(100dvh-2rem))] w-[min(84rem,calc(100vw-2rem))] flex-col rounded-[calc(26px*var(--rk))] p-5">
+    <Overlay open={target != null} onClose={ask} className="flex h-[min(54rem,calc(100dvh-2rem))] w-[min(84rem,calc(100vw-2rem))] flex-col rounded-[calc(24px*var(--rk))] p-5">
       {shown && <Editor key={shown.n} target={shown.target} onDirty={setDirty} leaving={leaving} onStay={() => setLeaving(false)} onAsk={ask} onLeave={leave}
         onSaved={(r) => { setLeaving(false); setDirty(false); onSaved(r); }} />}
     </Overlay>
@@ -117,7 +117,7 @@ function Editor({ target, onDirty, leaving, onStay, onAsk, onLeave, onSaved }: {
             return (
               <div key={s.id} className="group relative">
                 <button type="button" onClick={() => setAt(s.id)} aria-current={on ? 'step' : undefined} data-editor-step={i + 1}
-                  className="flex w-full items-start gap-2.5 rounded-[calc(12px*var(--rk))] px-2 py-2 pr-14 text-left transition-colors" style={on ? { background: 'rgb(var(--accent) / 0.1)' } : undefined}>
+                  className="flex w-full items-start gap-2.5 rounded-[calc(14px*var(--rk))] px-2 py-2 pr-14 text-left transition-colors" style={on ? { background: 'rgb(var(--accent) / 0.1)' } : undefined}>
                   <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full text-[10.5px] font-semibold tabular-nums"
                     style={on ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }}>{i + 1}</span>
                   <span className="min-w-0 flex-1">
@@ -138,12 +138,12 @@ function Editor({ target, onDirty, leaving, onStay, onAsk, onLeave, onSaved }: {
             <div className="flex gap-1.5 px-1 pt-2">
               {(['score', 'gate', 'fact'] as const).map((k) => (
                 <button key={k} type="button" onClick={() => add(k)} title={KIND[k].about} data-add-step={k}
-                  className="flex-1 rounded-[calc(12px*var(--rk))] border border-dashed px-1 py-1.5 text-[11.5px] font-medium" style={{ borderColor: 'rgb(var(--accent) / 0.45)', color: 'rgb(var(--accent))' }}>+ {KIND[k].name}</button>
+                  className="flex-1 rounded-[calc(14px*var(--rk))] border border-dashed px-1 py-1.5 text-[11.5px] font-medium" style={{ borderColor: 'rgb(var(--accent) / 0.45)', color: 'rgb(var(--accent))' }}>+ {KIND[k].name}</button>
               ))}
             </div>
           ) : <p className="px-2 pt-2 text-[11px]" style={faint}>{MAX_STEPS} steps is the most. A decision has a clock.</p>}
           <button type="button" onClick={() => setAt('grading')} aria-current={at === 'grading' ? 'step' : undefined} data-editor-grading
-            className="mt-2 block w-full rounded-[calc(12px*var(--rk))] px-3 py-2 text-left" style={at === 'grading' ? { background: 'rgb(var(--accent) / 0.1)' } : undefined}>
+            className="mt-2 block w-full rounded-[calc(14px*var(--rk))] px-3 py-2 text-left" style={at === 'grading' ? { background: 'rgb(var(--accent) / 0.1)' } : undefined}>
             <span className="block text-[12.5px] font-medium">Letters and planned R</span>
             <span className="block text-[10.5px]" style={faint}>A+ {def.bands.aplus}% · A {def.bands.a}% · B {def.bands.b}%{def.minR ? ` · ${def.minR}R or more` : ''}</span>
           </button>

@@ -145,13 +145,13 @@ export function DeleteTradeDialog({ trade, open, onClose, onDone, mode = 'trash'
                     : 'It moves to the Trash, where it can still be restored. Deleting a trade does not delete what happened.'}
                 </p>
                 {purge && trade.deleted_reason && (
-                  <p className="mt-3 rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12px]"
+                  <p className="mt-3 rounded-[calc(14px*var(--rk))] px-3 py-2 text-[12px]"
                     style={{ background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
                     You deleted it because: <em>{trade.deleted_reason}</em>
                   </p>
                 )}
                 {loss && !purge && (
-                  <p data-loss-warning className="mt-3 rounded-[calc(12px*var(--rk))] px-3 py-2 text-[12px] font-medium leading-snug"
+                  <p data-loss-warning className="mt-3 rounded-[calc(14px*var(--rk))] px-3 py-2 text-[12px] font-medium leading-snug"
                     style={{ color: 'rgb(var(--amber))', background: 'rgb(var(--amber) / 0.10)' }}>
                     This one lost. A loss you delete is a loss you repeat — the journal needs it more than any win.
                   </p>
@@ -180,7 +180,7 @@ export function DeleteTradeDialog({ trade, open, onClose, onDone, mode = 'trash'
                           background: on ? 'rgb(var(--outcome-loss) / 0.08)' : 'var(--glass-fill)',
                         }}
                         transition={spring}
-                        className="flex w-full items-center gap-2.5 rounded-[calc(12px*var(--rk))] border px-3 py-2 text-left text-[12.5px]">
+                        className="flex w-full items-center gap-2.5 rounded-[calc(14px*var(--rk))] border px-3 py-2 text-left text-[12.5px]">
                         <span className="grid size-[13px] shrink-0 place-items-center rounded-full border"
                           style={{ borderColor: on ? 'rgb(var(--outcome-loss))' : 'var(--glass-stroke)' }}>
                           <motion.span className="size-[6px] rounded-full" style={{ background: 'rgb(var(--outcome-loss))' }}
@@ -200,7 +200,7 @@ export function DeleteTradeDialog({ trade, open, onClose, onDone, mode = 'trash'
                     onChange={(e) => setNote(e.target.value)}
                     rows={3}
                     placeholder="What is actually wrong with this entry?"
-                    className="w-full resize-none rounded-[calc(12px*var(--rk))] border px-3 py-2 text-[13px] outline-none"
+                    className="w-full resize-none rounded-[calc(14px*var(--rk))] border px-3 py-2 text-[13px] outline-none"
                     style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }}
                   />
                   <span className="mt-1 block text-right text-[10.5px] tabular-nums"
@@ -238,7 +238,7 @@ export function DeleteTradeDialog({ trade, open, onClose, onDone, mode = 'trash'
                   aria-label={`Type ${word} to confirm`}
                   autoComplete="off"
                   spellCheck={false}
-                  className="mt-3 w-full rounded-[calc(12px*var(--rk))] border px-3 py-2 text-[14px] tracking-[0.12em] outline-none"
+                  className="mt-3 w-full rounded-[calc(14px*var(--rk))] border px-3 py-2 text-[14px] tracking-[0.12em] outline-none"
                   style={{
                     borderColor: typedOk ? 'rgb(var(--outcome-loss) / 0.6)' : 'var(--glass-stroke)',
                     background: 'var(--glass-fill)', color: 'var(--text)',

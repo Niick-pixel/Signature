@@ -97,7 +97,7 @@ export function Shortcuts() {
 
 export function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="inline-grid min-w-[1.6rem] place-items-center rounded-[calc(7px*var(--rk))] border px-1.5 py-0.5
+    <kbd className="inline-grid min-w-[1.6rem] place-items-center rounded-[calc(6px*var(--rk))] border px-1.5 py-0.5
       font-sans text-[11px] font-medium"
       style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)', color: 'var(--text)',
         boxShadow: '0 1px 0 var(--glass-stroke)' }}>

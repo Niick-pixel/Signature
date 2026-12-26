@@ -50,7 +50,7 @@ export function WhatsNew() {
   const close = () => { write(WHATS_NEW_KEY, note.line); setOpen(false); };
 
   return (
-    <Overlay open={open} onClose={close} className="w-[min(34rem,calc(100vw-2rem))] max-h-[min(40rem,calc(100vh-3rem))] overflow-y-auto rounded-[22px] p-6">
+    <Overlay open={open} onClose={close} className="w-[min(34rem,calc(100vw-2rem))] max-h-[min(40rem,calc(100vh-3rem))] overflow-y-auto rounded-[calc(24px*var(--rk))] p-6">
       <div data-whats-new={note.line} aria-label={`What's new in ${note.line}`}>
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'rgb(var(--accent))' }}>What&rsquo;s new · {note.line}</p>
         <h2 className="mt-1 text-[22px] font-semibold tracking-tight">{note.title}</h2>
@@ -67,7 +67,7 @@ export function WhatsNew() {
           ))}
         </ul>
         {note.notYet?.length ? (
-          <div className="mt-4 rounded-[12px] px-3 py-2.5 text-[12px] leading-relaxed" style={{ background: 'var(--glass-fill)', color: 'var(--text-dim)' }} data-whats-new-not-yet>
+          <div className="mt-4 rounded-[calc(14px*var(--rk))] px-3 py-2.5 text-[12px] leading-relaxed" style={{ background: 'var(--glass-fill)', color: 'var(--text-dim)' }} data-whats-new-not-yet>
             <span className="font-semibold" style={{ color: 'var(--text)' }}>Not yet: </span>{note.notYet.join(' ')}
           </div>
         ) : null}

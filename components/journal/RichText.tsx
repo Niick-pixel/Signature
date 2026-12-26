@@ -215,7 +215,7 @@ export function RichText({
 
 function Group({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
-    <div className="flex items-center gap-0.5 rounded-[calc(11px*var(--rk))] p-0.5" role="group" aria-label={label} data-tool-group
+    <div className="flex items-center gap-0.5 rounded-[calc(10px*var(--rk))] p-0.5" role="group" aria-label={label} data-tool-group
       style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
       {children}
     </div>
@@ -244,7 +244,7 @@ function Tool({
       whileTap={press}
       transition={spring}
       aria-pressed={on}
-      className={`grid h-7 place-items-center rounded-[calc(9px*var(--rk))] text-[12px] transition-colors hover:bg-[var(--glass-fill-strong)] ${wide ? 'px-2' : 'w-7'}`}
+      className={`grid h-7 place-items-center rounded-[calc(10px*var(--rk))] text-[12px] transition-colors hover:bg-[var(--glass-fill-strong)] ${wide ? 'px-2' : 'w-7'}`}
       style={{
         color: on ? 'rgb(var(--accent))' : 'var(--text-dim)',
         background: on ? 'rgb(var(--accent) / 0.14)' : swatch ? 'rgb(var(--amber) / 0.22)' : undefined,

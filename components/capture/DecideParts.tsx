@@ -142,7 +142,7 @@ export function RubricRow({ row, value, focused, late, onFocus, onPick, flash = 
   const tone = (v: 0 | 1 | 2) => (v === 2 ? 'rgb(var(--grade-a))' : v === 1 ? 'rgb(var(--grade-b))' : 'rgb(var(--grade-f))');
   return (
     <div data-row={row.key} data-focused={focused || undefined} data-score={value ?? ''}
-      className={`rounded-[calc(16px*var(--rk))] border p-2.5 transition-colors ${flash ? 'need-flash' : ''}`}
+      className={`rounded-[calc(18px*var(--rk))] border p-2.5 transition-colors ${flash ? 'need-flash' : ''}`}
       style={{ borderColor: focused ? 'rgb(var(--accent) / 0.6)' : 'var(--glass-stroke)', background: 'var(--glass-fill)', boxShadow: focused ? '0 0 0 1px rgb(var(--accent) / 0.25)' : undefined }}>
       <div className="mb-1.5 flex cursor-pointer items-center justify-between px-1" onClick={onFocus} title="Focus this row for the 0 / 1 / 2 keys">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: focused || required ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
@@ -152,12 +152,12 @@ export function RubricRow({ row, value, focused, late, onFocus, onPick, flash = 
         </span>
         <span className="text-[10px]" style={faint}>{late ? 'scored after the clock' : focused ? 'press 2 · 1 · 0' : note ?? ''}</span>
       </div>
-      <div className={`grid grid-cols-3 gap-2 rounded-[calc(12px*var(--rk))] ${required ? 'need-glow' : ''}`}>
+      <div className={`grid grid-cols-3 gap-2 rounded-[calc(14px*var(--rk))] ${required ? 'need-glow' : ''}`}>
         {([2, 1, 0] as const).map((v) => {
           const on = value === v;
           return (
             <button key={v} type="button" onClick={() => onPick(v)} aria-pressed={on} data-pick={v} disabled={readOnly && !on}
-              className="flex h-full min-h-[4.25rem] flex-col justify-start rounded-[calc(12px*var(--rk))] border px-3 py-2 text-left transition-colors"
+              className="flex h-full min-h-[4.25rem] flex-col justify-start rounded-[calc(14px*var(--rk))] border px-3 py-2 text-left transition-colors"
               style={{ borderColor: on ? tone(v) : 'var(--glass-stroke)', background: on ? `color-mix(in srgb, ${tone(v)} 14%, transparent)` : 'transparent' }}>
               <span className="block text-[15px] font-semibold tabular-nums" style={{ color: on ? tone(v) : 'var(--text-dim)' }}>{v}</span>
               <span className="block mt-0.5 text-[11.5px] leading-snug" style={{ color: on ? 'var(--text)' : 'var(--text-faint)' }}>{row.defs[v]}</span>
@@ -230,7 +230,7 @@ export function CloseDialog({ open, title, body, actions, onCancel }: {
           className="fixed inset-0 z-[90] grid place-items-center p-4" style={{ background: 'rgb(0 0 0 / 0.28)' }}
           onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }} data-no-drag>
           <motion.div role="alertdialog" aria-label={title} data-close-dialog initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}
-            className="w-full max-w-[26rem] rounded-[calc(22px*var(--rk))] border p-5"
+            className="w-full max-w-[26rem] rounded-[calc(24px*var(--rk))] border p-5"
             style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
             <h2 className="text-[16px] font-semibold">{title}</h2>
             <p className="mt-1.5 text-[12.5px] leading-relaxed" style={{ color: 'var(--text-dim)' }}>{body}</p>
@@ -276,7 +276,7 @@ export function TradeCharts({ tradeId }: { tradeId: string }) {
       {saved.length > 0 && (
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {saved.map((s) => (
-            <a key={s.id} href={`/api/screenshots/${s.path}`} target="_blank" rel="noreferrer" className="relative block overflow-hidden rounded-[calc(12px*var(--rk))] border"
+            <a key={s.id} href={`/api/screenshots/${s.path}`} target="_blank" rel="noreferrer" className="relative block overflow-hidden rounded-[calc(14px*var(--rk))] border"
               style={{ borderColor: 'var(--glass-stroke)' }} title={`${s.slot} — open full size`}>
               <img src={`/api/screenshots/${s.path}?w=480`} alt={`${s.slot} chart`} className="aspect-[16/10] w-full object-cover" />
               <span className="absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10.5px]" style={{ background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }}>{s.slot}</span>

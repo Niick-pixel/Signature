@@ -86,11 +86,11 @@ export function ShotGallery({ tradeId, editable = true, onOpen, title = 'Trade' 
               src={url(shot.path)}
               alt={shot.slot}
               onClick={() => (onOpen ? onOpen(i) : setOpen(i))}
-              className="size-24 cursor-zoom-in rounded-[calc(12px*var(--rk))] object-cover"
+              className="size-24 cursor-zoom-in rounded-[calc(14px*var(--rk))] object-cover"
               style={{ background: 'var(--letterbox)', border: '1px solid var(--glass-stroke)' }}
             />
             <span
-              className="pointer-events-none absolute inset-x-1 bottom-1 truncate rounded-[calc(7px*var(--rk))] px-1.5 py-0.5 text-center text-[9px]"
+              className="pointer-events-none absolute inset-x-1 bottom-1 truncate rounded-[calc(6px*var(--rk))] px-1.5 py-0.5 text-center text-[9px]"
               style={{ background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }}
             >
               {shot.slot}
@@ -111,20 +111,20 @@ export function ShotGallery({ tradeId, editable = true, onOpen, title = 'Trade' 
                   style={{ background: 'var(--bg-raised)', border: '1px solid var(--glass-stroke)', color: 'var(--text-dim)', opacity: menu === shot.id ? 1 : undefined }}>⋯</button>
                 {menu === shot.id && (
                   <div onClick={(e) => e.stopPropagation()} data-shot-menu-panel
-                    className="absolute right-0 top-7 z-20 w-40 rounded-[12px] border p-1.5 text-[11.5px] shadow-lg"
+                    className="absolute right-0 top-7 z-20 w-40 rounded-[calc(14px*var(--rk))] border p-1.5 text-[11.5px] shadow-lg"
                     style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}>
-                    <label className="flex items-center justify-between gap-2 rounded-[8px] px-2 py-1.5" style={{ color: 'var(--text-dim)' }}>
+                    <label className="flex items-center justify-between gap-2 rounded-[calc(10px*var(--rk))] px-2 py-1.5" style={{ color: 'var(--text-dim)' }}>
                       Label
                       <Choice value={shot.slot} onChange={(e) => { relabel(shot.id, e.target.value as ShotSlot); setMenu(null); }}
-                        className="rounded-[6px] px-1 py-0.5 text-[11px]" style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)', color: 'var(--text)' }}>
+                        className="rounded-[calc(6px*var(--rk))] px-1 py-0.5 text-[11px]" style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)', color: 'var(--text)' }}>
                         {SHOT_SLOTS.map((sl) => <option key={sl} value={sl}>{sl}</option>)}
                       </Choice>
                     </label>
                     <button type="button" onClick={() => { setMenu(null); setDrawing(shot); }} data-draw-shot
-                      className="block w-full rounded-[8px] px-2 py-1.5 text-left hover:bg-[var(--glass-fill)]">Draw on it</button>
+                      className="block w-full rounded-[calc(10px*var(--rk))] px-2 py-1.5 text-left hover:bg-[var(--glass-fill)]">Draw on it</button>
                     {shots.length > 1 && (
                       <button type="button" onClick={() => { setMenu(null); remove(shot.id); }} disabled={busy}
-                        className="block w-full rounded-[8px] px-2 py-1.5 text-left hover:bg-[var(--glass-fill)]" style={{ color: 'rgb(var(--outcome-loss))' }}>Remove</button>
+                        className="block w-full rounded-[calc(10px*var(--rk))] px-2 py-1.5 text-left hover:bg-[var(--glass-fill)]" style={{ color: 'rgb(var(--outcome-loss))' }}>Remove</button>
                     )}
                   </div>
                 )}
@@ -135,7 +135,7 @@ export function ShotGallery({ tradeId, editable = true, onOpen, title = 'Trade' 
 
         {editable && (
           <label
-            className="grid size-24 cursor-pointer place-items-center rounded-[calc(12px*var(--rk))] text-center text-[10px] leading-tight"
+            className="grid size-24 cursor-pointer place-items-center rounded-[calc(14px*var(--rk))] text-center text-[10px] leading-tight"
             style={{
               border: '1px dashed var(--glass-stroke)',
               background: 'var(--glass-fill)',

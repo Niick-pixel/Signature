@@ -115,13 +115,13 @@ export function TradeGallery({ trade, index, onIndex, onClose, onTrade, prevLabe
 
             {onTrade && prevLabel != null && (
               <button type="button" aria-label="Previous trade" onClick={(e) => { e.stopPropagation(); onIndex(0); onTrade(-1); }} data-gallery-prev-trade
-                className="glass absolute left-3 top-1/2 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[18px] px-2.5 py-3 text-[20px] leading-none sm:left-5" style={{ color: 'var(--text)' }}>
+                className="glass absolute left-3 top-1/2 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[calc(18px*var(--rk))] px-2.5 py-3 text-[20px] leading-none sm:left-5" style={{ color: 'var(--text)' }}>
                 ‹<span className="hidden max-w-[5rem] text-[9.5px] leading-tight sm:block" style={{ color: 'var(--text-faint)' }}>{prevLabel}</span>
               </button>
             )}
             {onTrade && nextLabel != null && (
               <button type="button" aria-label="Next trade" onClick={(e) => { e.stopPropagation(); onIndex(0); onTrade(1); }} data-gallery-next-trade
-                className="glass absolute right-3 top-1/2 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[18px] px-2.5 py-3 text-[20px] leading-none sm:right-5" style={{ color: 'var(--text)' }}>
+                className="glass absolute right-3 top-1/2 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-[calc(18px*var(--rk))] px-2.5 py-3 text-[20px] leading-none sm:right-5" style={{ color: 'var(--text)' }}>
                 ›<span className="hidden max-w-[5rem] text-[9.5px] leading-tight sm:block" style={{ color: 'var(--text-faint)' }}>{nextLabel}</span>
               </button>
             )}
@@ -146,7 +146,7 @@ export function TradeGallery({ trade, index, onIndex, onClose, onTrade, prevLabe
               <div className="flex max-w-[94vw] gap-1.5 overflow-x-auto px-2" data-gallery-strip>
                 {shots.map((s, i) => (
                   <button key={s.path} type="button" onClick={() => onIndex(i)} aria-label={`${s.label} chart`}
-                    className="h-11 w-16 shrink-0 overflow-hidden rounded-[8px] transition-opacity"
+                    className="h-11 w-16 shrink-0 overflow-hidden rounded-[calc(10px*var(--rk))] transition-opacity"
                     style={{ outline: i === index ? '2px solid rgb(var(--accent))' : '1px solid rgba(255,255,255,0.15)', opacity: i === index ? 1 : 0.55 }}>
                     <img src={url(s.path, 160)} alt="" className="size-full object-cover" draggable={false} />
                   </button>

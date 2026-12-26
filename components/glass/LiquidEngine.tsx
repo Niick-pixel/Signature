@@ -38,7 +38,7 @@ const TARGETS = '.bar-ctl, [data-liquid]';
 /** A control on a shared strip (GlassStrip) lies flat on the strip's glass: glass never sits on glass. */
 const onStrip = (el: HTMLElement) => el.matches(".bar-ctl:not([data-bar='primary'])") && !!el.closest('[data-strip]');
 /** What fills the screen. */
-const COVERS = '[data-daily-welcome], [data-payout-moment]';
+const COVERS = '[data-daily-welcome], [data-welcome-intro], [data-payout-moment]';
 /** What lies over most of it on a solid ground: an open trade, unless its whiteboard is put away. */
 const COVERS_MOST = '[data-trade-window]:not([data-board-layer][data-hidden] *)';
 /** The daily welcome and the payout fill the screen: their pane and their one button are the glass there. */

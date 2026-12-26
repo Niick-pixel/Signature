@@ -113,7 +113,7 @@ export function ShotSlots({ files, onChange, grow = false, box, only, saved }: {
           {shown ? (
             <motion.div key={shownSlot} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96, transition: exitQuick }} transition={springBouncy} className={box ? 'absolute inset-0 p-3' : 'relative w-full'}>
-              <img src={shown} alt={`${shownSlot} chart`} className={`${box ? 'h-full' : grow ? 'max-h-[min(60vh,520px)]' : 'max-h-[86px]'} w-full rounded-[calc(12px*var(--rk))] object-contain`} />
+              <img src={shown} alt={`${shownSlot} chart`} className={`${box ? 'h-full' : grow ? 'max-h-[min(60vh,520px)]' : 'max-h-[86px]'} w-full rounded-[calc(14px*var(--rk))] object-contain`} />
               <span className="absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-medium"
                 style={{ background: 'var(--glass-fill-strong)', color: 'var(--text-dim)' }}>{shownSlot}</span>
               {only && shownSlot && (
@@ -159,7 +159,7 @@ export function ShotSlots({ files, onChange, grow = false, box, only, saved }: {
                 transition={spring}
                 animate={{ scale: flash === slot ? 1.05 : 1 }}
                 title={url ? `Show the ${slot} chart` : `Add the ${slot} chart`}
-                className="relative grid h-11 w-full place-items-center overflow-hidden rounded-[calc(12px*var(--rk))] border text-[10.5px]"
+                className="relative grid h-11 w-full place-items-center overflow-hidden rounded-[calc(14px*var(--rk))] border text-[10.5px]"
                 style={{
                   borderStyle: url ? 'solid' : 'dashed',
                   borderColor: on ? 'rgb(var(--accent) / 0.65)' : 'var(--glass-stroke)',

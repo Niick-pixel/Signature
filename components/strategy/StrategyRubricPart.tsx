@@ -41,7 +41,7 @@ export function StrategyRubricPart({ page, edit, name, fromSteps, stepCount, onD
     return (
       <div className="grid gap-3 sm:grid-cols-2" data-strategy-rubric="">
         {ways.map((w) => (
-          <div key={w.id} className="flex flex-col rounded-[calc(16px*var(--rk))] border px-4 py-3.5" style={box} data-rubric-way={w.id}>
+          <div key={w.id} className="flex flex-col rounded-[calc(18px*var(--rk))] border px-4 py-3.5" style={box} data-rubric-way={w.id}>
             <div className="text-[13px] font-semibold">{w.title}</div>
             <p className="mb-3 mt-0.5 text-[11.5px] leading-snug" style={faint}>{w.about}</p>
             <div className="mt-auto">{w.control}</div>
@@ -54,7 +54,7 @@ export function StrategyRubricPart({ page, edit, name, fromSteps, stepCount, onD
   const grade = own ? gradeCustom(own, answers, null) : null;
   return (
     <div className="space-y-4" data-strategy-rubric={r.id}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[calc(16px*var(--rk))] border px-4 py-3.5" style={box}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[calc(18px*var(--rk))] border px-4 py-3.5" style={box}>
         <div className="min-w-0 flex-1 basis-[14rem]">
           <div className="text-[14px] font-semibold">{r.name}</div>
           <p className="text-[11.5px] leading-snug" style={faint}>

@@ -61,7 +61,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     <ConfirmContext.Provider value={ask}>
       {children}
       <Overlay open={asking !== null} onClose={() => answer(false)}
-        className="w-full max-w-[24rem] rounded-[calc(22px*var(--rk))] p-6"
+        className="w-full max-w-[24rem] rounded-[calc(24px*var(--rk))] p-6"
         surface="color-mix(in srgb, var(--bg-raised) 94%, transparent)">
         {asking && (
           <div data-confirm>

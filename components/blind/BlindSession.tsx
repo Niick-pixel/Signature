@@ -27,7 +27,7 @@ export function BlindSession({ items }: { items: BlindItem[] }) {
   };
   if (!cur) {
     return (
-      <div className="glass lg-card rounded-[calc(20px*var(--rk))] p-8 text-center" data-blind-done>
+      <div className="glass lg-card rounded-[calc(18px*var(--rk))] p-8 text-center" data-blind-done>
         <div className="text-[18px] font-semibold">{done ? `${done} graded blind.` : 'Nothing to grade this week.'}</div>
         <p className="mt-1 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>{done ? 'Your blind grades are on Analytics → Engine health and Setup quality.' : 'Mark the entry candle on a few trades (the trade page, “Entry candle”) and they will appear here.'}</p>
         <Link href="/analytics" className="mt-3 inline-block text-[12.5px] underline" style={{ color: 'rgb(var(--accent))' }}>Back to Analytics</Link>
@@ -39,7 +39,7 @@ export function BlindSession({ items }: { items: BlindItem[] }) {
       <div className="flex items-center justify-between text-[12px]" style={{ color: 'var(--text-faint)' }}>
         <span>{i + 1} of {items.length}</span><span>No date, no account, no result — only the setup.</span>
       </div>
-      <div className="relative overflow-hidden rounded-[14px] border" style={{ borderColor: 'var(--glass-stroke)' }}>
+      <div className="relative overflow-hidden rounded-[calc(14px*var(--rk))] border" style={{ borderColor: 'var(--glass-stroke)' }}>
         <img src={`/api/screenshots/${cur.shot}?w=1400`} alt="A past setup, up to its entry" className="block w-full select-none" draggable={false} />
         <div className="absolute inset-y-0 right-0" style={{ left: `${cur.x * 100}%`, background: 'var(--bg-raised)', backdropFilter: 'blur(30px)' }} data-blind-mask />
         <div className="pointer-events-none absolute inset-y-0 w-[2px]" style={{ left: `${cur.x * 100}%`, background: 'rgb(var(--accent))' }} />

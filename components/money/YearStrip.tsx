@@ -21,7 +21,7 @@ export function YearStrip({ year, months, open, today, hrefs, prev, next }: {
   const pnl = traded.length && traded.every((m) => m.pnl != null) ? traded.reduce((a, m) => a + (m.pnl ?? 0), 0) : null;
   const year4 = 'grid size-6 place-items-center rounded-full text-[13px] leading-none transition-colors hover:bg-[var(--glass-fill-strong)]';
   return (
-    <section className="glass lg-card rounded-[calc(22px*var(--rk))] px-5 py-3.5" data-year-strip={year}>
+    <section className="glass lg-card rounded-[calc(24px*var(--rk))] px-5 py-3.5" data-year-strip={year}>
       <div className="mb-2 flex items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <Link href={prev} prefetch={false} scroll={false} aria-label={`The same month in ${year - 1}`} title={String(year - 1)} className={year4} style={{ color: 'var(--text-dim)' }}>‹</Link>
@@ -40,7 +40,7 @@ export function YearStrip({ year, months, open, today, hrefs, prev, next }: {
           return (
             <Link key={m.month} href={hrefs[i]} prefetch={false} scroll={false} data-year-month={m.month} aria-current={on ? 'date' : undefined}
               title={m.taken ? `${NAMES[i]} ${year}: ${m.taken} trade${m.taken === 1 ? '' : 's'} on ${m.tradedDays} day${m.tradedDays === 1 ? '' : 's'}` : `${NAMES[i]} ${year}: nothing traded`}
-              className="min-w-0 rounded-[calc(12px*var(--rk))] px-2 py-1.5 transition-colors hover:bg-[var(--glass-fill-strong)]"
+              className="min-w-0 rounded-[calc(14px*var(--rk))] px-2 py-1.5 transition-colors hover:bg-[var(--glass-fill-strong)]"
               style={on ? { background: 'rgb(var(--accent) / 0.12)', boxShadow: 'inset 0 0 0 1px rgb(var(--accent) / 0.35)' } : undefined}>
               <span className="mb-1 flex items-baseline justify-between gap-1 text-[11px]">
                 <span className="font-semibold" style={{ color: on ? 'var(--text)' : 'var(--text-dim)' }}>{NAMES[i]}</span>

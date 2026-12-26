@@ -19,7 +19,7 @@ export function EntryLine({ tradeId, shot, initial }: { tradeId: string; shot: s
   };
   return (
     <div data-entry-line>
-      <div className="relative cursor-crosshair overflow-hidden rounded-[10px] border" style={{ borderColor: 'var(--glass-stroke)' }}
+      <div className="relative cursor-crosshair overflow-hidden rounded-[calc(10px*var(--rk))] border" style={{ borderColor: 'var(--glass-stroke)' }}
         onClick={(e) => { if (!editing || busy) return; const b = e.currentTarget.getBoundingClientRect(); save(Math.round(((e.clientX - b.left) / b.width) * 1000) / 1000); }}>
         <img src={`/api/screenshots/${shot}?w=900`} alt="" className="block w-full" draggable={false} />
         {x != null && <div className="pointer-events-none absolute inset-y-0 w-[2px]" style={{ left: `${x * 100}%`, background: 'rgb(var(--accent))', boxShadow: '0 0 8px rgb(var(--accent) / 0.6)' }} data-entry-x={x} />}

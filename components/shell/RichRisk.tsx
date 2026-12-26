@@ -5,16 +5,20 @@
 const INK = { fill: 'none', strokeWidth: 14, strokeLinejoin: 'miter' as const };
 
 /** `parting`: the word comes apart — CH lifts away, SK drops, RI goes with the ground (globals.css, rr-*). */
-export function RichRisk({ className, style, parting = false }: { className?: string; style?: React.CSSProperties; parting?: boolean }) {
+export type Ending = 'rich' | 'risk';
+
+/** `ending`: the one the welcome's lens is on; the other steps back. `strong`: drawn to be read, not a ground for figures. */
+export function RichRisk({ className, style, parting = false, strong = false, ending }: { className?: string; style?: React.CSSProperties; parting?: boolean; strong?: boolean; ending?: Ending }) {
+  const faint = strong ? 0.55 : 0.04, full = strong ? 1 : 0.85;
   return (
-    <svg viewBox="0 0 440 200" className={className} style={style} aria-hidden data-rich-risk data-parting={parting || undefined}>
+    <svg viewBox="0 0 440 200" className={className} style={style} aria-hidden data-rich-risk data-parting={parting || undefined} data-ending={ending}>
       <defs>
         {/* Laid out once per row, not per letter, so both letters of a row fade along the same line. */}
         <linearGradient id="rr-up" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="86">
-          <stop offset="0" stopColor="var(--text)" stopOpacity="0.04" /><stop offset="1" stopColor="var(--text)" stopOpacity="0.85" />
+          <stop offset="0" stopColor="var(--text)" stopOpacity={faint} /><stop offset="1" stopColor="var(--text)" stopOpacity={full} />
         </linearGradient>
         <linearGradient id="rr-down" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="86">
-          <stop offset="0" stopColor="var(--text)" stopOpacity="0.85" /><stop offset="1" stopColor="var(--text)" stopOpacity="0.04" />
+          <stop offset="0" stopColor="var(--text)" stopOpacity={full} /><stop offset="1" stopColor="var(--text)" stopOpacity={faint} />
         </linearGradient>
       </defs>
       <g {...INK} stroke="var(--text)" data-rr="ri">

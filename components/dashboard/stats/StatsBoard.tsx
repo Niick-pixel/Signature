@@ -436,12 +436,12 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
           {(drag?.kind === 'add' || drag?.kind === 'unstack') && drag.moved && drag.ghost && (() => {
             const size = drag.kind === 'add' ? drag.size : base.tiles.find((t) => t.id === drag.id)?.size ?? 'S';
             const x = Math.min(Math.max(0, drag.ghost.x), 12 - SIZES[size].w);
-            return <div className="pointer-events-none rounded-[18px] border-2 border-dashed" data-drop-ghost
+            return <div className="pointer-events-none rounded-[calc(18px*var(--rk))] border-2 border-dashed" data-drop-ghost
               style={{ gridColumn: `${x + 1} / span ${SIZES[size].w}`, gridRow: `${drag.ghost.y + 1} / span ${SIZES[size].h}`, borderColor: 'rgb(var(--accent) / 0.7)', background: 'rgb(var(--accent) / 0.06)' }} />;
           })()}
         </div>
         {!layout.tiles.length && (
-          <div className="absolute inset-x-6 top-10 grid place-items-center rounded-[20px] border-2 border-dashed py-16 text-center" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
+          <div className="absolute inset-x-6 top-10 grid place-items-center rounded-[calc(18px*var(--rk))] border-2 border-dashed py-16 text-center" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
             <p className="text-[14px] font-medium">An empty board.</p>
             <button type="button" onClick={() => { setEditing(true); setPanel('gallery'); }} className="ui-btn ui-raw mt-2" data-variant="primary" data-size="small" style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)' }}>Add widgets</button>
           </div>
