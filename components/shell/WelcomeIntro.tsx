@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useIsPresent } from 'framer-motion';
 import { MARK_S_PATH } from './markPath';
 
 /** The logo's own time, from its first stroke until the welcome takes over (globals.css, wi-*). */
@@ -13,6 +13,8 @@ export const INTRO_MS = 2700;
  */
 export function WelcomeIntro({ slogan, onDone }: { slogan: string; onDone: () => void }) {
   const [run, setRun] = useState(false);
+  // Fading away, it is no longer in the way: a press goes to the welcome under it.
+  const here = useIsPresent();
   useEffect(() => {
     // The page's own cover (lib/welcomeCover) has done its part once this has been drawn.
     let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => { delete document.documentElement.dataset.welcomeDue; }); });
@@ -31,7 +33,7 @@ export function WelcomeIntro({ slogan, onDone }: { slogan: string; onDone: () =>
     return () => window.removeEventListener('keydown', k, true);
   }, [onDone]);
   return (
-    <motion.div className="fixed inset-0 z-[96] grid place-items-center" style={{ background: 'var(--bg)' }} data-welcome-intro={run ? 'on' : ''} onPointerDown={onDone}
+    <motion.div className="fixed inset-0 z-[96] grid place-items-center" style={{ background: 'var(--bg)', pointerEvents: here ? undefined : 'none' }} data-welcome-intro={run ? 'on' : ''} onPointerDown={onDone}
       exit={{ opacity: 0, transition: { duration: 0.55, ease: [0.4, 0, 0.2, 1] } }}>
       <motion.div className="flex flex-col items-center" exit={{ scale: 0.94, transition: { duration: 0.55, ease: [0.4, 0, 0.2, 1] } }}>
         <svg viewBox="0 0 1024 1024" className="size-[min(38vh,340px)]" role="img" aria-label="Signature">
