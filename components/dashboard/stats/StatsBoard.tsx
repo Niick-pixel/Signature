@@ -317,7 +317,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
           ) : (
             <Link key={b.id} href={overview(new URLSearchParams({ ...filters, board: b.id }))} prefetch={false} scroll={false}
               onDoubleClick={(e) => { e.preventDefault(); setRenaming(b.id); }}
-              className="bar-seg-opt" aria-current={b.id === board.id ? 'page' : undefined}>{b.name}</Link>
+              className="bar-seg-opt" aria-current={b.id === board.id ? 'page' : undefined}>{b.id === 'stats' && b.name === 'Stats' ? 'Overview' : b.name}</Link>
           ))}
           <button type="button" aria-label="New board" title="New board" data-new-board
             onClick={async () => { const r = await ed.boardAction({ action: 'create', name: 'New board' }); if (r.ok) go(String(r.json.id), true); }}

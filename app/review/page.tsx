@@ -48,7 +48,7 @@ export default async function ReviewPage(
     <div className="flex h-dvh flex-col">
       <TitleBarSpace />
       <div className="signature-enter min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[var(--page-read)] px-6 pb-20 pt-4">
+        <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-20 pt-4">
           <WeeklyReviewFlow
             key={week}
             week={week}

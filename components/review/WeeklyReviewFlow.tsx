@@ -88,17 +88,17 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
         </GlassStrip>
   </>);
   return (
-    <motion.div {...riseIn} transition={spring} className="glass lg-card rounded-[calc(28px*var(--rk))] p-7 sm:p-9">
+    <div>
       <InTitleBar
         merged={<MergedHeader title={<>Weekly review</>} sub={<>Week of {new Date(`${week}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}
             {' · '}{totalInWeek ? <>{trades.length} of {totalInWeek} trade{totalInWeek === 1 ? '' : 's'} worth arguing with</> : 'no real trades'}</>} data="weekly-review">
         {headActions}
         </MergedHeader>}
         inline={<>
-      <div className="mb-7 flex items-start justify-between gap-4">
+      <div className="mb-4 flex items-end justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Weekly review</h1>
-          <p className="mt-1 text-[13px]" style={{ color: 'var(--text-dim)' }}>
+          <p className="mt-0.5 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>
             Week of {new Date(`${week}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}
             {' · '}{totalInWeek ? <>{trades.length} of {totalInWeek} trade{totalInWeek === 1 ? '' : 's'} worth arguing with</> : 'no real trades'}
           </p>
@@ -107,6 +107,7 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
       </div>
         </>} />
 
+      <motion.div {...riseIn} transition={spring} className="glass lg-card rounded-[calc(24px*var(--rk))] p-6">
       {trades.length === 0 ? (
         <p className="text-[13px]" style={{ color: 'var(--text-dim)' }}>
           {/* An empty week is not a clean one: praise only trades that were there to be judged. */}
@@ -200,6 +201,7 @@ export function WeeklyReviewFlow({ week, trades, totalInWeek, existing }: {
           )}
         </AnimatePresence>
       )}
-    </motion.div>
+      </motion.div>
+    </div>
   );
 }

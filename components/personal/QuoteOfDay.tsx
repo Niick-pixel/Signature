@@ -29,8 +29,8 @@ export function QuoteOfDay({ className = '', inline = false }: { className?: str
       style={{ color: 'var(--text-dim)', fontFamily: 'var(--font-display)' }}>
       “{quote.text}”{' '}
       {quote.tradeId
-        ? <button type="button" onClick={() => openTrade(quote.tradeId!, prefs.openTradeIn)} className="not-italic underline-offset-2 hover:underline" style={{ color: 'var(--text-faint)' }}>— {quote.by}</button>
-        : <span className="not-italic" style={{ color: 'var(--text-faint)' }}>— {quote.by}</span>}
+        ? <button type="button" onClick={() => openTrade(quote.tradeId!, prefs.openTradeIn)} className="not-italic underline-offset-2 hover:underline">— {quote.by}</button>
+        : <span className="not-italic">— {quote.by}</span>}
     </p>
   );
   return (

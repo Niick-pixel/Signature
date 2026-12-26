@@ -95,6 +95,10 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
   const tabs = <HubTabs tab={tab} reduce={reduce} onGo={(t, fromKeys) => { if (fromKeys) keyNav.current = true; go(t); }} />;
   const col = 'mx-auto w-full max-w-[var(--page-wide)]';
 
+  // Beside the tabs where the page has its own header, so the cards stand at the same height as Overview's.
+  const blurb = (place: string) => (
+    <p className={`min-w-0 truncate text-[12px] ${place}`} style={{ color: 'var(--text-dim)' }} data-hub-blurb>{HUB_TAB_BLURB[tab]} · {jf.scope}</p>
+  );
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-analytics-hub={page.tab}
       style={{ ['--sem-good' as string]: semVar(SEM.good), ['--sem-good-own' as string]: SEM.good === 'outcome-win' ? undefined : semVar(SEM.good), ['--sem-bad' as string]: semVar(SEM.bad), ['--sem-bad-own' as string]: SEM.bad === 'outcome-loss' ? undefined : semVar(SEM.bad), ['--sem-watch' as string]: semVar(SEM.watch), ['--sem-watch-own' as string]: SEM.watch === 'amber' ? undefined : semVar(SEM.watch) }}>
@@ -106,16 +110,15 @@ export function AnalyticsHub({ page }: { page: AnalyticsPage }) {
           </div>
         }
         inline={
-          <header className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-1 pt-3 ${col}`}>
+          <header className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-2 pt-3 ${col}`}>
             <h1 className="text-[22px] font-semibold tracking-tight">Analytics</h1>
             {tabs}
+            {blurb('ml-auto')}
           </header>
         } />
       <div className={`px-6 ${col}`}>
         <JournalTokens filter={jf} />
-        <p className={`truncate pb-1 text-[12px] ${merged ? 'pt-2' : ''}`} style={{ color: 'var(--text-faint)' }} data-hub-blurb>
-          {HUB_TAB_BLURB[tab]} <span style={{ color: 'var(--text-faint)', opacity: 0.8 }}>· {jf.scope}</span>
-        </p>
+        {merged && blurb('pb-1 pt-2')}
       </div>
       <div ref={box} className={`relative min-h-0 w-full flex-1 px-6 pb-4 ${col} ${overflow ? 'overflow-y-auto' : 'overflow-hidden'}`} data-grid>
         <div className="grid transition-opacity duration-200" aria-busy={pending || undefined}

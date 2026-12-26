@@ -117,7 +117,7 @@ export function tileValues(ts: readonly Trade[]): TileValues {
 
 export interface ScoreAxes { rules: number | null; honesty: number | null; consistency: number | null; profitFactor: number | null; avgR: number | null; winRate: number | null }
 export const SCORE_AXES: Array<{ key: keyof ScoreAxes; label: string; hint: string }> = [
-  { key: 'rules', label: 'Rules kept', hint: 'Of your latest trades, up to 20, the share that broke none of your written rules.' },
+  { key: 'rules', label: 'Rules kept', hint: 'Of your last 20 trades, the share that broke no written rule.' },
   { key: 'honesty', label: 'Honesty', hint: 'The share graded before the outcome was known (Lock grade, or logged Planned or Live).' },
   { key: 'consistency', label: 'Consistency', hint: 'The share of trading days that did not end red.' },
   { key: 'profitFactor', label: 'Profit factor', hint: 'R won over R lost; 2.0 or more scores 100.' },

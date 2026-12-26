@@ -26,7 +26,7 @@ export function PropMini({ empty, frame = (l) => l, detail = false }: { empty?: 
                 <span className="shrink-0 rounded-full px-1.5 text-[10px]" style={{ color: phaseTone(a) ?? 'var(--text-faint)', background: 'var(--glass-fill-strong)' }}>{phaseLabel(a)}</span>
               </div>
               <div className="text-[10.5px] leading-snug" style={{ color: 'var(--text-faint)' }}>{a.plan}</div>
-              <div className="mt-1 flex items-baseline justify-between gap-2">
+              <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
                 <span className="text-[18px] font-semibold tabular-nums" data-money="">{usd(s.balance)}</span>
                 <span className="text-[12px] font-medium tabular-nums" style={{ color: s.profit > 0 ? 'rgb(var(--outcome-win))' : s.profit < 0 ? 'rgb(var(--outcome-loss))' : 'var(--text-faint)' }} data-money="">{s.profit > 0 ? '+' : ''}{usd(s.profit)}</span>
               </div>

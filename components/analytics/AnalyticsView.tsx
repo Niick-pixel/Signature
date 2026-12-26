@@ -378,7 +378,7 @@ function News({ v, monday, setMonday, reload }: { v: Data['news']; monday: strin
             {v.week.map((d) => (
               <div key={d.day} className="min-h-[7rem] rounded-[calc(12px*var(--rk))] border p-2" style={{ borderColor: d.events.some((e) => e.impact === 'High') ? 'rgb(var(--outcome-loss) / 0.45)' : 'var(--glass-stroke)' }}>
                 <div className="flex justify-between text-[10.5px]" style={{ color: 'var(--text-faint)' }}>
-                  <span>{new Date(`${d.day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
+                  <span className="whitespace-nowrap">{new Date(`${d.day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span>
                   {d.trades > 0 && <span style={{ color: tone(d.netR) }}>{signedR(d.netR)}</span>}
                 </div>
                 <ul className="mt-1 space-y-1">

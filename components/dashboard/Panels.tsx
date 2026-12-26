@@ -287,7 +287,7 @@ export function DailyCurve({ d, money }: { d: DashboardData; money: boolean }) {
 
 /** What would raise each axis — process, never a market call. */
 const RAISE: Record<keyof ScoreAxes, string> = {
-  rules: 'Read the rule you break most before the open; Analytics → Fix first names it.',
+  rules: 'Before the open, read the rule you break most.',
   honesty: 'Lock the grade before the outcome is known: one tap on the trade form.',
   consistency: 'Red days usually start with the second loss. Stop there.',
   profitFactor: 'Let winners reach the planned target, and skip trades below your grade minimum.',

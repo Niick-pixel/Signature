@@ -89,7 +89,7 @@ export function WeeklyReportView({ report: w, note, noTrade = [], reviewedIds, t
     <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-16 pt-4" data-print-root data-weekly-report>
       <InTitleBar
         merged={<MergedHeader title={<>Weekly report</>} sub={<>{range}</>} data="weekly-report">{head}</MergedHeader>}
-        inline={<div className="flex flex-wrap items-end justify-between gap-3">
+        inline={<div className="mb-1 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-[22px] font-semibold tracking-tight">Your week, on one page</h1>
             <p className="mt-0.5 text-[12.5px]" style={{ color: 'var(--text-dim)' }}>{range} · built from your journal · nothing here tells you which trade to take</p>
