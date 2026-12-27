@@ -2134,7 +2134,7 @@ await check('Daily welcome: RICH / RISK behind it on a solid ground, Home never 
       return { bg: getComputedStyle(w).backgroundColor, opacity: getComputedStyle(w).opacity, word: k ? Number(getComputedStyle(k).opacity) : null, letters: k?.querySelectorAll('[data-rich-risk] path').length ?? 0 };
     });
     expect(/^rgb\(/.test(s.bg) && s.opacity === '1', `solid: ${JSON.stringify(s)}`);
-    expect(welcomeWord ? s.letters === 6 && s.word > 0.1 && s.word < 0.25 : s.word === null, `the letters ${welcomeWord ? 'there, stepped back' : 'gone'}: ${JSON.stringify(s)}`);
+    expect(welcomeWord ? s.letters === 6 && s.word > 0.9 : s.word === null, `the letters ${welcomeWord ? 'there, clear' : 'gone'}: ${JSON.stringify(s)}`);
     await page.context().close();
     expect(!errors.length, errors.join(' | '));
   }
