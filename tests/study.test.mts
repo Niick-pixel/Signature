@@ -48,14 +48,6 @@ test('timestamps and video links', () => {
   assert.equal(S.cleanUrl(' https://youtu.be/x '), 'https://youtu.be/x');
 });
 
-test('quote of the day: the same all day, from the pool asked for', () => {
-  const mine = [{ text: 'Wait for the close.', by: 'You' }];
-  assert.deepEqual(S.quoteOfDay('2026-10-29', 'both', mine), S.quoteOfDay('2026-10-29', 'both', mine));
-  assert.deepEqual(S.quoteOfDay('2026-10-29', 'mine', mine), mine[0]);
-  assert.equal(S.quoteOfDay('2026-10-29', 'mine', []), null);
-  assert.ok(S.CLASSIC_QUOTES.some((q) => q === S.quoteOfDay('2026-10-29', 'classic', mine)));
-});
-
 test('notes, example trades, marks and study time — and the backup restores them once', async () => {
   const r = parseTradeInput({ date: '2026-10-20T07:41', instrument: 'NQ', direction: 'Long', session: 'NY AM', reason: 'Rules-based (A+ setup)', setup_type: 'iFVG',
     htf_bias: 'With bias', premium_discount: 'Discount', target_type: 'Opposing FVG', outcome: 'Win', r_multiple: 2, account: 'Demo',

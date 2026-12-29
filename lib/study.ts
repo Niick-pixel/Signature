@@ -103,30 +103,6 @@ export function cleanUrl(raw: unknown): string | null {
 
 export interface Quote { text: string; by: string; tradeId?: string }
 
-/** Classic lines, attributed as they are usually attributed; proverbs say so. */
-export const CLASSIC_QUOTES: Quote[] = [
-  { text: 'Anything can happen.', by: 'Mark Douglas, Trading in the Zone' },
-  { text: 'Every moment in the market is unique.', by: 'Mark Douglas, Trading in the Zone' },
-  { text: "It's not whether you're right or wrong that's important, but how much money you make when you're right and how much you lose when you're wrong.", by: 'George Soros' },
-  { text: 'Losers average losers.', by: 'Paul Tudor Jones' },
-  { text: "Don't focus on making money; focus on protecting what you have.", by: 'Paul Tudor Jones' },
-  { text: 'Risk comes from not knowing what you are doing.', by: 'Warren Buffett' },
-  { text: "The four most dangerous words in investing are: 'this time it's different.'", by: 'Sir John Templeton' },
-  { text: 'Markets can remain irrational longer than you can remain solvent.', by: 'attributed to John Maynard Keynes' },
-  { text: 'Cut short your losses; let your profits run on.', by: 'attributed to David Ricardo' },
-  { text: 'Plan the trade, trade the plan.', by: 'trading proverb' },
-];
-
-const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-
-/** One quote per day, the same all day: from the classics, your own lessons, or both. */
-export function quoteOfDay(day: string, source: 'classic' | 'mine' | 'both', mine: readonly Quote[], custom: readonly Quote[] = []): Quote | null {
-  const pool = [
-    ...(source !== 'mine' ? [...CLASSIC_QUOTES, ...custom] : custom),
-    ...(source !== 'classic' ? mine : []),
-  ];
-  return pool.length ? pool[hash(day) % pool.length] : null;
-}
 
 /** "1h 05m", "45m", "2h". */
 export function hm(minutes: number): string {

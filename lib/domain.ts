@@ -111,10 +111,6 @@ TARGET_WHY['PDH/PDL'] = 'Previous day high/low. ' + TARGET_WHY['PDH/PDL'];
 TARGET_WHY['Weekly high/low'] = 'Previous week high/low. ' + TARGET_WHY['Weekly high/low'];
 TARGET_WHY['Session high/low'] = 'Asia or London high/low. ' + TARGET_WHY['Session high/low'];
 
-/** Which class a stored target type belongs to (retired ones: none). */
-export function targetClassOf(type: string | null | undefined) {
-  return TARGET_CLASSES.find((c) => (c.members as readonly string[]).includes(type ?? '')) ?? null;
-}
 
 /**
  * Target types no longer offered, still accepted. Trades were filed under
@@ -544,7 +540,6 @@ export const isReal = (account: string | null | undefined): boolean => !isSepara
  */
 export const countsInStats = (t: { account: string; written_before_outcome?: boolean | null }): boolean =>
   !isHypothetical(t.account) || t.written_before_outcome === true;
-export const isHindsight = (t: { account: string; written_before_outcome?: boolean | null }): boolean => !countsInStats(t);
 
 /**
  * A loss is a negative number, whatever was typed.

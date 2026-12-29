@@ -15,7 +15,7 @@ process.env.SIGNATURE_MIGRATIONS_DIR = path.resolve('db/migrations');
 const { getDb } = await import('../db/index');
 const { createTrade, updateTrade, listTrades, getTrade } = await import('../db/trades');
 const { parseTradeInput } = await import('../lib/validate');
-const { forAccount, streaks, whenHeatmap, byMacroTime } = await import('../lib/stats');
+const { forAccount, streaks, whenHeatmap } = await import('../lib/stats');
 const { BACKTEST, BACKTEST_REASON, ACCOUNTS, MONEY_ACCOUNTS, isReal, isDated } = await import('../lib/domain');
 const { tradeDay } = await import('../lib/when');
 const { journalExport } = await import('../lib/journalExport');
@@ -106,8 +106,6 @@ test('undated backtests sit out of everything that asks when', () => {
   assert.equal(whenHeatmap([undated]).length, 0, 'no weekday or hour');
   assert.equal(whenHeatmap([dated]).length, 1);
   assert.equal(streaks([undated]).journalingBest, 0, 'not a journaling day');
-  const macro = byMacroTime([undated]);
-  assert.equal(macro.reduce((n, g) => n + g.trades.length, 0), 0, 'neither inside nor outside the macro');
   assert.equal(tradeDay(undated), 'Undated');
 });
 

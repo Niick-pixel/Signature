@@ -234,8 +234,6 @@ export function tidyScenarios(c: ReplayContext, s: ReplayScenarios): ReplayScena
   return { a: one(s.a), b: one(s.b) };
 }
 
-/** A rough R under 1.5 cannot produce a trade (the grade says No trade under 1.5R). */
-export const rrWarning = (rr: ReplayScenario['rr']): string | null => (rr === '<1.5' ? "This scenario can't produce a trade." : null);
 
 /** What is still owed before "Lock & play". Confirmation is part of the plan; nothing is typed. */
 export function lockMissing(c: ReplayContext, raw: ReplayScenarios): string[] {

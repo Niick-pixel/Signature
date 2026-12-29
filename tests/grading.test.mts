@@ -6,7 +6,7 @@
 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checklistScore, gradeLetter, regradeAllowed, regradeOptions, triggerFired } from '../lib/grade';
+import { gradeLetter, regradeAllowed, regradeOptions, triggerFired } from '../lib/grade';
 import {
   CHECKLIST_ITEMS, CHECKLIST_KEYS, CHECKLIST_PHASES, GATE_KEYS, GRADE_MAX, REGRADES, SWEEP_TIER_SPEC,
   TRIGGER_KEYS, type ChecklistAnswer, type ChecklistKey,
@@ -140,12 +140,6 @@ test('the current rubric version is exactly the live checklist', () => {
   }
   for (const score of [0, 49, 50, 69, 70, 79, 80, 89, 90, 99, 100]) {
     assert.equal(rubric.letters.find(([min]) => score >= min)?.[1], gradeLetter(score), `score ${score}`);
-  }
-});
-
-test('the form helpers are the rubric', () => {
-  for (const a of [perfect, { ...perfect, sweep_tier: 'minor' as const, chk_clean_path: null }, every(false)]) {
-    assert.equal(checklistScore(a), grade(a).score);
   }
 });
 

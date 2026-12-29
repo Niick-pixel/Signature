@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 // Times read on the trader's clock (UTC−6 in tests/setup.mts).
-import { planMatch, planSplit, planDay, nyMinutes } from '../lib/planMatch';
+import { planMatch, planDay, nyMinutes } from '../lib/planMatch';
 import type { Trade } from '../lib/types';
 
 const prep = (answers: Record<string, string | string[]>) => ({ steps: {}, ticks: {}, answers });
@@ -37,18 +37,6 @@ test('no plan: no prep, nothing comparable, a backtest or an undated trade', () 
   assert.equal(planDay(t()), '2026-10-13');
 });
 
-test('the split sums R per status and counts why trades went off plan', () => {
-  const day = new Map([['2026-10-13', prep({ 'draw.side': 'Shorts only' })]]);
-  const { rows, reasons } = planSplit([
-    t({ r_multiple: 2 }),
-    t({ direction: 'Long', outcome: 'Loss', r_multiple: -1 }),
-    t({ date: '2026-10-12T09:50', outcome: 'Loss', r_multiple: -1 }),
-    t({ outcome: 'Not taken', r_multiple: null }),
-  ], day);
-  assert.deepEqual(rows.map((r) => [r.key, r.taken, r.totalR]), [['in', 1, 2], ['off', 1, -1], ['none', 1, -1]]);
-  assert.deepEqual(reasons, [['Wrong side', 1]]);
-});
-
 test('times: Costa Rica entries converted to New York, across the clock change', () => {
   // October (New York on EDT, UTC−4): Costa Rica 07:50 is 09:50 in New York.
   assert.equal(nyMinutes('2026-10-13T07:50'), 9 * 60 + 50);
@@ -65,7 +53,4 @@ test('times: Costa Rica entries converted to New York, across the clock change',
   assert.deepEqual(ok.agreed, ['time (08:05)']);
   // "15 min after the news" cannot be checked without the release time.
   assert.equal(planMatch(t(), prep({ 'session.first': '15 min after the news' })).status, 'none');
-  // And it is counted as its own reason.
-  const { reasons } = planSplit([t({ date: '2026-10-13T07:40' })], new Map([['2026-10-13', plan]]));
-  assert.deepEqual(reasons, [['Outside planned hours', 1]]);
 });

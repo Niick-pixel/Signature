@@ -41,8 +41,6 @@ export const DEFAULT_PARAMS: GlassParams = { bezel: 14, refraction: 1.7, dispers
  * blur, as data-liquid takes it ("bezel,refraction,frost,clear rim").
  */
 export const pane = (depth: number, bezel: number, blur: number) => `${bezel},${((2 * depth) / bezel).toFixed(3)},${blur},1`;
-/** The bar's capsules, a page's toolbar and its single controls. */
-export const BAR_PANE = pane(14, 16, 6);
 
 interface Built { W: number; H: number; displacement: string; mask: string; specular: string; shadow: string }
 

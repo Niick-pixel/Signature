@@ -1,7 +1,7 @@
 import {
   GRADE_MAX, REGRADES, TAKE_IT_THRESHOLD, TRIGGER_KEYS, type Regrade,
 } from './domain';
-import { CURRENT_RUBRIC, gradeUnder, type GradeInput } from './rubric';
+import { type GradeInput } from './rubric';
 
 /** What gradeLetter() can return. The checklist's bands produce exactly these. */
 export const GRADE_LETTERS = ['A+', 'A', 'B', 'C', 'F'] as const;
@@ -22,15 +22,6 @@ export function gradeLetter(score: number): GradeLetter {
   return 'F';
 }
 
-/**
- * The score, as a percentage of what applied, under the current rubric.
- *
- * Kept in step with the identical expression in the schema's generated column,
- * which stays the authority for anything read back out of the database.
- */
-export function checklistScore(answers: GradeInput): number {
-  return gradeUnder(CURRENT_RUBRIC, answers).score;
-}
 
 /** Both Phase 3 answers. Without them the entry does not exist. */
 export function triggerFired(answers: GradeInput): boolean {

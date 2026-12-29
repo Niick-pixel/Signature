@@ -1,10 +1,10 @@
 import { legsOf, onAccounts, pnlAll, wasOn } from './tradeCopies';
 import { signed } from './signed';
 import {
-  ACCOUNT_VALUES, accountLabel, isDated, isHypothetical, isReal, isSeparate, MIN_SAMPLE, REASONS,
+  ACCOUNT_VALUES, accountLabel, isDated, isHypothetical, isReal, isSeparate, REASONS,
   RETIRED_TARGET_TYPES, SKIP_REASONS, SWEEP_TIERS, SWEEP_TIER_SPEC, TARGET_TYPES,
-  TARGET_CLASSES, isBacktest, isTaken, targetClassOf,
-  type Account, type MistakeTag, type Reason, type SkipReason,
+  isBacktest, isTaken,
+  type Account, type Reason, type SkipReason,
 } from './domain';
 import { onOldScale } from './decision';
 import { adherenceGap, adherenceOf, derivedAdherence, type AdherenceGap } from './adherence';
@@ -203,32 +203,6 @@ export function byReason(trades: Trade[]): Group<Reason>[] {
     .map(([key, ts]) => ({ key, trades: ts, stats: aggregate(ts) }));
 }
 
-export function byMacroTime(trades: Trade[]): Group<'Inside macro' | 'Outside macro'>[] {
-  // An undated backtest has no entry time, so it was neither inside nor outside.
-  const timed = trades.filter(isDated);
-  const inside = timed.filter((t) => t.macro_time);
-  const outside = timed.filter((t) => !t.macro_time);
-  return [
-    { key: 'Inside macro' as const, trades: inside, stats: aggregate(inside) },
-    { key: 'Outside macro' as const, trades: outside, stats: aggregate(outside) },
-  ].filter((g) => g.trades.length > 0);
-}
-
-/**
- * Repeating leaks: two trades that share a target type and both lost. These get
- * a dashed edge on the whiteboard so the pattern shows up as a physical line.
- */
-export function leakPairs(trades: Trade[]): Array<[string, string]> {
-  const pairs: Array<[string, string]> = [];
-  const losses = trades.filter((t) => t.outcome === 'Loss');
-  for (const targetType of TARGET_TYPES) {
-    const group = losses.filter((t) => t.target_type === targetType);
-    for (let i = 0; i < group.length; i++) {
-      for (let j = i + 1; j < group.length; j++) pairs.push([group[i].id, group[j].id]);
-    }
-  }
-  return pairs;
-}
 
 export { isMacroTime };
 
@@ -573,108 +547,6 @@ export function excursion(trades: Trade[]): Excursion {
     losersWithData: withData.length,
     losersThatReached1R: withData.filter((t) => t.reached_1r === true).length,
   };
-}
-
-/**
- * Which targets actually get hit — the hit rate, split by target type and by
- * the two modifiers that are supposed to matter (fresh, other side taken).
- * Counts only trades that answered "Target hit before the stop?"; an
- * unanswered trade is unknown, never a miss.
- */
-export interface HitRow { key: string; label: string; answered: number; hit: number; rate: number | null }
-export interface TargetHits {
-  answered: number;
-  /**
-   * The six target classes, in their expected order — strongest draw first.
-   * Trades on a retired type (or none) are one row at the end.
-   */
-  byClass: Array<HitRow & { rank: number | null }>;
-  /**
-   * Where my data disagrees with that order: a lower-ranked class out-hitting
-   * a higher one, both with at least MIN_SAMPLE answers. Null when it agrees
-   * or the samples are too small to say.
-   */
-  upset: { higher: string; lower: string } | null;
-  byType: HitRow[];
-  fresh: HitRow[];
-  opposite: HitRow[];
-  /** Max R reached, over trades that recorded it. */
-  mfe: { n: number; avg: number | null; reached2R: number };
-}
-
-function hitRow(key: string, label: string, list: Trade[]): HitRow {
-  const answered = list.filter((t) => t.target_hit != null);
-  const hit = answered.filter((t) => t.target_hit === true).length;
-  return { key, label, answered: answered.length, hit, rate: answered.length ? hit / answered.length : null };
-}
-
-export function targetHits(trades: Trade[]): TargetHits {
-  const taken = trades.filter((t) => isTaken(t.outcome));
-  const answered = taken.filter((t) => t.target_hit != null);
-  const types = [...new Set(answered.map((t) => t.target_type ?? 'No target'))];
-  const byType = types
-    .map((ty) => hitRow(ty, ty, answered.filter((t) => (t.target_type ?? 'No target') === ty)))
-    .sort((a, b) => b.answered - a.answered);
-  const byClass: TargetHits['byClass'] = TARGET_CLASSES.map((c, i) => ({
-    ...hitRow(c.key, c.label, answered.filter((t) => targetClassOf(t.target_type)?.key === c.key)),
-    rank: i + 1,
-  }));
-  const unclassed = answered.filter((t) => !targetClassOf(t.target_type));
-  if (unclassed.length) byClass.push({ ...hitRow('other', 'Retired type or none', unclassed), rank: null });
-  let upset: TargetHits['upset'] = null;
-  const sized = byClass.filter((r) => r.rank != null && r.answered >= MIN_SAMPLE && r.rate != null);
-  for (let i = 0; i < sized.length && !upset; i++) {
-    for (let j = i + 1; j < sized.length; j++) {
-      if (sized[j].rate! > sized[i].rate!) { upset = { higher: sized[i].label, lower: sized[j].label }; break; }
-    }
-  }
-  const tri = (field: 'target_fresh' | 'opposite_taken', yes: string, no: string) => [
-    hitRow('yes', yes, answered.filter((t) => t[field] === true)),
-    hitRow('no', no, answered.filter((t) => t[field] === false)),
-  ];
-  const withMfe = taken.filter((t) => t.mfe_r != null);
-  return {
-    answered: answered.length,
-    byClass,
-    upset,
-    byType,
-    fresh: tri('target_fresh', 'Untouched target', 'Already tapped'),
-    opposite: tri('opposite_taken', 'Other side taken first', 'Other side still there'),
-    mfe: {
-      n: withMfe.length,
-      avg: withMfe.length ? withMfe.reduce((s, t) => s + (t.mfe_r ?? 0), 0) / withMfe.length : null,
-      reached2R: withMfe.filter((t) => (t.mfe_r ?? 0) >= 2).length,
-    },
-  };
-}
-
-/** R lost per mistake tag, worst first. A tag on a winner still counts as a tag. */
-export function rByMistakeTag(trades: Trade[]): Array<{ tag: MistakeTag; count: number; totalR: number }> {
-  const out = new Map<MistakeTag, { count: number; totalR: number }>();
-  for (const t of trades) {
-    for (const tag of t.mistake_tags) {
-      const entry = out.get(tag) ?? { count: 0, totalR: 0 };
-      entry.count += 1;
-      entry.totalR += t.r_multiple ?? 0;
-      out.set(tag, entry);
-    }
-  }
-  return [...out].map(([tag, v]) => ({ tag, ...v })).sort((a, b) => a.totalR - b.totalR);
-}
-
-/** What the market did, by the R it came with — worst first, like the mistakes. */
-export function rByMarketTag(trades: Trade[]): Array<{ tag: string; count: number; totalR: number }> {
-  const out = new Map<string, { count: number; totalR: number }>();
-  for (const t of trades) {
-    if (!isTaken(t.outcome)) continue;
-    for (const tag of t.market_tags ?? []) {
-      const entry = out.get(tag) ?? { count: 0, totalR: 0 };
-      entry.count += 1;
-      entry.totalR += t.r_multiple ?? 0;
-      out.set(tag, entry);
-    }
-  }
-  return [...out].map(([tag, v]) => ({ tag, ...v })).sort((a, b) => a.totalR - b.totalR);
 }
 
 

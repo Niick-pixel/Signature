@@ -124,32 +124,6 @@ export function planMatch(
   return NONE;
 }
 
-export interface PlanSplitRow { key: PlanStatus; label: string; taken: number; wins: number; losses: number; totalR: number }
-
-/**
- * R in plan, off plan and with no plan, over trades actually taken — and
- * which differences come up most among the off-plan ones.
- */
-export function planSplit(trades: Trade[], prepByDay: Map<string, PrepData>): { rows: PlanSplitRow[]; reasons: Array<[string, number]> } {
-  const rows = new Map<PlanStatus, PlanSplitRow>((['in', 'off', 'none'] as const).map((k) => [k, { key: k, label: PLAN_LABEL[k], taken: 0, wins: 0, losses: 0, totalR: 0 }]));
-  const reasons = new Map<string, number>();
-  for (const t of trades) {
-    if (t.outcome === 'Not taken' || isBacktest(t.account)) continue;
-    const m = planMatch(t, prepByDay.get(planDay(t)));
-    const row = rows.get(m.status)!;
-    row.taken += 1;
-    if (t.outcome === 'Win') row.wins += 1;
-    if (t.outcome === 'Loss') row.losses += 1;
-    row.totalR += t.r_multiple ?? 0;
-    for (const d of m.diffs) {
-      const kind = d.startsWith('planned no trade') ? 'Traded on a no-trade day'
-        : d.startsWith('not one of') ? 'Outside both plans' : d.startsWith('planned') || d.startsWith('Scenario') ? 'Wrong side' : d.startsWith('swept') ? 'Different sweep'
-        : d.startsWith('entered') ? 'Outside planned hours' : 'Different target';
-      reasons.set(kind, (reasons.get(kind) ?? 0) + 1);
-    }
-  }
-  return { rows: [...rows.values()], reasons: [...reasons].sort((x, y) => y[1] - x[1]) };
-}
 
 /* ───────────── what each plan made (045) ───────────── */
 

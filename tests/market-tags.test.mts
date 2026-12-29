@@ -1,7 +1,7 @@
 /*
   What the market did (023): a second tag list, kept apart from "What went
-  wrong", that round-trips, drops anything outside the list, never counts as
-  a rule break, and has its own R breakdown in Stats.
+  wrong", that round-trips, drops anything outside the list, and never counts
+  as a rule break.
 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,6 @@ process.env.SIGNATURE_MIGRATIONS_DIR = path.resolve('db/migrations');
 const { createTrade, getTrade, updateTrade } = await import('../db/trades');
 const { parseTradeInput } = await import('../lib/validate');
 const { adherenceOf } = await import('../lib/adherence');
-const { rByMarketTag, rByMistakeTag } = await import('../lib/stats');
 const { MARKET_TAGS } = await import('../lib/domain');
 
 const raw = (t: Record<string, unknown> = {}) => ({
@@ -51,13 +50,3 @@ test('the market is never a rule break', () => {
   assert.equal(adherenceOf(t), 'followed');
 });
 
-test('Stats: R by what the market did, worst first, separate from R by mistake', () => {
-  const list = [
-    make({ outcome: 'Loss', r_multiple: -1, market_tags: ['Stopped by a wick'] }),
-    make({ outcome: 'Loss', r_multiple: -1, market_tags: ['Stopped by a wick', 'Slippage'] }),
-    make({ outcome: 'Win', r_multiple: 2, market_tags: ['Slippage'] }),
-  ];
-  const rows = rByMarketTag(list);
-  assert.deepEqual(rows.map((x) => [x.tag, x.count, x.totalR]), [['Stopped by a wick', 2, -2], ['Slippage', 2, 1]]);
-  assert.equal(rByMistakeTag(list).length, 0);
-});

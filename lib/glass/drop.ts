@@ -51,11 +51,6 @@ export function droplet(button: Box): Box {
   return { x: button.x, y: button.y, hw: d / 2, hh: d / 2, r: d / 2 };
 }
 
-/** Where a closing window ends: the button, a little smaller, so it disappears into it rather than onto it. */
-export function intoButton(b: Box): Box {
-  const d = Math.min(b.hw, b.hh) * 2 * 0.62;
-  return { x: b.x, y: b.y, hw: d / 2, hh: d / 2, r: d / 2 };
-}
 
 /** How far along the travel is at t (0..1, overshooting a touch). */
 function travelAt(t: number, m: DropMotion) { return spring(t - m.detach, m.travel, m.travelDamping); }

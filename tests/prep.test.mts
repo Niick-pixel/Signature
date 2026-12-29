@@ -13,7 +13,7 @@ import path from 'node:path';
 process.env.SIGNATURE_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'signature-prep-'));
 process.env.SIGNATURE_MIGRATIONS_DIR = path.resolve('db/migrations');
 
-const { PREP_STEPS, PANEL_STEPS, LEGACY_STEPS, EMPTY_PREP, parsePrepData, prepProgress, prepMarkdown, answerKey, deriveDecisions, planChecks, gradeCeiling, overnightRead, planSummary, wrongSide, tidyPlans, notOffered } = await import('../lib/prep');
+const { PREP_STEPS, PANEL_STEPS, LEGACY_STEPS, EMPTY_PREP, parsePrepData, prepProgress, prepMarkdown, answerKey, deriveDecisions, gradeCeiling, overnightRead, planSummary } = await import('../lib/prep');
 const PM = await import('../lib/planMatch');
 const { savePrep, getPrep, previousPrep, listPreps } = await import('../db/prep');
 const { toMarkdown } = await import('../lib/sanitise');
@@ -85,14 +85,7 @@ test('the plans give the side, the sweeps to wait for and the target — plan ma
   assert.equal(m.status, 'off');
 });
 
-test('the three rules, checked as you write: different first liquidity, a kill switch each, A with the bias', () => {
-  const same = planChecks({ 'plans.aTrigger': 'PDH', 'plans.bTrigger': 'PDH', 'plans.aKill': 'x', 'plans.bKill': 'y' });
-  assert.ok(same.some((c) => c.level === 'warn' && /differ in which liquidity/.test(c.text)));
-  const noKill = planChecks({ 'plans.aStory': 'Judas up', 'plans.bTrigger': 'Asia low', 'plans.bKill': '15m close below' });
-  assert.deepEqual(noKill.map((c) => c.text.slice(0, 32)), ["Scenario A has no kill switch. I"]);
-  assert.match(noKill[0].text, /a hope, not a plan/);
-  assert.ok(planChecks({ 'htf.bias': 'Bullish', 'plans.aDir': 'Short', 'plans.aKill': 'k' }).some((c) => /against your bullish bias/.test(c.text)));
-  assert.deepEqual(planChecks({}), [], 'nothing written, nothing to say');
+test('the grade a scenario can reach: with the bias, against it, none', () => {
   // Grade ceiling: with the bias A+, against it B max, no honest bias A+ only.
   assert.equal(gradeCeiling({ 'htf.bias': 'Bearish', 'plans.aDir': 'Short' }, 'a'), 'Can reach A+');
   assert.equal(gradeCeiling({ 'htf.bias': 'Bearish', 'plans.bDir': 'Long' }, 'b'), 'B max — against the bias');
@@ -112,18 +105,13 @@ test('overnight: what is still there, and which side was run; the plan reads as 
   assert.equal(planSummary({}).length, 0);
 });
 
-test('the tapped plan reads as one line; zones are side-specific; shared zones and missing kills are still caught', () => {
+test('the tapped plan reads as one line; the sweeps to wait for come from its zones', () => {
   const t = { 'htf.bias': 'Bearish', 'htf.reasons': ['4H displaced through a level', 'Swept a HTF high or low'], 'htf.invAt': 'The 1H iFVG',
     'plans.aDir': 'Short', 'plans.aZones': ['PDH', '1H gap'], 'plans.aTargetAt': 'Asia low', 'plans.aRR': '2+', 'plans.aKills': ['15m closes through the zone'], 'plans.cutoffAt': '10:00' };
   const rows = planSummary(t);
   assert.equal(rows[0].value, '4H/1H bias is bearish because 4H displaced through a level, swept a HTF high or low. Invalidated by a 1H body close beyond the 1H iFVG.');
   assert.equal(rows[1].value, 'Short from PDH + 1H gap → Asia low · 2+R · killed by 15m closes through the zone');
   assert.ok(rows[rows.length - 1].value.includes(`by ${nyToLocal('10:00')}`));
-  assert.ok(wrongSide('Short', 'zone').includes('PDL') && !wrongSide('Short', 'zone').includes('PDH'));
-  assert.ok(wrongSide('Long', 'target').includes('PDL') && wrongSide(null, 'zone').length === 0);
-  const same = planChecks({ 'plans.aZones': ['PDH'], 'plans.bZones': ['PDH', 'EQH'], 'plans.aKills': ['x'], 'plans.bKills': ['y'] });
-  assert.ok(same.some((c) => /start at PDH/.test(c.text)));
-  assert.ok(planChecks({ 'plans.aZones': ['PDH'] }).some((c) => /Scenario A has no kill switch/.test(c.text)));
   // The sweep is checked against either tapped zone; the waits come from the zones.
   assert.deepEqual(deriveDecisions({ 'plans.aDir': 'Short', 'plans.aZones': ['PDH', '1H gap'], 'plans.bDir': 'Long', 'plans.bZones': ['London low'] })['liquidity.wait'], ['PDH', 'London low']);
 });
@@ -239,23 +227,6 @@ test('045: a trade that names its plan is set against that scenario; neither is 
   assert.deepEqual(s.rows.map((r) => [r.key, r.n, r.avgR]), [['A', 2, 0.5], ['B', 0, null], ['none', 1, -1]]);
   assert.equal(s.unasked, 1, 'a real trade on a planned day that never said');
   assert.deepEqual(biasSplit(trades, byDay).map((r) => [r.key, r.n]), [['with', 3], ['against', 1], ['neutral', 0]]);
-});
-
-test('the plans follow the earlier steps: the bias fills A and B, a level run overnight is never offered or kept', () => {
-  const filled = tidyPlans({ 'htf.bias': 'Bullish' }, 'htf.bias');
-  assert.deepEqual([filled['plans.aDir'], filled['plans.bDir']], ['Long', 'Short']);
-  // Only when both are empty, and only as the bias is picked: a direction chosen by hand stays.
-  assert.equal(tidyPlans({ 'htf.bias': 'Bullish', 'plans.aDir': 'Short' }, 'htf.bias')['plans.bDir'], undefined);
-  assert.equal(tidyPlans({ 'htf.bias': 'Bullish' }, 'plans.aRR')['plans.aDir'], undefined);
-  const a = { 'liquidity.taken': ['Asia low'], 'session.news': 'None today', 'plans.aDir': 'Long' };
-  assert.ok(notOffered(a, 'a', 'zone').includes('Asia low') && notOffered(a, 'a', 'zone').includes('Data wick'));
-  assert.ok(notOffered(a, 'a', 'zone').includes('PDH'), 'a long waits below');
-  // Marking a level run lets it go from a plan that had it; so does turning the scenario around.
-  const t = tidyPlans({ ...a, 'plans.aZones': ['Asia low', 'PDL'], 'plans.aTargetAt': 'PDH' }, 'liquidity.taken');
-  assert.deepEqual(t['plans.aZones'], ['PDL']);
-  const flipped = tidyPlans({ ...t, 'plans.aDir': 'Short' }, 'plans.aDir');
-  assert.equal(flipped['plans.aZones'], undefined);
-  assert.equal(flipped['plans.aTargetAt'], undefined, 'PDH is no target for a short');
 });
 
 test('the daily plan: confirmation is the strategy (not asked), up to three targets each, the old single target still reads', async () => {

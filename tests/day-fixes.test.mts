@@ -21,15 +21,9 @@ test('Cold Read, a loaded day: the move is measured from the last close seen, an
 });
 
 const M = await import('../lib/glass/maps');
-const C = await import('../lib/glass/client');
 
-test('glass: a frosted pane keeps a clear rim, where the bend is seen, and never folds at the depths asked for', () => {
+test('glass: a frosted pane keeps a clear rim, where the bend is seen', () => {
   assert.equal(M.rimShare(0), 1);
   assert.equal(M.rimShare(M.BEND_PEAK_AT), 1, 'clear where it bends most');
   assert.equal(M.rimShare(1), 0);
-  for (const [spec, depth] of [[C.BAR_PANE, 14]] as const) {
-    const [bezel, refraction, , clear] = spec.split(',').map(Number);
-    assert.ok(Math.abs(M.scaleFor(bezel, refraction) - depth) < 0.1, `${spec}: the depth asked for, under the folding limit`);
-    assert.equal(clear, 1);
-  }
 });

@@ -5,7 +5,7 @@
 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseStatsScope, applyStatsScope, periodStart, accountParam, mixesWorlds, measuredTrades } from '../lib/statsScope';
+import { parseStatsScope, applyStatsScope, periodStart, accountParam, measuredTrades } from '../lib/statsScope';
 import type { Trade } from '../lib/types';
 
 const available = ['Live', 'Backtest (FX Replay)', 'Demo', 'Missed'] as const;
@@ -16,7 +16,6 @@ test('All accounts is every account, Backtest and Missed included', () => {
   assert.deepEqual(s.accounts, [...available]);
   assert.equal(s.all, true);
   assert.equal(accountParam(s.accounts, available), 'All');
-  assert.equal(mixesWorlds(s.accounts), true);
 });
 
 test('several accounts at once; unknown ones dropped; never nothing', () => {
@@ -24,7 +23,6 @@ test('several accounts at once; unknown ones dropped; never nothing', () => {
   assert.deepEqual(s.accounts, ['Live', 'Demo']);
   assert.equal(s.all, false);
   assert.equal(accountParam(s.accounts, available), 'Live,Demo');
-  assert.equal(mixesWorlds(s.accounts), false);
   // Nothing asked, nothing remembered: the busiest real account.
   assert.deepEqual(parseStatsScope({}, ['Backtest (FX Replay)', 'Demo']).accounts, ['Demo']);
   // The remembered choice is used when the URL says nothing.

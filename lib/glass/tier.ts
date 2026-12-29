@@ -32,10 +32,6 @@ export function tierFor(m: Pick<Measurement, 'fps' | 'p95'>): GlassTier {
   return 'solid';
 }
 
-/** The next level down; solid stays solid. */
-export function stepDown(t: GlassTier): GlassTier {
-  return TIERS[Math.min(TIERS.length - 1, TIERS.indexOf(t) + 1)];
-}
 
 /**
  * The level to draw: the choice, unless it is Auto — then the measurement, or Full before any run (the

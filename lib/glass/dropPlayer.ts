@@ -73,14 +73,6 @@ export function dropsAllowed(): boolean {
   return (t === 'full' || t === 'lens') && refractionSupported();
 }
 
-/** The New trade button on screen (title bar or side rail), as a box. */
-export function newTradeBox(): Box | null {
-  for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-new-trade]'))) {
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0 && el.offsetParent !== null) return boxOf(r, Math.min(r.width, r.height) / 2);
-  }
-  return null;
-}
 const newTradeButton = () => Array.from(document.querySelectorAll<HTMLElement>('[data-new-trade]')).find((el) => el.offsetParent !== null) ?? null;
 
 /*

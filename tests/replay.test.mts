@@ -47,12 +47,6 @@ test('zones: the low side for a long, the high side for a short; the data wick o
   assert.equal(R.parseScenarios({ a: { zones: ['PDL', 'Asia low', 'London low'] } }, ctx()).a.zones.length, 2);
 });
 
-test('a rough R under 1.5 warns that the scenario cannot produce a trade', () => {
-  assert.match(R.rrWarning('<1.5') ?? '', /can't produce a trade/);
-  assert.equal(R.rrWarning('1.5–2'), null);
-  assert.equal(R.rrWarning('2+'), null);
-});
-
 test('lock: nothing typed, everything tapped; the plan is read-only after, an amendment is kept beside it and flags the day', () => {
   assert.ok(R.lockMissing(R.emptyContext(), R.emptyScenarios()).length > 5);
   assert.deepEqual(R.lockMissing(ctx(), { a: sc(), b: sc({ zones: ['PDH'] }) }), []);

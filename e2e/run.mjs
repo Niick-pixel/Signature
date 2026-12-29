@@ -4475,6 +4475,36 @@ await check('Path: the strip\'s pill slides to the page picked, and stays on the
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Path: from one path to another the title, the strip and the buttons stay in place, and only the words and cards change over', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  const made = await (await fetch(`${BASE}/api/path/paths`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'create', template: 'life_goal', name: 'E2E switch' }) })).json();
+  await page.goto(`${BASE}/path`); await page.waitForSelector('[data-path-tab]:not([aria-current])'); await page.waitForTimeout(500);
+  await page.evaluate(() => { for (const q of ['[data-horizon-tabs]', '[data-path-actions]']) document.querySelector(q).__stays = true; });
+  const stays = () => page.evaluate(() => ['[data-horizon-tabs]', '[data-path-actions]'].every((q) => document.querySelector(q)?.__stays === true));
+  await page.locator('[data-path-tab]', { hasText: 'E2E switch' }).click();
+  await page.waitForFunction(() => document.querySelector('[data-path-tab][aria-current="page"]')?.textContent.includes('E2E switch') && [...document.querySelectorAll('h1')].some((h) => h.textContent === 'E2E switch'));
+  expect(await stays(), 'the same strip and buttons after picking another path');
+  await page.click('[data-horizon-tabs] [data-option="next"]'); await page.waitForSelector('[data-horizons="next"]');
+  expect(await stays(), 'and on Next');
+  await page.click('[data-horizon-tabs] [data-option="now"]'); await page.waitForFunction(() => !document.querySelector('[data-horizons]') && document.querySelector('[data-path-step]'));
+  expect(await stays(), 'and back on Now');
+  expect(await page.evaluate(() => [...document.querySelectorAll('h1')].some((h) => h.textContent === 'E2E switch')), 'back on the path it left');
+  await fetch(`${BASE}/api/path/paths`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', id: made.path?.id }) });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Accounts: the menu sits on whole pixels, so nothing in it moves as it lands', async () => {
+  const { page, errors } = await open({ width: 1503, height: 951 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/dashboard`); await page.waitForSelector('[data-bar-accounts]');
+  await page.locator('[data-bar-accounts]').first().click();
+  await page.waitForSelector('[data-filter-panel]'); await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => { const b = document.querySelector('[data-filter-panel]').getBoundingClientRect(); return [b.left, b.top]; });
+  expect(r.every((v) => Math.abs(v - Math.round(v)) < 0.02), `whole pixels: ${r}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Ribbon & Waves: a Plain from before is changed once; a Plain picked now is kept', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.removeItem('signature:wallpaper-both'); localStorage.setItem('signature:wallpaper', 'plain'); });

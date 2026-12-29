@@ -225,8 +225,6 @@ export function clock(startedAt: number, now: number, limit: number) {
   };
 }
 
-/** Discard saves nothing, and is allowed only while no row has been scored. */
-export const canDiscard = (a: V2Input): boolean => ROWS.every((r) => a[r.key] == null);
 
 export interface DecisionRecord {
   decision: Decision;

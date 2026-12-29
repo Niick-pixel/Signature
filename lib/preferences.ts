@@ -115,8 +115,6 @@ export interface Preferences {
   timedDecision: Record<string, boolean>;
   /** Signature Grade: a soft chime when the clock runs out (it never decides for you). */
   decisionChime: boolean;
-  /** How the whiteboard arranges its groups (lib/layout ARRANGEMENTS). */
-  boardArrangement: 'grid' | 'orbit' | 'sizes' | 'columns';
   /** Executions import: the platform (or detect), the clock its file is written in, and how to match. */
   importPlatform: 'auto' | 'tradovate' | 'ninjatrader' | 'rithmic' | 'generic';
   importZone: 'journal' | 'America/New_York' | 'America/Chicago' | 'UTC';
@@ -370,7 +368,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   decisionSeconds: 40,
   timedDecision: { 'Backtest (FX Replay)': true, Demo: false, Live: false, Eval: false, Funded: false },
   decisionChime: true,
-  boardArrangement: 'grid',
   importPlatform: 'auto',
   importZone: 'journal',
   importWindow: 10,

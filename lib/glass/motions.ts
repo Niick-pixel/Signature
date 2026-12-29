@@ -427,8 +427,6 @@ const TOASTS: MotionDef[] = [
 export const MOTIONS: readonly MotionDef[] = [...WINDOW, ...POPOVER, ...MENUS, ...TOASTS];
 export const motionsOf = (kind: MotionKind) => MOTIONS.filter((d) => d.kind === kind);
 export const motionById = (id: string) => MOTIONS.find((d) => d.id === id) ?? null;
-/** The animation each kind has in the app today (the starting point). */
-export const CURRENT_IN_APP: Record<MotionKind, string> = { window: 'window-drop', popover: 'popover-bubble', menu: 'menu-drop', toast: 'toast-lift' };
 
 /** A def's starting parameters. */
 export const paramsFor = (d: MotionDef): MotionParams => ({ ...BASE_PARAMS, ...(d.kind === 'toast' ? { close: 'fade' as const } : {}), ...d.defaults });

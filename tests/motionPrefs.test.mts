@@ -1,7 +1,6 @@
 /*
   The app's motion (lib/glass/motionPrefs): the built-in defaults are the set sent in from the Motion Lab, a lab
-  pick replaces the default for its kind, removing the pick brings the default back; and the flight watch
-  (lib/glass/flightWatch) gives up the rim bend only on a run of slow frames.
+  pick replaces the default for its kind, removing the pick brings the default back.
 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +15,6 @@ const store = new Map<string, string>();
 
 const P = await import('../lib/glass/motionPrefs.ts');
 const M = await import('../lib/glass/motions.ts');
-const F = await import('../lib/glass/flightWatch.ts');
 
 test('the built-in defaults are the picks sent in', () => {
   const want = { window: ['window-drop', 0.45, 7, 30], popover: ['popover-bubble', 0.35, 0, 30], menu: ['menu-drop', 0.45, 7, 30], toast: ['toast-lift', 0.1, 7, 22] } as const;
@@ -59,8 +57,3 @@ test('the tint is only set when it was moved off the starting point', () => {
   assert.match(P.pickTint({ ...M.BASE_PARAMS, tint: 30 }) ?? '', /30%/);
 });
 
-test('the flight watch gives up the bend only on a run of slow frames', () => {
-  assert.equal(F.tooSlow(Array(60).fill(16.7)), false);
-  assert.equal(F.tooSlow([...Array(60).fill(7), 60, 70, 50]), false, 'a hitch or three is not slow');
-  assert.equal(F.tooSlow([...Array(30).fill(16.7), 60, 70, 50, 90]), true);
-});

@@ -121,11 +121,6 @@ test('time running out decides nothing: Take, Pass or Missed is chosen, with the
   assert.deepEqual([live.decision, live.decision_seconds, live.decision_limit, live.late_rows], ['take', 300, null, null]);
 });
 
-test('discard: only while no row has been scored', () => {
-  assert.equal(D.canDiscard({}), true);
-  assert.equal(D.canDiscard({ row_target: 0 }), false);
-});
-
 /* ───────────── rules followed, consistency ───────────── */
 
 test('rules followed: computed from the override, the "me" tags, risk, and day rules off backtests', () => {

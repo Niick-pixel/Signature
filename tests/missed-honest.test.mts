@@ -13,9 +13,8 @@ process.env.SIGNATURE_MIGRATIONS_DIR = path.resolve('db/migrations');
 
 const { getDb } = await import('../db/index');
 const { getTrade, listTrades } = await import('../db/trades');
-const { countsInStats, isHindsight } = await import('../lib/domain');
+const { countsInStats } = await import('../lib/domain');
 const { missedPatterns } = await import('../lib/missed');
-const { computeLayout } = await import('../lib/layout').catch(() => ({ computeLayout: null }));
 const tradesRoute = await import('../app/api/trades/route');
 const tradeRoute = await import('../app/api/trades/[id]/route');
 getDb();
@@ -41,8 +40,8 @@ test('a miss written before counts; one written after is Hindsight', async () =>
   const after = await post({ written_before_outcome: false });
   const never = await post({});
   assert.equal(countsInStats(before), true);
-  assert.equal(isHindsight(after), true);
-  assert.equal(isHindsight(never), true, 'unanswered is not shown to be honest');
+  assert.equal(countsInStats(after), false);
+  assert.equal(countsInStats(never), false, 'unanswered is not shown to be honest');
   // Real trades always count.
   assert.equal(countsInStats({ account: 'Demo', written_before_outcome: null }), true);
 });
@@ -61,5 +60,4 @@ test('hindsight stays out of the hesitation figures', () => {
   const p = missedPatterns(all);
   // Two honest misses (the ticked one and the plan); the hindsight ones are not counted.
   assert.equal(p.missed, 2);
-  assert.ok(computeLayout === null || typeof computeLayout === 'function');
 });

@@ -125,10 +125,6 @@ export function accountParam(accounts: readonly string[], available: readonly st
   return available.length > 0 && available.every((a) => accounts.includes(a)) ? 'All' : accounts.join(',');
 }
 
-/** Whether a selection mixes real trades with replays or missed setups. */
-export function mixesWorlds(accounts: readonly Account[]): boolean {
-  return accounts.some((a) => isReal(a)) && accounts.some((a) => !isReal(a));
-}
 
 /**
  * The trades every number on Stats is computed from. Backtests stay in when

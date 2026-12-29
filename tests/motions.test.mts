@@ -14,7 +14,6 @@ test('at least five animations for each kind, each with its own id', () => {
   for (const k of M.MOTION_KINDS) assert.ok(M.motionsOf(k).length >= 5, `${k}: ${M.motionsOf(k).length}`);
   const ids = M.MOTIONS.map((d) => d.id);
   assert.equal(new Set(ids).size, ids.length);
-  for (const k of M.MOTION_KINDS) assert.equal(M.motionById(M.CURRENT_IN_APP[k])?.kind, k, 'the one in the app today is listed');
 });
 
 test('every animation opens: away from rest at the start, at rest by the end, at any speed and bounce', () => {

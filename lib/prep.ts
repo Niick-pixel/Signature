@@ -260,14 +260,6 @@ export const RR_BANDS = ['<1.5', '1.5–2', '2+'];
 export const PREP_ZONES = [...SWEEPABLE, 'ITH', 'ITL', 'Data wick', '5m gap', '15m gap', '1H gap', '4H gap',
   // The plan builder's words (lib/replay zoneOptions): a session planned there keeps its zones.
   'Major swing low', 'Major swing high', 'HTF FVG 5m', 'HTF FVG 15m', 'HTF FVG 1H', 'HTF FVG 4H', 'Asia H/L', 'London H/L', 'PDH/PDL', 'PWH/PWL', 'EQH/EQL', 'ITH/ITL', 'Major swing H/L'];
-const LOWS_ONLY = new Set(['PDL', 'PWL', 'Asia low', 'London low', 'EQL', 'ITL']);
-const HIGHS_ONLY = new Set(['PDH', 'PWH', 'Asia high', 'London high', 'EQH', 'ITH']);
-/** The levels on the wrong side for this direction: a long's zone is below price, its target above. */
-export const wrongSide = (dir: unknown, as: 'zone' | 'target'): string[] => {
-  if (dir !== 'Long' && dir !== 'Short') return [];
-  const below = (dir === 'Long') === (as === 'zone');
-  return [...(below ? HIGHS_ONLY : LOWS_ONLY)];
-};
 export const PREP_CONFIRMS = ['Sweep + iFVG close', 'HTF FVG delivery + iFVG close', 'Rejected fast', 'Displacement candle', 'CISD', 'SMT with ES', '5m agrees'];
 /** The first target, named: the opposite side's liquidity, or the gap that ends the move. */
 export const PREP_TARGET_AT = [...SWEEPABLE, 'ITH', 'ITL', 'Session high', 'Session low', 'Data wick', 'Opposing 1H gap', 'Opposing 4H gap'];
@@ -513,21 +505,6 @@ export function weeklyTaken(preps: readonly SessionPrep[], day: string): Array<{
   return [...out].map(([level, d]) => ({ level, day: d }));
 }
 
-/**
- * A day's prep with this week's taken weekly levels carried in — only when
- * the day has not answered "Already taken" yet, so an answer given today is
- * never overruled. A level already taken is not one to wait for.
- */
-export function withWeeklyTaken(data: PrepData, carried: ReadonlyArray<{ level: string }>): PrepData {
-  if (!carried.length || data.answers[TAKEN_KEY] !== undefined) return data;
-  const answers: Record<string, Answer> = { ...data.answers, [TAKEN_KEY]: carried.map((c) => c.level) };
-  const wait = answers[WAIT_KEY];
-  if (Array.isArray(wait)) {
-    const left = wait.filter((w) => !carried.some((c) => c.level === w));
-    if (left.length) answers[WAIT_KEY] = left; else delete answers[WAIT_KEY];
-  }
-  return { ...data, answers };
-}
 
 /** The marks still asked for, each with its stored position. */
 export function liveMarks(step: PrepStep): Array<{ text: string; i: number }> {
@@ -648,33 +625,6 @@ export function gradeCeiling(answers: Record<string, Answer>, k: 'a' | 'b'): str
   return withBias ? 'Can reach A+' : 'B max — against the bias';
 }
 
-export interface PlanCheck { level: 'warn' | 'note'; text: string }
-
-/**
- * The three rules, checked as you write (notes, never a gate):
- * the scenarios differ in which liquidity is taken first; each can be killed;
- * and A is the one with the bias.
- */
-export function planChecks(answers: Record<string, Answer>): PlanCheck[] {
-  const a = (k: string) => str(answers[`plans.${k}`]);
-  const out: PlanCheck[] = [];
-  const tapped = (k: string) => list(answers[`plans.${k}`]) != null;
-  const started = (k: 'a' | 'b') => ['Dir', 'Story', 'Trigger', 'TriggerNote', 'Target', 'TargetAt', 'Kill'].some((f) => a(`${k}${f}`))
-    || ['Zones', 'Confirms', 'Kills', 'Target', 'TargetAt'].some((f) => tapped(`${k}${f}`));
-  const shared = zonesOf(answers, 'a').filter((z) => zonesOf(answers, 'b').includes(z));
-  if (shared.length) {
-    out.push({ level: 'warn', text: `Both scenarios start at ${shared.join(' + ')}. They should differ in which liquidity is taken first — that is the question the open answers.` });
-  }
-  for (const k of ['a', 'b'] as const) {
-    if (started(k) && !a(`${k}Kill`) && !tapped(`${k}Kills`)) out.push({ level: 'warn', text: `Scenario ${k.toUpperCase()} has no kill switch. If it can't be killed, it's a hope, not a plan.` });
-  }
-  if (a('aDir') && a('aDir') === a('bDir')) out.push({ level: 'note', text: `Both scenarios are ${a('aDir')!.toLowerCase()}s. B is usually the other side's story.` });
-  const bias = biasOf(answers);
-  if (bias && bias !== 'Neutral' && a('aDir') && (bias === 'Bullish') !== (a('aDir') === 'Long')) {
-    out.push({ level: 'note', text: `Scenario A is against your ${bias.toLowerCase()} bias. A is the primary, with the bias; swap them, or say why.` });
-  }
-  return out;
-}
 
 /** "Highs run, lows still there": which side of the overnight book has been taken, and so where the untaken liquidity rests. */
 export function overnightRead(answers: Record<string, Answer>): { stillThere: string[]; line: string | null } {
@@ -735,50 +685,4 @@ export function planSummary(answers: Record<string, Answer>): Array<{ label: str
 
 /* ───────────────────── what the earlier steps already answered ───────────────────── */
 
-/** The levels marked run overnight (weekly ones carried in included). */
-export const takenOf = (answers: Record<string, Answer>): string[] =>
-  Array.isArray(answers[TAKEN_KEY]) ? answers[TAKEN_KEY] as string[] : [];
 
-/**
- * What a scenario is not offered, from what the prep already knows: the wrong
- * side for its direction, every level already run overnight (it cannot be
- * swept again, and it is no longer resting liquidity to aim at), and the data
- * wick on a day with no news.
- */
-export function notOffered(answers: Record<string, Answer>, k: 'a' | 'b', as: 'zone' | 'target'): string[] {
-  return [...new Set([
-    ...wrongSide(answers[`plans.${k}Dir`], as),
-    ...takenOf(answers),
-    ...(answers['session.news'] === 'None today' ? ['Data wick'] : []),
-  ])];
-}
-
-/**
- * The plans kept in step with the earlier answers, after every tap:
- *  - the bias, once picked, fills A with it and B against it (when both are empty);
- *  - a zone or a target that is no longer offered (run overnight, the wrong side
- *    after a change of direction, a data wick with no news) is let go.
- */
-export function tidyPlans(answers: Record<string, Answer>, changed: string): Record<string, Answer> {
-  const out = { ...answers };
-  const bias = str(out['htf.bias']);
-  if (changed === 'htf.bias' && (bias === 'Bullish' || bias === 'Bearish') && !out['plans.aDir'] && !out['plans.bDir']) {
-    out['plans.aDir'] = bias === 'Bullish' ? 'Long' : 'Short';
-    out['plans.bDir'] = bias === 'Bullish' ? 'Short' : 'Long';
-  }
-  for (const k of ['a', 'b'] as const) {
-    const zones = list(out[`plans.${k}Zones`]);
-    if (zones) {
-      const no = notOffered(out, k, 'zone');
-      const left = zones.filter((z) => !no.includes(z));
-      if (left.length) out[`plans.${k}Zones`] = left; else delete out[`plans.${k}Zones`];
-    }
-    const at = targetsOf(out, k, 'TargetAt');
-    if (at.length) {
-      const no = notOffered(out, k, 'target');
-      const left = at.filter((t) => !no.includes(t));
-      if (left.length) out[`plans.${k}TargetAt`] = left; else delete out[`plans.${k}TargetAt`];
-    }
-  }
-  return out;
-}

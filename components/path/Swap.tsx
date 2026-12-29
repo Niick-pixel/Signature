@@ -29,13 +29,14 @@ function Body({ className, children }: { className?: string; children: React.Rea
       if (box.parentElement?.dataset.swapped === undefined) { if (box.parentElement) box.parentElement.dataset.swapped = ''; return; }
       const o = { duration: IN, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' as const };
       box.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], o);
-      for (const p of fadeParts(box)) p.animate([{ opacity: 0 }, { opacity: 1 }], o);
+      // To and from what each piece is by itself: a greyed button ends grey.
+      for (const p of fadeParts(box)) p.animate([{ opacity: 0, offset: 0 }], o);
       return;
     }
     if (still) { gone(); return; }
     const o = { duration: OUT, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' as const };
     box.animate([{ transform: 'none' }, { transform: 'translateY(-4px)' }], o);
-    for (const p of fadeParts(box)) p.animate([{ opacity: 1 }, { opacity: 0 }], o);
+    for (const p of fadeParts(box)) p.animate([{ opacity: 0, offset: 1 }], o);
     const t = window.setTimeout(gone, OUT);
     return () => window.clearTimeout(t);
   }, [here, gone]);

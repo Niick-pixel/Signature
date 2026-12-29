@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 const { sd, smin, normal, boxShape, shapeKey, translate } = await import('../lib/glass/sdf.ts');
 const { buildMaps, bend, dome, marginFor, scaleFor, mapKey, BEND_PEAK_AT, PEAK_SHIFT, MAX_SHIFT } = await import('../lib/glass/maps.ts');
-const { tierFor, stepDown, resolveTier, summarize } = await import('../lib/glass/tier.ts');
+const { tierFor, resolveTier, summarize } = await import('../lib/glass/tier.ts');
 
 test('shapes: negative inside, zero on the edge, positive outside', () => {
   const c = { kind: 'circle', cx: 0, cy: 0, r: 10 } as const;
@@ -108,14 +108,12 @@ test('maps: resolution scales the image, not the geometry', () => {
   assert.equal(mapKey({ ...base, q: 1 }, 'k'), mapKey({ ...base, q: 1 }, 'k'));
 });
 
-test('tier: measured, stepped down, never refraction where it is not supported', () => {
+test('tier: measured, never refraction where it is not supported', () => {
   assert.equal(tierFor({ fps: 60, p95: 17 }), 'full');
   assert.equal(tierFor({ fps: 58, p95: 28 }), 'lens', 'a smooth average with hitches is not full');
   assert.equal(tierFor({ fps: 40, p95: 40 }), 'frost');
   assert.equal(tierFor({ fps: 12, p95: 120 }), 'solid');
   assert.equal(tierFor({ fps: NaN, p95: 0 }), 'frost');
-  assert.equal(stepDown('full'), 'lens');
-  assert.equal(stepDown('solid'), 'solid');
   assert.equal(resolveTier('auto', null, true), 'full');
   assert.equal(resolveTier('auto', { fps: 40, p95: 40, at: '' }, true), 'frost');
   assert.equal(resolveTier('lens', { fps: 12, p95: 99, at: '' }, true), 'lens', 'a choice is a choice');
@@ -275,67 +273,12 @@ test('drop: it stretches along the way it travels, a little, and is round again 
   assert.ok(Math.abs(end.w / end.h - 1) < 0.01);
 });
 
-test('drop: closing never bounces back out of the button, ends smaller than it, and is quick', () => {
-  const btn = D.intoButton(button);
-  assert.ok(btn.hw < button.hh);
-  let prev = Infinity;
-  for (let i = 0; i < 60; i++) {
-    const p = D.poseAt(win, btn, i / 60, D.CLOSE, false);
-    assert.ok(p.w <= prev + 1, `grew again at frame ${i}`);
-    assert.ok(p.w >= btn.hw * 2 - 3, 'no undershoot past the end size');
-    assert.equal(p.content, 0);
-    prev = p.w;
-  }
-  assert.ok(D.flightSeconds(D.CLOSE) < 0.6, `a closing drop is quick: ${D.flightSeconds(D.CLOSE).toFixed(2)} s`);
-});
-
 test('drop: a menu lands about three times as fast as a window', () => {
   assert.ok(D.flightSeconds(D.MENU) < 0.55, `a menu rests by ${D.flightSeconds(D.MENU).toFixed(2)} s`);
   assert.ok(D.flightSeconds(D.OPEN) > 2.5 * D.flightSeconds(D.MENU));
   assert.equal(D.boxOf({ left: 0, top: 0, width: 40, height: 40 }, 99).r, 20);
 });
 
-const SL = await import('../lib/glass/slide.ts');
-
-test('liquid slide: the leading edge sets off first, it stretches across the gap and thins, then lands', () => {
-  const from = { left: 100, top: 10, width: 60, height: 28 };
-  const to = { left: 400, top: 10, width: 80, height: 28 };
-  const a = SL.slideAt(from, to, 0);
-  assert.ok(Math.abs(a.left - 100) < 0.01 && Math.abs(a.width - 60) < 0.01 && Math.abs(a.height - 28) < 0.01, 'starts where it was');
-  const frames = Array.from({ length: 90 }, (_, i) => SL.slideAt(from, to, i / 120));
-  const widest = Math.max(...frames.map((f) => f.width));
-  assert.ok(widest > 80 * 1.6, `stretches across the gap: ${widest.toFixed(0)}px`);
-  const thinnest = Math.min(...frames.map((f) => f.height));
-  assert.ok(thinnest < 28 * 0.92 && thinnest > 28 * 0.6, `thins while stretched, not to a line: ${thinnest.toFixed(1)}`);
-  // The front leads: early on, the right edge has gone further (as a share of its way) than the left.
-  const e = SL.slideAt(from, to, 0.06);
-  assert.ok((e.left + e.width - 160) / 320 > (e.left - 100) / 300 + 0.15, 'the leading edge is ahead');
-  // It lands: no edge overshoots by more than a few pixels, and it rests exactly on the new tab.
-  for (const f of frames) { assert.ok(f.left + f.width < 480 + 8, 'front overshoot small'); assert.ok(f.left > 95, 'never runs backwards'); }
-  const end = SL.slideAt(from, to, 1.4);
-  assert.ok(Math.abs(end.left - 400) < 0.5 && Math.abs(end.width - 80) < 0.5 && Math.abs(end.height - 28) < 0.3);
-  assert.ok(SL.slideSeconds() > 0.35 && SL.slideSeconds() < 0.9, `a tab move takes ${SL.slideSeconds().toFixed(2)} s`);
-});
-
-test('liquid slide: going left mirrors going right, and the keyframes are smooth and end on the tab', () => {
-  const a = { left: 100, top: 0, width: 60, height: 28 }, b = { left: 400, top: 0, width: 60, height: 28 };
-  for (let i = 0; i < 60; i++) {
-    const r = SL.slideAt(a, b, i / 120), l = SL.slideAt(b, a, i / 120);
-    // Mirror about the middle (the centres, 130 and 430, meet at 280).
-    assert.ok(Math.abs((r.left + r.width / 2 - 280) + (l.left + l.width / 2 - 280)) < 0.01 && Math.abs(r.width - l.width) < 0.01);
-  }
-  const { keyframes, duration } = SL.slideKeyframes(a, b);
-  assert.ok(duration > 300 && keyframes.length > 20);
-  assert.equal(keyframes.at(-1)!.transform, 'translate(0.00px, 0.00px) scale(1.0000, 1.0000)');
-  const xs = keyframes.map((k) => Number(/translate\(([-\d.]+)px/.exec(String(k.transform))![1]));
-  for (let i = 2; i < xs.length; i++) assert.ok(Math.abs((xs[i] - xs[i - 1]) - (xs[i - 1] - xs[i - 2])) < 30, `a jump at keyframe ${i}`);
-});
-
-test('liquid slide: a move down a wrapped row stretches vertically and thins sideways', () => {
-  const a = { left: 10, top: 0, width: 80, height: 30 }, b = { left: 10, top: 40, width: 80, height: 30 };
-  const frames = Array.from({ length: 60 }, (_, i) => SL.slideAt(a, b, i / 120));
-  assert.ok(Math.max(...frames.map((f) => f.height)) > 33 && Math.min(...frames.map((f) => f.width)) < 80);
-});
 
 test('the New trade window opens with the menu drop, out of its button, and always closes', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../lib/glass/dropPlayer.ts', import.meta.url), 'utf8');
@@ -376,12 +319,3 @@ test('the pointer light belongs to the element under the pointer: never inherite
   assert.match(css, /:where\(\*\)::before, :where\(\*\)::after \{ --mx: inherit; --my: inherit; \}/, 'the glow layers read it from their own host');
 });
 
-test('a short move in the top capsule still stretches like a drop, and both ends stay where they belong', () => {
-  const at = (left: number) => ({ left, top: 0, width: 112, height: 30 });
-  const widest = (d: number) => Math.max(...Array.from({ length: 80 }, (_, i) => SL.slideAt(at(0), at(d), i / 60, SL.pullFor(at(0), at(d))).width / 112));
-  assert.ok(widest(108) > 1.3 && widest(108) < 1.6, String(widest(108)));
-  assert.ok(widest(36) > 1.1, String(widest(36)));
-  assert.equal(SL.pullFor(at(0), at(324)), 1, 'a long move is as before');
-  const back = SL.slideAt(at(108), at(0), 0, SL.pullFor(at(108), at(0)));
-  assert.ok(Math.abs(back.left - 108) < 0.01 && Math.abs(back.width - 112) < 0.01, 'starts where it was');
-});
