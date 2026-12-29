@@ -21,16 +21,13 @@ const json = (body: unknown) => ({ method: 'POST', headers: { 'Content-Type': 'a
 const goTo = (router: ReturnType<typeof useRouter>, id: string) => router.push(`/path?p=${encodeURIComponent(id)}`);
 
 /** Every path as a tab with how far along it is, and "+ New path", on the strip of the Path's pages (HorizonTabs). */
-export function PathTabs({ tabs, current, onNew }: { tabs: PathTab[]; current: string; onNew: () => void }) {
-  const router = useRouter();
-  const [going, setGoing] = useState<string | null>(null);
-  const at = going ?? current;
+export function PathTabs({ tabs, current, onPick, onNew }: { tabs: PathTab[]; current: string; onPick: (id: string) => void; onNew: () => void }) {
   return (
     <nav className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full [scrollbar-width:none]" data-path-tabs data-path-strip aria-label="Paths">
       {tabs.map((t) => (
-        <StripTab key={t.meta.id} on={t.meta.id === at} group="path-tab" data-path-tab={t.meta.id}
+        <StripTab key={t.meta.id} on={t.meta.id === current} group="path-tab" data-path-tab={t.meta.id}
           title={`${t.meta.name}: ${t.done} of ${t.total} steps done${t.meta.is_primary ? '. The banner follows this path' : ''}`}
-          onClick={() => { if (t.meta.id === at) return; setGoing(t.meta.id); goTo(router, t.meta.id); }}>
+          onClick={() => onPick(t.meta.id)}>
           <span className="relative flex items-center gap-2">
             <Dial done={t.progress} />
             <span className="max-w-[14rem] truncate">{t.meta.name}</span>

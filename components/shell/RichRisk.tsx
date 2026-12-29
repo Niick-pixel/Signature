@@ -9,7 +9,7 @@ export type Ending = 'rich' | 'risk';
 
 /** `ending`: the one the welcome's lens is on; the other steps back. `strong`: drawn to be read, not a ground for figures. */
 export function RichRisk({ className, style, parting = false, strong = false, ending }: { className?: string; style?: React.CSSProperties; parting?: boolean; strong?: boolean; ending?: Ending }) {
-  const faint = strong ? 0.55 : 0.04, full = strong ? 1 : 0.85;
+  const faint = strong ? 0.92 : 0.04, full = strong ? 1 : 0.85;
   return (
     <svg viewBox="0 0 440 200" className={className} style={style} aria-hidden data-rich-risk data-parting={parting || undefined} data-ending={ending}>
       <defs>

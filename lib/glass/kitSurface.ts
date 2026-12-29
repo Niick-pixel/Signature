@@ -101,7 +101,7 @@ export function kitRole(el: HTMLElement): Role | null {
     : { options: { depth: 46, bezel: 38, blur: 18 }, classes: ['lg-sheet', 'lg-read'] };
   if (el.matches('[data-welcome-pane], [data-payout-pane]')) return { options: { depth: 46, bezel: 38, blur: 18 }, classes: ['lg-sheet', 'lg-pane'] };
   // The welcome's moving lens: clear, so the letters under it are read through it, bent only at its edge.
-  if (el.matches('[data-welcome-lens]')) { const edge = Math.min(30, Math.round(el.offsetHeight * 0.105)); return { options: { blur: 0, bezel: edge, depth: edge, zoom: 0.05, fringe: 0.05 }, classes: ['lg-pane'] }; }
+  if (el.matches('[data-welcome-lens]')) { const edge = Math.min(30, Math.round(el.offsetHeight * 0.105)); return { options: { blur: 0, bezel: edge, depth: edge, zoom: 0.05, fringe: 0.025 }, classes: ['lg-pane'] }; }
   // The one tinted piece on its screen.
   if (el.matches('[data-new-trade].bar-ctl, [data-welcome-trade], [data-payout-close]')) return { options: {}, classes: ['lg-tint'] };
   if (el.matches('[data-lg-sel]')) return { options: { blur: 0, bezel: 15, depth: 14, zoom: 0.12, fringe: 0.07 }, classes: [] };
@@ -146,6 +146,12 @@ export async function drawAhead(idle: (cb: () => void) => void) {
     idle(next);
   };
   idle(next);
+}
+
+/** The kit ends every lens with a slight blur, which hides the steps of a strong bend. Under the welcome's lens are letters to read: hardly any. */
+function sharpen(el: HTMLElement) {
+  const id = el.style.getPropertyValue('--lg-lens').match(/#(lg-\d+)/)?.[1];
+  document.getElementById(id ?? '')?.querySelector('feGaussianBlur[result="bent"]')?.setAttribute('stdDeviation', '0.25');
 }
 
 export class KitSurface {
@@ -202,6 +208,7 @@ export class KitSurface {
     // Drawn from a picture of the page: no lens, until that page changes.
     if (pictured(this.el)) { fitPicture(this.el, this.radius); onStale(this.el, () => this.build()); return; }
     this.piece = kit.glass(this.el, { ...this.role.options, radius: this.radius });
+    if (this.el.matches('[data-welcome-lens]')) sharpen(this.el);
     if (windowGlass() !== 'old') this.small = keepSmall(this.el, this.role.options.bezel ?? 20);
     if (this.role.classes.includes('lg-sheet')) remember(this.size());
     else if (this.el.offsetWidth * this.el.offsetHeight >= WIDE) remember(this.size(), BARS, KEEP_BARS);

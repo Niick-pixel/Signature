@@ -14,6 +14,10 @@ import { Input } from '@/components/ui/Field';
 import { CommitmentSheet } from './CommitmentSheet';
 import { PathEditor } from './PathEditor';
 import { HorizonTabs } from './horizons/HorizonTabs';
+import { ABOUT, HorizonsView } from './horizons/HorizonsView';
+import { Swap } from './Swap';
+import type { Horizon } from '@/lib/horizons';
+import type { HorizonsSummary } from '@/db/horizons';
 import { DemoEvalTracker } from './DemoEvalTracker';
 import { brokenBy, budgetUse, MAIN_PATH, pathProgress, type EvalPurchase, type HeldCommitment, type PathEvent, type PathMeta, type StepView } from '@/lib/path';
 import { ChecklistRow, DueChip, NewPathSheet, NumberRow, PathInfo, PathTabs, StepDone, type PathTab } from './PathParts';
@@ -33,7 +37,10 @@ const usd = (v: number) => `$${Math.round(v).toLocaleString()}`;
  * confirmed by hand needs its note or proof, and every promise broken is in
  * the record at the bottom with the reason I gave at the time.
  */
-export function PathView({ steps, events, purchases, eventTrades, startEditing, redDays, path, tabs }: {
+export function PathView({ steps, events, purchases, eventTrades, startEditing, redDays, path, tabs, horizon, summary }: {
+  /** Now is the path itself; Next, Someday and Trophies (059) take its place under the same title and strip, with `summary`. */
+  horizon: Horizon;
+  summary: HorizonsSummary | null;
   /** The path on screen (056), and every path as a tab. */
   path: PathMeta;
   tabs: PathTab[];
@@ -49,6 +56,24 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
   const [editing, setEditing] = useState(startEditing);
   const [creating, setCreating] = useState(false);
   const merged = useMergedHeader();
+  /*
+    This stays on screen from one path to the next: rebuilt for each, its title, its strip and its buttons went and came
+    back in one frame. A pill leaves as it is pressed; what it was pressed for comes from the server a moment later.
+  */
+  const at = `${horizon}:${path.id}`;
+  const [seen, setSeen] = useState(at);
+  const [going, setGoing] = useState<{ h: Horizon; p: string } | null>(null);
+  if (seen !== at) { setSeen(at); setGoing(null); setEditing(startEditing); setCreating(false); }
+  const onH = going?.h ?? horizon, onP = going?.p ?? path.id;
+  const go = (h: Horizon, p: string) => {
+    if (h === onH && p === onP) return;
+    setGoing({ h, p });
+    const q = new URLSearchParams();
+    if (h !== 'now') q.set('h', h);
+    if (tabs.length > 1) q.set('p', p);
+    const href = `/path${q.size ? `?${q}` : ''}`;
+    if (p === path.id) router.replace(href, { scroll: false }); else router.push(href, { scroll: false });
+  };
   const free = path.mode === 'free';
   const active = steps.find((s) => s.status === 'active') ?? null;
   const done = steps.filter((s) => s.status === 'done').length;
@@ -66,17 +91,18 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
   const folded = foldedSteps(steps, wide, columns);
   const breaks = events.filter((e) => e.kind !== 'step_done');
   const trading = path.id === MAIN_PATH;
+  const now = horizon === 'now', title = now && tabs.length > 1 ? path.name : 'Path';
   const where = active ? (free ? <>{done} of {steps.length} done</> : <>Step {steps.indexOf(active) + 1} of {steps.length}: {active.title}</>) : 'Every step is done';
 
   if (editing) {
     // Back to the path itself: a ?edit=1 left in the address would open the editor again on the next visit.
-    return <><HorizonTabs value="now" /><PathEditor steps={steps} path={path} onDone={() => { setEditing(false); router.replace(`/path?p=${encodeURIComponent(path.id)}`); router.refresh(); }} /></>;
+    return <><HorizonTabs value={onH} onPick={(h) => go(h, path.id)} /><PathEditor steps={steps} path={path} onDone={() => { setEditing(false); router.replace(`/path?p=${encodeURIComponent(path.id)}`); router.refresh(); }} /></>;
   }
 
   return (
     <div className="space-y-6">
       <InTitleBar
-        merged={<MergedHeader title={tabs.length > 1 ? path.name : 'Path'} data="path" sub={where}>
+        merged={<MergedHeader title={title} data="path" sub={now ? where : ABOUT}>
         <GlassStrip className="mr-[3px] flex gap-2">
           <BarButton kind="window" onClick={openGoals} data-path-goals title="Goals (G)">Goals</BarButton>
           {/* The prop hub's home now the tab is off by default: evals are a step of the path. */}
@@ -88,8 +114,16 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
         inline={
       <header>
         {/* The actions sit beside the title, clear of the cards below (they used to sit on the subtitle's line, on the first card). */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[22px] font-semibold tracking-tight">{tabs.length > 1 ? path.name : 'Path'}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <Swap k={at} className="min-w-0 flex-1">
+            <h1 className="text-[22px] font-semibold leading-[34px] tracking-tight">{title}</h1>
+            <p className="mt-1 max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }}>
+              {!now ? ABOUT : active
+                ? free ? <>{done} of {steps.length} done. Next: {active.nextAction}</>
+                  : <>Step {steps.indexOf(active) + 1} of {steps.length}: <b style={{ color: 'var(--text)' }}>{active.title}</b>. Next: {active.nextAction}</>
+                : trading ? 'Every step is done. Trade it the way you got here.' : 'Every step is done.'}
+            </p>
+          </Swap>
           <GlassStrip className="mr-[3px] flex gap-2" data-path-actions="">
             <BarButton kind="window" onClick={openGoals} data-path-goals title="Goals (G)">Goals</BarButton>
             {/* The prop hub's home now the tab is off by default: evals are a step of the path. */}
@@ -97,20 +131,16 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
             <BarButton kind="action" onClick={() => setEditing(true)} data-path-edit>Edit path</BarButton>
           </GlassStrip>
         </div>
-        <p className="mt-1 max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }}>
-          {active
-            ? free ? <>{done} of {steps.length} done. Next: {active.nextAction}</>
-              : <>Step {steps.indexOf(active) + 1} of {steps.length}: <b style={{ color: 'var(--text)' }}>{active.title}</b>. Next: {active.nextAction}</>
-            : trading ? 'Every step is done. Trade it the way you got here.' : 'Every step is done.'}
-        </p>
       </header>
         } />
-      <HorizonTabs value="now"><PathTabs tabs={tabs} current={path.id} onNew={() => setCreating(true)} /></HorizonTabs>
+      <HorizonTabs value={onH} onPick={(h) => go(h, path.id)}><PathTabs tabs={tabs} current={onP} onPick={(p) => go('now', p)} onNew={() => setCreating(true)} /></HorizonTabs>
+      <NewPathSheet open={creating} onClose={() => setCreating(false)} current={path} />
+      <Swap k={at} className="space-y-6">
+      {!now ? <HorizonsView tab={horizon} initial={summary!} /> : <>
       {/* What to do next, under the title bar when the title moved up into it. */}
       {merged && active && <p className="max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }} data-path-next>Next: {active.nextAction}</p>}
 
       <PathInfo meta={path} progress={pathProgress(steps)} onEdit={() => setEditing(true)} />
-      <NewPathSheet open={creating} onClose={() => setCreating(false)} current={path} />
 
       {/* Wide windows: two columns, each row as tall as its taller card. The active step takes the whole row (its
           tracker beside it), and a step that would be left alone in a row takes it too — no holes in the grid. */}
@@ -173,6 +203,8 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
           </ul>
         )}
       </section>}
+      </>}
+      </Swap>
     </div>
   );
 }

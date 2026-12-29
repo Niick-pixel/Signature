@@ -1,7 +1,5 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { GlassStrip } from '@/components/glass/GlassStrip';
 import { LensPill } from '@/components/glass/LensPill';
 import { springSnappy } from '@/lib/motion';
@@ -27,17 +25,13 @@ export function StripTab({ on, group, children, ...rest }: { on: boolean; group:
 }
 
 /** Now · Next · Someday · Trophies, on one strip of glass with a finger's space round it. `children` stand on the same strip after a line: the paths themselves. */
-export function HorizonTabs({ value, children }: { value: Horizon; children?: React.ReactNode }) {
-  const router = useRouter();
-  // The pill leaves at once; the page it goes to comes from the server a moment later, and takes it over where it is.
-  const [going, setGoing] = useState<Horizon | null>(null);
-  const at = going ?? value;
+export function HorizonTabs({ value, onPick, children }: { value: Horizon; onPick: (h: Horizon) => void; children?: React.ReactNode }) {
   return (
     <div className="flex items-center px-[4px] pb-[4px] pt-3">
       <GlassStrip className="flex min-w-0 items-center gap-0.5" data-horizon-tabs="">
         {HORIZONS.map((h) => (
-          <StripTab key={h} on={h === at} group="horizon-tab" title={TITLE[h]} data-option={h}
-            onClick={() => { if (h === at) return; setGoing(h); router.replace(h === 'now' ? '/path' : `/path?h=${h}`, { scroll: false }); }}>
+          <StripTab key={h} on={h === value} group="horizon-tab" title={TITLE[h]} data-option={h}
+            onClick={() => onPick(h)}>
             <span className="relative">{LABEL[h]}</span>
           </StripTab>
         ))}

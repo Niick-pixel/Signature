@@ -399,6 +399,22 @@ export function dropOpen(panel: HTMLElement, origin: Element | Box | null, kind:
   return () => stop();
 }
 
+/**
+ * Sets a menu on whole pixels of the screen. Hung from a button it starts at some fraction of one; moving, its words are
+ * drawn at that fraction, a little soft, and at rest at the nearest whole one: each opening ended with its rows jumping over.
+ */
+function onPixels(panel: HTMLElement) {
+  const st = panel.style, dpr = window.devicePixelRatio || 1;
+  st.marginLeft = ''; st.marginRight = ''; st.marginTop = ''; st.marginBottom = '';
+  const was = st.transform; st.transform = 'none';
+  const off = () => { const r = panel.getBoundingClientRect(); return [Math.round(r.left * dpr) / dpr - r.left, Math.round(r.top * dpr) / dpr - r.top]; };
+  const has = getComputedStyle(panel), side = (name: 'marginLeft' | 'marginRight' | 'marginTop' | 'marginBottom', by: number) => { st[name] = `${parseFloat(has[name]) + by}px`; };
+  const [x, y] = off();
+  if (Math.abs(x) > 0.01) { side('marginLeft', x); if (Math.abs(off()[0]) > 0.01) { st.marginLeft = ''; side('marginRight', -x); } }
+  if (Math.abs(y) > 0.01) { side('marginTop', y); if (Math.abs(off()[1]) > 0.01) { st.marginTop = ''; side('marginBottom', -y); } }
+  st.transform = was;
+}
+
 function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window' | 'menu', opt: { onFly?: () => void; pace?: number; stretch?: boolean; box?: Box | null }): () => void {
   const stretched = mayStretch(opt.stretch), button = origin && 'hw' in origin ? origin : (stretched && opt.box) || boxOfElement(origin as Element | null, stretched);
   const { pick, params: own } = oneLook();
@@ -406,6 +422,7 @@ function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window
   if (pick) dressFor(panel, pick);
   panel.dataset.motionKind = kindOfPanel(panel, kind);
   panel.style.translate = '';
+  if (kind === 'menu') onPixels(panel);
   const home = homeOf(panel);
   const { reach } = paceOf(panel, kind, own, opt.pace);
   const stretchTo = (to: Box): Path => {

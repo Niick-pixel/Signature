@@ -3,7 +3,6 @@
 import { celebratePayout } from '@/components/prop/PayoutMoment';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Overlay } from '@/components/ui/Overlay';
@@ -33,9 +32,9 @@ async function post(body: Record<string, unknown> | FormData): Promise<HorizonsS
   return r.json();
 }
 
-const ABOUT = 'What you work towards: now, next, someday, and what is already done.';
+export const ABOUT = 'What you work towards: now, next, someday, and what is already done.';
 
-export function HorizonsView({ initial, tab, pages }: { initial: HorizonsSummary; tab: Exclude<Horizon, 'now'>; pages: React.ReactNode }) {
+export function HorizonsView({ initial, tab }: { initial: HorizonsSummary; tab: Exclude<Horizon, 'now'> }) {
   const [s, setS] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const run = async (body: Record<string, unknown> | FormData) => {
@@ -46,9 +45,6 @@ export function HorizonsView({ initial, tab, pages }: { initial: HorizonsSummary
   const refresh = async () => setS(await (await fetch('/api/horizons')).json());
   return (
     <div className="space-y-6" data-horizons={tab}>
-      <InTitleBar merged={<MergedHeader title="Path" data="path" sub={ABOUT}>{null}</MergedHeader>}
-        inline={<header><h1 className="text-[22px] font-semibold tracking-tight">Path</h1><p className="mt-1 text-[13px]" style={dim}>{ABOUT}</p></header>} />
-      {pages}
       {error && <p role="alert" className="text-[12.5px]" style={{ color: 'rgb(var(--warn, 251 191 36))' }}>{error}</p>}
       {tab === 'next' && <NextTab s={s} run={run} />}
       {tab === 'someday' && <SomedayTab s={s} run={run} refresh={refresh} />}
