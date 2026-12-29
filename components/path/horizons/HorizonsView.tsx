@@ -168,9 +168,9 @@ function SomedayTab({ s, run, refresh }: { s: HorizonsSummary; run: Run; refresh
         {unlocked.map((i) => <Item key={i.id} item={i} s={s} run={run} onEdit={() => setEditing(i)} />)}
         {dropped.length > 0 && (
           <div>
-            <button type="button" className="text-[11.5px] underline-offset-2 hover:underline" style={faint} onClick={() => setArchive((v) => !v)} data-archive-toggle>
+            <Button size="small" onClick={() => setArchive((v) => !v)} data-archive-toggle>
               {archive ? 'Hide' : 'Show'} the archive ({dropped.length})
-            </button>
+            </Button>
             {archive && <div className="mt-2 space-y-2">{dropped.map((i) => (
               <div key={i.id} className="flex items-center justify-between gap-3 rounded-[calc(14px*var(--rk))] border px-4 py-2 text-[12.5px]" style={{ borderColor: 'var(--border)' }}>
                 <span style={dim}>{i.title}</span>
@@ -283,7 +283,7 @@ function ManualConfirm({ id, run }: { id: string; run: Run }) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  if (!open) return <button type="button" className="mt-1 text-[11.5px] underline-offset-2 hover:underline" style={{ color: 'rgb(var(--accent))' }} onClick={() => setOpen(true)} data-manual-open>Confirm it…</button>;
+  if (!open) return <Button size="small" className="mt-1" onClick={() => setOpen(true)} data-manual-open>Confirm it…</Button>;
   const save = () => {
     const f = new FormData();
     f.set('action', 'manual'); f.set('condition', id); f.set('done', 'true'); f.set('note', note);
@@ -382,7 +382,7 @@ function ItemForm({ item, s, run, onClose }: { item: ItemCard | null; s: Horizon
                 {!c.value_ref && <div className="w-[7rem]"><Input inputMode="decimal" value={c.value} onChange={(e) => set(i, { value: e.target.value })} placeholder={c.kind === 'payout_streak' ? 'months' : c.kind === 'funded_active' ? 'accounts' : '$'} /></div>}
               </>
             )}
-            <button type="button" className="ml-auto text-[11.5px]" style={faint} onClick={() => setConds((cs) => cs.filter((_, j) => j !== i))}>Remove</button>
+            <Button size="small" className="ml-auto" onClick={() => setConds((cs) => cs.filter((_, j) => j !== i))}>Remove</Button>
           </div>
         ))}
         {!conds.length && <p className="text-[12px]" style={faint}>None yet. An item with no conditions never unlocks by itself.</p>}
@@ -518,7 +518,7 @@ function SpendSheet({ open, s, run, onClose }: { open: boolean; s: HorizonsSumma
         <Field label="On what"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         {s.moves.length > 0 && <ul className="space-y-1 text-[12px]" style={dim}>{s.moves.slice(0, 6).map((m) => (
           <li key={m.id} className="flex justify-between gap-2"><span>{fmtDay(m.date)} · {s.funds.find((f) => f.id === m.fund_id)?.name} {m.note ? `· ${m.note}` : ''}</span>
-            <span className="flex gap-2 tabular-nums">{usd(m.amount)}<button type="button" style={faint} onClick={() => run({ action: 'unspend', id: m.id })}>undo</button></span></li>
+            <span className="flex gap-2 tabular-nums">{usd(m.amount)}<Button size="small" onClick={() => run({ action: 'unspend', id: m.id })}>Undo</Button></span></li>
         ))}</ul>}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Close</Button>

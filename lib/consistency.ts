@@ -6,6 +6,8 @@
  *   Rules    no written rule broken (a day with no trades breaks nothing)
  *   Trades   every trade finished (backtests too): settled, not a quick log, a lesson
  *   Journal  a journal page or the day's review — once a day, traded or not
+ * And a fifth, Reads, from the day you finish your first Cold Read, while its daily goal is on:
+ *   Reads    as many Cold Reads as the goal asks (lib/coldDay)
  * A ring that does not apply (no trades → nothing to journal) is "na" and
  * counts neither way. Pure — db/consistency gathers the days.
  *
@@ -16,13 +18,19 @@
  */
 import { isTradingDay, marketHoliday } from './marketHolidays';
 
-export type RingId = 'prep' | 'rules' | 'journal' | 'review';
-export const RINGS: ReadonlyArray<{ id: RingId; label: string; hint: string }> = [
+export type CoreRing = 'prep' | 'rules' | 'journal' | 'review';
+export type RingId = CoreRing | 'reads';
+export interface RingInfo { id: RingId; label: string; hint: string }
+const CORE: readonly RingInfo[] = [
   { id: 'prep', label: 'Prep', hint: 'The morning check-in and the session plan.' },
   { id: 'rules', label: 'Rules', hint: 'No written rule broken. A day you sat out breaks nothing.' },
   { id: 'journal', label: 'Trades', hint: 'Every trade finished — backtests included: settled, not a quick log, with a lesson.' },
   { id: 'review', label: 'Journal', hint: 'Journal once a day: a journal page or the day review, every trading day — traded or not.' },
 ];
+const READS: RingInfo = { id: 'reads', label: 'Reads', hint: 'Your Cold Reads for the day: a chart stopped in time, graded and decided. The goal is set on Study → Cold Read.' };
+export type RingStates = Record<CoreRing, RingState> & { reads?: RingState };
+/** The rings these days have: Reads joins only once one of them asks for it. */
+export const ringsFor = (days: ReadonlyArray<{ rings: RingStates }>): readonly RingInfo[] => (days.some((d) => d.rings.reads) ? [...CORE, READS] : CORE);
 export type RingState = 'done' | 'open' | 'na';
 
 export interface DayInput {
@@ -40,13 +48,17 @@ export interface DayInput {
   /** Of those, how many are unfinished (quick log, still Live, or no lesson). */
   unfinished: number;
   reviewed: boolean;
+  /** Cold Reads answered against the day's goal; absent while the ring is off or has not begun. */
+  reads?: { done: number; goal: number };
   /** The break you marked for this day (lib/daysOff), by name. */
   off?: string | null;
 }
 
 export interface DayRings {
   day: string;
-  rings: Record<RingId, RingState>;
+  rings: RingStates;
+  /** How far the Reads ring is. */
+  reads?: { done: number; goal: number };
   done: number;
   of: number;
   /** Every ring that applies is done. */
@@ -59,19 +71,20 @@ export interface DayRings {
 }
 
 export function dayRings(d: DayInput): DayRings {
-  const rings: Record<RingId, RingState> = {
+  const rings: RingStates = {
     prep: d.checkedIn && (d.prepComplete ?? d.prepSteps >= 4) ? 'done' : 'open',
     rules: d.broke > 0 ? 'open' : 'done',
     journal: d.trades === 0 ? 'na' : d.unfinished === 0 ? 'done' : 'open',
     // Journal once a day: every day, traded or not.
     review: d.reviewed ? 'done' : 'open',
+    ...(d.reads ? { reads: d.reads.done >= d.reads.goal ? 'done' as const : 'open' as const } : {}),
   };
   const applied = Object.values(rings).filter((s) => s !== 'na');
   const done = applied.filter((s) => s === 'done').length;
   const closed = done === applied.length;
   // Traded, or every ring closed anyway: a day like any other.
   const off = d.off && !d.trades && !closed ? d.off : null;
-  return { day: d.day, rings, done, of: applied.length, closed, tradingDay: isTradingDay(d.day) && !off, holiday: marketHoliday(d.day) ?? off, trades: d.trades, backtests: d.backtests ?? 0 };
+  return { day: d.day, rings, done, of: applied.length, closed, tradingDay: isTradingDay(d.day) && !off, holiday: marketHoliday(d.day) ?? off, trades: d.trades, backtests: d.backtests ?? 0, ...(d.reads ? { reads: d.reads } : {}) };
 }
 
 export const addDays = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -112,26 +125,28 @@ export function fairStreak(kept: (day: string) => boolean | null, today: string,
   return { current: run, best: Math.max(best, run), rested };
 }
 
+export type RingRates = Record<CoreRing, { done: number; of: number }> & { reads?: { done: number; of: number } };
 export interface WeekReport {
   monday: string;
   days: DayRings[];
   closedDays: number;
   tradingDays: number;
-  ringRates: Record<RingId, { done: number; of: number }>;
-  lastWeek: Record<RingId, { done: number; of: number }>;
+  ringRates: RingRates;
+  lastWeek: RingRates;
   /** The ring most often left open this week — the one to work on. Null when every ring was closed. */
   weakest: RingId | null;
   tradesTaken: number;
   tradesBroke: number;
 }
 
-function rates(days: readonly DayRings[]): Record<RingId, { done: number; of: number }> {
-  const out = Object.fromEntries(RINGS.map((r) => [r.id, { done: 0, of: 0 }])) as Record<RingId, { done: number; of: number }>;
-  for (const d of days) for (const r of RINGS) {
+function rates(days: readonly DayRings[]): RingRates {
+  const rings = ringsFor(days);
+  const out = Object.fromEntries(rings.map((r) => [r.id, { done: 0, of: 0 }])) as RingRates;
+  for (const d of days) for (const r of rings) {
     const s = d.rings[r.id];
-    if (s === 'na') continue;
-    out[r.id].of += 1;
-    if (s === 'done') out[r.id].done += 1;
+    if (!s || s === 'na') continue;
+    out[r.id]!.of += 1;
+    if (s === 'done') out[r.id]!.done += 1;
   }
   return out;
 }
@@ -143,8 +158,8 @@ export function weekReport(monday: string, inputs: readonly DayInput[]): WeekRep
   const prev = inputs.filter(inWeek(addDays(monday, -7))).map(dayRings);
   const ringRates = rates(days);
   let weakest: RingId | null = null; let worst = 0;
-  for (const r of RINGS) {
-    const { done, of } = ringRates[r.id];
+  for (const r of ringsFor(days)) {
+    const { done, of } = ringRates[r.id]!;
     const missed = of - done;
     if (missed > worst) { worst = missed; weakest = r.id; }
   }
@@ -166,8 +181,8 @@ export interface RoutineSummary { days: number; rings: RoutineRing[]; closed: nu
  */
 export function routineSummary(all: readonly DayRings[], today: string, earliest: string, n = 20): RoutineSummary {
   const days = all.filter((d) => d.tradingDay && d.day < today && d.day >= earliest).slice(-n);
-  const rings = RINGS.map(({ id, label }) => {
-    const applied = days.filter((d) => d.rings[id] !== 'na');
+  const rings = ringsFor(days).map(({ id, label }) => {
+    const applied = days.filter((d) => (d.rings[id] ?? 'na') !== 'na');
     const done = applied.filter((d) => d.rings[id] === 'done').length;
     return { id, label, done, of: applied.length, share: applied.length ? done / applied.length : null };
   });

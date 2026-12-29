@@ -1,9 +1,9 @@
 import 'server-only';
 import crypto from 'node:crypto';
 import { getDb } from './index';
-import { barsTradingDays, readTradingDay } from './marketBars';
-import { historyFor, pickDay, sessionWindow, type Order } from '../lib/bars/sim';
-import { nyWallToUtc, TIMEFRAMES, type Bar, type Timeframe } from '../lib/bars/bars';
+import { barsTradingDays, readTradingDay, rolledDay } from './marketBars';
+import { earlierThan, historyFor, pickDay, sessionWindow, type Order } from '../lib/bars/sim';
+import { nyWallToUtc, packBars, TIMEFRAMES, type Bar, type Timeframe } from '../lib/bars/bars';
 import { getReplayDay, lockReplayDay } from './replay';
 type ReplayDayRow = NonNullable<ReturnType<typeof getReplayDay>>;
 import { lockMissing, parseContext, parseScenarios, type ReplayContext, type ReplayScenarios } from '../lib/replay';
@@ -164,6 +164,13 @@ export function sessionBars(id: string): Bar[] | null {
   for (const d of [...historyFor(days, r.day), r.day]) out.push(...readTradingDay(d, '1m').bars);
   return out;
 }
+
+/** The days loaded before those ten, as 5-minute bars, packed: a year is some 68,000 of them. */
+export function olderBars(id: string): number[] | null {
+  const r = row(id);
+  return r ? barsBefore(r.day) : null;
+}
+export const barsBefore = (day: string): number[] => earlierThan(barsTradingDays(), day).flatMap((d) => packBars(rolledDay(d)));
 
 /** Saves what the screen changes: the plan, the cursor (never backwards), the timeframe, the drawings. */
 export function saveSession(id: string, p: { plan?: unknown; cursor?: unknown; tf?: unknown; drawings?: unknown; held?: unknown }): SessionView | null {

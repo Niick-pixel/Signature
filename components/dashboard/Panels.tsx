@@ -295,6 +295,10 @@ const RAISE: Record<keyof ScoreAxes, string> = {
   winRate: 'For a week, take only your A setups and compare.',
 };
 
+/** From here on a score is green: it says what was kept, not what was made. Nothing turns red below it. */
+const GOOD_SCORE = 85;
+const scoreColour = (v: number | null) => (v == null ? 'var(--text-faint)' : v >= GOOD_SCORE ? WIN : 'var(--text)');
+
 export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string, boolean> }) {
   // Under the pointer anywhere on the radar (nearest axis by angle), or pinned by a click; else the lowest.
   const [hot, setHot] = useState<keyof ScoreAxes | null>(null);
@@ -313,7 +317,7 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
   const measured = axes.filter((a) => d.axes[a.key] != null);
   const weakest = measured.length ? measured.reduce((m, a) => ((d.axes[a.key] as number) < (d.axes[m.key] as number) ? a : m)) : null;
   const focus = axes.find((a) => a.key === (hot ?? pinned)) ?? weakest;
-  const scoreTone = score == null ? 'var(--text-faint)' : 'var(--text)';
+  const scoreTone = scoreColour(score);
   /** The axis nearest the pointer, by angle, anywhere inside the radar and its labels. */
   const nearest = (e: React.PointerEvent<SVGSVGElement>): keyof ScoreAxes | null => {
     const b = e.currentTarget.getBoundingClientRect();
@@ -374,7 +378,7 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
                   fill={lit ? 'rgb(var(--accent))' : 'var(--bg-raised)'} stroke="rgb(var(--accent))" strokeWidth="1.6" />
                 <text x={lx} y={ly - 5} textAnchor="middle" dominantBaseline="middle" fontSize="11.5" fill={on ? 'var(--text)' : 'var(--text-dim)'} fontWeight={on ? 600 : 400}>{a.label}</text>
                 <text x={lx} y={ly + 9} textAnchor="middle" dominantBaseline="middle" fontSize="11.5" fontWeight="700" className="tabular-nums"
-                  fill={d.axes[a.key] == null ? 'var(--text-faint)' : 'var(--text)'}>
+                  fill={scoreColour(d.axes[a.key])}>
                   {d.axes[a.key] ?? '—'}
                 </text>
                 <title>{`${a.label}: ${a.hint} · ${tip(a.key)}`}</title>
@@ -411,7 +415,7 @@ export function Score({ d, enabled }: { d: DashboardData; enabled: Record<string
               whileTap={{ scale: 0.985 }} data-tone={pinned === focus.key ? 'pinned' : undefined}
               className="lg-inset block h-full w-full overflow-hidden rounded-[calc(14px*var(--rk))] px-2.5 py-1.5 text-left text-[11px] leading-snug">
               <div className="mb-0.5 flex items-baseline justify-between gap-2 font-semibold">
-                <span>{hot || pinned ? focus.label : <>Lowest: {focus.label}</>} <span className="tabular-nums" style={{ color: 'var(--text-dim)' }}>{d.axes[focus.key] ?? '—'}</span></span>
+                <span>{hot || pinned ? focus.label : <>Lowest: {focus.label}</>} <span className="tabular-nums" style={{ color: (d.axes[focus.key] ?? 0) >= GOOD_SCORE ? WIN : 'var(--text-dim)' }}>{d.axes[focus.key] ?? '—'}</span></span>
                 <span className="shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={{ color: pinned === focus.key ? 'rgb(var(--accent))' : 'var(--text-faint)' }}>
                   {pinned === focus.key ? 'Pinned' : 'Tap to pin'}
                 </span>

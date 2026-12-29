@@ -81,7 +81,6 @@ function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
 
 const small = 'glass rounded-[calc(10px*var(--rk))] px-2.5 py-1.5 text-[12px] outline-none';
 const caps = 'text-[10.5px] font-semibold uppercase tracking-[0.08em]';
-const linkBtn = 'text-[11.5px] font-medium';
 
 /** A labelled line inside a criterion: the label on the left, what it sets on the right. */
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -359,16 +358,16 @@ function StepCard({ d, index, count, hidden, patch, onMove, onRemove, onReopen, 
                 </button>
               ))}
             </div>
-            {d.criteria.length > 0 && <button type="button" className={linkBtn} style={{ color: 'var(--text-faint)' }} onClick={() => setAdding(false)}>Cancel</button>}
+            {d.criteria.length > 0 && <Button size="small" onClick={() => setAdding(false)}>Cancel</Button>}
           </div>
         ) : (
-          <button type="button" className={linkBtn} style={{ color: 'rgb(var(--accent))' }} onClick={() => setAdding(true)} data-path-add-criterion-open>+ Another way to measure it</button>
+          <Button size="small" onClick={() => setAdding(true)} data-path-add-criterion-open>+ Another way to measure it</Button>
         )}
       </Part>
 
       <Part n={3} title="Promises while you are on it" hint="Optional. What you will not do until this step is done — logging it anyway breaks the promise, and it stays in the record.">
         {!promises ? (
-          <button type="button" className={linkBtn} style={{ color: 'rgb(var(--accent))' }} onClick={() => setPromises(true)} data-path-promises-open>+ Add a promise or an eval budget</button>
+          <Button size="small" onClick={() => setPromises(true)} data-path-promises-open>+ Add a promise or an eval budget</Button>
         ) : (
           <>
             {d.commitments.map((c, k) => {
@@ -378,8 +377,8 @@ function StepCard({ d, index, count, hidden, patch, onMove, onRemove, onReopen, 
                   <div className="flex items-center gap-2">
                     <span className="shrink-0 text-[12px] font-medium" style={{ color: 'var(--text-dim)' }}>I will not…</span>
                     <input className={`${small} min-w-0 flex-1`} value={c.text} onChange={(e) => setM({ text: e.target.value })} placeholder="buy a paid eval until the demo is passed" aria-label="The promise" />
-                    <button type="button" className={linkBtn} style={{ color: 'rgb(var(--outcome-loss))' }}
-                      onClick={() => patch({ commitments: d.commitments.filter((_, j) => j !== k) })}>Remove</button>
+                    <Button size="small" variant="danger"
+                      onClick={() => patch({ commitments: d.commitments.filter((_, j) => j !== k) })}>Remove</Button>
                   </div>
                   <Row label="It breaks when I log" hint="Pick any that apply.">
                     <div className="space-y-2">
@@ -394,8 +393,8 @@ function StepCard({ d, index, count, hidden, patch, onMove, onRemove, onReopen, 
                 </div>
               );
             })}
-            <button type="button" className={linkBtn} style={{ color: 'rgb(var(--accent))' }}
-              onClick={() => patch({ commitments: [...d.commitments, { id: uid(), text: '', guard: {} }] })}>+ A promise</button>
+            <Button size="small"
+              onClick={() => patch({ commitments: [...d.commitments, { id: uid(), text: '', guard: {} }] })}>+ A promise</Button>
             <div className="rounded-[calc(14px*var(--rk))] border p-3" style={{ borderColor: 'var(--glass-stroke)' }}>
               <div className="text-[12px] font-medium" style={{ color: 'var(--text-dim)' }}>Eval budget</div>
               {d.budget ? (
@@ -407,11 +406,11 @@ function StepCard({ d, index, count, hidden, patch, onMove, onRemove, onReopen, 
                   <input className={`${small} w-24`} inputMode="numeric" value={d.budget.max_dollars} aria-label="Most dollars"
                     onChange={(e) => patch({ budget: { ...d.budget!, max_dollars: Number(e.target.value.replace(/[^\d.]/g, '')) || 0 } })} />
                   <span style={{ color: 'var(--text-faint)' }}>while on this step</span>
-                  <button type="button" className={`${linkBtn} ml-auto`} style={{ color: 'rgb(var(--outcome-loss))' }} onClick={() => patch({ budget: null })}>Remove</button>
+                  <Button size="small" variant="danger" className="ml-auto" onClick={() => patch({ budget: null })}>Remove</Button>
                 </div>
               ) : (
-                <button type="button" className={`${linkBtn} mt-1`} style={{ color: 'rgb(var(--accent))' }}
-                  onClick={() => patch({ budget: { max_evals: 1, max_dollars: 150 } })}>+ Set a budget</button>
+                <Button size="small" className="mt-1"
+                  onClick={() => patch({ budget: { max_evals: 1, max_dollars: 150 } })}>+ Set a budget</Button>
               )}
             </div>
           </>
@@ -447,7 +446,7 @@ function CriterionCard({ c, onChange, onRemove }: { c: Criterion; onChange: (c: 
             onChange={(e) => onChange(fresh(e.target.value as CriterionKind, { id: c.id, label: c.label, short: c.short }))}>
             {KIND_ORDER.map((kd) => <option key={kd} value={kd}>{KIND_HELP[kd].title}</option>)}
           </Choice>
-          <button type="button" className={linkBtn} style={{ color: 'rgb(var(--outcome-loss))' }} onClick={onRemove}>Remove</button>
+          <Button size="small" variant="danger" onClick={onRemove}>Remove</Button>
         </div>
       </div>
 
@@ -517,9 +516,9 @@ function CriterionCard({ c, onChange, onRemove }: { c: Criterion; onChange: (c: 
                 onClick={() => setC({ items: (c.items ?? []).filter((_, q) => q !== m) })}>✕</button>
             </div>
           ))}
-          <button type="button" className={linkBtn} style={{ color: 'rgb(var(--accent))' }} data-path-checklist-add onClick={addItem}>
+          <Button size="small" data-path-checklist-add onClick={addItem}>
             + Item <span style={{ color: 'var(--text-faint)' }}>(or Enter)</span>
-          </button>
+          </Button>
         </div>
       ) : (
         <Row label="Before you can tick it">
@@ -539,7 +538,7 @@ function CriterionCard({ c, onChange, onRemove }: { c: Criterion; onChange: (c: 
           <input className={`${small} w-full sm:w-64`} value={c.short ?? ''} onChange={(e) => setC({ short: e.target.value || undefined })} placeholder="graded before outcome" aria-label="Banner words" />
         </Row>
       ) : (
-        <button type="button" className={linkBtn} style={{ color: 'var(--text-faint)' }} onClick={() => setMore(true)}>+ Words for the top banner</button>
+        <Button size="small" onClick={() => setMore(true)}>+ Words for the top banner</Button>
       )}
     </div>
   );

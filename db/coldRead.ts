@@ -1,13 +1,15 @@
 import 'server-only';
 import crypto from 'node:crypto';
 import { getDb } from './index';
-import { getSession, sessionBars } from './barSessions';
+import { barsBefore, getSession, olderBars, sessionBars } from './barSessions';
 import { coldStats, pickItem, rowsComplete, rowsLetter, type ColdChoice, type ColdKind, type ColdStats, type PoolItem, type ReadForStats, type Rows } from '../lib/coldRead';
 import { isRubricV2, ROWS } from '../lib/decision';
 import { utcToWall, wallToUtc } from '../lib/traderZone';
 import { barsTradingDays, readTradingDay } from './marketBars';
 import { historyFor, pickDay, sessionWindow } from '../lib/bars/sim';
 import { nyWallToUtc, type Bar } from '../lib/bars/bars';
+import { closeAt, dayStats, judgePass, judgeTake, type DayResult, type DayStats } from '../lib/coldDay';
+import { readsToday } from './coldGoal';
 
 /*
   Cold Read, on the database (lib/coldRead is the pure side).
@@ -62,6 +64,10 @@ const shownList = () => (getDb().prepare('SELECT trade_id, shown_at FROM cold_re
 
 export interface ColdOverview {
   stats: ColdStats;
+  /** The loaded days' own figures: practice, never counted with the trades. */
+  dayStats: DayStats;
+  /** Reads finished today, of the day's goal (0: no ring). */
+  today: { done: number; goal: number };
   pool: { replay: number; screenshot: number; available: number };
   /** Screenshots that could join once their entry line is marked on the trade page. */
   needLine: number;
@@ -76,6 +82,8 @@ export function coldOverview(now = Date.now()): ColdOverview {
     AND screenshot_path IS NOT NULL AND entry_line_x IS NULL`).get() as { n: number }).n);
   return {
     stats: coldStats(readsForStats()),
+    dayStats: dayStats(dayReadsForStats()),
+    today: readsToday(),
     pool: { replay: pool.filter((p) => p.kind === 'replay').length, screenshot: pool.filter((p) => p.kind === 'screenshot').length, available: pool.filter((p) => !recent.has(p.tradeId)).length },
     needLine,
   };
@@ -121,10 +129,11 @@ export function nextColdItem(now = Date.now(), rand = Math.random): ColdItem | n
 /*
   A loaded day: a moment of the New York morning (08:30 to 11:30) taken at random from the price data in the
   Replay, never chosen for what it shows (that would be a signal). There was no decision there, so there is no
-  logged grade and no R: it is practice, kept in memory until answered, never stored and never in the stats.
+  logged grade: the read is judged by the bars (lib/coldDay) and kept in a table of its own, never in the
+  figures of the trades. Until it is answered it is only in memory.
 */
-interface DayRead { day: string; cursor: number; shownAt: number }
-const dayReads = ((globalThis as { __coldDays?: Map<string, DayRead> }).__coldDays ??= new Map<string, DayRead>());
+interface Dealt { day: string; cursor: number; shownAt: number }
+const dayReads = ((globalThis as { __coldDays?: Map<string, Dealt> }).__coldDays ??= new Map<string, Dealt>());
 const STEP = 5;
 const MOMENTS = 180 / STEP + 1;
 
@@ -133,7 +142,8 @@ export const coldDays = (): number => Math.max(0, barsTradingDays().length - 10)
 
 export function nextColdDay(now = Date.now(), rand = Math.random): ColdItem | null {
   const days = barsTradingDays();
-  const skipped: string[] = [];
+  // A day read in the last month is remembered: it waits, as a past decision does.
+  const skipped = (getDb().prepare('SELECT DISTINCT day FROM cold_day_reads WHERE answered_at > ?').all(new Date(now - 30 * 86_400_000).toISOString()) as Array<{ day: string }>).map((r) => String(r.day));
   for (let i = 0; i < 12; i++) {
     const day = pickDay(days, skipped, rand);
     if (!day) return null;
@@ -152,6 +162,15 @@ export function nextColdDay(now = Date.now(), rand = Math.random): ColdItem | nu
     return { readId, kind: 'day', bars, cursor, open: w.open, end: w.end };
   }
   return null;
+}
+
+/** The days before a read's own ten, for scrolling back on the slow timeframes. */
+export function coldOlder(readId: string): number[] {
+  const day = dayReads.get(readId)?.day ?? (getDb().prepare('SELECT day FROM cold_day_reads WHERE id = ?').get(readId) as { day: string } | undefined)?.day;
+  if (day) return barsBefore(day);
+  const r = getDb().prepare("SELECT trade_id FROM cold_reads WHERE id = ? AND kind = 'replay'").get(readId) as { trade_id: string } | undefined;
+  const session = r ? trade(String(r.trade_id))?.bar_session_id : null;
+  return (session && olderBars(session)) || [];
 }
 
 /** What price did after the moment, in points from the last close seen. */
@@ -180,6 +199,10 @@ export interface ColdReveal {
   family: 'v2' | 'legacy';
   cold: { rows: Rows; letter: string | null; choice: ColdChoice; target: string | null; seconds: number };
   logged: { rows: Rows | null; rowsLetter: string | null; letter: string | null };
+  /** A loaded day: what came of your trade, or of a pass both ways. */
+  day?: { side: 'Long' | 'Short' | null; result: DayResult | null; pass: { stop: number; long: boolean; short: boolean } | null };
+  /** Reads finished today, this one included. */
+  today: { done: number; goal: number };
   /** A loaded day: what price did in the next three hours. Null for a past decision. */
   moved?: { up: number; down: number; close: number } | null;
   /** Replay items and loaded days: how far the chart now plays. */
@@ -197,7 +220,6 @@ function readAnswer(body: { rows?: unknown; choice?: unknown; target?: unknown; 
   if (seconds > limit + 3) choice = 'timeout';
   const target = typeof body.target === 'string' && body.target.length <= 40 ? body.target : null;
   if (choice !== 'timeout' && !rowsComplete(rows)) return { ok: false, why: 'Grade the four rows first.' };
-  if (choice === 'take' && !target) return { ok: false, why: 'Pick a target to take it.' };
   return { ok: true, rows, choice, target, seconds };
 }
 
@@ -205,22 +227,41 @@ function readAnswer(body: { rows?: unknown; choice?: unknown; target?: unknown; 
  * The answer: rows, Take / Pass (or the clock ran out) and a target. The time is the server's, from when the
  * item was shown; an answer that comes after the clock (and a little for the round trip) counts as time out.
  */
-export function answerColdRead(readId: string, body: { rows?: unknown; choice?: unknown; target?: unknown; limit?: unknown }, now = Date.now()):
+export function answerColdRead(readId: string, body: { rows?: unknown; choice?: unknown; target?: unknown; limit?: unknown; side?: unknown; stopAt?: unknown; targetAt?: unknown }, now = Date.now()):
   { ok: true; reveal: ColdReveal } | { ok: false; why: string } {
   const db = getDb();
   const dealt = dayReads.get(readId);
   if (dealt) {
     const a = readAnswer(body, dealt.shownAt, now);
     if (!a.ok) return a;
+    const { rows, choice } = a;
+    const seconds = Math.round(a.seconds * 10) / 10;
+    const end = sessionWindow(dealt.day).end;
+    const bars = readTradingDay(dealt.day, '1m').bars;
+    const side = choice === 'take' && (body.side === 'Long' || body.side === 'Short') ? body.side : null;
+    let result: DayResult | null = null;
+    if (choice === 'take') {
+      if (!side || typeof body.stopAt !== 'number' || typeof body.targetAt !== 'number') return { ok: false, why: 'Place the stop and the target on the chart to take it.' };
+      const j = judgeTake({ side, stop: body.stopAt, target: body.targetAt }, bars, dealt.cursor, end);
+      if (!j.ok) return j;
+      result = j.result;
+    }
+    const pass = choice === 'pass' ? judgePass(bars, dealt.cursor, end) : null;
     dayReads.delete(readId);
-    const { rows, choice, target, seconds } = a;
-    const revealTo = Math.min(sessionWindow(dealt.day).end, dealt.cursor + REVEAL_AFTER);
+    const levels = result ? { entry: result.entry, stop: body.stopAt as number, target: body.targetAt as number } : { entry: closeAt(bars, dealt.cursor), stop: null, target: null };
+    const bit = (x: boolean | undefined) => (x == null ? null : x ? 1 : 0);
+    db.prepare(`INSERT INTO cold_day_reads (id, day, cursor, answered_at, seconds, row_sweep, row_inversion, row_path, row_target, choice, side, entry, stop, target, r, exit_reason, pass_long, pass_short, stop_ref)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(readId, dealt.day, dealt.cursor, new Date(now).toISOString(), seconds,
+      rows.row_sweep ?? null, rows.row_inversion ?? null, rows.row_path ?? null, rows.row_target ?? null, choice, side, levels.entry, levels.stop, levels.target,
+      result?.r ?? null, result?.reason ?? null, bit(pass?.long), bit(pass?.short), pass?.stop ?? null);
+    // As far as three hours, or a little past the exit when that came later.
+    const revealTo = Math.min(end, Math.max(dealt.cursor + REVEAL_AFTER, result ? result.exitAt + 15 * MIN : 0));
     return { ok: true, reveal: {
-      date: utcToWall(dealt.cursor).toISOString().slice(0, 16), account: null, direction: null, decision: null, outcome: null, r: null, exitReason: null,
-      levels: { entry: null, stop: null, target: null }, family: 'v2',
-      cold: { rows, letter: rowsComplete(rows) ? rowsLetter(rows) : null, choice, target: choice === 'take' ? target : null, seconds: Math.round(seconds * 10) / 10 },
+      date: utcToWall(dealt.cursor).toISOString().slice(0, 16), account: null, direction: null, decision: null, outcome: null, r: result?.r ?? null, exitReason: result?.reason ?? null,
+      levels, family: 'v2', day: { side, result, pass }, today: readsToday(),
+      cold: { rows, letter: rowsComplete(rows) ? rowsLetter(rows) : null, choice, target: null, seconds },
       logged: { rows: null, rowsLetter: null, letter: null },
-      moved: movedAfter(readTradingDay(dealt.day, '1m').bars, dealt.cursor, revealTo), revealTo,
+      moved: movedAfter(bars, dealt.cursor, Math.min(end, dealt.cursor + REVEAL_AFTER)), revealTo,
     } };
   }
   const r = db.prepare('SELECT id, trade_id, kind, shown_at, answered_at FROM cold_reads WHERE id = ?').get(readId) as
@@ -232,6 +273,7 @@ export function answerColdRead(readId: string, body: { rows?: unknown; choice?: 
   const a = readAnswer(body, Date.parse(r.shown_at), now);
   if (!a.ok) return a;
   const { rows, choice, target, seconds } = a;
+  if (choice === 'take' && !target) return { ok: false, why: 'Pick a target to take it.' };
   db.prepare(`UPDATE cold_reads SET answered_at = ?, seconds = ?, row_sweep = ?, row_inversion = ?, row_path = ?, row_target = ?, choice = ?, target = ?
     WHERE id = ?`).run(new Date(now).toISOString(), Math.round(seconds * 10) / 10, rows.row_sweep ?? null, rows.row_inversion ?? null,
     rows.row_path ?? null, rows.row_target ?? null, choice, choice === 'take' ? target : null, readId);
@@ -240,7 +282,7 @@ export function answerColdRead(readId: string, body: { rows?: unknown; choice?: 
     ok: true,
     reveal: {
       date: t.date, account: t.account, direction: t.direction, decision: t.decision, outcome: t.outcome, r: settledR(t), exitReason: t.exit_reason,
-      levels: { entry: t.entry_price, stop: t.stop_loss, target: t.take_profit },
+      levels: { entry: t.entry_price, stop: t.stop_loss, target: t.take_profit }, today: readsToday(),
       family: logged ? 'v2' : 'legacy',
       cold: { rows, letter: rowsComplete(rows) ? rowsLetter(rows) : null, choice, target: choice === 'take' ? target : null, seconds: Math.round(seconds * 10) / 10 },
       logged: { rows: logged, rowsLetter: logged && rowsComplete(logged) ? rowsLetter(logged) : null, letter: t.letter_at_entry },
@@ -261,24 +303,36 @@ function readsForStats(): ReadForStats[] {
   });
 }
 
+function dayReadsForStats(): Parameters<typeof dayStats>[0] {
+  const flag = (x: unknown) => (x == null ? null : Number(x) === 1);
+  return (getDb().prepare('SELECT * FROM cold_day_reads').all() as Array<Record<string, unknown>>).map((x) => ({
+    choice: x.choice as ColdChoice, r: (x.r as number | null) ?? null, passLong: flag(x.pass_long), passShort: flag(x.pass_short),
+    rows: { row_sweep: x.row_sweep as number | null, row_inversion: x.row_inversion as number | null, row_path: x.row_path as number | null, row_target: x.row_target as number | null },
+  }));
+}
+
 /* ---------- backup ---------- */
 
 const COLUMNS = ['id', 'trade_id', 'kind', 'shown_at', 'answered_at', 'seconds', 'row_sweep', 'row_inversion', 'row_path', 'row_target', 'choice', 'target', 'created_at'] as const;
 
-export function exportColdReads(): { cold_reads: Record<string, unknown>[] } {
-  return { cold_reads: (getDb().prepare(`SELECT ${COLUMNS.join(', ')} FROM cold_reads ORDER BY shown_at`).all() as Record<string, unknown>[]).map((r) => ({ ...r })) };
+const DAY_COLUMNS = ['id', 'day', 'cursor', 'answered_at', 'seconds', 'row_sweep', 'row_inversion', 'row_path', 'row_target', 'choice', 'side', 'entry', 'stop', 'target', 'r', 'exit_reason', 'pass_long', 'pass_short', 'stop_ref', 'created_at'] as const;
+
+export function exportColdReads(): { cold_reads: Record<string, unknown>[]; cold_day_reads: Record<string, unknown>[] } {
+  const all = (table: string, cols: readonly string[], by: string) => (getDb().prepare(`SELECT ${cols.join(', ')} FROM ${table} ORDER BY ${by}`).all() as Record<string, unknown>[]).map((r) => ({ ...r }));
+  return { cold_reads: all('cold_reads', COLUMNS, 'shown_at'), cold_day_reads: all('cold_day_reads', DAY_COLUMNS, 'answered_at') };
 }
 
 /** Idempotent: a read already in the journal is kept as it is. */
-export function restoreColdReads(body: { cold_reads?: unknown }): number {
-  const rows = body.cold_reads;
+export function restoreColdReads(body: { cold_reads?: unknown; cold_day_reads?: unknown }): number {
+  return restore('cold_reads', COLUMNS, body.cold_reads) + restore('cold_day_reads', DAY_COLUMNS, body.cold_day_reads);
+}
+function restore(table: string, cols: readonly string[], rows: unknown): number {
   if (!Array.isArray(rows)) return 0;
-  const db = getDb();
-  const ins = db.prepare(`INSERT OR IGNORE INTO cold_reads (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`);
+  const ins = getDb().prepare(`INSERT OR IGNORE INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
   let n = 0;
   for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
-    const v = COLUMNS.map((c) => { const x = (r as Record<string, unknown>)[c]; return typeof x === 'number' || typeof x === 'string' ? x : null; });
+    const v = cols.map((c) => { const x = (r as Record<string, unknown>)[c]; return typeof x === 'number' || typeof x === 'string' ? x : null; });
     try { n += Number(ins.run(...v).changes); } catch { /* a row this journal cannot hold is skipped */ }
   }
   return n;

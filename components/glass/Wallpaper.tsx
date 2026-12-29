@@ -27,8 +27,8 @@ const TEMPO = 1.7;
 
 /**
  * The living wallpaper behind the screens (lib/glass/wallpaper), for the liquid glass to bend. One WebGL
- * canvas: at the screen's own pace and sharpness on a real graphics card (lib/glass/power), else at most 30 frames a
- * second, fewer on the slower glass levels and with fewer pixels on a machine that draws slowly, still under Reduce motion, stopped while
+ * canvas: always at the screen's own sharpness on a real graphics card, and at its pace (lib/glass/power) unless that is too
+ * much; else at most 30 frames a second, fewer on the slower glass levels and with fewer pixels on a machine without one, still under Reduce motion, stopped while
  * another program is in front, the window is hidden, or a window of the app is open over it.
  * Not behind your own background, which wins, or in the Glass Lab. Without WebGL
  * it is a still wash of the same colours.
@@ -167,7 +167,7 @@ export function Wallpaper() {
     // A real card draws every frame the screen shows, at its full sharpness; it is timed, and goes back to 30 if that is too much.
     let strong = fps > 0 && !soft && carries('wallpaper');
     let pace: number[] = [];
-    const rate = soft ? Math.min(fps, 8) : fps;
+    let rate = soft ? Math.min(fps, 8) : fps;
     let scale = soft ? 0.25 : 1;
     let slow = 0;
     let frame = 0; let raf = 0; let last = 0; let lost = false;
@@ -175,7 +175,7 @@ export function Wallpaper() {
     // It is its own clock: it stops when the drawing stops, so what comes back is where it was, never a jump.
     let clock = Date.now() % 3_600_000; let drawnAt = performance.now();
     const size = () => {
-      const sharp = soft ? 1 : Math.min(strong ? 2 : 1.5, Math.max(1, window.devicePixelRatio || 1));
+      const sharp = soft ? 1 : Math.min(2, Math.max(1, window.devicePixelRatio || 1));
       board.width = Math.max(2, Math.round(window.innerWidth * scale * sharp));
       board.height = Math.max(2, Math.round(window.innerHeight * scale * sharp));
       gl.viewport(0, 0, board.width, board.height);
@@ -212,10 +212,11 @@ export function Wallpaper() {
       if (lost) return;
       paint(now);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      // One slow frame is the app starting up, not the card: it took the detail down for good, and the wallpaper stayed blocky.
-      let next = nextScale(scale, performance.now() - a);
-      if (!soft) { slow = next < scale ? slow + 1 : 0; next = slow > 1 ? Math.max(0.6, next) : scale; }
+      const cost = performance.now() - a;
       put();
+      // A real card never loses detail: the finer wallpapers stayed blocky for it. Slow twice running (once is the app starting up), it draws less often.
+      if (!soft) { slow = cost > 12 ? slow + 1 : 0; if (slow > 1) { rate = Math.max(12, rate / 2); slow = 0; } return; }
+      const next = nextScale(scale, cost);
       if (next !== scale) { scale = next; size(); draw(now); }
     };
     /** Nothing of it shows, or only its edges and this machine has no graphics card to spare for them. */

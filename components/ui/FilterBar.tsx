@@ -12,9 +12,9 @@ import { press, spring, springSnappy } from '@/lib/motion';
 /** The rows, and Clear when anything is filtered. */
 export function FilterRows({ onClear, count, children }: { onClear: () => void; count: number; children: React.ReactNode }) {
   return (
-    <div className="grid content-start gap-x-4 gap-y-2.5 px-4 py-3 sm:grid-cols-[auto_1fr]">
+    <div className="grid content-start gap-x-4 gap-y-2 px-3 pb-2.5 pt-3 sm:grid-cols-[auto_1fr]">
       {children}
-      <div className="flex items-center justify-between gap-3 border-t pt-2 sm:col-span-2" style={{ borderColor: 'var(--glass-stroke)' }}>
+      <div className="mt-0.5 flex items-center justify-between gap-3 border-t px-1 pt-2 sm:col-span-2" style={{ borderColor: 'var(--glass-stroke)' }}>
         <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>{count ? `${count} filter${count === 1 ? '' : 's'} on` : 'Showing everything'}</span>
         {count > 0 && <button type="button" onClick={onClear} className="text-[11.5px] font-medium underline-offset-2 hover:underline" style={{ color: 'rgb(var(--accent))' }} data-filter-clear>Clear filters</button>}
       </div>
@@ -22,13 +22,16 @@ export function FilterRows({ onClear, count, children }: { onClear: () => void; 
   );
 }
 
-/** One question: its label beside its taps. */
-export function FilterRow({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+/** One question: its label beside its taps, on one line. As wide as every other row, so the grooves line up; only a long list of accounts goes on to a second. */
+export function FilterRow({ label, hint, also, children }: { label: string; hint?: string; /** A second, short question on the same line. */ also?: React.ReactNode; children: React.ReactNode }) {
   return (
     <>
-      <span className="pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }} title={hint}>{label}</span>
+      <span className="flex h-9 items-center self-start pl-1 text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }} title={hint}>{label}</span>
       {/* A groove the picks float in, as every choice row (Liquid glass: globals.css, grooves). */}
-      <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-[calc(18px*var(--rk))] p-1" data-track data-filter-row={label}>{children}</div>
+      <div className="flex min-w-0 items-center gap-4">
+        <div className="flex min-w-0 flex-auto flex-wrap items-center gap-1 rounded-[calc(18px*var(--rk))] p-1" data-track data-filter-row={label}>{children}</div>
+        {also}
+      </div>
     </>
   );
 }
@@ -40,7 +43,7 @@ export function FilterPill({ on, onClick, title, disabled, dim = false, slide, c
   return (
     <motion.button type="button" onClick={onClick} title={title} disabled={disabled} aria-pressed={on} whileTap={press} transition={springSnappy}
       data-filter-pill
-      className="relative rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors hover:border-[rgb(var(--accent)/0.4)] disabled:pointer-events-none disabled:opacity-40"
+      className="relative inline-flex h-7 flex-auto items-center justify-center whitespace-nowrap rounded-full border px-3 text-[11.5px] font-medium transition-colors hover:border-[rgb(var(--accent)/0.4)] disabled:pointer-events-none disabled:opacity-40"
       style={{
         borderColor: on ? 'transparent' : 'var(--glass-stroke)', background: 'transparent',
         color: on ? 'var(--text)' : 'var(--text-dim)', fontWeight: on ? 600 : undefined, borderStyle: dim && !on ? 'dashed' : 'solid',

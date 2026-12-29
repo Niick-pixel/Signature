@@ -11,7 +11,7 @@ import { motion } from 'framer-motion';
 import { TogglePill } from '@/components/ui/TogglePill';
 import { localDay } from '@/lib/day';
 import { springSoft, stagger } from '@/lib/motion';
-import { RINGS, addDays, mondayOf, type DayRings, type RingId, type Streak, type WeekReport } from '@/lib/consistency';
+import { ringsFor, addDays, mondayOf, type DayRings, type RingId, type Streak, type WeekReport } from '@/lib/consistency';
 import { marketHoliday } from '@/lib/marketHolidays';
 import { breakOn, type Break } from '@/lib/daysOff';
 import { DaysOff } from './DaysOff';
@@ -28,6 +28,7 @@ const ADVICE: Record<RingId, string> = {
   rules: 'One rule at a time: make the most broken one this week’s focus rule.',
   journal: 'Finish each trade the same day: settle it, write the lesson, turn quick logs into full ones.',
   review: 'Journal once a day — a page or the day review, even two lines on a day you sat out. The evening reminder asks.',
+  reads: 'Do the Cold Reads before the open, one after another: a few minutes each, and the ring is closed for the day.',
 };
 
 /**
@@ -112,7 +113,7 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
             })}
           </div>
           <div className="mt-4 space-y-2">
-            {RINGS.map((ring) => {
+            {ringsFor(report?.days ?? []).map((ring) => {
               const now = report?.ringRates[ring.id]; const before = report?.lastWeek[ring.id];
               const pct = now && now.of ? now.done / now.of : null;
               return (
@@ -158,9 +159,9 @@ export function ConsistencyView({ initialWeek }: { initialWeek: string | null })
               <div data-consistency-weakest={report.weakest}>
                 <div className="flex items-center gap-2 text-[14px] font-semibold">
                   <span className="size-2.5 rounded-full" style={{ background: RING_COLOR[report.weakest] }} />
-                  {RINGS.find((r) => r.id === report.weakest)!.label}
+                  {ringsFor(report.days).find((r) => r.id === report.weakest)!.label}
                   <span className="text-[12px] font-normal" style={{ color: 'var(--text-faint)' }}>
-                    open {report.ringRates[report.weakest].of - report.ringRates[report.weakest].done} of {report.ringRates[report.weakest].of} days
+                    open {report.ringRates[report.weakest]!.of - report.ringRates[report.weakest]!.done} of {report.ringRates[report.weakest]!.of} days
                   </span>
                 </div>
                 <p className="mt-1.5 text-[12.5px] leading-relaxed" style={{ color: 'var(--text-dim)' }}>{ADVICE[report.weakest]}</p>

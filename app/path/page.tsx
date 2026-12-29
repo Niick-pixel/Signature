@@ -48,7 +48,7 @@ export default async function PathRoute({ searchParams }: { searchParams: Promis
       <TitleBarSpace />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--page-wide)] px-6 pb-6 pt-4">
-          <PathView key={meta.id} pages={<HorizonTabs value="now" />} path={meta} tabs={tabs} steps={steps} events={events} purchases={listPurchases()} eventTrades={eventTrades} startEditing={edit === '1'}
+          <PathView key={meta.id} path={meta} tabs={tabs} steps={steps} events={events} purchases={listPurchases()} eventTrades={eventTrades} startEditing={edit === '1'}
             redDays={(() => { const r = redDayStatus(); return { withPage: r.withPage, without: r.without, skipped: r.skipped, since: r.since }; })()} />
         </div>
       </div>

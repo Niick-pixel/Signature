@@ -47,6 +47,11 @@ export function historyFor(tradingDays: readonly string[], day: string): string[
   return i < 0 ? [] : tradingDays.slice(Math.max(0, i - HISTORY_DAYS), i);
 }
 
+/** Every loaded day before those: the rest of the history, which the chart reads as it is scrolled back. */
+export function earlierThan(tradingDays: readonly string[], day: string): string[] {
+  return tradingDays.slice(0, Math.max(0, tradingDays.indexOf(day) - HISTORY_DAYS));
+}
+
 /** Where a session starts (07:00 New York on its day) and ends (17:00 New York), UTC ms. */
 export function sessionWindow(day: string): { open: number; end: number; from: number } {
   const { from, to } = tradingDayRange(day);

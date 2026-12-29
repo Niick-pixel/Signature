@@ -1335,7 +1335,7 @@ html[data-rail='off'] [data-side-rail] { display: none; }
 
 /*
   Consistency rings: a palette of their own, not borrowed from outcomes, so the
-  four read apart in every theme. Each ring runs a two-stop gradient (a → b);
+  five read apart in every theme. Each ring runs a two-stop gradient (a → b);
   b is the solid used for legends and bars. Light grounds get deeper stops.
 */
 :root {
@@ -1343,12 +1343,14 @@ html[data-rail='off'] [data-side-rail] { display: none; }
   --ring-rules-a: rgb(var(--accent) / .7); --ring-rules-b: rgb(var(--accent)); /* its keeping is not money: never the win colour */
   --ring-journal-a: #339af0; --ring-journal-b: #1c64d8;
   --ring-review-a: #b072f0;  --ring-review-b: #7c3aed;
+  --ring-reads-a: #f06cb8;   --ring-reads-b: #c2257f;
 }
 :root[data-mode='dark'] {
   --ring-prep-a: #ffb347;    --ring-prep-b: #ff6b4a;
   --ring-rules-a: rgb(var(--accent) / .7); --ring-rules-b: rgb(var(--accent));
   --ring-journal-a: #7fd3ff; --ring-journal-b: #3b82f6;
   --ring-review-a: #d8a6ff;  --ring-review-b: #9b5cf6;
+  --ring-reads-a: #ffa3d6;   --ring-reads-b: #ec4fa5;
 }
 
 /*
@@ -1887,17 +1889,26 @@ html[data-glass='liquid'] .lg[data-lg-sizing] { --lg-lens: blur(8px) saturate(1.
 :root[data-glass='liquid'] [data-titlebar-space] + * [data-strip] .bar-ctl:not([data-bar='primary']) { color: var(--text); }
 /* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
 html[data-glass='liquid'] .lg.lg-sheet { --lg-lens: blur(6px) saturate(1.4); }
-html[data-glass='liquid']:not([data-power~='flight']) .lg[data-glass-drop], html[data-glass='liquid'] .lg:is(.lg-menu[data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
+html[data-glass='liquid']:not([data-power~='flight']) .lg:is([data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
+/* A menu always has the frost of its own lens, and on a real graphics card a window being typed in does too: a thinner one was seen to thicken as they came to rest. */
+html[data-glass='liquid'][data-power~='flight'] .lg.lg-sheet[data-typing] { --lg-lens: blur(18px) saturate(1.4) !important; }
+html[data-glass='liquid'] .lg.lg-sheet.lg-menu { --lg-lens: blur(14px) saturate(1.4); }
+html[data-glass='liquid'] .lg.lg-sheet.lg-menu:is([data-glass-drop], [data-typing]):not(#_) { --lg-lens: blur(14px) saturate(1.4) !important; }
 /* Scrolled or pressed, a window is its own frost for that moment (LiquidEngine, data-lg-quiet): the same blur as its lens, so only the rim's bend rests. */
 html[data-glass='liquid'] .lg.lg-sheet[data-lg-quiet] { --lg-lens: blur(18px) saturate(1.4) !important; }
+html[data-glass='liquid'] .lg.lg-sheet.lg-menu[data-lg-quiet] { --lg-lens: blur(14px) saturate(1.4) !important; }
 /* What pulses on the page holds still under an open window. */
 /* The Today panel stays behind New trade, a few pixels wider than it: not its scroll bar beside the window. */
 /* (Its one box that scrolls, by name: said of everything in it, the whole app was styled again as a window came and went.) */
 html[data-under-window] [data-today='open'] .overflow-y-auto { scrollbar-color: transparent transparent; }
 html[data-under-window] :is([data-titlebar-space] + *, header) :is(.checkin-ping, .need-pulse) { animation-play-state: paused; }
-/* A menu stretched out of what was pressed (lib/glass/stretch): nearly solid while it is small, clearing as it grows. */
+/*
+  AS SOLID ON THE FIRST FRAME AS ON THE LAST. At rest what is read lies on two layers: the fill (62%) and the ground on it (60%), together 85%.
+  Stretched out of its button (lib/glass/stretch), the ground comes with the words, so until then the fill makes up for it: without that,
+  every menu and window opened see-through and was seen to frost over. Small, a menu is more solid still.
+*/
 @property --fly-solid { syntax: '<number>'; inherits: false; initial-value: 0; }
-html[data-glass='liquid'][data-power~='flight'] .lg.lg-menu[data-glass-drop] { --lg-fill: color-mix(in srgb, var(--bg-raised) calc(62% + 34% * var(--fly-solid)), transparent); }
+html[data-glass='liquid'] .lg.lg-sheet.lg-read[data-glass-drop] { --lg-fill: color-mix(in srgb, var(--bg-raised) max(100% - 15.2% / (1 - .6 * var(--ground-in)), 62% + 34% * var(--fly-solid)), transparent); }
 /* Bigger than the screen: no frost in flight (lib/glass/dropPlayer, flyClear). */
 html[data-glass='liquid']:not([data-power~='flight']) .lg[data-glass-drop][data-fly-clear] { --lg-lens: none !important; --lg-fill: color-mix(in srgb, var(--bg-raised) 72%, transparent); }
 /*
@@ -1956,6 +1967,9 @@ html[data-glass='liquid'] .lg.lg-read::after {
 /* Stretched out of its button (lib/glass/stretch), the ground comes and goes with the words on it: small, it has corners of its own. */
 @property --ground-in { syntax: '<number>'; inherits: false; initial-value: 1; }
 html[data-glass='liquid'] .lg.lg-read[data-glass-drop]::after { --ground-in: inherit; opacity: var(--ground-in); }
+/* A window with no picture in it (lib/glass/windowPicture) keeps its own fill from the first frame to the last, the ground there from the start: the same 85%, nothing changing. */
+html[data-glass='liquid'][data-power~='flight'] .lg.lg-sheet.lg-read[data-glass-drop]:not(.lg-menu, [data-pictured]) { --lg-fill: color-mix(in srgb, var(--bg-raised) 62%, transparent); }
+html[data-glass='liquid'][data-power~='flight'] .lg.lg-sheet.lg-read[data-glass-drop]:not(.lg-menu, [data-pictured])::after { opacity: 1; }
 html[data-glass='liquid'] .lg.lg-read.lg-menu::after { inset: 8px; border-radius: calc(10px * var(--rk)); box-shadow: 0 0 5px 3px var(--ground); }
 html[data-glass='liquid'] .lg.lg-sheet.lg-pane { --lg-fill: color-mix(in srgb, var(--bg-raised) 50%, transparent); }
 /* Another program in front: the lit rims step back. */

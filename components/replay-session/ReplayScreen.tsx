@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
-import { ReplayChart, type Drawing, type DrawingState, type ReplayChartHandle, type PriceMark } from './ReplayChart';
+import { fetchOlder, ReplayChart, type Drawing, type DrawingState, type ReplayChartHandle, type PriceMark } from './ReplayChart';
 import { DecisionPanel, type Step1 } from './DecisionPanel';
 import { ReplayHome, type Overview } from './ReplayHome';
 import { BARS_LABEL, TIMEFRAMES, TIMEFRAME_LABEL, bucketStart, type Bar, type Timeframe } from '@/lib/bars/bars';
@@ -112,6 +112,7 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
   const [msg, setMsg] = useState<string | null>(null);
   const [marks, setMarks] = useState<DrawingState>({ count: 0, picked: false, drawing: false });
   const chart = useRef<ReplayChartHandle>(null);
+  const loadOlder = useCallback(() => fetchOlder(`/api/replay-session/${initial.id}?older=1`), [initial.id]);
   const sinceSave = useRef(0);
 
   const patch = useCallback((body: Record<string, unknown>) => {
@@ -414,7 +415,7 @@ function Session({ initial, bars, initialTrades, initialDay, onHome, onNew }: { 
 
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-[calc(14px*var(--rk))] border" style={{ ...card, background: solid }}>
         <ReplayChart ref={chart} bars={bars} cursorRef={cursorRef} tf={tf} sessionOpen={s.open} drawings={initial.drawings}
-          onDrawingsChange={(d) => patch({ drawings: d })} onDrawingState={setMarks} onPick={onPick} onReady={onReady} />
+          onDrawingsChange={(d) => patch({ drawings: d })} onDrawingState={setMarks} onPick={onPick} onReady={onReady} loadOlder={loadOlder} />
         {!planned && (
           <>
             {/* The existing replay plan builder (Scenario A/B), blind: no date field, locked as this session's replay day.

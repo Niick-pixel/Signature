@@ -2,8 +2,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Chart, KLineData } from 'klinecharts';
 import { visible } from '@/lib/bars/sim';
-import type { Bar, Timeframe } from '@/lib/bars/bars';
+import { aggregate, unpackBars, type Bar, type Timeframe } from '@/lib/bars/bars';
 import { offsetMinutesAt } from '@/lib/traderZone';
+
+/** How wide a candle starts out: narrower on the slow ones, so an hourly chart opens on weeks and not on days. */
+const BAR_SPACE: Record<Timeframe, number> = { '1m': 4, '5m': 8, '15m': 6, '1h': 4, '4h': 5 };
 
 /*
   The Replay's chart: one KLineChart for the whole session, so drawings survive a timeframe change and a
@@ -48,6 +51,9 @@ function token(name: string, fallback: string): string {
   return /^\d+\s+\d+\s+\d+$/.test(v) ? `rgb(${v.replace(/\s+/g, ', ')})` : v;
 }
 
+/** The days before a chart's own bars, as the server packs them. */
+export const fetchOlder = async (url: string): Promise<Bar[]> => unpackBars((await fetch(url).then((r) => (r.ok ? r.json() : null)))?.older ?? []);
+
 let registered = false;
 
 export const ReplayChart = forwardRef<ReplayChartHandle, {
@@ -59,8 +65,10 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
   onPick: ((price: number) => void) | null;
   /** Once the chart is built: lines can be drawn on it. */
   onReady?: () => void;
+  /** The days before `bars`, as 5-minute bars: asked for the first time the chart runs out of candles to its left. */
+  loadOlder?: () => Promise<Bar[]>;
   height?: number | string;
-}>(function ReplayChart({ bars, cursorRef, tf, sessionOpen, drawings, onDrawingsChange, onDrawingState, onPick, onReady, height = '100%' }, ref) {
+}>(function ReplayChart({ bars, cursorRef, tf, sessionOpen, drawings, onDrawingsChange, onDrawingState, onPick, onReady, loadOlder, height = '100%' }, ref) {
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
   const lib = useRef<typeof import('klinecharts') | null>(null);
@@ -75,18 +83,23 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
   /** Whether the click now under way finished a drawing. */
   const justDrawn = useRef(false);
   const ready = useRef(onReady);
+  const older = useRef<Promise<Bar[]> | null>(null);
   const ink = useRef('#111');
   useEffect(() => { pick.current = onPick; changed.current = onDrawingsChange; tell.current = onDrawingState; ready.current = onReady; });
 
   // Day labels relative to the session: the bars' wall-clock days, oldest first.
   const dayKeys = useRef<string[]>([]);
   const sessionKey = useRef('');
-  useEffect(() => {
-    const keys = new Set<string>();
+  const nameDays = (bars: readonly Bar[]) => {
+    const keys = new Set<string>(dayKeys.current);
     // A date is written once a day, not once a bar.
     let day = NaN;
     for (const b of bars) { const at = b.t + shiftOf(b.t), d = Math.floor(at / 86_400_000); if (d !== day) { day = d; keys.add(new Date(at).toISOString().slice(0, 10)); } }
     dayKeys.current = [...keys].sort();
+  };
+  useEffect(() => {
+    dayKeys.current = [];
+    nameDays(bars);
     sessionKey.current = new Date(sessionOpen + shiftOf(sessionOpen)).toISOString().slice(0, 10);
   }, [bars, sessionOpen]);
 
@@ -137,6 +150,8 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
     const node = el.current;
     if (!node) return;
     let gone = false;
+    let past: Bar[] | null = null;
+    older.current = null;
     void import('klinecharts').then((k) => {
       if (gone) return;
       lib.current = k;
@@ -197,8 +212,10 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
           const d = new Date(timestamp);
           const clockText = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
           const key = d.toISOString().slice(0, 10);
-          const back = dayKeys.current.indexOf(sessionKey.current) - dayKeys.current.indexOf(key);
-          const day = back <= 0 ? 'Session' : `D−${back}`;
+          const at = dayKeys.current.indexOf(key);
+          // A day not in the data (the empty space on the right) has no name.
+          const back = dayKeys.current.indexOf(sessionKey.current) - at;
+          const day = at < 0 ? '' : back <= 0 ? 'Session' : `D−${back}`;
           if (type === 'xAxis') return /HH/.test(template) ? clockText : day;
           return `${day} ${clockText}`;
         },
@@ -206,16 +223,26 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
       c.setSymbol({ ticker: 'Replay', pricePrecision: 2 });
       c.setPeriod(PERIOD[tfRef.current]);
       c.setDataLoader({
-        getBars: ({ callback }) => {
+        getBars: ({ type, callback }) => {
+          if (type === 'forward') {
+            // Scrolled past the first candle: the days before, on this timeframe. They stay for the next one.
+            const tf = tfRef.current;
+            older.current ??= (loadOlder?.() ?? Promise.resolve([])).catch(() => []);
+            void older.current.then((o) => { if (gone) return; if (!past) nameDays(o); past = o; if (tf === tfRef.current) callback(toChart(aggregate(o, tf)), false); });
+            return;
+          }
+          if (type !== 'init') { callback([], false); return; }
+          // No finer than 5 minutes is kept of those days: the 1-minute chart holds the ten.
+          const more = tfRef.current !== '1m' && Boolean(loadOlder);
           const list = visible(bars, cursorRef.current ?? 0, tfRef.current);
           shown.current = list.length;
-          callback(toChart(list), false);
+          callback(toChart(more && past ? [...aggregate(past, tfRef.current), ...list] : list), { forward: more && !past });
         },
         subscribeBar: ({ callback }) => { push.current = callback; },
         unsubscribeBar: () => { push.current = null; },
       });
       c.setOffsetRightDistance(80);
-      c.setBarSpace(tfRef.current === '1m' ? 4 : 8);
+      c.setBarSpace(BAR_SPACE[tfRef.current]);
       for (const d of drawings) addDrawing(d);
       report();
       ready.current?.();
@@ -272,7 +299,7 @@ export const ReplayChart = forwardRef<ReplayChartHandle, {
     tfRef.current = tf;
     const c = chart.current;
     if (!c) return;
-    c.setBarSpace(tf === '1m' ? 4 : 8);
+    c.setBarSpace(BAR_SPACE[tf]);
     c.setPeriod(PERIOD[tf]);
   }, [tf]);
 

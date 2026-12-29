@@ -181,8 +181,8 @@ export function hslToUnit([h, s, l]: Hsl): [number, number, number] {
 }
 
 /**
- * How finely to draw, from what the last frames cost: a graphics card draws at full detail, a machine drawing on
- * its processor gets fewer pixels, never a stutter. `ms` is one frame's cost, `scale` the share of the screen's pixels.
+ * How finely to draw without a graphics card, from what the last frames cost: a machine drawing on its processor gets
+ * fewer pixels, never a stutter. A real card always draws every pixel (components/glass/Wallpaper). `ms` is one frame's cost, `scale` the share of the screen's pixels.
  */
 export function nextScale(scale: number, ms: number): number {
   if (ms > 12) return Math.max(0.12, scale * 0.7);

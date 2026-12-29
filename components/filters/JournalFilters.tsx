@@ -115,13 +115,12 @@ export function JournalFilterPanel({ filter: j, accounts, unsupported = {} }: {
             <FilterPill on={!j.f.sessions.length} disabled={Boolean(off('session'))} onClick={() => j.setF({ sessions: [] })}>Any</FilterPill>
             {SESSIONS.map((x) => <FilterPill key={x} on={j.f.sessions.includes(x)} disabled={Boolean(off('session'))} onClick={() => j.setF({ sessions: j.flip(j.f.sessions, x) })}>{x}</FilterPill>)}
           </FilterRow>
-          <FilterRow label="Direction" hint={off('direction')}>
-            <FilterPill on={!j.f.dirs.length} disabled={Boolean(off('direction'))} onClick={() => j.setF({ dirs: [] })}>Both</FilterPill>
-            {DIRECTIONS.map((x) => <FilterPill key={x} on={j.f.dirs.includes(x)} disabled={Boolean(off('direction'))} onClick={() => j.setF({ dirs: j.flip(j.f.dirs, x) })}>{x}</FilterPill>)}
-          </FilterRow>
-          <FilterRow label="Grading" hint="Pre-graded: graded before the outcome was known.">
+          <FilterRow label="Direction" hint={off('direction')} also={<div className="flex flex-auto items-center gap-3"><FilterRow label="Grading" hint="Pre-graded: graded before the outcome was known.">
             <FilterPill slide="filter-grading" on={!j.f.pregraded} onClick={() => j.setF({ pregraded: false })}>Every trade</FilterPill>
             <FilterPill slide="filter-grading" on={j.f.pregraded} onClick={() => j.setF({ pregraded: true })} title="Only trades graded before the outcome was known">Pre-graded only</FilterPill>
+          </FilterRow></div>}>
+            <FilterPill on={!j.f.dirs.length} disabled={Boolean(off('direction'))} onClick={() => j.setF({ dirs: [] })}>Both</FilterPill>
+            {DIRECTIONS.map((x) => <FilterPill key={x} on={j.f.dirs.includes(x)} disabled={Boolean(off('direction'))} onClick={() => j.setF({ dirs: j.flip(j.f.dirs, x) })}>{x}</FilterPill>)}
           </FilterRow>
         </div>
       </FilterRows>

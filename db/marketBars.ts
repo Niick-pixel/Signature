@@ -221,6 +221,17 @@ export function readTradingDay(day: string, tf: Timeframe): { bars: Bar[]; paddi
   return { bars: aggregate(kept.bars, tf), padding: kept.dropped, missing, open };
 }
 
+const rolled = ((globalThis as { __rolledDays?: Map<string, { key: string; bars: Bar[] }> }).__rolledDays ??= new Map<string, { key: string; bars: Bar[] }>());
+/** A trading day in 5-minute bars, kept in memory until one of its files changes. */
+export function rolledDay(day: string): Bar[] {
+  const key = filesForTradingDay(day).map((d) => { try { const s = fs.statSync(path.join(M1(), d.slice(0, 4), `${d}.csv`)); return `${s.size}:${s.mtimeMs}`; } catch { return '-'; } }).join();
+  const had = rolled.get(day);
+  if (had?.key === key) return had.bars;
+  const { bars } = readTradingDay(day, '5m');
+  rolled.set(day, { key, bars });
+  return bars;
+}
+
 export type CsvImportResult =
   | { ok: true; copied: number; replaced: number; same: number; days: number; bars: number; bad: number; padding: number; first: string | null; last: string | null }
   | { ok: false; error: string };

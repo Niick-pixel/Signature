@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
-import { endedReplayDay, endSession, getSession, lockSessionPlan, linkTrade, recordFill, saveSession, sessionBars, sessionTrades, type Fill } from '@/db/barSessions';
+import { endedReplayDay, endSession, getSession, lockSessionPlan, linkTrade, olderBars, recordFill, saveSession, sessionBars, sessionTrades, type Fill } from '@/db/barSessions';
 
 export const dynamic = 'force-dynamic';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** A session, its bars (ten days of history and the day itself) and its trades. No date until it has ended. */
-export async function GET(_r: Request, ctx: Ctx) {
+/** A session, its bars (ten days of history and the day itself) and its trades. No date until it has ended. ?older=1: every loaded day before those, as 5-minute bars. */
+export async function GET(request: Request, ctx: Ctx) {
   const { id } = await ctx.params;
+  if (new URL(request.url).searchParams.get('older')) {
+    const older = olderBars(id);
+    return older ? NextResponse.json({ older }) : NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
   const session = getSession(id);
   if (!session) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   return NextResponse.json({ session, bars: sessionBars(id), trades: sessionTrades(id), replayDay: endedReplayDay(id) });

@@ -3714,6 +3714,26 @@ await check('A trade unrolls out of its row and rolls back into it, steps withou
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Every wallpaper keeps the screen\'s own sharpness on a real graphics card, also one that eased off for being slow', async () => {
+  const { page, errors } = await open({ width: 1000, height: 640 }, { nav: 'top', glassStyle: 'liquid' });
+  // The browser here draws on the processor: its card is given a real one's name, and every drawing is slow.
+  await page.addInitScript(() => {
+    const get = WebGLRenderingContext.prototype.getParameter;
+    WebGLRenderingContext.prototype.getParameter = function (n) { return n === 37446 ? 'ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Direct3D11 vs_5_0 ps_5_0, D3D11)' : get.call(this, n); };
+    sessionStorage.setItem('signature:glass-eased', JSON.stringify(['wallpaper']));
+    localStorage.setItem('signature:wallpaper-both', '1');
+  });
+  for (const w of ['ribbon', 'waves', 'silk', 'slate', 'lines']) {
+    await page.evaluate((k) => localStorage.setItem('signature:wallpaper', k), w);
+    await page.goto(`${BASE}/dashboard`);
+    await page.waitForFunction((k) => Number(document.querySelector(`canvas[data-wallpaper="${k}"]`)?.dataset.wallpaperFrame) > 9, w, { timeout: 20000 });
+    const at = await page.evaluate(() => { const c = document.querySelector('canvas[data-wallpaper]'); return [c.width, c.height, Math.round(innerWidth * devicePixelRatio), Math.round(innerHeight * devicePixelRatio)]; });
+    expect(at[0] === at[2] && at[1] === at[3], `${w}: ${at}`);
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('The wallpaper freezes while another program is in front, and one chosen in Settings shows itself and rests like the last', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.setItem('signature:wallpaper', 'midnight'); localStorage.setItem('signature:wallpaper-both', '1'); });
@@ -4323,6 +4343,89 @@ await check('Cold Read on a loaded day: a random moment, no date, what price did
   await page.click('[data-study-tab="cold"]').catch(() => {});
   await page.waitForSelector('[data-cold-stats]');
   expect(await page.locator('[data-cold-stats]').getAttribute('data-cold-n') === n, 'the figures are as they were');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Cold Read on a loaded day has a result: stop and target by clicks, won or lost, counted for the day and in the Reads ring, apart from the trades', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 });
+  const over = async () => (await page.request.get(`${BASE}/api/cold-read`)).json();
+  await page.goto(`${BASE}/study?tab=cold`);
+  await page.waitForSelector('[data-cold-goal]');
+  const before = await over();
+  await page.click('[data-cold-day]');
+  await page.waitForSelector('[data-cold-item="day"][data-cold-state="reading"]');
+  await page.waitForSelector('[data-replay-chart] canvas'); await page.waitForTimeout(500);
+  for (const r of ['row_sweep', 'row_inversion', 'row_path', 'row_target']) await page.click(`[data-cold-row="${r}"] [data-option="2"]`);
+  await page.click('[data-cold-take]');
+  expect(/long or short/i.test(await page.textContent('[data-cold-msg]')), 'a side is asked for');
+  await page.click('[data-cold-order] [data-option="Long"]');
+  const box = await page.locator('[data-replay-chart]').boundingBox();
+  const set = async (k) => { for (const y of k === 'stop' ? [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2] : [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]) {
+    if (/\d/.test(await page.textContent(`[data-cold-place="${k}"]`))) return true;
+    await page.click(`[data-cold-place="${k}"]`); await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * y); await page.waitForTimeout(80);
+  } return /\d/.test(await page.textContent(`[data-cold-place="${k}"]`)); };
+  expect(await set('stop') && await set('target'), 'the stop and the target take a click on the chart');
+  expect(/R planned/.test(await page.textContent('[data-cold-planned]')), 'the planned R follows');
+  await page.click('[data-cold-take]');
+  await page.waitForSelector('[data-cold-verdict]');
+  expect(/^(Won|Lost|Breakeven) [+-]?\d/.test((await page.textContent('[data-cold-verdict]')).trim()), `won or lost: ${await page.textContent('[data-cold-verdict]')}`);
+  const after = await over();
+  expect(after.today.done === before.today.done + 1 && after.dayStats.taken.n === before.dayStats.taken.n + 1, 'counted today and in the loaded days');
+  expect(after.stats.n === before.stats.n, 'never in the trades\' figures');
+  await page.click('[data-cold-done]');
+  await page.waitForSelector('[data-cold-day-stats]');
+  await page.click('[data-cold-goal] [data-option="4"]');
+  await page.waitForSelector('[data-cold-goal="4"]');
+  await page.goto(`${BASE}/consistency`);
+  await page.waitForSelector('[data-consistency-ring="prep"]');
+  const today = (await (await page.request.get(`${BASE}/api/consistency?today=${new Date().toLocaleDateString('en-CA')}`)).json()).today;
+  expect(today.reads?.goal === 4 && today.reads.done === after.today.done && today.rings.reads, `the ring: ${JSON.stringify(today.reads)}`);
+  await page.request.post(`${BASE}/api/cold-read`, { data: { action: 'goal', goal: 0 } });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Replay: the hourly chart reads on into every loaded day before the ten', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 });
+  const o = await (await page.request.get(`${BASE}/api/replay-session`)).json();
+  const id = o.open?.id ?? (await (await page.request.post(`${BASE}/api/replay-session`, { data: { action: 'start' } })).json()).id;
+  const { bars } = await (await page.request.get(`${BASE}/api/replay-session/${id}`)).json();
+  const { older } = await (await page.request.get(`${BASE}/api/replay-session/${id}?older=1`)).json();
+  expect(older.length % 5 === 0, 'whole bars');
+  if (older.length) expect(older[older.length - 5] < bars[0].t, 'only what comes before');
+  const asked = []; page.on('request', (r) => { if (/older=1/.test(r.url())) asked.push(r.url()); });
+  await page.goto(`${BASE}/replay`);
+  await page.click('[data-replay-resume]');
+  await page.waitForSelector('[data-replay-chart] canvas'); await page.waitForTimeout(800);
+  // Before the plan is done its window lies over the chart; C looks at the chart.
+  if (await page.locator('[data-scrim]').count()) await page.keyboard.press('c');
+  await page.locator('[data-replay-tf] [data-option="4h"]').click(); await page.waitForTimeout(700);
+  expect(asked.length === 1, `asked for once, when the candles ran out: ${asked.length}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Accounts menu: a row for each question, each on one line, its groove and pills round to the same measure', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 });
+  await page.goto(`${BASE}/dashboard`); await page.click('[data-bar-accounts]:visible'); await page.waitForSelector('[data-filter-panel]'); await page.waitForTimeout(900);
+  const m = await page.locator('[data-filter-row]').evaluateAll((els) => els.map((e) => { const p = e.querySelector('[data-filter-pill]'); return { row: e.dataset.filterRow, h: e.offsetHeight, r: parseFloat(getComputedStyle(e).borderRadius), pill: p.offsetHeight }; }));
+  for (const x of m) expect((x.row === 'Accounts' || x.h === 36) && x.pill === 28 && Math.abs(x.r - 18) < 1, JSON.stringify(x));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Path: the strip\'s pill slides to the page picked, and stays on the one it opened', async () => {
+  const { page, errors } = await open({ width: 1500, height: 950 });
+  await page.goto(`${BASE}/path`); await page.waitForSelector('[data-horizon-tabs] [aria-current="page"] [data-pill]');
+  const at = () => page.evaluate(() => document.querySelector('[data-horizon-tabs] [data-pill]')?.getBoundingClientRect().left ?? null);
+  const from = await at();
+  await page.click('[data-horizon-tabs] [data-option="trophies"]');
+  const seen = []; for (let i = 0; i < 14; i++) { seen.push(await at()); await page.waitForTimeout(25); }
+  await page.waitForURL(/h=trophies/); await page.waitForTimeout(700);
+  const to = await at();
+  expect(to > from + 100, `it ends on Trophies: ${from} → ${to}`);
+  expect(seen.some((x) => x != null && x > from + 5 && x < to - 5), `it is seen on the way: ${seen.map(Math.round)}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

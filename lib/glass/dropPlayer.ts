@@ -338,7 +338,7 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   let bending = 0;
   if (path.skin) (function bend() {
     const { n, poses } = f, i = Math.min(1, Number(anims[0].currentTime ?? 0) / (T * 1000)) * n, a = poses[Math.floor(i)], b = poses[Math.ceil(i)], k = i % 1;
-    const now = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k, r: a.r + (b.r - a.r) * k, content: 1 };
+    const now = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k, r: a.r + (b.r - a.r) * k, content: a.content + (b.content - a.content) * k };
     bendAt(panel, now, path.skin!.at(now));
     bending = requestAnimationFrame(bend);
   })();
@@ -502,6 +502,8 @@ export function unroll(panel: HTMLElement, row: Element | null, opening: boolean
 
 /** How much more solid a stretched panel is while it is small: frost scaled down with it hides nothing, and draws the page behind it several times over. */
 const solidAt = (scale: number) => 1 - Math.max(0, Math.min(1, (scale - 0.3) / 0.45));
+/** How solid the calm ground under the words is (globals.css, .lg-read::after). */
+const GROUND = 0.6;
 /** How much of the window's own fill shows at a scale of the flight. */
 const fillShown = (scale: number) => Math.max(0, Math.min(1, (scale - 0.8) / 0.18));
 /**
@@ -517,10 +519,11 @@ function skinOf(panel: HTMLElement, origin: Element | Box | null, button: Box, h
   if (!pictureLayers(panel) || !carries('flight')) return undefined;
   const from: Wash = origin instanceof Element ? colourOf(getComputedStyle(origin).backgroundColor) : [0, 0, 0, 0];
   const to = colourOf(getComputedStyle(panel.querySelector('[data-window-picture]')!, '::after').backgroundColor);
+  const ground = panel.classList.contains('lg-read') ? GROUND : 0;
   return { at: (p) => {
-    const scale = p.w / (2 * home.hw), own = to[3] * fillShown(scale), whole = to[3] * (0.35 + 0.65 * Math.min(1, scale * scale * 1.4));
-    // What the window's own fill does not cover yet of what there should be.
-    return layOver([to[0], to[1], to[2], Math.max(0, 1 - (1 - whole) / (1 - own))], [from[0], from[1], from[2], from[3] * buttonLeft(button, home, p)]);
+    // As solid on the way as at rest: what its own fill, and the ground that comes with the words, do not cover yet.
+    const own = to[3] * fillShown(p.w / (2 * home.hw)), rest = Math.max(0, 1 - (1 - to[3]) * (1 - ground) / ((1 - own) * (1 - ground * p.content)));
+    return layOver([to[0], to[1], to[2], rest], [from[0], from[1], from[2], from[3] * buttonLeft(button, home, p)]);
   } };
 }
 

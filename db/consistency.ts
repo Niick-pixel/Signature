@@ -9,6 +9,8 @@ import { isBacktest, isReal, isTaken } from '../lib/domain';
 import { prepProgress } from '../lib/prep';
 import { dayBreaksByTrade, planBreaks } from '../lib/review';
 import { breakOn, parseBreaks, type Break } from '../lib/daysOff';
+import { readsByDay } from './coldGoal';
+import { goalOn } from '../lib/coldDay';
 import { addDays, dayRings, fairStreak, mondayOf, weekReport, type DayInput, type DayRings, type Streak, type WeekReport } from '../lib/consistency';
 
 const REST_KEY = 'consistency_rest_day';
@@ -63,6 +65,12 @@ export function dayInputs(to: string): { inputs: Map<string, DayInput>; earliest
   }
   for (const p of preps) { const pr = prepProgress(p.data); const d = at(p.day); d.prepSteps = pr.done; d.prepComplete = pr.complete; }
   for (const day of pages) at(day);
+  // The Reads ring begins with the first Cold Read ever finished: it never opens a day from before.
+  const { counts, goals, first } = readsByDay();
+  if (first) for (let day = first; day <= to; day = addDays(day, 1)) {
+    const goal = goalOn(goals, day), done = counts.get(day) ?? 0;
+    if (goal) at(day).reads = { done, goal };
+  }
   const days = [...inputs.keys()].filter((d) => d <= to).sort();
   return { inputs, earliest: days[0] ?? to };
 }

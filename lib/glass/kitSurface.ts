@@ -89,12 +89,14 @@ export const inLab = (el: Element) => !!el.closest('[data-glass-lab], [data-moti
 export const isWindow = (el: HTMLElement) => el.dataset.motionKind != null || el.dataset.liquid === WINDOW_LIQUID || el.matches('[data-settings-window]');
 /** A menu's rows run close to its edge, and it is small: the curve is narrower than a window's. */
 const SMALL = 460;
+/** Still a menu, wide enough for each of its rows to stay on one line. */
+const WIDE_MENU = '[data-filter-panel]';
 
 /** The kit's own numbers for each role; bars and buttons take its defaults. */
 export function kitRole(el: HTMLElement): Role | null {
   if (inLab(el)) return null;
   if (el.matches('[data-settings-window]')) return { options: { depth: 46, bezel: 38, blur: 18 }, classes: ['lg-sheet'] };
-  if (isWindow(el)) return el.offsetWidth < SMALL
+  if (isWindow(el)) return el.offsetWidth < SMALL || el.matches(WIDE_MENU)
     ? { options: { depth: 22, bezel: 14, blur: 14 }, classes: ['lg-sheet', 'lg-read', 'lg-menu'] }
     : { options: { depth: 46, bezel: 38, blur: 18 }, classes: ['lg-sheet', 'lg-read'] };
   if (el.matches('[data-welcome-pane], [data-payout-pane]')) return { options: { depth: 46, bezel: 38, blur: 18 }, classes: ['lg-sheet', 'lg-pane'] };

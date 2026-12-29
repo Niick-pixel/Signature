@@ -172,6 +172,14 @@ export function aggregate(bars: Bar[], tf: Timeframe): Bar[] {
   return out;
 }
 
+/** Bars as one flat list of numbers (t, o, h, l, c, t, …), a third of the size on the way to the page. */
+export const packBars = (bars: readonly Bar[]): number[] => bars.flatMap((b) => [b.t, b.o, b.h, b.l, b.c]);
+export function unpackBars(v: readonly number[]): Bar[] {
+  const out: Bar[] = [];
+  for (let i = 0; i + 4 < v.length; i += 5) out.push({ t: v[i], o: v[i + 1], h: v[i + 2], l: v[i + 3], c: v[i + 4] });
+  return out;
+}
+
 /** Bars inside [from, to). */
 export const within = (bars: Bar[], from: number, to: number) => bars.filter((b) => b.t >= from && b.t < to);
 

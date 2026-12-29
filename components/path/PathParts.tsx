@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Overlay } from '@/components/ui/Overlay';
 import { Button } from '@/components/ui/Button';
+import { StripTab } from './horizons/HorizonTabs';
 import { Input } from '@/components/ui/Field';
 import { Reveal } from '@/components/ui/Motion';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -19,36 +20,37 @@ export interface PathTab { meta: PathMeta; progress: number; done: number; total
 const json = (body: unknown) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const goTo = (router: ReturnType<typeof useRouter>, id: string) => router.push(`/path?p=${encodeURIComponent(id)}`);
 
-/** Every path as a tab with how far along it is, and "+ New path". */
+/** Every path as a tab with how far along it is, and "+ New path", on the strip of the Path's pages (HorizonTabs). */
 export function PathTabs({ tabs, current, onNew }: { tabs: PathTab[]; current: string; onNew: () => void }) {
   const router = useRouter();
+  const [going, setGoing] = useState<string | null>(null);
+  const at = going ?? current;
   return (
-    <nav className="mt-3 flex flex-wrap items-center gap-2" data-path-tabs aria-label="Paths">
-      {tabs.map((t) => {
-        const on = t.meta.id === current;
-        return (
-          <button key={t.meta.id} type="button" data-path-tab={t.meta.id} aria-current={on ? 'page' : undefined}
-            onClick={() => { if (!on) goTo(router, t.meta.id); }}
-            className="glass lg-card group relative flex min-w-[9.5rem] flex-col gap-1.5 overflow-hidden rounded-[calc(18px*var(--rk))] px-3.5 py-2 text-left transition-transform active:scale-[0.98]"
-            style={on ? { borderColor: 'rgb(var(--accent) / 0.55)', boxShadow: '0 0 0 1px rgb(var(--accent) / 0.25)' } : undefined}>
-            <span className="flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: on ? 'var(--text)' : 'var(--text-dim)' }}>
-              <span className="truncate">{t.meta.name}</span>
-              {t.meta.is_primary && <span className="rounded-full px-1.5 text-[9.5px] font-semibold uppercase tracking-[0.06em]"
-                style={{ color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.12)' }} title="The banner follows this path">Main</span>}
-            </span>
-            <span className="flex items-center gap-2">
-              <span className="h-1 flex-1 overflow-hidden rounded-full" style={{ background: 'var(--glass-fill-strong)' }}>
-                <span className="block h-full rounded-full" style={{ width: `${Math.round(t.progress * 100)}%`, background: 'rgb(var(--accent))', transition: 'width 600ms var(--ease-out-soft)' }} />
-              </span>
-              <span className="text-[10.5px] tabular-nums" style={{ color: 'var(--text-faint)' }}>{t.done}/{t.total}</span>
-            </span>
-          </button>
-        );
-      })}
-      <button type="button" onClick={onNew} data-path-new
-        className="glass lg-card self-stretch rounded-[calc(18px*var(--rk))] px-4 py-3 text-[12px] font-semibold transition-transform active:scale-[0.98]"
-        style={{ color: 'var(--text)' }}>+ New path</button>
+    <nav className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full [scrollbar-width:none]" data-path-tabs data-path-strip aria-label="Paths">
+      {tabs.map((t) => (
+        <StripTab key={t.meta.id} on={t.meta.id === at} group="path-tab" data-path-tab={t.meta.id}
+          title={`${t.meta.name}: ${t.done} of ${t.total} steps done${t.meta.is_primary ? '. The banner follows this path' : ''}`}
+          onClick={() => { if (t.meta.id === at) return; setGoing(t.meta.id); goTo(router, t.meta.id); }}>
+          <span className="relative flex items-center gap-2">
+            <Dial done={t.progress} />
+            <span className="max-w-[14rem] truncate">{t.meta.name}</span>
+            <span className="tabular-nums" style={{ color: 'var(--text-dim)' }}>{t.done}/{t.total}</span>
+            {t.meta.is_primary && tabs.length > 1 && <span className="text-[9.5px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'rgb(var(--accent))' }}>Main</span>}
+          </span>
+        </StripTab>
+      ))}
+      <button type="button" onClick={onNew} data-path-new className="bar-ctl" data-bar="action">+ New path</button>
     </nav>
+  );
+}
+
+/** How far along a path is, small enough to stand in front of its name. */
+function Dial({ done }: { done: number }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden className="shrink-0 -rotate-90">
+      <circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2.5" />
+      {done > 0 && <circle cx="7" cy="7" r="5.25" fill="none" stroke="rgb(var(--accent))" strokeWidth="2.5" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(4, done * 100)} 100`} />}
+    </svg>
   );
 }
 
@@ -69,7 +71,7 @@ export function PathInfo({ meta, progress, onEdit }: { meta: PathMeta; progress:
     <section className="glass lg-card flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[calc(24px*var(--rk))] px-5 py-4" data-path-info>
       <div className="min-w-[14rem] flex-1">
         {meta.why ? <p className="max-w-[48rem] text-[12.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>{meta.why}</p>
-          : <button type="button" className="text-[12px]" style={{ color: 'var(--text-faint)' }} onClick={onEdit}>Why this path? Add a line in Edit.</button>}
+          : <Button size="small" onClick={onEdit}>Why this path? Add a line</Button>}
         <div className="mt-2 flex items-center gap-3">
           <div className="h-1.5 w-full max-w-[22rem] overflow-hidden rounded-full" style={{ background: 'var(--glass-fill-strong)' }}>
             <div className="h-full rounded-full" style={{ width: `${Math.round(progress * 100)}%`, background: 'rgb(var(--accent))', transition: 'width 700ms var(--ease-out-soft)' }} />
@@ -86,20 +88,20 @@ export function PathInfo({ meta, progress, onEdit }: { meta: PathMeta; progress:
           </div>
         </div>
       )}
-      <div className="flex flex-wrap gap-3 text-[11.5px]">
+      <div className="flex flex-wrap gap-2">
         {!meta.is_primary && (
-          <button type="button" data-path-make-main style={{ color: 'rgb(var(--accent))' }}
+          <Button size="small" data-path-make-main
             onClick={async () => { if (await act({ action: 'primary', id: meta.id })) router.refresh(); }}
-            title="The banner, the morning check-in and the trade form follow the main path">Make main</button>
+            title="The banner, the morning check-in and the trade form follow the main path">Make main</Button>
         )}
-        <button type="button" data-path-duplicate style={{ color: 'var(--text-dim)' }}
-          onClick={async () => { const out = await act({ action: 'create', from: meta.id }); if (out?.path) goTo(router, out.path.id); }}>Duplicate</button>
+        <Button size="small" data-path-duplicate
+          onClick={async () => { const out = await act({ action: 'create', from: meta.id }); if (out?.path) goTo(router, out.path.id); }}>Duplicate</Button>
         {!meta.is_primary && (
-          <button type="button" data-path-delete style={{ color: 'rgb(var(--outcome-loss))' }}
+          <Button size="small" variant="danger" data-path-delete
             onClick={async () => {
               const ok = await confirm({ title: `Delete “${meta.name}”?`, body: 'Its steps and their progress go with it. Promises it held are released; the record of any broken stays.', action: 'Delete path' });
               if (ok && await act({ action: 'delete', id: meta.id })) router.push('/path');
-            }}>Delete</button>
+            }}>Delete</Button>
         )}
       </div>
       {error && <p className="w-full text-[11.5px]" style={{ color: 'rgb(var(--outcome-loss))' }}>{error}</p>}
@@ -212,18 +214,17 @@ export function NumberRow({ step, p, onChanged }: { step: StepView; p: StepView[
     if (e) { setError(e); return; }
     setSetting(false); setValue(''); setNote(''); onChanged();
   };
-  const pill = 'grid h-6 min-w-6 place-items-center rounded-full border px-2 text-[11.5px] font-medium tabular-nums disabled:opacity-40';
   return (
     <div data-path-criterion={p.met ? 'met' : 'open'} data-path-number={c.id} className="text-[12.5px]">
       <div className="flex items-center justify-between gap-3">
         <span style={{ color: p.met ? 'var(--text)' : 'var(--text-dim)' }}>{p.met ? '✓ ' : ''}{c.label}</span>
         <span className="flex shrink-0 items-center gap-1.5">
-          <button type="button" className={pill} style={{ borderColor: 'var(--glass-stroke)' }} disabled={busy} data-path-minus
-            onClick={() => void send({ delta: -by })} aria-label={`Minus ${withUnit(by, c.unit)}`}>−</button>
+          <Button size="small" disabled={busy} data-path-minus
+            onClick={() => void send({ delta: -by })} aria-label={`Minus ${withUnit(by, c.unit)}`}>−</Button>
           <span className="tabular-nums font-medium" style={{ color: p.met ? 'rgb(var(--outcome-win))' : 'var(--text)' }} data-path-value>{p.display}</span>
-          <button type="button" className={pill} style={{ borderColor: 'rgb(var(--accent) / 0.5)', color: 'rgb(var(--accent))' }} disabled={busy} data-path-plus
-            onClick={() => void send({ delta: by })} aria-label={`Plus ${withUnit(by, c.unit)}`}>+</button>
-          <button type="button" className="text-[11px]" style={{ color: 'var(--text-faint)' }} onClick={() => setSetting((s) => !s)} data-path-set>{setting ? 'Cancel' : 'Set'}</button>
+          <Button size="small" disabled={busy} data-path-plus
+            onClick={() => void send({ delta: by })} aria-label={`Plus ${withUnit(by, c.unit)}`}>+</Button>
+          <Button size="small" onClick={() => setSetting((s) => !s)} data-path-set>{setting ? 'Cancel' : 'Set'}</Button>
         </span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--glass-fill-strong)' }}>
@@ -293,17 +294,17 @@ export function StepDone({ step, mode, onChanged }: { step: StepView; mode: Path
   if (step.status === 'locked') return null;
   if (step.status === 'done') {
     return (
-      <div className="flex flex-wrap items-baseline gap-2 pt-1 text-[11.5px]" data-path-done-row>
+      <div className="flex flex-wrap items-center gap-2 pt-1 text-[11.5px]" data-path-done-row>
         {step.done_note && <span style={{ color: 'var(--text-dim)' }}>“{step.done_note}”</span>}
-        <button type="button" data-path-reopen style={{ color: 'var(--text-faint)' }} className="underline-offset-2 hover:underline"
-          title={mode === 'free' ? 'Reopen this step' : 'Reopen this step and every step after it'} onClick={() => void send(false)}>Reopen</button>
+        <Button size="small" data-path-reopen
+          title={mode === 'free' ? 'Reopen this step' : 'Reopen this step and every step after it'} onClick={() => void send(false)}>Reopen</Button>
       </div>
     );
   }
   return (
     <div className="pt-1" data-path-done-row>
-      <button type="button" data-path-mark-done className="text-[11.5px] font-medium" style={{ color: 'rgb(var(--accent))' }}
-        onClick={() => setOpen((o) => !o)}>{open ? 'Cancel' : step.complete ? 'Mark done' : step.progress.length ? 'Mark done anyway' : 'Mark done'}</button>
+      <Button size="small" data-path-mark-done
+        onClick={() => setOpen((o) => !o)}>{open ? 'Cancel' : step.complete ? 'Mark done' : step.progress.length ? 'Mark done anyway' : 'Mark done'}</Button>
       <Reveal open={open}>
         <div className="mt-2 space-y-2">
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} data-path-done-note

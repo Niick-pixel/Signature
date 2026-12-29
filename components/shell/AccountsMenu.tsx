@@ -65,7 +65,7 @@ export function AccountsMenu({ align = 'left', pill = false }: { align?: 'left' 
             initial={liquid ? false : { opacity: 0, scale: 0.94, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={liquid ? exit : { opacity: 0, scale: 0.97, y: -4, transition: { duration: 0.12 } }} transition={springSnappy}
             style={{ transformOrigin: `top ${align}`, background: 'color-mix(in srgb, var(--bg-raised) 94%, transparent)', ['--lg-tint' as string]: 'var(--lg-menu-tint)' }}
-            className={`glass absolute top-[calc(100%+10px)] z-50 w-[27rem] max-w-[calc(100vw-2rem)] rounded-[calc(18px*var(--rk))] ${align === 'left' ? 'left-0' : 'right-0'}`}>
+            className={`glass absolute top-[calc(100%+10px)] z-50 w-max max-w-[min(60rem,calc(100vw-4rem))] rounded-[calc(24px*var(--rk))] ${align === 'left' ? 'left-0' : 'right-0'}`}>
             <JournalFilterPanel filter={jf} accounts={list} unsupported={path === '/calendar' ? { period: 'The calendar moves a month at a time.' } : {}} />
           </motion.div>
         )}

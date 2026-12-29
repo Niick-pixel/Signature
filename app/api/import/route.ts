@@ -254,7 +254,7 @@ export async function POST(request: Request) {
   const edge = restoreEdge(body as Parameters<typeof restoreEdge>[0]);
   const rawRows = restoreRawTables(body as { raw_tables?: unknown });
   const replay = restoreBarReplay(body as { bar_sessions?: unknown; bar_fills?: unknown });
-  const coldReads = restoreColdReads(body as { cold_reads?: unknown });
+  const coldReads = restoreColdReads(body as { cold_reads?: unknown; cold_day_reads?: unknown });
   const horizons = restoreHorizons(body as Record<string, unknown>);
 
   return NextResponse.json({

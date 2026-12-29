@@ -14,7 +14,7 @@ import { openGoals } from '@/components/goals/GoalsSheet';
 import { navigate } from '@/lib/nav';
 import { localDay } from '@/lib/day';
 import { springSoft, stagger } from '@/lib/motion';
-import { addDays, mondayOf, RINGS, type DayRings, type Streak } from '@/lib/consistency';
+import { addDays, mondayOf, ringsFor, type DayRings, type Streak } from '@/lib/consistency';
 import { DASH_CARDS, DASH_CARD_INFO, DASH_ROW_MAX, type DashCard, type DashSlot } from '@/lib/preferences';
 import type { DashboardData } from '@/lib/dashboard';
 import { Card } from './Card';
@@ -124,7 +124,7 @@ function Mini({ children, onClick, disabled, label, data }: { children: React.Re
 /* ───────────────────────── the new cards ───────────────────────── */
 
 /**
- * Process: twelve weeks of the four rings as a heatmap (Monday to Friday, one
+ * Process: twelve weeks of the rings as a heatmap (Monday to Friday, one
  * column a week, the deeper the colour the more rings closed), then today
  * against its rings and the streak (lib/consistency). Nothing here is P&L.
  */
@@ -151,7 +151,7 @@ function ProcessCard() {
   // Ring by ring over the last 28 days: done where it applied.
   const recent = r.days.filter((x) => x.tradingDay && x.day <= today && x.day > addDays(today, -28));
   const closedDays = recent.filter((x) => x.closed).length;
-  const rates = RINGS.map((g) => { const on = recent.filter((x) => x.rings[g.id] !== 'na'); return { g, done: on.filter((x) => x.rings[g.id] === 'done').length, of: on.length }; });
+  const rates = ringsFor(recent).map((g) => { const on = recent.filter((x) => (x.rings[g.id] ?? 'na') !== 'na'); return { g, done: on.filter((x) => x.rings[g.id] === 'done').length, of: on.length }; });
   const weakest = rates.filter((x) => x.of >= 3).sort((a, b) => a.done / a.of - b.done / b.of)[0] ?? null;
   return (
     <Card title="Process" note={`streak ${r.streak.current} · best ${r.streak.best}`} onTitle={() => navigate('/consistency')}>
@@ -169,7 +169,7 @@ function ProcessCard() {
                 const x = by.get(day);
                 const c = level(x, day);
                 const what = day > today ? 'ahead' : !x ? 'no data' : !x.tradingDay ? (x.holiday ?? 'market closed')
-                  : `${x.done} of ${x.of} rings · ${RINGS.map((g) => `${g.label} ${RING_MARK[x.rings[g.id]]}`).join('  ')}`;
+                  : `${x.done} of ${x.of} rings · ${ringsFor([x]).map((g) => `${g.label} ${RING_MARK[x.rings[g.id] ?? 'na']}`).join('  ')}`;
                 return (
                   <span key={day} title={`${new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} — ${what}`}
                     className="aspect-square max-h-[16px] w-full rounded-[3px]" data-heat-day={day}
@@ -210,8 +210,8 @@ function ProcessCard() {
             <div className="text-[20px] font-semibold leading-none tabular-nums" style={{ color: t.closed ? 'rgb(var(--accent))' : 'var(--text)' }}>{t.done}<span className="text-[13px]" style={faint}>/{t.of}</span></div>
           </div>
           <div className="flex min-w-0 flex-wrap justify-end gap-1">
-            {RINGS.map((g) => {
-              const st = t.rings[g.id];
+            {ringsFor([t]).map((g) => {
+              const st = t.rings[g.id] ?? 'na';
               return (
                 <span key={g.id} title={g.hint} className="rounded-full border px-2 py-0.5 text-[10.5px]"
                   style={st === 'done'

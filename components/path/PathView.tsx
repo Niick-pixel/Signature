@@ -13,6 +13,7 @@ import { navigate } from '@/lib/nav';
 import { Input } from '@/components/ui/Field';
 import { CommitmentSheet } from './CommitmentSheet';
 import { PathEditor } from './PathEditor';
+import { HorizonTabs } from './horizons/HorizonTabs';
 import { DemoEvalTracker } from './DemoEvalTracker';
 import { brokenBy, budgetUse, MAIN_PATH, pathProgress, type EvalPurchase, type HeldCommitment, type PathEvent, type PathMeta, type StepView } from '@/lib/path';
 import { ChecklistRow, DueChip, NewPathSheet, NumberRow, PathInfo, PathTabs, StepDone, type PathTab } from './PathParts';
@@ -32,9 +33,7 @@ const usd = (v: number) => `$${Math.round(v).toLocaleString()}`;
  * confirmed by hand needs its note or proof, and every promise broken is in
  * the record at the bottom with the reason I gave at the time.
  */
-export function PathView({ steps, events, purchases, eventTrades, startEditing, redDays, path, tabs, pages }: {
-  /** Now · Next · Someday · Trophies, under the title. */
-  pages?: React.ReactNode;
+export function PathView({ steps, events, purchases, eventTrades, startEditing, redDays, path, tabs }: {
   /** The path on screen (056), and every path as a tab. */
   path: PathMeta;
   tabs: PathTab[];
@@ -71,7 +70,7 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
 
   if (editing) {
     // Back to the path itself: a ?edit=1 left in the address would open the editor again on the next visit.
-    return <>{pages}<PathEditor steps={steps} path={path} onDone={() => { setEditing(false); router.replace(`/path?p=${encodeURIComponent(path.id)}`); router.refresh(); }} /></>;
+    return <><HorizonTabs value="now" /><PathEditor steps={steps} path={path} onDone={() => { setEditing(false); router.replace(`/path?p=${encodeURIComponent(path.id)}`); router.refresh(); }} /></>;
   }
 
   return (
@@ -106,11 +105,10 @@ export function PathView({ steps, events, purchases, eventTrades, startEditing, 
         </p>
       </header>
         } />
-      <div className="pt-2 empty:hidden">{pages}</div>
+      <HorizonTabs value="now"><PathTabs tabs={tabs} current={path.id} onNew={() => setCreating(true)} /></HorizonTabs>
       {/* What to do next, under the title bar when the title moved up into it. */}
       {merged && active && <p className="max-w-[46rem] text-[13px]" style={{ color: 'var(--text-dim)' }} data-path-next>Next: {active.nextAction}</p>}
 
-      <PathTabs tabs={tabs} current={path.id} onNew={() => setCreating(true)} />
       <PathInfo meta={path} progress={pathProgress(steps)} onEdit={() => setEditing(true)} />
       <NewPathSheet open={creating} onClose={() => setCreating(false)} current={path} />
 
@@ -263,10 +261,11 @@ function StepCard({ step, index, total, purchases, steps, onChanged, wide = fals
           </div>
         </div>
         <span className="flex shrink-0 items-center gap-1.5"><DueChip step={step} /><StatusChip status={step.status} at={step.completed_at} />
+          {/* The same arrow as on its one line, turned up. */}
           {folded && (
-            <button type="button" onClick={() => toggle(false)} aria-expanded title="Back to one line" className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ color: 'var(--text)', borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill-strong)' }} data-path-fold>
-              Minimize
-              <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden><path d="M2 6.5 5 3.5 8 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <button type="button" onClick={() => toggle(false)} aria-expanded title="Back to one line" className="-m-1.5 grid size-[22px] place-items-center rounded-full" style={{ color: 'var(--text-dim)' }} data-path-fold>
+              <span className="sr-only">Minimize</span>
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 6.5 5 3.5 8 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           )}</span>
       </div>
@@ -356,11 +355,9 @@ function ManualRow({ step, p, onChanged }: { step: StepView; p: StepView['progre
       <div className="flex items-baseline justify-between gap-3">
         <span style={{ color: p.met ? 'var(--text)' : 'var(--text-dim)' }}>{p.met ? '✓ ' : ''}{c.label}</span>
         {p.met ? (
-          <button type="button" className="shrink-0 text-[11px] underline-offset-2 hover:underline" style={{ color: 'var(--text-faint)' }}
-            onClick={() => void send(false)} disabled={busy}>Undo</button>
+          <Button size="small" className="shrink-0" onClick={() => void send(false)} disabled={busy}>Undo</Button>
         ) : canAct ? (
-          <button type="button" data-path-confirm className="shrink-0 text-[11.5px] font-medium" style={{ color: 'rgb(var(--accent))' }}
-            onClick={() => setOpen((o) => !o)}>{open ? 'Cancel' : 'Confirm'}</button>
+          <Button size="small" data-path-confirm className="shrink-0" onClick={() => setOpen((o) => !o)}>{open ? 'Cancel' : 'Confirm'}</Button>
         ) : <span className="shrink-0 text-[11px]" style={{ color: 'var(--text-faint)' }}>Not yet</span>}
       </div>
       {p.met && (state?.note || state?.proof_path) && (
@@ -447,8 +444,7 @@ function BudgetBlock({ step, steps, purchases, onChanged }: {
           {error && <p className="text-[11.5px] sm:col-span-5" style={{ color: 'rgb(var(--outcome-loss))' }}>{error}</p>}
         </div>
       ) : (
-        <button type="button" className="text-[11.5px] font-medium" style={{ color: 'rgb(var(--accent))' }}
-          onClick={() => setAdding(true)} data-purchase-add>+ Log an eval purchase</button>
+        <Button size="small" onClick={() => setAdding(true)} data-purchase-add>+ Log an eval purchase</Button>
       )}
       <CommitmentSheet
         open={sheet != null}
