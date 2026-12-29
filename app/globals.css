@@ -1890,10 +1890,11 @@ html[data-glass='liquid'] .lg[data-lg-sizing] { --lg-lens: blur(8px) saturate(1.
 /* A window in flight, and one being typed in, is frost alone: a lens that size is redrawn on every frame. It bends at rest. */
 html[data-glass='liquid'] .lg.lg-sheet { --lg-lens: blur(6px) saturate(1.4); }
 html[data-glass='liquid']:not([data-power~='flight']) .lg:is([data-glass-drop], [data-typing]) { --lg-lens: blur(6px) saturate(1.4) !important; }
-/* A menu always has the frost of its own lens, and on a real graphics card a window being typed in does too: a thinner one was seen to thicken as they came to rest. */
+/* A menu always has the frost of its own lens, and on a real graphics card a window being typed in does too: a thinner one was seen to thicken as they came to rest.
+   There its lens is on from the first frame of the flight as well (lib/glass/kitSurface): switched on as it landed, its edge was seen to turn from frost to glass. */
 html[data-glass='liquid'][data-power~='flight'] .lg.lg-sheet[data-typing] { --lg-lens: blur(18px) saturate(1.4) !important; }
 html[data-glass='liquid'] .lg.lg-sheet.lg-menu { --lg-lens: blur(14px) saturate(1.4); }
-html[data-glass='liquid'] .lg.lg-sheet.lg-menu:is([data-glass-drop], [data-typing]):not(#_) { --lg-lens: blur(14px) saturate(1.4) !important; }
+html[data-glass='liquid'] .lg.lg-sheet.lg-menu[data-typing]:not(#_), html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet.lg-menu[data-glass-drop]:not(#_) { --lg-lens: blur(14px) saturate(1.4) !important; }
 /* Scrolled or pressed, a window is its own frost for that moment (LiquidEngine, data-lg-quiet): the same blur as its lens, so only the rim's bend rests. */
 html[data-glass='liquid'] .lg.lg-sheet[data-lg-quiet] { --lg-lens: blur(18px) saturate(1.4) !important; }
 html[data-glass='liquid'] .lg.lg-sheet.lg-menu[data-lg-quiet] { --lg-lens: blur(14px) saturate(1.4) !important; }
@@ -1925,8 +1926,8 @@ html[data-glass='liquid'][data-power~='flight'] .lg.lg-sheet:not(.lg-menu)[data-
 html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet:not(.lg-menu):not([data-glass-drop]) { transition: background-color .3s ease; }
 /* Landed, its rim not drawn yet: the same frost, so the middle never changes. */
 html[data-glass='liquid'][data-power~='flight'] .lg.lg-sheet:not(.lg-menu, [data-glass-drop]) { --lg-lens: blur(18px) saturate(1.4); }
-html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::before, html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::after { display: none; }
-html[data-glass='liquid'] .lg.lg-sheet:not(.lg-menu):not([data-glass-drop])::before { animation: rim-in .3s ease-out; }
+html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::before, html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::after { display: none; }
+html[data-glass='liquid']:not([data-power~='flight']) .lg.lg-sheet:not(.lg-menu):not([data-glass-drop])::before { animation: rim-in .3s ease-out; }
 @keyframes rim-in { from { opacity: 0; } }
 /*
   A window whose glass is a picture of the page (lib/glass/windowPicture): the picture lies under its ground, with the
@@ -1956,6 +1957,8 @@ html[data-perf-off~='blur'] :not(.lg) { backdrop-filter: none !important; }
 html[data-perf-off~='shadows'] * { box-shadow: none !important; }
 /* The rim stays a crisp ring at any size of the flight. */
 .lg[data-glass-drop]::before { --lg-ix: inherit; --lg-iy: inherit; padding: calc(1.4px * var(--lg-iy)) calc(1.4px * var(--lg-ix)); }
+/* On a real graphics card a window's rim is on a layer of its own, as it will be at rest, and fades in over the last stretch of the way (dropPlayer): nothing of it is painted again. */
+html[data-power~='flight'] .lg.lg-sheet:not(.lg-menu)[data-glass-drop]::before { padding: 1.4px; border-radius: var(--rim-r, inherit); will-change: opacity; }
 /*
   What is read and typed in sits on a calm ground: 85% solid with the sheet under it, soft at its edge. The curve of the
   glass stays clear all round it. (It is the kit's press light, which a whole window has no use for.)

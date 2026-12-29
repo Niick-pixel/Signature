@@ -10,7 +10,7 @@
  */
 import type { Box, Pose } from './drop';
 
-/** When the spring first reaches the window (s), and how much it gives there: a hair, seen as weight rather than as a bounce. */
+/** When the spring would first reach the window (s), and how soon it calms. */
 export const REACH = 0.36;
 const DAMPING = 0.86;
 /** The height comes after the width (s). */
@@ -34,9 +34,20 @@ const smooth = (a: number, b: number, v: number) => { const u = clamp((v - a) / 
 const S = Math.sqrt(1 - DAMPING * DAMPING);
 const W = (Math.PI - Math.atan2(S, DAMPING)) / (REACH * S);
 
+function spring(t: number): number {
+  return 1 - Math.exp(-DAMPING * W * t) * (Math.cos(W * S * t) + (DAMPING / S) * Math.sin(W * S * t));
+}
+/*
+  It never goes past the window, by any amount. The spring did, by half a percent, and Chromium draws a moving window once,
+  at the largest size of its way: half a percent too large, then scaled down to fit, so every word in it stayed soft until
+  the window was down and then snapped sharp and darker. The last twentieth is eased in, from the speed the spring has there.
+*/
+const EASE_FROM = 0.95;
+const FROM = (() => { let a = 0, b = REACH; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (spring(m) < EASE_FROM) a = m; else b = m; } return a; })();
+const RATE = (spring(FROM + 1e-5) - spring(FROM - 1e-5)) / 2e-5 / (1 - EASE_FROM);
 function springAt(t: number): number {
   if (t <= 0) return 0;
-  return 1 - Math.exp(-DAMPING * W * t) * (Math.cos(W * S * t) + (DAMPING / S) * Math.sin(W * S * t));
+  return t < FROM ? spring(t) : 1 - (1 - EASE_FROM) * Math.exp(-RATE * (t - FROM));
 }
 /** Away at once, down gently. */
 const back = (u: number) => { const v = clamp(u); return v * v * v * (v * (6 * v - 15) + 10); };

@@ -248,7 +248,7 @@ function land(panel: HTMLElement) {
   delete panel.dataset.droplet;
   delete panel.dataset.flyClear;
   const st = panel.style;
-  st.removeProperty('--lg-ix'); st.removeProperty('--lg-iy');
+  st.removeProperty('--rim-r'); st.removeProperty('--lg-ix'); st.removeProperty('--lg-iy');
   st.transform = ''; st.borderRadius = ''; st.transformOrigin = ''; st.willChange = '';
   delete panel.dataset.glassDrop;
   delete panel.dataset.lgRadius;
@@ -275,7 +275,7 @@ function frames(to: Box, home: Box, path: Path, opening: boolean, glass: boolean
   // Glass drawn from a picture of the page (glass): the page stays where it is while the window moves over it.
   const still: Keyframe[] = [], rim: Keyframe[] = [];
   const flips: [number, boolean][] = [];
-  const fill: Keyframe[] = [];
+  const fill: Keyframe[] = [], light: Keyframe[] = [];
   const poses: Pose[] = [];
   let held: { r: Pose['r']; v: ReturnType<typeof styleOf> } | null = null;
   let wasDroplet: boolean | null = null;
@@ -288,6 +288,7 @@ function frames(to: Box, home: Box, path: Path, opening: boolean, glass: boolean
     const v = styleOf(home, pose);
     poses.push(pose);
     if (path.skin) fill.push({ offset, opacity: fillShown(v.sx).toFixed(3) });
+    light.push({ offset, opacity: fillShown(Math.min(v.sx, v.sy)).toFixed(3) });
     move.push({ offset, transform: v.transform });
     // The corner is painted, at the window's full size, each time it changes: a change nobody can see (a third of a pixel) waits.
     if (!held || i === n || Math.abs((held.r / held.v.sx) * v.sx - pose.r) > 0.35 || Math.abs((held.r / held.v.sy) * v.sy - pose.r) > 0.35 || v.droplet) held = { r: pose.r, v };
@@ -304,7 +305,7 @@ function frames(to: Box, home: Box, path: Path, opening: boolean, glass: boolean
     const drop = v.droplet && !path.stretched;
     if (drop !== wasDroplet) { flips.push([t, drop]); wasDroplet = drop; }
   }
-  return { n, move, shape, kids, fade, still, rim, fill, poses, flips };
+  return { n, move, shape, kids, fade, still, rim, fill, light, poses, flips };
 }
 
 /** `follow`: the box changed size on its way (a list arrived in it), and this is where it goes now. */
@@ -315,10 +316,13 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
   let f = frames(to, home, path, opening, !!glass);
   const opts: KeyframeAnimationOptions = { duration: T * 1000, fill: 'both', easing: 'linear' };
   panel.style.willChange = 'transform';
+  panel.style.setProperty('--rim-r', `${(opening ? to : home).r}px`);
   const anims: Animation[] = [panel.animate(f.move, { ...opts, id: 'lg-drop' }), panel.animate(f.shape, opts)];
   const drawn: Array<(g: typeof f) => Keyframe[]> = [(g) => g.move, (g) => g.shape];
   const play = (el: HTMLElement, of: (g: typeof f) => Keyframe[], how: KeyframeAnimationOptions = opts) => { anims.push(el.animate(of(f), how)); drawn.push(of); };
   if (opening) for (const r of rs) play(r.el, (g) => (r.even ? g.kids : g.fade));
+  // A window's drawn rim comes with it, drawn once and only faded: lit after it had landed, the whole edge was seen to change (globals.css).
+  if (path.stretched && panel.matches('.lg-sheet:not(.lg-menu)')) play(panel, (g) => g.light, { ...opts, pseudoElement: '::before' });
   if (glass) {
     glass.page.style.transformOrigin = `${home.x.toFixed(2)}px ${home.y.toFixed(2)}px`;
     play(glass.page, (g) => g.still); play(glass.rim, (g) => g.rim);
@@ -411,7 +415,7 @@ function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window
   const path: Path = stretched ? stretchTo(home)
     : { T: openSeconds(params, home), at: (t) => openPose(button, home, t, params) };
   for (const c of Array.from(panel.children)) for (const a of c.getAnimations()) if (a.id === 'lg-fade') a.cancel();
-  const rs = riders(panel, 'window');
+  const rs = riders(panel, 'window'), corner = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 22;
   panel.dataset.lgRadius = String(home.r);
   panel.dataset.glassDrop = 'open';
   flyClear(panel, home);
@@ -429,7 +433,10 @@ function flyOpen(panel: HTMLElement, origin: Element | Box | null, kind: 'window
     if (!stretched || (panel.offsetWidth === w && panel.offsetHeight === h && panel.offsetLeft === left && panel.offsetTop === top)) return;
     x += panel.offsetLeft - left; y += panel.offsetTop - top;
     left = panel.offsetLeft; top = panel.offsetTop; w = panel.offsetWidth; h = panel.offsetHeight;
-    const to = boxOf({ left: x, top: y, width: w, height: h }, home.r);
+    // Its corner as it is drawn, not as it fitted the small box it was: that one was seen to round off as it landed.
+    const to = boxOf({ left: x, top: y, width: w, height: h }, corner);
+    panel.dataset.lgRadius = String(to.r);
+    panel.style.setProperty('--rim-r', `${to.r}px`);
     flight.follow(to, stretchTo(to));
   });
   sized.observe(panel);

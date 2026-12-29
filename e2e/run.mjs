@@ -3857,6 +3857,51 @@ await check('On a real graphics card New trade flies as liquid glass, one fill a
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('On a real graphics card a menu opens as the glass it will be: its edge bent from its first frames, its corner its own, never larger than at rest; a window lands with its rim lit', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); localStorage.removeItem('signature:glass-sizes'); });
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForSelector('html[data-power~="flight"]', { state: 'attached', timeout: 10000 });
+  await page.waitForSelector('[data-tab-capsule] > [data-strip-glass].lg', { timeout: 10000 });
+  // Each flight is held at three moments and looked at: a slow machine draws too few frames of it to watch.
+  await page.evaluate(() => {
+    const was = Element.prototype.animate;
+    window.__flight = [];
+    Element.prototype.animate = function (k, o) {
+      const a = was.call(this, k, o);
+      if (window.__hold && o?.fill === 'both' && o.duration > 100) { a.pause(); window.__flight.push(a); }
+      if (window.__hold && o?.id === 'lg-drop') { window.__el = this; window.__scales = k.flatMap((f) => (/scale\(([^)]+)\)/.exec(f.transform)?.[1] ?? '1').split(',').map(Number)); }
+      return a;
+    };
+  });
+  const look = () => page.evaluate(() => { const c = getComputedStyle(window.__el); return { flying: window.__el.dataset.glassDrop ?? null, lens: c.backdropFilter.includes('url(') ? 'lens' : c.backdropFilter, corner: parseFloat(c.borderTopLeftRadius), rim: +getComputedStyle(window.__el, '::before').opacity }; });
+  for (const [name, sel, kind] of [['Accounts', '[data-bar-accounts]', 'menu'], ['the reminders', 'header [data-bar-chips] button[aria-label*="eminder"]', 'menu'], ['New trade', '[data-new-trade]', 'window']]) {
+    await page.evaluate(() => { window.__hold = true; window.__el = null; window.__flight = []; });
+    await page.locator(sel).filter({ visible: true }).first().click();
+    await page.waitForFunction(() => window.__el?.classList.contains('lg'), null, { timeout: 10000 });
+    const seen = [];
+    for (const at of [0.1, 0.5, 1]) {
+      await page.evaluate((f) => { for (const a of window.__flight) a.currentTime = a.effect.getTiming().duration * f * 0.999; }, at);
+      await page.waitForTimeout(at === 0.1 ? 700 : 150); // the first time long enough for what it lists to have come
+      seen.push(await look());
+    }
+    const scales = await page.evaluate(() => Math.max(...window.__scales));
+    await page.evaluate(() => { window.__hold = false; for (const a of window.__flight) a.finish(); });
+    await page.waitForFunction(() => window.__el.dataset.glassDrop == null, null, { timeout: 8000 });
+    const rest = await look(), last = seen.at(-1);
+    expect(seen.every((s) => s.flying === 'open'), `${name} was looked at on its way: ${JSON.stringify(seen)}`);
+    if (kind === 'menu') expect(seen.every((s) => s.lens === 'lens') && rest.lens === 'lens', `${name}: bent all the way: ${JSON.stringify([...seen, rest])}`);
+    expect(Math.abs(last.corner - rest.corner) < 0.6, `${name}: lands with the corner it keeps: ${last.corner} then ${rest.corner}`);
+    expect(Math.abs(last.rim - rest.rim) < 0.02 && rest.rim > 0.3, `${name}: its rim is lit as it lands: ${last.rim} then ${rest.rim}`);
+    expect(scales <= 1.0001, `${name}: never larger than at rest, which kept its words soft until it was down: ${scales}`);
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('[data-glass-drop]') && (!window.__el.isConnected || getComputedStyle(window.__el).visibility === 'hidden'), null, { timeout: 8000 });
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('On a real graphics card the Settings window stays liquid while it scrolls; every pill is a clear lens on the way and frosted where it lands', async () => {
   const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });

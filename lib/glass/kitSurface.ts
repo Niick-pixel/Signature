@@ -118,6 +118,11 @@ const KEEP = 8;
 /** The wide bars and panels of each screen, whose lens took part of the first switch to it. Below this area (px) one is drawn in a moment. */
 const BARS = 'signature:glass-bars', KEEP_BARS = 24, WIDE = 9000;
 const sizes = (of = SIZES): Size[] => { try { const v = JSON.parse(localStorage.getItem(of) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+/**
+ * Up to this area (px) a lens is drawn as its window opens, in 5 to 25 ms the flight does not wait for (it runs on the graphics card).
+ * Put on once the window had landed, its edge was seen to turn from frost to glass: every menu and most windows are this small.
+ */
+const QUICK = 500_000;
 /** The windows' lenses drawn since the app opened: one of these is ready at once. */
 const drawn = new Set<string>();
 function remember(size: Size, of = SIZES, keep = KEEP) {
@@ -188,8 +193,8 @@ export class KitSurface {
 
   private size(): Size { return { w: this.el.offsetWidth, h: this.el.offsetHeight, options: { ...this.role.options, radius: this.radius } }; }
 
-  /** Whether this window may fly as the glass it is: a real graphics card, and a lens of its size drawn already. */
-  private ready() { return carries('flight') && drawn.has(JSON.stringify(this.size())); }
+  /** Whether this window may fly as the glass it is: a real graphics card, and a lens of its size drawn already or drawn quickly. */
+  private ready() { return carries('flight') && (this.el.offsetWidth * this.el.offsetHeight <= QUICK || drawn.has(JSON.stringify(this.size()))); }
 
   private build() {
     if (this.gone || !kit) return;
@@ -203,8 +208,8 @@ export class KitSurface {
   }
 
   /**
-   * Drawing a window's lens takes the page 30 to 100 ms, so none of it happens while the window opens: it flies as
-   * frost and its glass forms, by bending, once it has landed. A size seen before is drawn already.
+   * Drawing a very big window's lens takes the page 30 to 100 ms, so none of it happens while the window opens: it flies as
+   * frost and its glass forms, by bending, once it has landed. A size seen before is drawn already, and most are quick (QUICK).
    */
   private buildOnLanding() {
     if (this.waiting) return;

@@ -86,7 +86,7 @@ export function ThemeToggle() {
             style={dropLiquid ? { ['--lg-tint' as string]: 'var(--lg-menu-tint)' } : { transformOrigin: 'bottom left' }}
             className={`${dropLiquid ? '' : 'glass '}absolute bottom-full left-0 z-50 mb-3 w-[21rem] rounded-[calc(18px*var(--rk))] p-3.5`}
           >
-            <p className="mb-2.5 px-0.5 text-[11px] font-medium uppercase tracking-[0.07em]" style={{ color: 'var(--text-faint)' }}>
+            <p className="mb-2.5 h-[17px] px-0.5 text-[11px] font-medium uppercase tracking-[0.07em]" style={{ color: 'var(--text-faint)' }}>
               Theme
             </p>
             <ThemeGrid compact />

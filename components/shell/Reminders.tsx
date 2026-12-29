@@ -193,7 +193,7 @@ export function NotificationBell() {
             exit={dropLiquid ? dropExit : { opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }} transition={springBouncy}
             style={{ transformOrigin: 'top right', background: 'color-mix(in srgb, var(--bg-raised) 94%, transparent)', ['--lg-tint' as string]: 'var(--lg-menu-tint)' }}
             className="glass absolute right-0 top-[calc(100%+6px)] z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-[calc(18px*var(--rk))] p-1.5">
-            <div className="flex items-center justify-between px-2 pb-1.5 pt-1">
+            <div className="flex h-[27px] items-center justify-between px-2 pb-1.5 pt-1">
               <span className="text-[10.5px] font-medium uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>Reminders</span>
               <div className="flex items-center gap-3 text-[11px]">
                 {items?.some((x) => !x.read_at) && (
