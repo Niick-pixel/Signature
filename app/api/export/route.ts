@@ -102,7 +102,9 @@ function screenshotEntries(trades: Trade[]): Array<{ name: string; data: Buffer 
   const gallery = (getDb().prepare('SELECT path FROM trade_screenshots').all() as Array<{ path: string }>).map((r) => r.path);
   // And the charts on your strategies' pages (061).
   const strategies = (getDb().prepare('SELECT path FROM strategy_shots').all() as Array<{ path: string }>).map((r) => r.path);
-  for (const rel of [...trades.map((t) => t.screenshot_path), ...gallery, ...strategies]) {
+  // And the weekly and daily charts of your market reads (066).
+  const market = (getDb().prepare('SELECT weekly_shot, daily_shot FROM market_reads').all() as Array<{ weekly_shot: string | null; daily_shot: string | null }>).flatMap((r) => [r.weekly_shot, r.daily_shot]);
+  for (const rel of [...trades.map((t) => t.screenshot_path), ...gallery, ...strategies, ...market]) {
     // A quick log may have no chart at all; '' would name the folder itself.
     if (!rel || seen.has(rel)) continue;
     seen.add(rel);
@@ -209,7 +211,8 @@ export async function GET(request?: Request) {
     // 41: no-trade days (062, raw table no_trade_days), and the other accounts a trade was taken on (063, raw table trade_accounts).
     // 42: the morning's readiness ratings (064, daily_reviews.readiness).
     // 43: Cold Read on loaded days (065): cold_day_reads.
-    version: 43,
+    // 44: market reads, the higher time frames (066, raw table market_reads), and their charts.
+    version: 44,
     exported_at: now.toISOString(),
     count: trades.length,
     trades,

@@ -47,6 +47,8 @@ export interface ReminderSnapshot {
   weekClosed?: { closed: number; of: number } | null;
   /** The watch-later list, oldest first: what is still to watch. */
   watchLater?: Array<{ id: string; title: string; url: string }>;
+  /** The last market read and the day the next is due. Null before the first: nobody is reminded of a thing they have not started. */
+  marketRead?: { last: string; due: string } | null;
 }
 
 const PREP_STEPS_DONE = 4;
@@ -178,6 +180,12 @@ function candidates(s: ReminderSnapshot): Reminder[] {
     }
   }
 
+  // 18. The market read, from the day it is due until it is made. Its own two weeks or month; no session hours.
+  if (s.marketRead && c.localDay >= s.marketRead.due && c.localMins >= 10 * 60 && !(c.tradingDay && c.nyMins >= NY_OPEN - 60 && c.nyMins < NY_AM_CLOSE)) {
+    add({ id: `market:${s.marketRead.due}`, kind: 'market', title: 'Market read', route: 'market', urgent: false,
+      body: 'Time to look at the higher time frames again: what the last read said, and what price did since.' });
+  }
+
   // 12. Backup health.
   if (!s.backup.folder) add({ id: `backup-folder:${mondayOf(c.localDay)}`, kind: 'backup', title: 'Backups: no second copy', body: 'Your only backups are on the same disk as the journal. Settings → Journal & data → choose a backup folder.', route: 'settings:data', urgent: false });
   if (s.backup.lastError) add({ id: `backup-error:${c.localDay}`, kind: 'backup', title: 'Backup zip failed', body: s.backup.lastError, route: 'settings:data', urgent: false });
@@ -215,6 +223,8 @@ export function resolvedIds(s: ReminderSnapshot, ids: readonly string[]): string
     if (kind === 'before') return key === c.localDay && done.length > 0;
     if (kind === 'redday') return !s.redDay || s.redDay.day !== key;
     if (kind === 'weekend') return s.weekendDue === false;
+    // A newer read, or another rhythm chosen, moved the due day on.
+    if (kind === 'market') return s.marketRead?.due !== key;
     return false;
   });
 }
@@ -238,6 +248,7 @@ export const DONE_WHEN: Record<ReminderKind, string> = {
   backup: 'Clears when a backup folder is set, or the next backup works.',
   consistency: 'Clears when the next week starts.',
   watch: 'Clears when the video is watched or removed from the list.',
+  market: 'Clears when a new market read is saved.',
 };
 
 /**

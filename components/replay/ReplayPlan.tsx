@@ -56,7 +56,7 @@ const fmtDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(unde
  * multi-select twin. The lit group — the one the number keys pick in — gets
  * a soft accent ring and shows its 1–n key range.
  */
-function Chips<T extends string>({ id, label, options, value, onChange, multi = false, max, focused, onFocus, labelFor, tone, hint, required, className = '', titleFor, copied = false, note, locked, aside }: {
+export function Chips<T extends string>({ id, label, options, value, onChange, multi = false, max, focused, onFocus, labelFor, tone, hint, required, className = '', titleFor, copied = false, note, locked, aside }: {
   id: string; label: string; options: readonly T[]; value: T | T[] | null; onChange: (v: T | T[] | null) => void;
   multi?: boolean; max?: number; focused: boolean; onFocus: () => void; labelFor?: (v: T) => string;
   tone?: (v: T) => string | undefined; hint?: string; required?: boolean; className?: string; titleFor?: (v: T) => string | undefined;

@@ -35,6 +35,8 @@ export const RAW_TABLES = [
   'no_trade_days',
   // 063: the other accounts a trade was taken on.
   'trade_accounts',
+  // 066: market reads, the higher time frames.
+  'market_reads',
 ] as const;
 
 export function exportRawTables(): { raw_tables: Record<string, Record<string, unknown>[]> } {

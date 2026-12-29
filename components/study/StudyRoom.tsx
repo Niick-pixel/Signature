@@ -27,9 +27,10 @@ import { DailyQuestion } from './hub/DailyQuestion';
 import { Lessons } from './hub/Lessons';
 import { WatchLater } from './hub/WatchLater';
 import { DailySetup } from './hub/DailySetup';
+import { MarketReads } from './hub/MarketReads';
 
-const TABS: HubTab[] = ['today', 'setup', 'review', 'question', 'lessons', 'notes', 'later', 'cold'];
-const TAB_LABEL: Record<HubTab, string> = { today: 'Today', setup: 'A+ setup', review: 'Trade review', question: 'Question', lessons: 'Lessons', notes: 'Notes', later: 'Watch later', cold: 'Cold Read' };
+const TABS: HubTab[] = ['today', 'setup', 'review', 'question', 'lessons', 'notes', 'later', 'cold', 'market'];
+const TAB_LABEL: Record<HubTab, string> = { today: 'Today', setup: 'A+ setup', review: 'Trade review', question: 'Question', lessons: 'Lessons', notes: 'Notes', later: 'Watch later', cold: 'Cold Read', market: 'Market' };
 const TAB_KEY = 'signature:study-tab';
 
 interface LinkedTrade { id: string; role: 'example' | 'counter'; date: string; undated: boolean; setup: string; direction: string; account: string; outcome: string; r: number | null; grade: string; shot: string | null }
@@ -182,6 +183,7 @@ export function StudyRoom() {
         {tab === 'lessons' && <Lessons />}
         {tab === 'later' && <WatchLater onOpenNote={openNote} />}
         {tab === 'setup' && <DailySetup />}
+        {tab === 'market' && <MarketReads />}
         {tab === 'cold' && <ColdRead onReading={setReading} onExit={() => go('today')} />}
         {tab === 'notes' && (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">

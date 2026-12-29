@@ -1,4 +1,6 @@
 'use client';
+import { MARKET_CHANGED, type MarketState } from '@/components/market/marketEvents';
+import { biggerPicture } from '@/lib/marketRead';
 import { askPicture } from '@/lib/glass/windowPicture';
 import { BarGlyph } from '@/components/ui/BarButton';
 
@@ -90,7 +92,7 @@ export function MorningCheckIn() {
   const [tab, setTab] = useState<CheckInTab>('morning');
   const prep = usePrepProgress();
 
-  const [extras, setExtras] = useState<Extras>({ path: null, news: null });
+  const [extras, setExtras] = useState<Extras>({ path: null, news: null, bigger: null });
 
   /*
     Kept warm. Everything the window shows — the answers so far, the Path step, today's news — is read before
@@ -104,7 +106,8 @@ export function MorningCheckIn() {
     const onSaved = () => { bundles.clear(); warm(); };
     window.addEventListener('focus', warm);
     window.addEventListener(SAVED, onSaved);
-    return () => { window.clearTimeout(t); window.removeEventListener('focus', warm); window.removeEventListener(SAVED, onSaved); };
+    window.addEventListener(MARKET_CHANGED, onSaved);
+    return () => { window.clearTimeout(t); window.removeEventListener('focus', warm); window.removeEventListener(SAVED, onSaved); window.removeEventListener(MARKET_CHANGED, onSaved); };
   }, []);
 
   // Opened on request: always today's. A copy read in the last minute opens it at once; otherwise it is read first.
@@ -114,7 +117,7 @@ export function MorningCheckIn() {
       const res = freshBundle(d) ?? await loadBundle(d, true);
       setDay(d);
       setExisting(res?.review ?? null);
-      setExtras({ path: res?.path ?? null, news: res?.news ?? null });
+      setExtras({ path: res?.path ?? null, news: res?.news ?? null, bigger: res?.bigger ?? null });
       // Asked for by name, or wherever there is still something to do.
       const asked = (e as CustomEvent<CheckInTab | undefined>).detail;
       setTab(asked ?? (res?.review?.checked_in_at ? 'chart' : 'morning'));
@@ -143,7 +146,7 @@ export function MorningCheckIn() {
       if (res.review?.checked_in_at || res.tradesToday > 0) return;
       setDay(d);
       setExisting(res.review);
-      setExtras({ path: res.path, news: res.news });
+      setExtras({ path: res.path, news: res.news, bigger: res.bigger });
       setTab('morning');
       setOpen(true);
     }, 900);
@@ -190,7 +193,7 @@ export function MorningCheckIn() {
             // Keyed on the day only: saving hands the new review back up, and a
             // key that changed with it would remount the form and lose the
             // "done — now the chart" screen the save just showed.
-            <CheckInForm key={day} day={day} existing={existing} path={extras.path} newsRead={extras.news} onDone={close}
+            <CheckInForm key={day} day={day} existing={existing} path={extras.path} newsRead={extras.news} bigger={prefs.biggerPicture ? extras.bigger : null} onDone={close}
               onSaved={setExisting} onChart={() => setTab('chart')} />
           )}
           {/* The plan: the backtest's plan builder, for the live session (components/prep/SessionPlanTab). */}
@@ -203,8 +206,8 @@ export function MorningCheckIn() {
 
 /** Today's news as the check-in reads it: a level, the note, and where it came from. */
 interface NewsRead { level: NewsLevel | null; note: string; from: string | null }
-interface Extras { path: PathSummary | null; news: NewsRead | null }
-interface Bundle { review: DailyReview | null; tradesToday: number; path: PathSummary | null; news: NewsRead | null; at: number }
+interface Extras { path: PathSummary | null; news: NewsRead | null; bigger: string | null }
+interface Bundle { review: DailyReview | null; tradesToday: number; path: PathSummary | null; news: NewsRead | null; bigger: string | null; at: number }
 
 type NewsJson = { events?: Array<{ impact: string; title: string; at: string; currency: string; forecast?: string | null; previous?: string | null }>; syncedAt?: string | null; auto?: boolean; error?: string } | null;
 /*
@@ -240,14 +243,14 @@ function loadBundle(day: string, again = false): Promise<Bundle | null> {
   if (going && !again) return going;
   const json = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const p = (async () => {
-    const [daily, path] = await Promise.all([json(`/api/daily?day=${day}&context=1`), json('/api/path?summary=1')]);
+    const [daily, path, market] = await Promise.all([json(`/api/daily?day=${day}&context=1`), json('/api/path?summary=1'), json('/api/market-reads')]);
     if (!daily) return null;
     const review = (daily as { review: DailyReview | null }).review ?? null;
     // The news only matters while the day has no answer for it. A slow pull (ForexFactory unreachable) never
     // holds the window: it opens without it, and the next opening has it.
     const pull = review?.news == null ? json(`/api/news/session?day=${day}`).then((j) => newsOf(j as NewsJson)) : Promise.resolve(null);
     const news = await Promise.race([pull, new Promise<undefined>((r) => setTimeout(() => r(undefined), 900))]);
-    const b: Bundle = { review, tradesToday: (daily as { tradesToday: number }).tradesToday ?? 0, path: path as PathSummary | null, news: news ?? null, at: Date.now() };
+    const b: Bundle = { review, tradesToday: (daily as { tradesToday: number }).tradesToday ?? 0, path: path as PathSummary | null, news: news ?? null, bigger: market ? biggerPicture((market as MarketState).reads, day) : null, at: Date.now() };
     if (news === undefined) void pull.then((n) => { if (settled.get(day) === b) b.news = n; });
     settled.set(day, b);
     return b;
@@ -256,8 +259,8 @@ function loadBundle(day: string, again = false): Promise<Bundle | null> {
   return p;
 }
 
-function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }: {
-  day: string; existing: DailyReview | null; path: PathSummary | null; newsRead: NewsRead | null; onDone: () => void;
+function CheckInForm({ day, existing, path, newsRead, bigger, onDone, onSaved, onChart }: {
+  day: string; existing: DailyReview | null; path: PathSummary | null; newsRead: NewsRead | null; bigger: string | null; onDone: () => void;
   onSaved: (r: DailyReview) => void; onChart: () => void;
 }) {
   const [sleep, setSleep] = useState(existing?.sleep_hours?.toString() ?? '');
@@ -337,6 +340,8 @@ function CheckInForm({ day, existing, path, newsRead, onDone, onSaved, onChart }
             <p className="text-[12.5px]" style={{ color: 'var(--text-dim)' }}>
               {when} · before the session. Written now these mean something; written tonight they don&rsquo;t.
             </p>
+            {/* The last market read, only shown: it never fills the bias below. */}
+            {bigger && <p className="basis-full text-[12.5px]" style={{ color: 'var(--text-faint)' }} data-bigger-picture>{bigger}</p>}
           </div>
 
           {/* Two columns: the whole morning on one screen, nothing to scroll for. */}

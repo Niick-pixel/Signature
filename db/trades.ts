@@ -839,10 +839,11 @@ export function purgeTrade(id: string): boolean {
   return true;
 }
 
-/** Whether any surviving trade — live or trashed — still shows this file, as its main chart or in its gallery, or a strategy's page does (061). */
+/** Whether any surviving trade — live or trashed — still shows this file, as its main chart or in its gallery, or a strategy's page (061) or a market read (066) does. */
 export function screenshotStillUsed(path: string): boolean {
   const db = getDb();
   return db.prepare('SELECT 1 FROM trades WHERE screenshot_path = ? LIMIT 1').get(path) !== undefined
     || db.prepare('SELECT 1 FROM trade_screenshots WHERE path = ? LIMIT 1').get(path) !== undefined
-    || db.prepare('SELECT 1 FROM strategy_shots WHERE path = ? LIMIT 1').get(path) !== undefined;
+    || db.prepare('SELECT 1 FROM strategy_shots WHERE path = ? LIMIT 1').get(path) !== undefined
+    || db.prepare('SELECT 1 FROM market_reads WHERE weekly_shot = ? OR daily_shot = ? LIMIT 1').get(path, path) !== undefined;
 }

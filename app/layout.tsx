@@ -18,6 +18,7 @@ import { AccountWizard } from '@/components/accounts/AccountWizard';
 import { PreferencesProvider } from '@/components/shell/PreferencesProvider';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { ThemeStudio } from '@/components/shell/ThemeStudio';
+import { MarketReadWindow } from '@/components/market/MarketReadWindow';
 import { MorningCheckIn } from '@/components/shell/MorningCheckIn';
 import { ReminderPoller } from '@/components/shell/Reminders';
 import { GoalsSheet } from '@/components/goals/GoalsSheet';
@@ -84,6 +85,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
             <ThemeToggle />
           </BottomLeftControls>
           <MorningCheckIn />
+          <MarketReadWindow />
           {/* Once a day, when the app is the window in use: your P&L counting up, and two ways in. */}
           <DailyWelcome />
           {/* Once, after updating to a new release line (lib/whatsNew.ts); Settings → Updates reopens it. */}

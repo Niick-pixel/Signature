@@ -97,7 +97,7 @@ function Section({ title, hint, children }: {
 */
 const CATEGORIES = [
   { id: 'general', group: 'Trading', label: 'Rules & path', hint: 'The path to funded, minimum confidence, when the day stops.', words: 'path steps commitments budget rules confidence stop losses limit' },
-  { id: 'morning', group: 'Trading', label: 'Morning & prep', hint: 'The check-in before the session and the chart prep.', words: 'check-in checkin morning prep chart heatmap sleep bias news session plan open location reference' },
+  { id: 'morning', group: 'Trading', label: 'Morning & prep', hint: 'The check-in before the session and the chart prep.', words: 'market read bigger picture higher time frame check-in checkin morning prep chart heatmap sleep bias news session plan open location reference' },
   { id: 'cockpit', group: 'Trading', label: 'Cockpit', hint: 'The small window above your charts during the session.', words: 'cockpit window session countdown clock nudges open automatically button title bar hide off' },
   { id: 'trades', group: 'Trading', label: 'Trades & import', hint: 'What the trade page shows, and executions from your broker.', words: 'trade page sections executions import csv fees broker' },
   { id: 'rubric', group: 'Trading', label: 'Rubric', hint: 'What New trade asks, and how it turns into a grade. Build your own.', words: 'rubric grade grading steps checklist strategy custom score gate signature build own share' },
@@ -550,6 +550,12 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 onChange={(checkInPopup) => update({ checkInPopup })}
                 label="Open it by itself in the morning"
                 hint="Off (the default): no pop-up — the title bar button is there when you want it."
+              />
+              <TogglePill
+                checked={prefs.biggerPicture}
+                onChange={(biggerPicture) => update({ biggerPicture })}
+                label="Show the last market read"
+                hint="One quiet line at the top, such as “Bigger picture: accumulating, day 12”, from Study → Market. It never fills in your bias."
               />
             </Section>
 

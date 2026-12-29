@@ -4,8 +4,9 @@
  */
 import { utcToWall } from './traderZone';
 import { isTradingDay, marketHoliday } from './marketHolidays';
+import { CADENCES, type Cadence } from './marketRead';
 
-export type ReminderKind = 'prep' | 'before' | 'news' | 'stop' | 'cooldown' | 'journal' | 'evening' | 'redday' | 'weekly' | 'weekend' | 'prop' | 'backup' | 'consistency' | 'watch';
+export type ReminderKind = 'prep' | 'before' | 'news' | 'stop' | 'cooldown' | 'journal' | 'evening' | 'redday' | 'weekly' | 'weekend' | 'prop' | 'backup' | 'consistency' | 'watch' | 'market';
 export const REMINDER_KINDS: ReadonlyArray<{ kind: ReminderKind; label: string; hint: string; live: boolean }> = [
   { kind: 'prep', label: 'Prep not done', hint: 'Before the market opens, if the morning check-in or chart prep is not finished.', live: false },
   { kind: 'before', label: 'Your #1 leak changed', hint: 'The morning of a trading day, before the first trade — only when your #1 leak is a new one. Not the same line every day.', live: false },
@@ -21,6 +22,7 @@ export const REMINDER_KINDS: ReadonlyArray<{ kind: ReminderKind; label: string; 
   { kind: 'consistency', label: 'Sunday consistency report', hint: 'Sunday morning: your week in process — the rings, the streak, the one to work on.', live: false },
   { kind: 'backup', label: 'Backup health', hint: 'No second backup folder, or the last backup zip failed.', live: false },
   { kind: 'watch', label: 'Watch later', hint: 'A video on your watch-later list, until it is watched or removed. Snooze puts it off a day.', live: false },
+  { kind: 'market', label: 'Market read', hint: 'Every two weeks or monthly (Timing, below), counted from your last read: time to look at the higher time frames again.', live: false },
 ];
 
 export const SOUND_IDS = ['rise', 'pings', 'low', 'bell', 'ticks', 'fall', 'arpeggio', 'alert', 'blip', 'chord'] as const;
@@ -35,7 +37,7 @@ export const SOUND_LABEL: Record<SoundId, string> = {
 /** Each reminder's own sound, to start with (Settings → Notifications changes them). The cues themselves are in lib/sounds. */
 export const DEFAULT_SOUNDS: Record<string, SoundId> = {
   prep: 'rise', before: 'bell', redday: 'fall', weekend: 'chord', news: 'pings', stop: 'low', cooldown: 'bell', journal: 'ticks',
-  evening: 'fall', weekly: 'arpeggio', prop: 'alert', backup: 'blip', consistency: 'chord', test: 'bell',
+  evening: 'fall', weekly: 'arpeggio', prop: 'alert', backup: 'blip', consistency: 'chord', market: 'arpeggio', test: 'bell',
 };
 
 export interface NotifySettings {
@@ -56,13 +58,15 @@ export interface NotifySettings {
   prepLead: number; newsLead: number;
   /** Local time for the evening review. */
   eveningAt: string;
+  /** How often a market read is due, from the last one. */
+  marketEvery: Cadence;
 }
 
 export const DEFAULT_NOTIFY: NotifySettings = {
   enabled: true,
   sound: true, volume: 60, sounds: { ...DEFAULT_SOUNDS },
-  kinds: { prep: true, before: true, redday: true, weekend: true, news: true, stop: true, cooldown: true, journal: true, evening: true, weekly: true, prop: true, backup: true, consistency: true, watch: true },
-  quietFrom: null, quietTo: null, tradingDaysOnly: true, holdWhileLive: true, prepLead: 30, newsLead: 15, eveningAt: '19:00',
+  kinds: { prep: true, before: true, redday: true, weekend: true, news: true, stop: true, cooldown: true, journal: true, evening: true, weekly: true, prop: true, backup: true, consistency: true, watch: true, market: true },
+  quietFrom: null, quietTo: null, tradingDaysOnly: true, holdWhileLive: true, prepLead: 30, newsLead: 15, eveningAt: '19:00', marketEvery: 'two-weeks',
 };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -93,6 +97,7 @@ export function parseNotify(raw: unknown): NotifySettings {
     prepLead: clampInt(r.prepLead, 5, 120, DEFAULT_NOTIFY.prepLead),
     newsLead: clampInt(r.newsLead, 1, 60, DEFAULT_NOTIFY.newsLead),
     eveningAt: time(r.eveningAt) ?? DEFAULT_NOTIFY.eveningAt,
+    marketEvery: (CADENCES as readonly unknown[]).includes(r.marketEvery) ? r.marketEvery as Cadence : DEFAULT_NOTIFY.marketEvery,
   };
 }
 

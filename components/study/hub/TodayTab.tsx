@@ -14,7 +14,7 @@ import type { StudyTotals } from '@/lib/study';
 import { StudyToday } from './StudyToday';
 import { Card, Faint, Head, Pill, rTone, shotSrc, signedR } from './shared';
 
-export type HubTab = 'today' | 'review' | 'question' | 'lessons' | 'notes' | 'setup' | 'later' | 'cold';
+export type HubTab = 'today' | 'review' | 'question' | 'lessons' | 'notes' | 'setup' | 'later' | 'cold' | 'market';
 
 /**
  * Today in the study room: what to study, from what costs you most. The

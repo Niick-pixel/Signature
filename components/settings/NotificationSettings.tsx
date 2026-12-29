@@ -1,4 +1,5 @@
 'use client';
+import { CADENCES, CADENCE_LABEL, type Cadence } from '@/lib/marketRead';
 import { localOpen } from '@/lib/localTime';
 
 import { useEffect, useState } from 'react';
@@ -124,6 +125,10 @@ export function NotificationSettings({ Section }: { Section: SectionComp }) {
           <div>
             <Label>Evening review, from (your time)</Label>
             <Segmented<string> value={s.eveningAt} options={['17:00', '18:00', '19:00', '20:00', '21:00']} onChange={(eveningAt) => save({ eveningAt })} />
+          </div>
+          <div data-settings="market-every">
+            <Label>Market read, from the last one</Label>
+            <Segmented<Cadence> value={s.marketEvery} options={CADENCES} labelFor={(v) => CADENCE_LABEL[v]} onChange={(marketEvery) => save({ marketEvery })} />
           </div>
         </div>
       </Section>

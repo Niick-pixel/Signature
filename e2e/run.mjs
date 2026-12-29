@@ -4505,6 +4505,50 @@ await check('Accounts: the menu sits on whole pixels, so nothing in it moves as 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Market read: nothing picked, saved with a chart, the next one asks how it turned out, and it fits', async () => {
+  const { page, errors } = await open({ width: 1503, height: 951 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/study?tab=market`); await page.waitForSelector('[data-market-page="empty"]');
+  const tap = (g, x) => page.locator(`[data-replay-group="${g}"] button`, { hasText: x }).first().click();
+  await page.click('[data-market-new]'); await page.waitForSelector('[data-market-read="new"]'); await page.waitForTimeout(1200);
+  const opened = await page.evaluate(() => {
+    const el = document.querySelector('[data-market-read]'); let box = el;
+    while (box && !/auto/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    return { on: el.querySelectorAll('[aria-pressed="true"], [aria-checked="true"]').length, over: box ? box.scrollHeight - box.clientHeight : 0, last: el.querySelectorAll('[data-market-last]').length };
+  });
+  expect(opened.on === 0, `nothing starts picked: ${opened.on}`);
+  expect(opened.last === 0 && opened.over <= 1, `the first one asks about no other, and does not scroll: ${JSON.stringify(opened)}`);
+  await page.click('[data-market-save]');
+  expect(/Nothing to save/.test(await page.locator('[data-market-read] [role="alert"]').innerText()), 'an empty read is not kept');
+  await tap('phase', 'Accumulating'); await tap('levels', 'ATH'); await tap('levels', 'ATH');
+  await page.fill('[data-market-zone="top"]', '24,100'); await page.fill('[data-market-zone="bottom"]', '24850');
+  await page.setInputFiles('[data-market-file="daily"]', { name: 'd.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+  await page.click('[data-market-save]'); await page.waitForSelector('[data-market-now]');
+  const card = await page.locator('[data-market-now]').innerText();
+  expect(/Accumulating\s*day 1/.test(card) && /24,100 – 24,850/.test(card) && /ATH tapped/.test(card), `the read as written: ${card.replace(/\s+/g, ' ')}`);
+  expect(await page.locator('[data-market-shot="daily"]').count() === 1, 'its chart');
+  // From the reminder, on another screen.
+  await page.goto(`${BASE}/dashboard`); await page.waitForTimeout(800);
+  await page.evaluate(() => window.dispatchEvent(new Event('signature:market-open')));
+  await page.waitForSelector('[data-market-last]'); await page.waitForTimeout(1000);
+  await tap('outcome', 'Partly'); await tap('phase', 'Trending');
+  await page.click('[data-market-save]'); await page.waitForSelector('[data-market-read]', { state: 'detached' });
+  await page.goto(`${BASE}/study?tab=market`); await page.waitForSelector('[data-market-item]');
+  expect(await page.locator('[data-market-outcome="partly"]').count() === 1, 'the one before says how it turned out');
+  // The morning line: off, then on; the bias stays empty.
+  const morning = async () => {
+    await page.goto(`${BASE}/dashboard`); await page.waitForTimeout(800);
+    await page.keyboard.press('m'); await page.waitForSelector('[data-checkin-columns]'); await page.waitForTimeout(600);
+    return page.locator('[data-bigger-picture]').allInnerTexts();
+  };
+  expect((await morning()).length === 0, 'off unless turned on');
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('signature:preferences') ?? '{}'); localStorage.setItem('signature:preferences', JSON.stringify({ ...p, biggerPicture: true })); });
+  expect((await morning())[0] === 'Bigger picture: trending, day 1', 'the line');
+  expect((await (await page.request.get(`${BASE}/api/daily`)).json())?.bias_direction == null, 'no bias filled in');
+  for (const r of (await (await page.request.get(`${BASE}/api/market-reads`)).json()).reads) await page.request.delete(`${BASE}/api/market-reads?id=${r.id}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Ribbon & Waves: a Plain from before is changed once; a Plain picked now is kept', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.removeItem('signature:wallpaper-both'); localStorage.setItem('signature:wallpaper', 'plain'); });

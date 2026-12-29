@@ -59,6 +59,8 @@ export interface Preferences {
    * default alone would not have reached anyone.
    */
   checkInPopup: boolean;
+  /** The last market read's phase as one quiet line in the morning check-in. */
+  biggerPicture: boolean;
   /** Open the cockpit (a small window above the charts) at 9:20 New York time on a trading day. */
   cockpitAuto: boolean;
   /** The Cockpit button in the title bar (and in Today's plan). Off: the cockpit is out of sight entirely. */
@@ -339,6 +341,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   shareFormat: 'wide',
   watermark: true,
   checkInPopup: false,
+  biggerPicture: false,
   dailyWelcome: true,
   welcomeWallpaper: null,
   welcomeDim: 45,

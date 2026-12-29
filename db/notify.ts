@@ -26,6 +26,8 @@ import { weekendReviewDone, weekendReviewedSince } from './path';
 import { clockAt, parseNotify, type NotifySettings } from '../lib/notify';
 import { dueReminders, expiredIds, resolvedIds, type Reminder, type ReminderSnapshot } from '../lib/reminders';
 import { listWatchLater } from './studyHub';
+import { lastMarketReadDay } from './marketReads';
+import { nextDue } from '../lib/marketRead';
 
 const KEY = 'notify';
 
@@ -95,6 +97,7 @@ export function reminderSnapshot(now: Date = new Date()): ReminderSnapshot {
     redDay: (() => { const r = pendingRedDay(day); return r ? { day: r.day, netR: r.netR, trades: r.trades } : null; })(),
     weekendDue: clock.nyWeekday === 6 || clock.nyWeekday === 0 ? !weekendReviewDone(mondayOf(day)) : undefined,
     watchLater: listWatchLater().filter((w) => !w.done_at).sort((a, b) => a.added_at.localeCompare(b.added_at)).map((w) => ({ id: w.id, title: w.title, url: w.url })),
+    marketRead: (() => { const last = lastMarketReadDay(); return last ? { last, due: nextDue(last, getNotifySettings().marketEvery) } : null; })(),
     weekClosed: clock.nyWeekday === 0 ? (() => { const w = consistencyWeek(mondayOf(clock.nyDay), day); return { closed: w.closedDays, of: w.tradingDays }; })() : null,
   };
 }

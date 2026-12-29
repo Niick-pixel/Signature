@@ -35,7 +35,7 @@ export function openReminderRoute(route: string): void {
   if (route.startsWith('checkin:')) { openCheckIn(route === 'checkin:chart' ? 'chart' : 'morning'); return; }
   if (route.startsWith('settings:')) { window.dispatchEvent(new CustomEvent(SETTINGS_TOGGLE, { detail: { cat: route.slice(9), open: true } })); return; }
   // The prompts that used to open themselves on the Dashboard now open from here.
-  if (route === 'redday' || route === 'weekend' || route === 'before') { window.dispatchEvent(new Event(`signature:${route}-open`)); return; }
+  if (route === 'redday' || route === 'weekend' || route === 'before' || route === 'market') { window.dispatchEvent(new Event(`signature:${route}-open`)); return; }
   // A plan tapped in the cockpit: an open Step 1 takes it; otherwise New trade opens with it (lib/replay PLAN_PREFILL).
   const plan = /^\/new\?(.*)$/.exec(route);
   if (plan) {
