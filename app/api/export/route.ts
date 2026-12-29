@@ -208,7 +208,8 @@ export async function GET(request?: Request) {
     // 40: rubrics of your own (060, raw table custom_rubrics; rubric_id, rubric_rev and rubric_record on a trade) and strategies (061, raw tables).
     // 41: no-trade days (062, raw table no_trade_days), and the other accounts a trade was taken on (063, raw table trade_accounts).
     // 42: the morning's readiness ratings (064, daily_reviews.readiness).
-    version: 42,
+    // 43: Cold Read on loaded days (065): cold_day_reads.
+    version: 43,
     exported_at: now.toISOString(),
     count: trades.length,
     trades,

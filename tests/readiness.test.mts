@@ -65,7 +65,7 @@ test('it travels with the export, an older export without it still imports, and 
   await put({ day: '2026-03-03', check_in: true, sleep_hours: 7, readiness: { patience: 5 } });
   const zip = Buffer.from(await (await exp.GET()).arrayBuffer());
   const out = JSON.parse(unzip(zip, 'trades.json').toString('utf8'));
-  assert.equal(out.version, 42);
+  assert.equal(out.version, 43);
   getDb().exec('DELETE FROM daily_reviews');
   const { readiness: _gone, ...old } = out.daily_reviews.find((r: { day: string }) => r.day === '2026-03-03');
   out.daily_reviews.push({ ...old, day: '2026-03-04' });
