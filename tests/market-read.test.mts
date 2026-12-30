@@ -117,3 +117,16 @@ test('kept apart: the grades, rules, score and statistics never read it', () => 
   const inTrades = fs.readFileSync('db/trades.ts', 'utf8').match(/market_reads/g);
   assert.equal(inTrades?.length, 1, 'only the check for a chart file still in use');
 });
+
+test('what was written before: newest first, only reads with words, and carried on without doubling', () => {
+  const r = (id: string, read_on: string, explain: string, watch = '') => ({ ...m.emptyAnswers(), explain, watch, id, read_on, outcome: null, weekly_shot: null, daily_shot: null }) as never;
+  const reads = [r('d', '2026-12-01', 'It held the lows.'), r('c', '2026-11-15', ''), r('b', '2026-11-01', '', 'the gap'), r('a', '2026-10-15', 'Building at 24k.')];
+  assert.deepEqual(m.pastWords(reads).map((x) => x.text), ['It held the lows.', 'the gap', 'Building at 24k.']);
+  assert.deepEqual(m.pastWords(reads, 'b').map((x) => x.id), ['a'], 'a read being changed sees only the ones before it');
+  const once = m.carryOn('', 'It held the lows.');
+  assert.equal(once, 'It held the lows.\n\n');
+  assert.equal(m.carryOn(once, 'It held the lows.'), once);
+  assert.equal(m.carryOn('New.', 'Old.'), 'New.\n\nOld.\n\n');
+  assert.equal(m.parseAnswers({ explain: '  a\nb ' }).explain, 'a\nb');
+  assert.equal(m.isEmpty(m.parseAnswers({ explain: 'a' })), false);
+});

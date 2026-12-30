@@ -4549,6 +4549,38 @@ await check('Market read: nothing picked, saved with a chart, the next one asks 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Market read: last time’s words are at the foot, to carry on from; an answer taken off shrinks away', async () => {
+  const { page, errors } = await open({ width: 1440, height: 860 }, { nav: 'top', glassStyle: 'liquid' });
+  for (const explain of ['Building a base at the lows.', 'It left the base and kept the lows.']) {
+    const f = await page.request.post(`${BASE}/api/market-reads`, { multipart: { data: JSON.stringify({ answers: { phase: 'Accumulating', explain } }) } });
+    expect(f.ok(), 'saved');
+  }
+  await page.goto(`${BASE}/study?tab=market`); await page.waitForSelector('[data-market-item]');
+  expect(/left the base/.test(await page.locator('[data-market-now] [data-market-said]').innerText()), 'the page shows the words');
+  await page.click('[data-market-new]'); await page.waitForSelector('[data-market-words]'); await page.waitForTimeout(1200);
+  const over = await page.evaluate(() => { let b = document.querySelector('[data-market-read]'); while (b && !/auto/.test(getComputedStyle(b).overflowY)) b = b.parentElement; return b ? b.scrollHeight - b.clientHeight : 0; });
+  expect(over <= 1, `nothing to scroll: ${over}`);
+  expect(!/weekly chart|daily chart/i.test(await page.locator('[data-market-read]').innerText()), 'the screenshots ask for no chart in particular');
+  expect(/left the base/.test(await page.locator('[data-market-words-text]').innerText()), 'the last words first');
+  await page.click('[data-market-older]');
+  expect(/Building a base/.test(await page.locator('[data-market-words-text]').innerText()), 'then the ones before');
+  await page.click('[data-market-carry]'); await page.waitForTimeout(200);
+  await page.keyboard.type('Now it runs.');
+  expect(await page.inputValue('[data-market-explain]') === 'Building a base at the lows.\n\nNow it runs.', 'carried on, the cursor after them');
+  const sign = page.locator('[data-replay-group="signs"] button').first();
+  await sign.click(); await page.waitForTimeout(600);
+  const gone = await sign.evaluate(async (b) => {
+    const pill = b.querySelector('[data-pill]'); b.click(); const seen = [];
+    for (let i = 0; i < 60 && b.querySelector('[data-pill]'); i += 1) { await new Promise((r) => requestAnimationFrame(r)); seen.push(Number(getComputedStyle(pill).opacity)); }
+    return { pressed: b.getAttribute('aria-pressed'), left: Boolean(b.querySelector('[data-pill]')), between: seen.some((o) => o > 0.05 && o < 0.95) };
+  });
+  expect(gone.pressed === 'false' && gone.between, `it fades on its way out: ${JSON.stringify(gone)}`);
+  await page.waitForTimeout(600); expect(await sign.locator('[data-pill]').count() === 0, 'and is gone');
+  for (const r of (await (await page.request.get(`${BASE}/api/market-reads`)).json()).reads) await page.request.delete(`${BASE}/api/market-reads?id=${r.id}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Ribbon & Waves: a Plain from before is changed once; a Plain picked now is kept', async () => {
   const { page, errors } = await open({ width: 1440, height: 900 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.removeItem('signature:wallpaper-both'); localStorage.setItem('signature:wallpaper', 'plain'); });

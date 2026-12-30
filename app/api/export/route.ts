@@ -211,7 +211,7 @@ export async function GET(request?: Request) {
     // 41: no-trade days (062, raw table no_trade_days), and the other accounts a trade was taken on (063, raw table trade_accounts).
     // 42: the morning's readiness ratings (064, daily_reviews.readiness).
     // 43: Cold Read on loaded days (065): cold_day_reads.
-    // 44: market reads, the higher time frames (066, raw table market_reads), and their charts.
+    // 44: market reads, the higher time frames (066, raw table market_reads; the answers are JSON), and their charts.
     version: 44,
     exported_at: now.toISOString(),
     count: trades.length,

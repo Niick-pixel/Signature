@@ -29,6 +29,7 @@ export type Phase = (typeof PHASES)[number];
 export type Level = (typeof LEVELS)[number];
 export type LevelState = (typeof LEVEL_STATES)[number];
 export type MarketOutcome = (typeof OUTCOMES)[number];
+/** The two places for a chart. Any chart fits either; the names are only the columns they are stored in (066). */
 export type MarketChart = 'weekly' | 'daily';
 
 /** One read's answers. Everything can be skipped: null or empty is "not answered", never a default. */
@@ -45,6 +46,8 @@ export interface MarketAnswers {
   levels: Partial<Record<Level, LevelState>>;
   wrongIf: (typeof WRONG_IF)[number] | null;
   wrongNote: string;
+  /** What is going on and why, in your own words: read again, and carried on from, at the next one. */
+  explain: string;
   watch: string;
 }
 export interface MarketRead extends MarketAnswers {
@@ -59,7 +62,7 @@ export interface MarketRead extends MarketAnswers {
 
 export const emptyAnswers = (): MarketAnswers => ({
   trend: null, place: null, candle: null, phase: null, signs: [], span: null, zoneTop: null, zoneBottom: null,
-  swept: null, levels: {}, wrongIf: null, wrongNote: '', watch: '',
+  swept: null, levels: {}, wrongIf: null, wrongNote: '', explain: '', watch: '',
 });
 
 const one = <T extends string>(v: unknown, from: readonly T[]): T | null => (from.includes(v as T) ? (v as T) : null);
@@ -82,7 +85,7 @@ export function parseAnswers(raw: unknown): MarketAnswers {
     signs: Array.isArray(r.signs) ? SIGNS.filter((s) => (r.signs as unknown[]).includes(s)) : [],
     span: one(r.span, SPANS), zoneTop: top, zoneBottom: bottom, swept: one(r.swept, SWEPT),
     levels: Object.fromEntries(LEVELS.flatMap((l) => { const s = one(lv[l], LEVEL_STATES); return s ? [[l, s]] : []; })),
-    wrongIf: one(r.wrongIf, WRONG_IF), wrongNote: line(r.wrongNote, 300), watch: line(r.watch, 4000),
+    wrongIf: one(r.wrongIf, WRONG_IF), wrongNote: line(r.wrongNote, 300), explain: line(r.explain, 8000), watch: line(r.watch, 4000),
   };
 }
 export const readOutcome = (v: unknown): MarketOutcome | null => one(v, OUTCOMES);
@@ -128,6 +131,18 @@ export function phaseRun(reads: readonly MarketRead[], today: string): { phase: 
 export function biggerPicture(reads: readonly MarketRead[], today: string): string | null {
   const run = phaseRun(reads, today);
   return run ? `Bigger picture: ${run.phase === 'Unclear' ? 'unclear' : run.phase.toLowerCase()}, day ${run.day}` : null;
+}
+
+/** What was written before `id` (before now, for a new read), newest first: reads with words of their own only. */
+export function pastWords(reads: readonly MarketRead[], id: string | null = null): Array<{ id: string; read_on: string; text: string }> {
+  const list = newestFirst(reads);
+  return list.slice(id ? list.findIndex((r) => r.id === id) + 1 : 0)
+    .map((r) => ({ id: r.id, read_on: r.read_on, text: r.explain || r.watch })).filter((r) => r.text);
+}
+/** Past words brought into the ones being written: after them, and never twice. */
+export function carryOn(now: string, past: string): string {
+  if (now.includes(past)) return now;
+  return now.trim() ? `${now.trimEnd()}\n\n${past}\n\n` : `${past}\n\n`;
 }
 
 const price = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });

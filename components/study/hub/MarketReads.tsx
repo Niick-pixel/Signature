@@ -53,6 +53,7 @@ export function MarketReads() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
           <div className="min-w-0">
             <div className="text-[26px] font-semibold leading-tight tracking-tight" data-market-phase>{now.phase ?? 'No phase named'}{run && <span className="ml-2 text-[14px] font-medium" style={dim}>day {run.day}</span>}</div>
+            {now.explain && <p className="mt-2.5 whitespace-pre-line break-words text-[14px] leading-relaxed" data-market-said>{now.explain}</p>}
             <dl className="mt-3 grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-1.5 text-[13px]"><Facts r={now} /></dl>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="primary" onClick={() => openMarketRead()} data-market-new>New read</Button>
@@ -77,6 +78,7 @@ export function MarketReads() {
                       <span className="text-[12px]" style={faint}>{niceDay(r.read_on)}</span>
                       <span className="rounded-full border px-2 text-[11px] font-medium leading-[1.6]" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }} data-market-outcome={r.outcome ?? ''}>{r.outcome ? OUTCOME_LABEL[r.outcome] : 'Not looked back at'}</span>
                     </div>
+                    {r.explain && <p className="mt-1.5 whitespace-pre-line break-words text-[13px] leading-relaxed" data-market-said>{r.explain}</p>}
                     <dl className="mt-1.5 grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-1 text-[12.5px]"><Facts r={r} /></dl>
                     <div className="mt-2 flex gap-2"><Button size="small" onClick={() => openMarketRead(r)}>Edit</Button><Button size="small" onClick={() => void remove(r)}>Delete</Button></div>
                   </div>
@@ -108,14 +110,13 @@ function Facts({ r }: { r: MarketRead }) {
 }
 
 function Shots({ r, w, onOpen }: { r: MarketRead; w: number; onOpen: (x: { shot: string; name: string }) => void }) {
-  const list = ([['Weekly', r.weekly_shot], ['Daily', r.daily_shot]] as const).filter((x): x is readonly ['Weekly' | 'Daily', string] => x[1] != null);
+  const list = ([['weekly', r.weekly_shot], ['daily', r.daily_shot]] as const).filter((x): x is readonly ['weekly' | 'daily', string] => x[1] != null);
   if (!list.length) return w > 500 ? <div className="grid min-h-40 place-items-center rounded-[calc(14px*var(--rk))] text-[12.5px]" style={{ ...faint, background: 'var(--glass-fill)' }}>No charts on this read. Edit it to add them.</div> : null;
   return (
     <div className={`grid content-start gap-2 ${list.length > 1 ? 'grid-cols-2' : w > 500 ? 'ml-auto w-full max-w-[36rem]' : ''}`}>
-      {list.map(([name, shot]) => (
-        <button key={name} type="button" onClick={() => onOpen({ shot, name: `${name} chart` })} className="relative block self-start overflow-hidden rounded-[calc(14px*var(--rk))]" title={`Open the ${name.toLowerCase()} chart`} data-market-shot={name.toLowerCase()}>
-          <img src={`/api/screenshots/${shot}?w=${w}`} alt={`${name} chart, ${niceDay(r.read_on)}`} className="block aspect-[16/10] w-full object-cover" />
-          <span className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: 'var(--bg-raised)', color: 'var(--text)' }}>{name}</span>
+      {list.map(([place, shot], i) => (
+        <button key={place} type="button" onClick={() => onOpen({ shot, name: `Screenshot ${i + 1}` })} className="relative block self-start overflow-hidden rounded-[calc(14px*var(--rk))]" title="Open the screenshot" data-market-shot={place}>
+          <img src={`/api/screenshots/${shot}?w=${w}`} alt={`Screenshot ${i + 1}, ${niceDay(r.read_on)}`} className="block aspect-[16/10] w-full object-cover" />
         </button>
       ))}
     </div>

@@ -9,7 +9,7 @@ import { localDay } from '@/lib/day';
 import { PASTE_KEY } from '@/lib/keys';
 import {
   CANDLES, LEVELS, LEVEL_NAME, OUTCOMES, OUTCOME_LABEL, PHASES, PLACES, SIGNS, SPANS, SWEPT, TRENDS, WRONG_IF, WRONG_SHORT,
-  emptyAnswers, isEmpty, nextLevel, parseAnswers, wrongLine, zoneLine,
+  carryOn, emptyAnswers, isEmpty, nextLevel, parseAnswers, pastWords, wrongLine, zoneLine,
   type Level, type MarketAnswers, type MarketChart, type MarketOutcome, type MarketRead,
 } from '@/lib/marketRead';
 import { MARKET_CHANGED, MARKET_OPEN, loadMarket, niceDay } from './marketEvents';
@@ -31,13 +31,13 @@ const IMAGES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avi
 export function MarketReadWindow() {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<MarketRead | null>(null);
-  const [last, setLast] = useState<MarketRead | null>(null);
+  const [reads, setReads] = useState<MarketRead[]>([]);
   useEffect(() => {
-    // The last read is fetched before the window opens, so it opens at its full size.
+    // The reads are fetched before the window opens, so it opens at its full size.
     const onOpen = async (e: Event) => {
       const read = (e as CustomEvent<MarketRead | null>).detail ?? null;
-      const state = read ? null : await loadMarket();
-      setEdit(read); setLast(state?.reads[0] ?? null); setOpen(true);
+      const state = await loadMarket();
+      setEdit(read); setReads(state?.reads ?? []); setOpen(true);
     };
     window.addEventListener(MARKET_OPEN, onOpen);
     return () => window.removeEventListener(MARKET_OPEN, onOpen);
@@ -45,19 +45,21 @@ export function MarketReadWindow() {
   const close = useCallback(() => setOpen(false), []);
   return (
     <Overlay open={open} onClose={close} className="max-h-[calc(100dvh-2rem)] w-[min(86rem,calc(100vw-2rem))] max-w-full overflow-y-auto rounded-[calc(24px*var(--rk))] p-5" surface="color-mix(in srgb, var(--bg-raised) 94%, transparent)">
-      {open && <Body edit={edit} last={last} onClose={close} />}
+      {open && <Body edit={edit} reads={reads} onClose={close} />}
     </Overlay>
   );
 }
 
 type Charts = Partial<Record<MarketChart, File>>;
 
-function Body({ edit, last, onClose }: { edit: MarketRead | null; last: MarketRead | null; onClose: () => void }) {
+function Body({ edit, reads, onClose }: { edit: MarketRead | null; reads: MarketRead[]; onClose: () => void }) {
   const [a, setA] = useState<MarketAnswers>(() => (edit ? parseAnswers(edit) : emptyAnswers()));
   // Typed as text, so "24,850." can be on its way to a number.
   const [zone, setZone] = useState(() => ({ top: edit?.zoneTop?.toString() ?? '', bottom: edit?.zoneBottom?.toString() ?? '' }));
   /** How a read turned out: the last one's, or this one's own when it is being changed. */
-  const judged = edit ?? last;
+  const judged = edit ?? reads[0] ?? null;
+  const past = useMemo(() => pastWords(reads, edit?.id ?? null), [reads, edit]);
+  const words = useRef<HTMLTextAreaElement>(null);
   const [outcome, setOutcome] = useState<MarketOutcome | null>(judged?.outcome ?? null);
   const [files, setFiles] = useState<Charts>({});
   const [removed, setRemoved] = useState<MarketChart[]>([]);
@@ -126,7 +128,13 @@ function Body({ edit, last, onClose }: { edit: MarketRead | null; last: MarketRe
     return () => window.removeEventListener('keydown', onKey, true);
   }, [groups, focus, save]);
 
-  // A pasted chart is this window's, whatever is open under it: the weekly first, then the daily.
+  /** Last time's words go into the box, with the cursor after them. */
+  const carry = (text: string) => {
+    set({ explain: carryOn(a.explain, text) });
+    requestAnimationFrame(() => { const el = words.current; if (!el) return; el.focus(); el.setSelectionRange(el.value.length, el.value.length); el.scrollTop = el.scrollHeight; });
+  };
+
+  // A pasted chart is this window's, whatever is open under it: the first space, then the second.
   const next = useRef<MarketChart>('weekly');
   next.current = files.weekly || shown('weekly') ? 'daily' : 'weekly';
   useEffect(() => {
@@ -197,11 +205,20 @@ function Body({ edit, last, onClose }: { edit: MarketRead | null; last: MarketRe
           </Part>
         </div>
         <div className={`${BOX} flex min-h-0 min-w-0 flex-col gap-2`} style={BOX_ST}>
-          {(['weekly', 'daily'] as const).map((k) => (
-            <ChartBox key={k} kind={k} file={files[k] ?? null} saved={shown(k)} onFile={(f) => put(k, f)} onRemove={() => take(k)} next={next.current === k} />
-          ))}
-          <Field quiet label="What to watch">
-            <textarea value={a.watch} onChange={(e) => set({ watch: e.target.value })} maxLength={4000} rows={4} placeholder="What to follow until the next read" data-market-watch
+          <div className="grid shrink-0 grid-cols-2 gap-2">
+            {(['weekly', 'daily'] as const).map((k, i) => (
+              <ChartBox key={k} kind={k} n={i + 1} file={files[k] ?? null} saved={shown(k)} onFile={(f) => put(k, f)} onRemove={() => take(k)} next={next.current === k} />
+            ))}
+          </div>
+          <div className="flex min-h-[8.5rem] flex-[1.3] flex-col">
+            <label htmlFor="market-explain" className="mb-1.5 block text-[13.5px] font-semibold">What is going on?</label>
+            <textarea id="market-explain" ref={words} value={a.explain} onChange={(e) => set({ explain: e.target.value })} maxLength={8000} data-market-explain
+              placeholder="Where is it accumulating? Why is the market going this way? What did it do since last time?"
+              className="block min-h-0 w-full flex-1 resize-none rounded-[calc(14px*var(--rk))] border px-3 py-2 text-[13px] leading-snug outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
+          </div>
+          {past.length > 0 && <PastWords list={past} onCarry={carry} />}
+          <Field quiet label="What to watch" className="shrink-0">
+            <textarea value={a.watch} onChange={(e) => set({ watch: e.target.value })} maxLength={4000} rows={2} placeholder="What to follow until the next read" data-market-watch
               className="block w-full resize-none rounded-[calc(14px*var(--rk))] border px-3 py-2 text-[13px] leading-snug outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
           </Field>
         </div>
@@ -238,7 +255,28 @@ export function readLine(r: MarketRead): string {
   ].filter(Boolean).join(' · ') || 'Charts only.';
 }
 
-function ChartBox({ kind, file, saved, onFile, onRemove, next }: { kind: MarketChart; file: File | null; saved: string | null; onFile: (f: File | null | undefined) => void; onRemove: () => void; next: boolean }) {
+/** What you wrote before, one read at a time, the newest first: to read again, or to carry on from. */
+function PastWords({ list, onCarry }: { list: ReturnType<typeof pastWords>; onCarry: (text: string) => void }) {
+  const [i, setI] = useState(0);
+  const p = list[Math.min(i, list.length - 1)];
+  return (
+    <div className="flex min-h-[6.5rem] flex-1 flex-col" data-market-words={p.id}>
+      <div className="mb-1 flex items-center gap-1.5">
+        <span className="min-w-0 truncate text-[11px] font-medium uppercase tracking-[0.07em]" style={faint}>{i === 0 ? 'Last time' : 'Before'} · {niceDay(p.read_on)}</span>
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          {list.length > 1 && <>
+            <Button size="small" aria-label="Older" disabled={i >= list.length - 1} onClick={() => setI(i + 1)} data-market-older>‹</Button>
+            <Button size="small" aria-label="Newer" disabled={i === 0} onClick={() => setI(i - 1)}>›</Button>
+          </>}
+          <Button size="small" onClick={() => onCarry(p.text)} title="Puts these words in the box above, to carry on from" data-market-carry>Continue from it</Button>
+        </span>
+      </div>
+      <p className="min-h-0 flex-1 basis-0 overflow-y-auto whitespace-pre-line break-words text-[12.5px] leading-snug" style={dim} data-market-words-text>{p.text}</p>
+    </div>
+  );
+}
+
+function ChartBox({ kind, n, file, saved, onFile, onRemove, next }: { kind: MarketChart; n: number; file: File | null; saved: string | null; onFile: (f: File | null | undefined) => void; onRemove: () => void; next: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -248,21 +286,20 @@ function ChartBox({ kind, file, saved, onFile, onRemove, next }: { kind: MarketC
     return () => URL.revokeObjectURL(u);
   }, [file]);
   const src = url ?? (saved ? `/api/screenshots/${saved}?w=720` : null);
-  const name = kind === 'weekly' ? 'Weekly' : 'Daily';
+  const name = `Screenshot ${n}`;
   return (
-    <div className="relative min-h-[8.5rem] flex-1" data-market-chart={kind} data-filled={src ? '' : undefined}
+    <div className="relative aspect-video" data-market-chart={kind} data-filled={src ? '' : undefined}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); onFile(e.dataTransfer.files[0]); }}>
-      <button type="button" onClick={() => input.current?.click()} aria-label={`${name} chart`} className="absolute inset-0 grid place-items-center overflow-hidden rounded-[calc(14px*var(--rk))] border border-dashed"
+      <button type="button" onClick={() => input.current?.click()} aria-label={name} className="absolute inset-0 grid place-items-center overflow-hidden rounded-[calc(14px*var(--rk))] border border-dashed"
         style={{ borderColor: over ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
-        {src ? <img src={src} alt={`${name} chart`} className="absolute inset-0 size-full object-contain" />
-          : <span className="px-4 text-center text-[12.5px]" style={dim}><b style={{ color: 'var(--text)' }}>{name} chart</b><br />{next ? `Paste it with ${PASTE_KEY}, or tap to choose` : 'Tap to choose'}</span>}
+        {src ? <img src={src} alt={name} className="absolute inset-0 size-full object-contain" />
+          : <span className="px-3 text-center text-[12px] leading-snug" style={dim}><b style={{ color: 'var(--text)' }}>{name}</b><br />{next ? `${PASTE_KEY}, or tap` : 'Any chart'}</span>}
       </button>
-      {src && <>
-        <span className="pointer-events-none absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: 'var(--bg-raised)', color: 'var(--text)' }}>{name}</span>
-        <button type="button" aria-label={`Remove the ${kind} chart`} onClick={onRemove} className="absolute right-2 top-2 grid size-6 place-items-center rounded-full text-[12px]"
+      {src && (
+        <button type="button" aria-label={`Remove ${name.toLowerCase()}`} onClick={onRemove} className="absolute right-2 top-2 grid size-6 place-items-center rounded-full text-[12px]"
           style={{ background: 'var(--bg-raised)', border: '1px solid var(--glass-stroke)', color: 'var(--text-dim)' }}>×</button>
-      </>}
+      )}
       <input ref={input} type="file" accept={IMAGES.join(',')} className="hidden" data-market-file={kind} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
     </div>
   );

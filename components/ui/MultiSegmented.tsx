@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { press, spring, springSnappy } from '@/lib/motion';
 
 /**
@@ -45,12 +45,12 @@ export function MultiSegmented<T extends string>({
             transition={spring}
             className="relative flex-[1_0_auto] whitespace-nowrap rounded-full px-3 py-2 text-[12px] font-medium"
           >
-            {active && (
-              // Several can be on, so none slides: each grows in place into the same pill (globals.css, "The chosen pill").
-              <motion.span aria-hidden data-pill="window" data-tone={tone ? '' : undefined} className="absolute inset-0 rounded-full border"
+            {/* Several can be on, so none slides: each grows in place into the same pill (globals.css, "The chosen pill"), and shrinks away the same way. */}
+            <AnimatePresence>{active && (
+              <motion.span key="pill" aria-hidden data-pill="window" data-tone={tone ? '' : undefined} className="absolute inset-0 rounded-full border"
                 style={{ ['--pill-tone' as string]: tone, background: tone ? `rgb(${tone} / ${strong ? 0.3 : 0.16})` : 'var(--glass-fill-strong)', borderColor: tone ? `rgb(${tone} / ${strong ? 0.85 : 0.5})` : 'var(--glass-stroke)' }}
-                initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={springSnappy} />
-            )}
+                initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={springSnappy} />
+            )}</AnimatePresence>
             <span className={`relative ${active ? 'font-semibold' : ''}`}>{labelFor?.(option) ?? option}</span>
           </motion.button>
         );
