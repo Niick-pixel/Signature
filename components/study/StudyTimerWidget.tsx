@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { useScreenPath } from '@/components/shell/useScreenPath';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CloseX } from '@/components/review/CloseX';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
@@ -15,7 +15,8 @@ import { saveAndStop, useTimer } from './useTimer';
  * never throws it away.
  */
 export function StudyTimerWidget() {
-  const path = usePathname();
+  // Under New trade it stays where it is, like the screen it floats over.
+  const path = useScreenPath();
   const { prefs } = usePreferences();
   const { state, ms } = useTimer();
   const [mini, setMini] = useState(false);

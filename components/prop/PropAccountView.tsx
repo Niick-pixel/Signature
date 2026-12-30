@@ -1,5 +1,9 @@
 'use client';
 
+import { GlassStrip } from '@/components/glass/GlassStrip';
+import { GlassTrack } from '@/components/glass/GlassTrack';
+import { LensPill } from '@/components/glass/LensPill';
+import { springSnappy } from '@/lib/motion';
 import { celebratePayout, playPayout } from './PayoutMoment';
 import { Choice } from '@/components/ui/Select';
 import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
@@ -60,11 +64,13 @@ export function PropAccountView({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="bar-seg mt-5 w-fit max-w-full overflow-x-auto" role="tablist">
+      <div className="bar-seg mt-5 w-fit max-w-full max-md:overflow-x-auto" role="tablist">
+        <GlassTrack />
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)} data-prop-tab={t}
-            className="bar-seg-opt">
-            {TAB_LABEL[t]}
+            className="bar-seg-opt relative" style={{ zIndex: tab === t ? 1 : undefined }}>
+            {tab === t && <LensPill id="prop-tab" drawn="bar" transition={springSnappy} />}
+            <span className="relative">{TAB_LABEL[t]}</span>
           </button>
         ))}
       </div>
@@ -156,14 +162,14 @@ function Overview({ data, reload }: { data: AccountData; reload: () => void }) {
           {s.unpriced > 0 && <p className="mt-2 text-[11px]" style={{ color: 'rgb(var(--accent))' }}>{s.unpriced} trade{s.unpriced === 1 ? ' has' : 's have'} no dollar P&amp;L, so the balance is short of the truth.</p>}
         </Card>
         {a.status === 'active' ? (
-          <div className="flex flex-wrap gap-2">
+          <GlassStrip className="ml-[3px] flex w-fit flex-wrap gap-1.5">
             {/* A demo evaluation is practice: passing it ticks the Path's step, it never becomes a funded account. */}
             {a.phase === 'eval' && !isDemoEval(a) && <PillButton onClick={toFunded}>Passed → funded</PillButton>}
             {isDemoEval(a) && <PillButton kind="window" onClick={() => navigate('/path')}>The Path&rsquo;s demo eval step</PillButton>}
             <PillButton onClick={() => setStatus('failed')}>Mark failed</PillButton>
             <PillButton onClick={() => setStatus('archived')}>Archive</PillButton>
             <button type="button" onClick={remove} data-prop-delete className="ui-btn ui-raw" data-variant="danger" data-size="small">Delete</button>
-          </div>
+          </GlassStrip>
         ) : (
           <div className="flex flex-wrap gap-2">
             <PillButton onClick={() => setStatus('active')}>Reopen</PillButton>

@@ -75,14 +75,6 @@ export function TitleBar() {
     window.addEventListener(CAPTURE_LEAVING, go);
     return () => window.removeEventListener(CAPTURE_LEAVING, go);
   }, []);
-  // Its lens is drawn for one size: while the width moves it is plain frost.
-  useLayoutEffect(() => {
-    const glass = navRef.current?.querySelector<HTMLElement>('[data-strip-glass]');
-    if (!glass || !bending) return;
-    glass.dataset.lgSizing = '';
-    const id = window.setTimeout(() => { delete glass.dataset.lgSizing; }, FOLD_MS + 100);
-    return () => { window.clearTimeout(id); delete glass.dataset.lgSizing; };
-  }, [folded, bending]);
   const router = useRouter();
   const { prefs } = usePreferences();
   const pill = useRef<HTMLSpanElement>(null);

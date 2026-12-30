@@ -7,6 +7,7 @@ import { InTitleBar, MergedHeader, useMergedHeader } from '@/components/shell/Ti
 import { ReviewExport } from '@/components/money/ReviewExport';
 import { copyLabel, useCopyDiscussion } from '@/components/review/CopyForDiscussion';
 import { usePathname } from 'next/navigation';
+import { useScreenPath } from '@/components/shell/useScreenPath';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Trade } from '@/lib/types';
 import { ACCOUNT_VALUES, OUTCOMES, SESSIONS, accountLabel, type Outcome, type Session } from '@/lib/domain';
@@ -68,7 +69,8 @@ const signedR = (r: number) => (r % 1 === 0 ? `${signed(r, 0)}R` : tradeR(r));
 export function Library({ trades: initial }: { trades: Trade[] }) {
   const [trades, setTrades] = useState(initial);
   // The library stays mounted on every screen (PersistentBoard): its header joins the title bar only on Trades.
-  const onTrades = usePathname() === '/';
+  // New trade opens over it without leaving it: gone for that long, the title and search took the whole list up with them.
+  const onTrades = useScreenPath() === '/';
   const inTitle = useMergedHeader() && onTrades;
   // New trades from the board layer replace the list (render-time, not an effect).
   const [seen, setSeen] = useState(initial);

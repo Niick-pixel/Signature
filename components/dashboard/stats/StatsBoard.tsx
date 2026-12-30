@@ -1,6 +1,9 @@
 'use client';
 
 import { GlassStrip } from '@/components/glass/GlassStrip';
+import { springSnappy } from '@/lib/motion';
+import { GlassTrack } from '@/components/glass/GlassTrack';
+import { LensPill } from '@/components/glass/LensPill';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -308,7 +311,7 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
     : s.background === 'blurred' ? 'radial-gradient(500px 360px at 20% 20%, rgb(var(--accent) / 0.16), transparent 70%), radial-gradient(520px 380px at 80% 75%, rgb(var(--sem-good) / 0.10), transparent 70%)' : undefined;
 
   // The header's pieces: inline (tabs across the top) or merged into the title bar (side rail; components/shell/TitleSlot).
-  const boardTabs = ((page.boards.length > 1 || editing) && <nav className="bar-seg min-w-0 overflow-x-auto" aria-label="Boards" data-board-tabs>
+  const boardTabs = ((page.boards.length > 1 || editing) && <nav className="bar-seg min-w-0" aria-label="Boards" data-board-tabs><GlassTrack /><div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full [scrollbar-width:none]">
           {page.boards.map((b) => renaming === b.id ? (
             <input key={b.id} autoFocus defaultValue={b.name} aria-label="Board name" data-rename
               onKeyDown={(e) => { if (e.key === 'Escape') setRenaming(null); if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
@@ -317,12 +320,12 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
           ) : (
             <Link key={b.id} href={overview(new URLSearchParams({ ...filters, board: b.id }))} prefetch={false} scroll={false}
               onDoubleClick={(e) => { e.preventDefault(); setRenaming(b.id); }}
-              className="bar-seg-opt" aria-current={b.id === board.id ? 'page' : undefined}>{b.id === 'stats' && b.name === 'Stats' ? 'Overview' : b.name}</Link>
+              className="bar-seg-opt relative shrink-0" aria-current={b.id === board.id ? 'page' : undefined} style={{ zIndex: b.id === board.id ? 1 : undefined }}>{b.id === board.id && <LensPill id="board-tab" drawn="bar" transition={springSnappy} />}<span className="relative">{b.id === 'stats' && b.name === 'Stats' ? 'Overview' : b.name}</span></Link>
           ))}
           <button type="button" aria-label="New board" title="New board" data-new-board
             onClick={async () => { const r = await ed.boardAction({ action: 'create', name: 'New board' }); if (r.ok) go(String(r.json.id), true); }}
             className="bar-seg-opt text-[14px]">+</button>
-        </nav>);
+        </div></nav>);
   const editTools = (<>
               <span className="text-[11.5px]" style={{ color: ed.status.kind === 'error' ? 'rgb(var(--outcome-loss))' : 'var(--text-faint)' }} data-save-status>
                 {ed.status.kind === 'saving' ? 'Saving…' : ed.status.kind === 'saved' ? 'Saved' : ed.status.kind === 'error' ? ed.status.text : 'Drag to move · corner to resize · drop on a tile to stack'}

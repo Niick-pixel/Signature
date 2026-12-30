@@ -2,6 +2,7 @@ import type { Glass, GlassOptions } from './kit/glass';
 import { WINDOW_LIQUID } from './dropPlayer';
 import { carries } from './power';
 import { windowGlass } from './perf';
+import { elastic } from './elastic';
 import { keepSmall } from './smallMap';
 import { fitPicture, onStale, pictureWaiting, pictured, releasePicture } from './windowPicture';
 
@@ -171,8 +172,6 @@ export class KitSurface {
       if (el.dataset.glassDrop != null && (pictureWaiting(el) || !(pictured(el) || this.ready()))) this.buildOnLanding(); else this.build();
     } else if (pictured(el)) fitPicture(el, radius);
     else if (this.piece && radius !== this.given) { this.given = radius; this.piece.set({ radius }); }
-    // A strip is another screen's in one frame (BarSwitches): bent for its new size in that frame, not a moment after (the kit waits 60 ms).
-    else if (this.piece && el.matches('[data-strip-glass]:not([data-lg-sizing])')) { this.piece.set({}); if (el.offsetWidth * el.offsetHeight >= WIDE) remember(this.size(), BARS, KEEP_BARS); }
   }
   private given = -1;
 
@@ -204,7 +203,9 @@ export class KitSurface {
     // Drawn from a picture of the page: no lens, until that page changes.
     if (pictured(this.el)) { fitPicture(this.el, this.radius); onStale(this.el, () => this.build()); return; }
     this.piece = kit.glass(this.el, { ...this.role.options, radius: this.radius });
-    if (windowGlass() !== 'old') this.small = keepSmall(this.el, this.role.options.bezel ?? 20);
+    // A bar's follows its width by itself (lib/glass/elastic): it folds and grows as clear glass.
+    if (this.el.matches('[data-strip-glass]')) this.small = elastic(this.el, { ...this.role.options, radius: this.radius }, kit.glass);
+    else if (windowGlass() !== 'old') this.small = keepSmall(this.el, this.role.options.bezel ?? 20);
     if (this.role.classes.includes('lg-sheet')) remember(this.size());
     else if (this.el.offsetWidth * this.el.offsetHeight >= WIDE) remember(this.size(), BARS, KEEP_BARS);
   }

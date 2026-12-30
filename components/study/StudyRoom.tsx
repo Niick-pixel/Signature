@@ -1,4 +1,6 @@
 'use client';
+import { GlassStrip } from '@/components/glass/GlassStrip';
+import { GlassTrack } from '@/components/glass/GlassTrack';
 import { LensPill } from '@/components/glass/LensPill';
 import { setupName } from '@/lib/decision';
 import { signed } from '@/lib/signed';
@@ -130,15 +132,17 @@ export function StudyRoom() {
               <Fig label="Streak" value={`${totals.streak} day${totals.streak === 1 ? '' : 's'}`} good={totals.streak > 0} hint={`Days in a row with ${hm(totals.goal)} or more. Record: ${totals.best}.`} />
             </div>
           )}
+          <GlassStrip className="mr-[3px] flex items-center gap-1.5">
           {prefs.studyClock === 'cube' ? (
             <button type="button" onClick={() => void logBlock(prefs.cubeMinutes, selected, (notes ?? []).find((x) => x.id === selected)?.title || null)}
-              title={`Your timer rang: log ${prefs.cubeMinutes} minutes`} className="bar-ctl" data-bar="primary" data-log-block>
+              title={`Your timer rang: log ${prefs.cubeMinutes} minutes`} className="bar-ctl" data-bar="action" data-log-block>
               Log a {prefs.cubeMinutes}-min block
             </button>
           ) : (
-            <button type="button" onClick={() => startTimer(null, 'Studying')} className="bar-ctl" data-bar="primary">Start timer</button>
+            <button type="button" onClick={() => startTimer(null, 'Studying')} className="bar-ctl" data-bar="action">Start timer</button>
           )}
           <BarButton kind="window" onClick={() => openFocus(selected)}>Close the door</BarButton>
+          </GlassStrip>
         </div>
       </div>
         } />
@@ -160,14 +164,15 @@ export function StudyRoom() {
       {!reading && prefs.quoteInStudy && <QuoteOfDay className="mt-6" />}
 
       <div className={`mt-6 flex flex-wrap items-center justify-between gap-3 ${reading ? 'hidden' : ''}`} data-study-tabs>
-        <nav className="glass flex flex-wrap gap-1 rounded-full p-[3px]" aria-label="Study room" data-track>
+        <nav className="glass relative flex flex-wrap gap-0.5 rounded-[20px] p-[3px]" aria-label="Study room" data-track>
+          <GlassTrack />
           {TABS.map((t) => {
             const n = t === 'later' ? waiting : null;
             const on = tab === t;
             return (
               <button key={t} type="button" onClick={() => go(t)} data-study-tab={t} aria-current={on}
-                className="relative rounded-full px-3.5 py-1.5 text-[12.5px] font-medium" style={{ color: on ? 'var(--text)' : 'var(--text-dim)', zIndex: on ? 1 : undefined }}>
-                {on && <LensPill id="study-tab" transition={springSnappy} />}
+                className="relative inline-flex h-[28px] items-center rounded-full px-3.5 text-[12px] font-medium" style={{ color: on ? 'var(--text)' : 'var(--text-dim)', zIndex: on ? 1 : undefined }}>
+                {on && <LensPill id="study-tab" drawn="bar" transition={springSnappy} />}
                 <span className="relative">{TAB_LABEL[t]}{n ? <span className="ml-1.5 rounded-full px-1.5 text-[10.5px] tabular-nums" style={{ background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' }}>{n}</span> : null}</span>
               </button>
             );

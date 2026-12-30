@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { movePill } from '@/lib/glass/pill';
+import { GlassTrack } from '@/components/glass/GlassTrack';
 import type { Rect } from '@/lib/glass/slide';
 import { InTitleBar, MergedHeader } from './TitleSlot';
 
@@ -43,6 +44,7 @@ export function PageViews({ label, views }: { label: string; views: Array<{ href
   useLayoutEffect(() => () => { const p = places.get(label); if (p && performance.now() - p.since > 900) places.delete(label); }, [label]);
   return (
     <nav ref={box} className="bar-seg shrink-0" aria-label={label} data-page-views="" data-noprint="">
+      <GlassTrack />
       {views.map((v) => (
         <Link key={v.label} href={v.href} prefetch={false} className="bar-seg-opt relative" aria-current={v.label === lit ? 'page' : undefined} title={v.title}
           onMouseEnter={() => { if (!v.on) router.prefetch(v.href); }}

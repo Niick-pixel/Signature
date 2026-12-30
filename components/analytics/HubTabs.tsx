@@ -1,6 +1,7 @@
 'use client';
 
 import { LensPill } from '@/components/glass/LensPill';
+import { GlassTrack } from '@/components/glass/GlassTrack';
 import { useEffect, useRef } from 'react';
 import { SHOWN_TABS, HUB_TAB_BLURB, HUB_TAB_LABEL, type HubTab } from '@/lib/dashboard/hub';
 import { springSnappy } from '@/lib/motion';
@@ -30,7 +31,7 @@ export function HubTabs({ tab, onGo, reduce }: { tab: HubTab; onGo: (t: HubTab, 
     return () => cancelAnimationFrame(raf);
   }, [tab]);
   return (
-    <nav ref={nav} className="bar-seg min-w-0 overflow-x-auto" role="tablist" aria-label="Analytics" data-hub-tabs
+    <nav ref={nav} className="bar-seg min-w-0" role="tablist" aria-label="Analytics" data-hub-tabs
       onKeyDown={(e) => {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
         if (!step) return;
@@ -41,13 +42,14 @@ export function HubTabs({ tab, onGo, reduce }: { tab: HubTab; onGo: (t: HubTab, 
         onGo(next, true);
         e.currentTarget.querySelector<HTMLElement>(`[data-hub-tab="${next}"]`)?.focus();
       }}>
+      <GlassTrack />
       {SHOWN_TABS.map((t) => (
         <button key={t} type="button" role="tab" aria-selected={t === tab} tabIndex={t === tab ? 0 : -1} data-hub-tab={t}
           onClick={() => onGo(t, false)} title={HUB_TAB_BLURB[t]}
           className="relative inline-flex h-[28px] items-center whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-colors duration-150"
           style={{ color: t === tab ? 'var(--text)' : 'var(--text-dim)', zIndex: t === tab ? 1 : undefined }}>
           {t === tab && (
-            <LensPill id="hub-tab" transition={reduce ? { duration: 0 } : springSnappy} />
+            <LensPill id="hub-tab" drawn="bar" transition={reduce ? { duration: 0 } : springSnappy} />
           )}
           <span className="relative">{HUB_TAB_LABEL[t]}</span>
         </button>

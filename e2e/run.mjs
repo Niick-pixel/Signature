@@ -5046,6 +5046,102 @@ await check('Strategies to Playbook: the switch stays in its place, its pill sli
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('New trade over Trades: the title, the search and the list stay where they are the whole time, opening and closing', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/`); await page.waitForSelector('[data-library-search]:visible'); await page.waitForTimeout(900);
+  const seen = await page.evaluate(async () => {
+    const layer = document.querySelector('[data-board-layer]'), out = new Set();
+    const note = () => out.add([layer.querySelector('h1'), layer.querySelector('[data-library-search]'), layer.querySelector('[data-library-bar]')].map((e) => { const r = e?.getBoundingClientRect(); return r ? `${Math.round(r.left)},${Math.round(r.top)}` : 'gone'; }).join(' '));
+    const until = async (f, ms) => { for (const end = performance.now() + ms; performance.now() < end && !f();) { note(); await new Promise((r) => requestAnimationFrame(r)); } };
+    const button = [...document.querySelectorAll('[data-new-trade]')].find((e) => e.offsetWidth);
+    button.click();
+    await until(() => document.querySelector('[data-sheet]:not([data-glass-drop])'), 10000); await until(() => false, 500);
+    button.click();
+    await until(() => !document.querySelector('[data-sheet]') && location.pathname === '/', 10000); await until(() => false, 300);
+    return [...out];
+  });
+  expect(seen.length === 1 && !seen[0].includes('gone'), `one place for each: ${seen.join(' | ')}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('The bars are clear glass at every width: the tabs folding under New trade, the filter opening from the eye and folding back to it', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/journal`);
+  await page.waitForFunction(() => ['[data-tab-capsule]', '[data-bar-switches]'].every((q) => document.querySelector(`${q} > [data-strip-glass][data-lg-elastic]`)), null, { timeout: 15000 });
+  await page.waitForTimeout(900);
+  // Every size the bar has: its lens is that size in the same frame, and it bends. Asked of the size itself, so a slow machine only sees fewer of them.
+  const go = (bar, press, done) => page.evaluate(async ([bar, press, done]) => {
+    const glass = document.querySelector(`${bar} > [data-strip-glass]`), sizes = [], wrong = [];
+    const filter = document.getElementById(glass.style.getPropertyValue('--lg-lens').match(/#(lg-\d+)/)[1]);
+    const eye = document.querySelector('[data-bar-eye]'), off = () => Math.round(glass.getBoundingClientRect().right - eye.getBoundingClientRect().right);
+    const ends = off();
+    // Told of each size after the lens is (it was watching first), and before that frame is drawn.
+    const seen = new ResizeObserver(() => {
+      const w = glass.offsetWidth; sizes.push(w);
+      if (!getComputedStyle(glass).backdropFilter.includes('url(')) wrong.push(`${w} frost`);
+      if (Math.abs(Number(filter.getAttribute('width')) - w) > 0) wrong.push(`${w} lens ${filter.getAttribute('width')}`);
+      if (bar === '[data-bar-switches]' && Math.abs(off() - ends) > 1) wrong.push(`${w} eye ${off()}`);
+    });
+    const first = glass.offsetWidth;
+    seen.observe(glass);
+    [...document.querySelectorAll(press)].find((e) => e.offsetWidth).click();
+    const over = () => (done === 'group' ? !document.getAnimations().some((a) => a.id === 'bar-group') : !document.querySelector('[data-tab-capsule][data-bending]:not([data-folded])')) && glass.offsetWidth !== first;
+    for (const end = performance.now() + 12000; performance.now() < end && !over();) await new Promise((r) => requestAnimationFrame(r));
+    await new Promise((r) => setTimeout(r, 800));
+    seen.disconnect();
+    return { first, last: glass.offsetWidth, between: new Set(sizes).size - 2, wrong: wrong.slice(0, 4), groups: document.querySelectorAll('[data-bar-group]').length };
+  }, [bar, press, done]);
+  const strip = '[data-bar-switches]';
+  const home = await go(strip, '[data-tab="/dashboard"]', 'group');
+  expect(home.last > home.first + 150 && home.between > 1 && !home.wrong.length && home.groups === 2, `opens from the eye: ${JSON.stringify(home)}`);
+  const back = await go(strip, '[data-tab="/journal"]', 'group');
+  expect(back.last === home.first && back.between > 1 && !back.wrong.length && back.groups === 0, `and back to it: ${JSON.stringify(back)}`);
+  const fold = await go('[data-tab-capsule]', '[data-new-trade]', 'fold');
+  expect(fold.last < fold.first - 60 && !fold.wrong.length, `the tabs under New trade: ${JSON.stringify(fold)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Turned round half-way, the filter goes back from where it was; with less motion it is simply there', async () => {
+  for (const reduceMotion of [false, true]) {
+    const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid', reduceMotion });
+    await page.goto(`${BASE}/journal`); await page.waitForSelector('[data-tab-capsule] .lg'); await page.waitForTimeout(900);
+    const r = await page.evaluate(async () => {
+      const strip = document.querySelector('[data-bar-switches]'), eye = strip.offsetWidth, tab = (t) => document.querySelector(`[data-tab="${t}"]`).click(), frame = () => new Promise((f) => requestAnimationFrame(f));
+      tab('/dashboard');
+      for (const end = performance.now() + 5000; performance.now() < end && strip.offsetWidth < eye + 60;) await frame();
+      const turned = strip.offsetWidth, moved = strip.getAnimations({ subtree: true }).some((a) => a.id === 'bar-group');
+      tab('/journal');
+      let most = 0;
+      for (const end = performance.now() + 8000; performance.now() < end && (strip.offsetWidth !== eye || document.querySelector('[data-bar-group]'));) { await frame(); most = Math.max(most, strip.offsetWidth); }
+      return { eye, turned, moved, most, end: strip.offsetWidth, left: document.querySelectorAll('[data-bar-group]').length };
+    });
+    expect(r.end === r.eye && !r.left && r.moved === !reduceMotion, `reduceMotion ${reduceMotion}: ${JSON.stringify(r)}`);
+    await page.context().close();
+    expect(!errors.length, errors.join(' | '));
+  }
+});
+
+await check('Every switch on a page is the tabs’ own glass: one bar, one pill, and nothing drawn under the pill', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
+  for (const [u, sel] of [['/strategy', '[data-page-views]'], ['/study', '[data-study-tabs] [data-track]'], ['/analytics', '[data-hub-tabs]']]) {
+    await page.goto(`${BASE}${u}`);
+    await page.waitForSelector(`${sel} > [data-strip-glass][data-lg-elastic]`, { state: 'attached', timeout: 15000 });
+    await page.waitForSelector(`${sel} [data-pill]`); await page.waitForTimeout(600);
+    const r = await page.evaluate((sel) => {
+      const bar = document.querySelector(sel), glass = bar.querySelector(':scope > [data-strip-glass]'), pill = bar.querySelector('[data-pill]'), tabs = document.querySelector('[data-tab-capsule]');
+      const look = (g, p) => { const a = getComputedStyle(g), b = getComputedStyle(p); return [a.backgroundColor, a.boxShadow, a.borderRadius, g.offsetHeight, b.backgroundColor, b.boxShadow, p.offsetHeight].join(' / '); };
+      const lit = getComputedStyle(pill.parentElement), g = getComputedStyle(bar);
+      return { same: look(glass, pill) === look(tabs.querySelector(':scope > [data-strip-glass]'), tabs.querySelector('[data-pill]')), pills: bar.querySelectorAll('[data-pill]').length,
+        under: [lit.boxShadow, lit.backgroundColor, g.boxShadow, g.backgroundColor].join(' '), bent: getComputedStyle(glass).backdropFilter.includes('url(') };
+    }, sel);
+    expect(r.same && r.bent && r.pills === 1 && r.under === 'none rgba(0, 0, 0, 0) none rgba(0, 0, 0, 0)', `${u}: ${JSON.stringify(r)}`);
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 // A renamed check would quietly leave a part empty.
 if (at !== PART_STARTS.length + 1) { failures.push('parts'); console.log('FAIL A check named in PART_STARTS is gone or renamed: update e2e/run.mjs'); }
 await browser.close();
