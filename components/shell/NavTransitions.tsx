@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { arrived, escapeWhileOpening, navigate, registerNavigator } from '@/lib/nav';
+import { arrived, escapeWhileOpening, navigate, registerNavigator, underway } from '@/lib/nav';
 import { freshPush, peekStale, watchWrites } from '@/lib/freshness';
 import { CAPTURE_OUTSIDE } from '@/components/capture/CaptureSheet';
 import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
@@ -57,7 +57,8 @@ export function NavTransitions() {
       // Same screen (a filter, a month): let the link do its own thing. Never New trade: lib/nav.ts decides
       // (a press while the window is closing reopens it once the move lands; its own push then kept a
       // closed, invisible window on /new, and New trade stopped answering).
-      if (url.pathname === window.location.pathname && url.pathname !== '/new') return;
+      // Nor a tab pressed again before the next screen came: that calls the move off.
+      if (url.pathname === window.location.pathname && url.pathname !== '/new' && !underway()) return;
       e.preventDefault();
       // The New trade button while its window is open and at rest: Close, asked of the form as a press beside it is.
       const sheet = a.dataset.closes !== undefined ? document.querySelector<HTMLElement>('[data-capture-root] [data-sheet]') : null;

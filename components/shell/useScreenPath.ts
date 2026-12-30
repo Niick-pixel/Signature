@@ -19,13 +19,15 @@ export function useScreenPath(): string {
 export function useLitPath(): string {
   const path = useScreenPath();
   const [heading, setHeading] = useState<{ to: string; from: string } | null>(null);
-  if (heading && heading.from !== path) setHeading(null);
+  // Turned round (to where it still was): the screen called off may show for a moment on its way past. The last press stands until its own is back.
+  if (heading && heading.from !== path && heading.to !== heading.from) setHeading(null);
   useEffect(() => {
     let limit = 0;
     const go = (e: Event) => {
-      setHeading({ to: (e as CustomEvent<string>).detail, from: window.location.pathname });
+      const to = (e as CustomEvent<string>).detail, from = window.location.pathname;
+      setHeading({ to, from });
       // The move never landed: back to where you are.
-      window.clearTimeout(limit); limit = window.setTimeout(() => setHeading(null), 4000);
+      window.clearTimeout(limit); limit = window.setTimeout(() => setHeading(null), to === from ? 8000 : 4000);
     };
     window.addEventListener(HEADING, go);
     return () => { window.removeEventListener(HEADING, go); window.clearTimeout(limit); };

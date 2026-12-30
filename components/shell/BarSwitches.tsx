@@ -62,7 +62,7 @@ function Group({ name, on, children }: { name: 'which' | 'units'; on: boolean; c
     const seen = mine.length || !on ? words.map((w) => Number(getComputedStyle(w).opacity)) : words.map(() => 0);
     mine.forEach((a) => a.cancel());
     const ms = on ? OPEN : FOLD, o: KeyframeAnimationOptions = { duration: ms, easing: EASE, fill: 'both', id: 'bar-group' };
-    const moves = [el.animate([{ width: `${from}px` }, { width: `${on ? (el.firstElementChild as HTMLElement).offsetWidth : 0}px` }], o),
+    const moves = [el.animate([{ width: `${from}px` }, { width: on ? getComputedStyle(el.firstElementChild!).width : '0px' }], o),
       ...words.map((w, i) => w.animate([{ opacity: seen[i] }, { opacity: on ? getComputedStyle(w).opacity : 0 }], { ...o, duration: on ? ms : ms / 2, easing: 'ease-out' }))];
     // Folding, the pill goes the way the tabs' does under New trade, before the end of the glass gets to it.
     if (!on) el.querySelectorAll<HTMLElement>('[data-pill]').forEach((p) => moves.push(p.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.6 }], { ...o, duration: ms * 0.3, easing: 'ease-out' })));

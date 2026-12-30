@@ -163,6 +163,9 @@ export function escapeWhileOpening(): boolean {
 /** Wired once by <NavTransitions/> with the router. */
 export function registerNavigator(p: Push) { push = p; }
 
+/** On the way to another screen that has not come yet: a press on the one still there turns round. */
+export const underway = () => entering !== null && entering !== window.location.pathname;
+
 /** Called by <NavTransitions/> when the new path has rendered — before it is painted. */
 export function arrived() {
   arrive?.(); arrive = null;
@@ -211,6 +214,16 @@ export function navigate(href: string): void {
   if (to === '/new' && from === '/new' && (!live || live.style.pointerEvents === 'none' || !document.querySelector('[data-sheet]'))) {
     reopen = href;
     push(backUnder());
+    return;
+  }
+  // Pressed back before the other screen came: that move is off, and this one, already on its way out, comes back at once.
+  if (to === from && underway()) {
+    const dir = -enterDir;
+    entering = null; enteredEarly = false;
+    window.dispatchEvent(new CustomEvent(HEADING, { detail: to }));
+    leaving?.cancel(); leaving = null;
+    enter(to, dir);
+    push(href);
     return;
   }
   if (to === from || !start || still()) { push(href); return; }

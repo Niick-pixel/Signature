@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import type { Trade } from '@/lib/types';
-import { boardUnderneath } from '@/lib/nav';
+import { HEADING, boardUnderneath } from '@/lib/nav';
 import { BOARD_NOW, BOARD_SHOWN } from '@/lib/keys';
 import { Library } from './Library';
 
@@ -39,8 +39,10 @@ export function PersistentBoard() {
   const [early, setEarly] = useState(false);
   useEffect(() => {
     const now = () => flushSync(() => setEarly(true));
-    window.addEventListener(BOARD_NOW, now);
-    return () => window.removeEventListener(BOARD_NOW, now);
+    // Turned round before the board's page came.
+    const off = (e: Event) => { if ((e as CustomEvent<string>).detail !== '/') setEarly(false); };
+    window.addEventListener(BOARD_NOW, now); window.addEventListener(HEADING, off);
+    return () => { window.removeEventListener(BOARD_NOW, now); window.removeEventListener(HEADING, off); };
   }, []);
   useEffect(() => {
     if (!early) return;

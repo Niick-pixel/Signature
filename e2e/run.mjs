@@ -5130,6 +5130,31 @@ await check('Turned round half-way, the filter goes back from where it was; with
   }
 });
 
+await check('A tab pressed again before the next screen came calls the move off: the bar and the page are back at once', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
+  // The next screen takes its time, as on a slow disk.
+  await page.route(/_rsc=/, async (r) => { await new Promise((f) => setTimeout(f, 2500)); await r.continue().catch(() => {}); });
+  for (const [here, away] of [['/journal', '/dashboard'], ['/journal', '/']]) {
+    await page.goto(`${BASE}${here}`); await page.waitForSelector('[data-tab-capsule] .lg'); await page.waitForTimeout(900);
+    await page.evaluate((t) => document.querySelector(`[data-tab="${t}"]`).click(), away);
+    await page.waitForFunction((t) => document.querySelector('[data-tab-on]').dataset.tab === t, away, { timeout: 2000 });
+    await page.waitForTimeout(200);
+    expect(new URL(page.url()).pathname === here, `${away} has not come yet`);
+    await page.evaluate((t) => document.querySelector(`[data-tab="${t}"]`).click(), here);
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(() => {
+      const page = document.querySelector('[data-titlebar-space]').nextElementSibling;
+      const faded = [page, ...page.querySelectorAll('*')].flatMap((e) => e.getAnimations()).filter((a) => a.playState === 'finished' && a.effect.getTiming().fill === 'forwards' && a.effect.getKeyframes().at(-1).opacity === '0').length;
+      return { lit: document.querySelector('[data-tab-on]').dataset.tab, faded, board: !!document.querySelector('[data-board-layer]:not([data-hidden])') };
+    });
+    expect(r.lit === here && !r.faded && !r.board, `${here}, off to ${away} and back: ${JSON.stringify(r)}`);
+    await page.waitForTimeout(3200);
+    expect(new URL(page.url()).pathname === here && await page.evaluate(() => document.querySelector('[data-tab-on]').dataset.tab) === here, `still on ${here} once ${away} has come`);
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Every switch on a page is the tabs’ own glass: one bar, one pill, and nothing drawn under the pill', async () => {
   const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
   for (const [u, sel] of [['/strategy', '[data-page-views]'], ['/study', '[data-study-tabs] [data-track]'], ['/analytics', '[data-hub-tabs]']]) {
