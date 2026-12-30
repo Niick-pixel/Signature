@@ -4617,13 +4617,16 @@ await check('Market read: last time’s words are at the foot, to carry on from;
   expect(await page.inputValue('[data-market-explain]') === 'Building a base at the lows.\n\nNow it runs.', 'carried on, the cursor after them');
   const sign = page.locator('[data-replay-group="signs"] button').first();
   await sign.click(); await page.waitForTimeout(600);
+  // Asked of the animation itself: how many of its frames a machine draws is not the question.
   const gone = await sign.evaluate(async (b) => {
-    const pill = b.querySelector('[data-pill]'); b.click(); const seen = [];
-    for (let i = 0; i < 60 && b.querySelector('[data-pill]'); i += 1) { await new Promise((r) => requestAnimationFrame(r)); seen.push(Number(getComputedStyle(pill).opacity)); }
-    return { pressed: b.getAttribute('aria-pressed'), left: Boolean(b.querySelector('[data-pill]')), between: seen.some((o) => o > 0.05 && o < 0.95) };
+    const pill = b.querySelector('[data-pill]'); b.click();
+    const fades = () => pill.getAnimations().some((a) => { const o = a.effect.getKeyframes().map((k) => Number(k.opacity)).filter((v) => !Number.isNaN(v)); return o.length > 1 && o[0] > 0.9 && o.at(-1) < 0.1; });
+    let faded = false;
+    for (let i = 0; i < 60 && b.contains(pill) && !faded; i += 1) { faded = fades(); if (!faded) await new Promise((r) => setTimeout(r, 4)); }
+    return { pressed: b.getAttribute('aria-pressed'), there: b.contains(pill), faded };
   });
-  expect(gone.pressed === 'false' && gone.between, `it fades on its way out: ${JSON.stringify(gone)}`);
-  await page.waitForTimeout(600); expect(await sign.locator('[data-pill]').count() === 0, 'and is gone');
+  expect(gone.pressed === 'false' && gone.there && gone.faded, `it fades on its way out: ${JSON.stringify(gone)}`);
+  await page.waitForFunction(() => !document.querySelector('[data-replay-group="signs"] button [data-pill]'), null, { timeout: 8000 }).catch(() => {}); expect(await sign.locator('[data-pill]').count() === 0, 'and is gone');
   for (const r of (await (await page.request.get(`${BASE}/api/market-reads`)).json()).reads) await page.request.delete(`${BASE}/api/market-reads?id=${r.id}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
