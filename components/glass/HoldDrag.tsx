@@ -68,6 +68,8 @@ export function HoldDrag() {
     let press: null | { id: number; x0: number; y0: number; x: number; y: number; timer: number; row: Row } = null;
     let held: null | (Row & { home: DOMRect; lo: DOMPoint; hi: DOMPoint; x: number; y: number; vx: number; vy: number; goalX: number; goalY: number; target: HTMLElement; far: boolean }) = null;
     let frame = 0, last = 0, swallow = false;
+    /** The button is still down on a row's choice, even once Escape has sent the glass home. */
+    let pressing = false;
     const root = document.documentElement;
 
     const paint = () => {
@@ -151,13 +153,14 @@ export function HoldDrag() {
     };
 
     const down = (e: PointerEvent) => {
-      swallow = false;
+      swallow = pressing = false;
       stop(false);
       if (e.button !== 0 || !e.isPrimary || e.ctrlKey || e.metaKey || e.shiftKey || !(e.target instanceof Element)) return;
       const pressed = e.target.closest<HTMLElement>(OPTION);
       if (!pressed || pressed.closest('[data-folded], [data-no-hold]')) return;
       const row = rowOf(pressed);
       if (!row) return;
+      pressing = true;
       press = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, timer: window.setTimeout(take, HOLD_MS), row };
     };
     const move = (e: PointerEvent) => {
@@ -167,13 +170,13 @@ export function HoldDrag() {
       if (!held && far) take();
       if (held) { held.far ||= far; aim(e.clientX, e.clientY); }
     };
-    const up = (e: PointerEvent) => { if (press && e.pointerId === press.id) stop(true); };
+    const up = (e: PointerEvent) => { pressing = false; if (press && e.pointerId === press.id) stop(true); };
     const cancel = () => stop(false);
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && held) { e.stopPropagation(); e.preventDefault(); stop(false); } };
     // The press that carried the pill ends in a click of its own, on whatever it began on: not one the user made.
     const click = (e: MouseEvent) => { if (swallow && e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); } if (e.detail > 0) swallow = false; };
     // The glass is what is dragged, not the link or its picture.
-    const noImage = (e: Event) => { if (press) e.preventDefault(); };
+    const noImage = (e: Event) => { if (pressing) e.preventDefault(); };
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointermove', move, true);
     window.addEventListener('pointerup', up, true);

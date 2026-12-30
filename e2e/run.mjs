@@ -4284,13 +4284,14 @@ await check('The title bar switches open and close with the screen instead of ju
   await page.goto(`${BASE}/study`);
   await page.waitForSelector('[data-bar-switches]');
   const narrow = await page.evaluate(() => document.querySelector('[data-bar-switches]').offsetWidth);
-  // Its final size at once: no width in between, or the glass turned to frost and the buttons came one after the other.
+  // It grows out of the eye in one go: every width on the way larger than the one before, never past its end, then still.
   await page.evaluate(() => { const strip = document.querySelector('[data-bar-switches]'); window.__widths = []; new ResizeObserver(() => window.__widths.push(strip.offsetWidth)).observe(strip); });
   await page.locator('[data-tab="/dashboard"]').first().click();
   await page.waitForFunction((w) => document.querySelectorAll('[data-bar-group]').length === 2 && document.querySelector('[data-bar-switches]').offsetWidth > w + 150, narrow, { timeout: 10000 });
-  await page.waitForTimeout(700);
-  const widths = await page.evaluate(() => [...new Set(window.__widths)]);
-  expect(widths.length === 2 && widths[0] === narrow, `from one size to the other, nothing between: ${widths.join(', ')}`);
+  await page.waitForFunction(() => !document.querySelector('[data-bar-switches]').getAnimations({ subtree: true }).some((a) => a.id === 'bar-group'), null, { timeout: 10000 });
+  await page.waitForTimeout(300);
+  const widths = await page.evaluate(() => [...new Set(window.__widths)]), end = await page.evaluate(() => document.querySelector('[data-bar-switches]').offsetWidth);
+  expect(widths.length > 3 && widths[0] === narrow && widths.at(-1) === end && widths.every((w, i) => !i || w > widths[i - 1]), `from the eye to the whole filter, growing all the way to ${end}: ${widths.join(', ')}`);
   await page.locator('[data-tab="/study"]').first().click();
   await page.waitForFunction((w) => Math.abs(document.querySelector('[data-bar-switches]').offsetWidth - w) < 2, narrow, { timeout: 10000 });
   await page.context().close();
@@ -4996,24 +4997,30 @@ await check('Morning to Plan and back is one window: the tabs and the top edge s
   expect(!errors.length, errors.join(' | '));
 });
 
-await check('The title bar switches take another screen’s shape at once: clear glass, all that is new together, the eye sliding a short way', async () => {
+await check('The title bar switches open into another screen’s shape: clear glass all the way, all that is new together, the eye carried along', async () => {
   const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/study`); await page.waitForSelector('[data-tab-capsule] .lg'); await page.waitForTimeout(900);
   const go = (to) => page.evaluate(async (to) => {
-    const strip = document.querySelector('[data-bar-switches]'), was = strip.offsetWidth;
+    const strip = document.querySelector('[data-bar-switches]'), was = strip.offsetWidth, eye = strip.querySelector('[data-bar-eye]'), glass = strip.querySelector(':scope > [data-strip-glass]');
+    const moves = () => strip.getAnimations({ subtree: true }).filter((a) => a.id === 'bar-group'), frame = () => new Promise((r) => requestAnimationFrame(r));
     document.querySelector(`[data-tab-capsule] a[href="${to}"]`).click();
-    for (const end = performance.now() + 10000; performance.now() < end && strip.offsetWidth === was;) await new Promise((r) => requestAnimationFrame(r));
-    const first = strip.offsetWidth, glass = strip.querySelector(':scope > [data-strip-glass]');
-    const moving = strip.getAnimations({ subtree: true }).filter((a) => !a.transitionProperty && a.effect.getTiming().iterations === 1).map((a) => a.effect.getTiming());
-    const out = { first, frost: 'lgSizing' in glass.dataset, together: moving.length > 1 && moving.every((t) => t.delay === 0 && t.duration <= 260), eye: strip.querySelector('[data-bar-eye]').getAnimations().length };
-    await new Promise((r) => setTimeout(r, 900));
-    return { ...out, last: strip.offsetWidth, was };
+    for (const end = performance.now() + 10000; performance.now() < end && !moves().length;) await frame();
+    const groups = new Set(moves().map((a) => a.effect.target.closest('[data-bar-group]').dataset.barGroup)).size, together = new Set(moves().map((a) => a.effect.getTiming().delay)).size === 1;
+    let frost = false, off = 0;
+    // The eye stays at the strip's end, and the glass reaches as far as both.
+    for (const end = performance.now() + 10000; performance.now() < end && moves().length;) {
+      frost ||= 'lgSizing' in glass.dataset;
+      const s = strip.getBoundingClientRect(); off = Math.max(off, s.right - eye.getBoundingClientRect().right, Math.abs(s.right - glass.getBoundingClientRect().right));
+      await frame();
+    }
+    await new Promise((r) => setTimeout(r, 300));
+    return { was, last: strip.offsetWidth, groups, together, frost, off: Math.round(off), cut: [...strip.querySelectorAll('[data-bar-group]')].filter((g) => getComputedStyle(g).overflowX !== 'visible').length };
   }, to);
   const home = await go('/dashboard');
-  expect(home.first === home.last && home.last > home.was + 150 && !home.frost && home.together, `Study to Home: ${JSON.stringify(home)}`);
+  expect(home.last > home.was + 150 && home.groups === 2 && home.together && !home.frost && home.off <= 8 && !home.cut, `Study to Home: ${JSON.stringify(home)}`);
   await go('/analytics');
   const back = await go('/dashboard');
-  expect(back.first === back.last && !back.frost && back.eye === 1, `Analytics to Home: ${JSON.stringify(back)}`);
+  expect(back.last > back.was && back.groups === 1 && !back.frost && back.off <= 8 && !back.cut, `Analytics to Home: ${JSON.stringify(back)}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });
@@ -5204,8 +5211,9 @@ await check('A switch is a drop of the tabs’ glass: held it swells and turns c
 
 await check('Hold and drag: the glass follows the pointer along the tabs, a strip and a row of answers, and picks what it is let go over; Escape sends it home and a click is still a click', async () => {
   const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid', dashWorld: 'all', dashAccounts: [] });
+  // Kept over a full page load too.
+  await page.addInitScript(() => window.addEventListener('dragstart', (e) => { if (!e.defaultPrevented) sessionStorage.setItem('native', `${sessionStorage.getItem('native') ?? ''} ${e.target.outerHTML?.slice(0, 120) ?? e.target.nodeName}`); }));
   await page.goto(`${BASE}/dashboard`); await page.waitForSelector('[data-tab-capsule] .lg'); await page.waitForTimeout(900);
-  await page.evaluate(() => { window.__native = 0; window.addEventListener('dragstart', (e) => { if (!e.defaultPrevented) window.__native++; }); });
   const mid = async (sel) => { const r = await page.locator(sel).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const carry = async (from, to) => {
     const [x0, y0] = await mid(from), [x1, y1] = await mid(to);
@@ -5220,7 +5228,7 @@ await check('Hold and drag: the glass follows the pointer along the tabs, a stri
   const landed = () => page.waitForFunction(() => document.documentElement.dataset.pillHeld == null && [...document.querySelectorAll('[data-pill][data-lg-sel]')].every((p) => !/translate\([1-9-]/.test(p.style.transform) && p.dataset.lgRest != null), null, { timeout: 8000 });
   // Escape first: nothing opens.
   await carry('[data-tab="/dashboard"]', '[data-tab="/journal"]');
-  await page.keyboard.press('Escape'); await landed(); await page.mouse.up(); await page.waitForTimeout(300);
+  await page.keyboard.press('Escape'); await landed(); await page.mouse.move(900, 300, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(300);
   expect(new URL(page.url()).pathname === '/dashboard', 'Escape: still on Home');
   // A strip in the bar.
   await carry('[data-bar-world="all"]', '[data-bar-world="real"]'); await page.mouse.up(); await landed();
@@ -5238,7 +5246,16 @@ await check('Hold and drag: the glass follows the pointer along the tabs, a stri
   await page.click(`${row}[data-option="${was}"]`); await landed();
   await carry('[data-settings-cat="study"]', '[data-settings-cat="cockpit"]'); await page.mouse.up(); await landed();
   expect(await page.locator('[data-settings-cat="cockpit"]').getAttribute('aria-current') === 'true', 'the names took it');
-  expect(await page.evaluate(() => window.__native) === 0, 'no link or picture was dragged');
+  // New trade: its small rows are the same glass.
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('[data-settings-window]'), null, { timeout: 10000 });
+  await page.locator('[data-new-trade]:visible').click(); await page.waitForSelector('[data-context="instrument"]'); await windowSettled(page); await page.waitForTimeout(600);
+  const at = await page.locator('[data-context="instrument"] [aria-checked="true"]').getAttribute('data-option'), to = at === 'NAS100' ? 'NQ' : 'NAS100';
+  await carry(`[data-context="instrument"] [data-option="${at}"]`, `[data-context="instrument"] [data-option="${to}"]`);
+  expect(await page.locator(`[data-context="instrument"] [data-option="${at}"]`).evaluate((e) => getComputedStyle(e).boxShadow) === 'none', 'nothing stays behind where the glass was');
+  await page.mouse.up(); await landed();
+  expect(await page.locator(`[data-context="instrument"] [data-option="${to}"]`).getAttribute('aria-checked') === 'true', 'New trade took it');
+  const native = await page.evaluate(() => sessionStorage.getItem('native'));
+  expect(!native, `no link or picture was dragged: ${native}`);
   await page.context().close();
   expect(!errors.length, errors.join(' | '));
 });

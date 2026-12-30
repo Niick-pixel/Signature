@@ -66,11 +66,12 @@ function Group({ name, on, children }: { name: 'which' | 'units'; on: boolean; c
       ...words.map((w, i) => w.animate([{ opacity: seen[i] }, { opacity: on ? getComputedStyle(w).opacity : 0 }], { ...o, duration: on ? ms : ms / 2, easing: 'ease-out' }))];
     // Folding, the pill goes the way the tabs' does under New trade, before the end of the glass gets to it.
     if (!on) el.querySelectorAll<HTMLElement>('[data-pill]').forEach((p) => moves.push(p.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.6 }], { ...o, duration: ms * 0.3, easing: 'ease-out' })));
-    play(moves, ms, () => { if (was.current) moves.forEach((m) => m.cancel()); else setHeld(false); });
+    // Cut off sideways only while it moves, and by overflow (a clip or a fade here would blind the pill's glass): at rest the accounts' panel hangs out of it.
+    el.style.overflowX = 'clip';
+    play(moves, ms, () => { if (was.current) { moves.forEach((m) => m.cancel()); el.style.overflowX = ''; } else setHeld(false); });
   }, [on]);
   if (!held) return null;
-  // Cut off sideways only, by overflow: a clip or a fade here would blind the pill's glass.
-  return <div ref={box} data-bar-group={name} inert={!on} aria-hidden={!on || undefined} className="shrink-0" style={{ overflowX: 'clip' }}><div className="flex w-max items-center pr-1.5">{children}</div></div>;
+  return <div ref={box} data-bar-group={name} inert={!on} aria-hidden={!on || undefined} className="shrink-0"><div className="flex w-max items-center pr-1.5">{children}</div></div>;
 }
 
 /**

@@ -5,13 +5,14 @@
  * The header strip, the clock, a scored row, the buttons, the closing dialog and the charts.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ShotSlots, type SlotFiles } from './ShotSlots';
 import { SessionTally } from './SessionTally';
 import { PathBanner } from '@/components/path/PathBanner';
 import { TRADE_SAVED } from '@/components/review/SavedNotice';
-import { press, spring } from '@/lib/motion';
+import { LensPill } from '@/components/glass/LensPill';
+import { press, spring, springSnappy } from '@/lib/motion';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { INSTRUMENTS, SESSIONS, SHOT_SLOTS, accountLabel, type Account } from '@/lib/domain';
 
@@ -63,6 +64,7 @@ export function SetupContext({ account, instrument, session, onAccount, onInstru
   /** Step 2: the account alone (a trade saved on the wrong account is put right there). */
   accountOnly?: boolean;
 }) {
+  const strip = useId();
   const group = (label: string, title: string, options: readonly string[], value: string, on: ((v: string) => void) | undefined, labelFor?: (v: string) => string, data?: string) => (
     <div data-groove role="radiogroup" aria-label={label} title={title} data-context={data}
       className="glass flex items-center gap-0.5 rounded-full p-0.5 text-[11.5px]">
@@ -71,9 +73,10 @@ export function SetupContext({ account, instrument, session, onAccount, onInstru
         return (
           <motion.button key={o} type="button" role="radio" aria-checked={on2} data-option={o} disabled={readOnly && !on2}
             onClick={() => !readOnly && on?.(o)} whileTap={readOnly ? undefined : press} transition={spring}
-            className="ui-chip whitespace-nowrap disabled:cursor-default"
-            style={on2 ? { background: 'rgb(var(--accent) / 0.14)', color: 'rgb(var(--accent))', boxShadow: 'inset 0 0 0 1px rgb(var(--accent) / 0.35)' } : { color: readOnly ? 'var(--text-faint)' : 'var(--text-dim)', opacity: readOnly ? 0.55 : 1 }}>
-            {labelFor ? labelFor(o) : o}
+            className="ui-chip relative whitespace-nowrap disabled:cursor-default"
+            style={on2 ? undefined : { color: readOnly ? 'var(--text-faint)' : 'var(--text-dim)', opacity: readOnly ? 0.55 : 1 }}>
+            {on2 && <LensPill id={`${strip}-${data}`} transition={springSnappy} />}
+            <span className="relative">{labelFor ? labelFor(o) : o}</span>
           </motion.button>
         );
       })}
