@@ -2240,13 +2240,13 @@ await check('Glass: Liquid by default — frosted cards that take the wallpaper 
   const tile = page.locator('[data-dash-tile="pf"]');
   const box = await tile.boundingBox();
   await page.mouse.move(2, 2);
-  const rimOff = await tile.evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
+  const rimOff = await tile.evaluate((e) => getComputedStyle(e, '::before').visibility);
   await page.mouse.move(box.x + 40, box.y + 30); await page.mouse.move(box.x + 80, box.y + 40);
   // Lit when it is drawn, however slow the machine: then at rest.
-  await page.waitForFunction((off) => getComputedStyle(document.querySelector('[data-dash-tile="pf"]'), '::before').backgroundColor !== off, rimOff, { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction((off) => getComputedStyle(document.querySelector('[data-dash-tile="pf"]'), '::before').visibility !== off, rimOff, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(800);
-  const hovered = await tile.evaluate((e) => ({ t: getComputedStyle(e).translate, rim: getComputedStyle(e, '::before').backgroundColor }));
-  expect(/^(none|0px)$/.test(hovered.t) && hovered.rim !== rimOff, `the rim lights, nothing jumps: ${rimOff} → ${JSON.stringify(hovered)}`);
+  const hovered = await tile.evaluate((e) => ({ t: getComputedStyle(e).translate, rim: getComputedStyle(e, '::before').visibility }));
+  expect(/^(none|0px)$/.test(hovered.t) && rimOff === 'hidden' && hovered.rim === 'visible', `the rim lights, nothing jumps: ${rimOff} → ${JSON.stringify(hovered)}`);
   expect(await page.evaluate(() => { const h = document.querySelector('[data-dash-hero]'), c = h.matches('.lg-card') ? h : h.querySelector('.lg-card'); return !!c?.querySelector(':scope > [data-card-glass] > canvas') && getComputedStyle(c).backdropFilter === 'none'; }), 'a card is soft frosted glass, drawn');
 
   await page.locator('[aria-label="Settings"]').first().click();
