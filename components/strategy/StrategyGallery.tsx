@@ -6,8 +6,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
-import { StrategyViews } from '@/components/shell/PageViews';
-import { InTitleBar, MergedHeader } from '@/components/shell/TitleSlot';
+import { StrategyHead, VIEW_ACTION } from '@/components/shell/PageViews';
 import { useConfirm } from '@/components/ui/Confirm';
 import { navigate } from '@/lib/nav';
 import { hexToRgb } from '@/lib/preferences';
@@ -47,13 +46,11 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
     if (!r?.ok || !made?.id) { setBusy(false); setError('Could not make the strategy. Try again.'); return; }
     navigate(`/strategy/${made.id}?edit=1`);
   };
-  const add = cards.length > 0 && <Button variant={choosing ? 'ghost' : 'primary'} onClick={() => setChoosing((v) => !v)} size="small" data-new-strategy>{choosing ? 'Cancel' : '+ New strategy'}</Button>;
-  const views = <StrategyViews on="strategies" />;
+  const add = cards.length > 0 && <Button variant={choosing ? 'ghost' : 'primary'} onClick={() => setChoosing((v) => !v)} size="small" className={VIEW_ACTION} data-new-strategy>{choosing ? 'Cancel' : '+ New strategy'}</Button>;
   const sub = 'What it is, how you trade it, and whether it works.';
   return (
     <div data-strategies={cards.length}>
-      <InTitleBar merged={<MergedHeader data="strategies" title="Strategies" sub={sub}>{views}{add}</MergedHeader>}
-        inline={<div className="mb-5 flex items-end justify-between gap-4"><div><h1 className="text-[22px] font-semibold tracking-tight">Strategies</h1><p className="mt-0.5 text-[12.5px]" style={faint}>{sub}</p></div><div className="flex items-center gap-2">{views}{add}</div></div>} />
+      <StrategyHead on="strategies" title="Strategies" sub={sub} action={add} />
 
       {error && <p role="alert" className="mb-3 text-[12px]" style={{ color: 'rgb(var(--grade-f))' }}>{error}</p>}
       {open && (

@@ -4924,6 +4924,125 @@ await check('Plan replay day: typing a date puts the calendar away, so one Escap
   expect(!errors.length, errors.join(' | '));
 });
 
+/** Opens the check-in, asked again until the page listens: it is drawn before it does. */
+const morningOpen = (page) => page.waitForFunction(() => {
+  if (document.querySelector('[data-checkin-half]')) return true;
+  if (performance.now() - (window.__asked ?? -2000) > 1500) { window.__asked = performance.now(); window.dispatchEvent(new CustomEvent('signature:checkin-open', { detail: 'morning' })); }
+  return false;
+}, null, { timeout: 30000 });
+
+await check('A red release after your session is said in the morning check-in, and the day is not called nothing major', async () => {
+  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid', checkInPopup: false });
+  await page.route('**/api/daily?*', async (r) => { const res = await r.fetch(), j = await res.json(); await r.fulfill({ response: res, json: j && j.review ? { ...j, review: { ...j.review, news: null, news_note: '' } } : j }); });
+  const news = (title) => ({ events: [], outside: [{ at: '2026-12-30T13:00', currency: 'USD', title, impact: 'High', all_day: false, forecast: null, previous: null, ny: 840, before: false }], answer: 'None', syncedAt: '2026-12-30T10:00', auto: true });
+  for (const [title, answer] of [['FOMC Meeting Minutes', 'Medium'], ['Federal Funds Rate', 'High impact']]) {
+    await page.unroute('**/api/news/session?*');
+    await page.route('**/api/news/session?*', (r) => r.fulfill({ json: news(title) }));
+    await page.goto(`${BASE}/dashboard`); await page.waitForSelector('[data-bar-eye]');
+    await morningOpen(page);
+    const line = page.locator('[data-news-outside]'); await line.waitFor({ timeout: 10000 });
+    expect((await line.innerText()).trim() === `After your session: USD ${title}, 2:00 pm New York (13:00 your time)`, `said on its own line: ${await line.innerText()}`);
+    const on = await page.locator('[role="radiogroup"][aria-label="News today"] [aria-checked="true"], [aria-label="News today"] [aria-pressed="true"]').allInnerTexts();
+    expect(on.join() === answer, `${title}: ${on.join() || 'nothing'} is chosen`);
+  }
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Morning to Plan and back is one window: the tabs and the top edge stay where they are, and the glass goes to the new size', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid', checkInPopup: false });
+  await page.goto(`${BASE}/dashboard`); await page.waitForSelector('[data-bar-eye]');
+  await morningOpen(page);
+  const rest = () => page.waitForFunction(() => !document.querySelector('[data-glass-drop]') && document.querySelectorAll('[data-checkin-half]').length === 1, null, { timeout: 15000 });
+  await page.waitForTimeout(300); await rest();
+  const look = () => page.evaluate(() => {
+    const tabs = [...document.querySelectorAll('[data-checkin-tab]')], w = tabs[0].closest('[role="dialog"]').getBoundingClientRect();
+    window.__tabs ??= tabs;
+    return { same: tabs.every((t, i) => t === window.__tabs[i]), tabs: tabs.map((t) => { const r = t.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join(); }).join(' '), top: Math.round(w.top), wide: Math.round(w.width), half: document.querySelector('[data-checkin-half]:not([aria-hidden])').dataset.checkinHalf };
+  });
+  const first = await look();
+  let was = first;
+  for (const t of ['chart', 'morning']) {
+    // Asked of the flight itself, as the browser was given it: the glass sets off from the size it had, and nothing in it is squeezed.
+    const flight = await page.evaluate(async (t) => {
+      const panel = document.querySelector('[data-checkin-tab]').closest('[role="dialog"]');
+      document.querySelector(`[data-checkin-tab="${t}"]`).click();
+      for (const end = performance.now() + 10000; performance.now() < end;) {
+        const a = panel.getAnimations().find((x) => x.id === 'lg-drop');
+        if (a) return { from: a.effect.getKeyframes()[0].transform, halves: document.querySelectorAll('[data-checkin-half]').length };
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return null;
+    }, t);
+    expect(flight && /scale\((0\.[5-9]|1\.[1-9])/.test(flight.from) && flight.halves === 2, `${t}: it goes from the size it had, one half giving way to the other: ${JSON.stringify(flight)}`);
+    await rest();
+    const now = await look();
+    expect(now.same && now.tabs === first.tabs && now.top === first.top && now.half === t && Math.abs(now.wide - was.wide) > 200, `${t}: ${JSON.stringify({ first, now })}`);
+    was = now;
+  }
+  // There and back at once: the half it comes back to is there, not left faded out.
+  await page.evaluate(async () => {
+    const tab = (t) => document.querySelector(`[data-checkin-tab="${t}"]`).click();
+    tab('chart');
+    for (const end = performance.now() + 10000; performance.now() < end && !document.querySelector('[data-checkin-half="chart"]');) await new Promise((r) => setTimeout(r, 5));
+    tab('morning');
+  });
+  const whole = () => page.waitForFunction(() => { const h = document.querySelectorAll('[data-checkin-half]'); return h.length === 1 && h[0].dataset.checkinHalf === 'morning' && getComputedStyle(h[0]).opacity === '1' && !h[0].getAnimations().length; }, null, { timeout: 10000 }).then(() => true, () => false);
+  expect(await whole(), 'there and back at once: the morning is whole again');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('The title bar switches take another screen’s shape at once: clear glass, all that is new together, the eye sliding a short way', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/study`); await page.waitForSelector('[data-tab-capsule] .lg'); await page.waitForTimeout(900);
+  const go = (to) => page.evaluate(async (to) => {
+    const strip = document.querySelector('[data-bar-switches]'), was = strip.offsetWidth;
+    document.querySelector(`[data-tab-capsule] a[href="${to}"]`).click();
+    for (const end = performance.now() + 10000; performance.now() < end && strip.offsetWidth === was;) await new Promise((r) => requestAnimationFrame(r));
+    const first = strip.offsetWidth, glass = strip.querySelector(':scope > [data-strip-glass]');
+    const moving = strip.getAnimations({ subtree: true }).filter((a) => !a.transitionProperty && a.effect.getTiming().iterations === 1).map((a) => a.effect.getTiming());
+    const out = { first, frost: 'lgSizing' in glass.dataset, together: moving.length > 1 && moving.every((t) => t.delay === 0 && t.duration <= 260), eye: strip.querySelector('[data-bar-eye]').getAnimations().length };
+    await new Promise((r) => setTimeout(r, 900));
+    return { ...out, last: strip.offsetWidth, was };
+  }, to);
+  const home = await go('/dashboard');
+  expect(home.first === home.last && home.last > home.was + 150 && !home.frost && home.together, `Study to Home: ${JSON.stringify(home)}`);
+  await go('/analytics');
+  const back = await go('/dashboard');
+  expect(back.first === back.last && !back.frost && back.eye === 1, `Analytics to Home: ${JSON.stringify(back)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('Strategies to Playbook: the switch stays in its place, its pill slides, the same tab stays lit, and + New setup is where + New strategy was', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/strategy`); await page.waitForSelector('[data-page-views] [data-pill]'); await page.waitForTimeout(900);
+  const look = () => page.evaluate(() => {
+    const at = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join(); }, v = document.querySelector('[data-page-views]');
+    return { switch: at(v), title: at(document.querySelector('h1')).split(',').slice(0, 2).join(), tab: document.querySelector('[data-tab-capsule] [aria-current="page"]')?.getAttribute('href'), lit: v.querySelector('[aria-current="page"]').textContent, inside: v.querySelector('[aria-current="page"] [data-pill]') != null };
+  });
+  const first = await look();
+  for (const [to, path] of [['Playbook', '/playbook'], ['Strategies', '/strategy']]) {
+    const slid = await page.evaluate(async (to) => {
+      [...document.querySelectorAll('[data-page-views] a')].find((a) => a.textContent === to).click();
+      for (const end = performance.now() + 5000; performance.now() < end;) {
+        if (document.querySelector('[data-page-views] [data-pill]')?.getAnimations().some((a) => a.id === 'pill')) return true;
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return false;
+    }, to);
+    expect(slid, `${to}: the pill slides`);
+    await page.waitForURL((u) => u.pathname === path, { timeout: 8000 }); await page.waitForTimeout(900);
+    const now = await look();
+    expect(now.switch === first.switch && now.title === first.title && now.tab === '/strategy' && now.lit === to && now.inside, `${to}: ${JSON.stringify({ first, now })}`);
+  }
+  await page.goto(`${BASE}/playbook`); await page.click('[data-new-setup]');
+  await page.locator('input[placeholder^="London sweep"]').waitFor({ timeout: 5000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 // A renamed check would quietly leave a part empty.
 if (at !== PART_STARTS.length + 1) { failures.push('parts'); console.log('FAIL A check named in PART_STARTS is gone or renamed: update e2e/run.mjs'); }
 await browser.close();

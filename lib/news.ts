@@ -211,6 +211,19 @@ export function sessionNews<T extends Pick<NewsEvent, 'at' | 'currency' | 'impac
   }).sort((a, b) => a.at.localeCompare(b.at));
 }
 
+/**
+ * The red releases of the day outside the session window: the Fed's decision and its minutes come out at 2:00 pm New York, after a
+ * morning session, and a day with one was called a day with nothing. In the counted currencies, in order.
+ */
+export function redOutside<T extends Pick<NewsEvent, 'at' | 'currency' | 'impact' | 'all_day'>>(events: readonly T[], day: string, currencies: readonly string[],
+  window: SessionWindow, nyMinutes: (date: string) => number | null): T[] {
+  const inside = new Set(sessionNews(events, day, currencies, window, nyMinutes));
+  return sessionNews(events, day, currencies, { from: '00:00', to: '23:59' }, nyMinutes).filter((e) => e.impact === 'High' && !inside.has(e));
+}
+
+/** "2:00 pm" from minutes past midnight. */
+export const clock12 = (min: number) => `${((Math.floor(min / 60) + 11) % 12) + 1}:${pad(min % 60)} ${min < 720 ? 'am' : 'pm'}`;
+
 /** The chart prep's "News" answer from the day's session releases. */
 export function newsAnswer(events: ReadonlyArray<Pick<NewsEvent, 'at'>>, nyMinutes: (date: string) => number | null): 'None today' | 'Before the open' | 'Inside the killzone' {
   if (!events.length) return 'None today';

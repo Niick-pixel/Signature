@@ -171,6 +171,8 @@ export class KitSurface {
       if (el.dataset.glassDrop != null && (pictureWaiting(el) || !(pictured(el) || this.ready()))) this.buildOnLanding(); else this.build();
     } else if (pictured(el)) fitPicture(el, radius);
     else if (this.piece && radius !== this.given) { this.given = radius; this.piece.set({ radius }); }
+    // A strip is another screen's in one frame (BarSwitches): bent for its new size in that frame, not a moment after (the kit waits 60 ms).
+    else if (this.piece && el.matches('[data-strip-glass]:not([data-lg-sizing])')) { this.piece.set({}); if (el.offsetWidth * el.offsetHeight >= WIDE) remember(this.size(), BARS, KEEP_BARS); }
   }
   private given = -1;
 

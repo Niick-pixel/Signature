@@ -114,3 +114,33 @@ test('forecast and previous: read from the feed, kept, updated on a re-sync, nev
   assert.ok(D.restoreNews(dump) >= 1);
   assert.deepEqual([stored().forecast, stored().previous], ['165K', '142K']);
 });
+
+test('red outside the session: the Fed minutes at 2:00 pm New York are said, orange ones there are not, and the session keeps its own list', async () => {
+  const N = await import('../lib/news');
+  const { nyMinutes } = await import('../lib/planMatch');
+  const ev = (title: string, time: string, impact: string, country = 'USD') => ({ title, country, date: `2026-12-30T${time}:00-05:00`, impact });
+  const { events } = N.parseFfFeed(JSON.stringify([
+    ev('Chicago PMI', '09:45', 'Low'), ev('Pending Home Sales m/m', '10:00', 'High'), ev('FOMC Meeting Minutes', '14:00', 'High'),
+    ev('Beige Book', '14:00', 'Medium'), ev('German CPI', '14:00', 'High', 'EUR'), ev('Early Release', '07:00', 'High'),
+  ]), -6);
+  const w = { from: '08:30', to: '12:00' };
+  assert.deepEqual(N.sessionNews(events, '2026-12-30', ['USD'], w, nyMinutes).map((e) => e.title), ['Pending Home Sales m/m']);
+  assert.deepEqual(N.redOutside(events, '2026-12-30', ['USD'], w, nyMinutes).map((e) => e.title), ['Early Release', 'FOMC Meeting Minutes']);
+  assert.deepEqual([N.clock12(840), N.clock12(0), N.clock12(750), N.clock12(570)], ['2:00 pm', '12:00 am', '12:30 pm', '9:30 am']);
+
+  // Through the check-in's own route and the reminders.
+  D.addNews(events, 'forexfactory');
+  const { GET } = await import('../app/api/news/session/route');
+  D.saveNewsSettings({ ffAuto: false });
+  const j = await (await GET(new Request('http://x/api/news/session?day=2026-12-30'))).json();
+  assert.deepEqual(j.outside.map((e: { title: string; ny: number; before: boolean }) => [e.title, e.ny, e.before]), [['Early Release', 420, true], ['FOMC Meeting Minutes', 840, false]]);
+  assert.equal(j.answer, 'Inside the killzone', 'the session answer is the session\'s alone');
+});
+
+test('a release ForexFactory recolours is recoloured here; one written by hand keeps its own', async () => {
+  const e = (impact: 'High' | 'Medium', title = 'Fed Chair Speaks') => ({ at: '2026-12-29T09:00', all_day: false, currency: 'USD', title, impact });
+  const of = (title: string) => D.listNews('2026-12-29', '2026-12-29').find((x) => x.title === title)!.impact;
+  D.addNews([e('Medium')], 'forexfactory'); D.addNews([e('Medium', 'Mine')], 'manual');
+  assert.deepEqual(D.addNews([e('High'), e('High', 'Mine')], 'forexfactory'), { added: 0, already: 2 });
+  assert.equal(of('Fed Chair Speaks'), 'High'); assert.equal(of('Mine'), 'Medium');
+});

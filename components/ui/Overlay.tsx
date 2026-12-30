@@ -51,6 +51,7 @@ export function Overlay({
   lift = 14,
   scrim = { opacity: 0.5 },
   surface,
+  top,
 }: {
   open: boolean;
   onClose: () => void;
@@ -63,6 +64,8 @@ export function Overlay({
   scrim?: { opacity: number };
   /** A background for the panel with Classic or Solid glass. With Liquid glass every window is the same glass. */
   surface?: string;
+  /** Where its top edge stays, for a window that changes size while it is open: centred, every change moves all of it. */
+  top?: string;
 }) {
   // <body> only exists once we are in the browser; render nothing on the server.
   const [ready, setReady] = useState(false);
@@ -122,7 +125,7 @@ export function Overlay({
 
           {/* The wrapper centres; the panel animates. Clicks fall through the
               wrapper's empty space to the scrim, so outside-click still closes. */}
-          <div className="pointer-events-none fixed inset-0 z-[71] flex items-center justify-center p-4">
+          <div className={`pointer-events-none fixed inset-0 z-[71] flex justify-center p-4 ${top ? 'items-start' : 'items-center'}`} style={top ? { paddingTop: top } : undefined}>
             <motion.div
               ref={attachGlass}
               role="dialog"

@@ -40,6 +40,11 @@ export const HEADING = 'signature:heading';
 /** The New trade window has set off back to its button. */
 export const CAPTURE_LEAVING = 'signature:capture-leaving';
 
+/** Screens that are views of one another (components/shell/PageViews): their switch stays as it is and only the page under it changes. */
+const VIEWS = [['/strategy', '/playbook'], ['/review/week', '/review', '/consistency']];
+const sameViews = (a: string, b: string) => VIEWS.some((v) => v.includes(a) && v.includes(b));
+const SWITCH = '[data-page-views]';
+
 type Push = (href: string) => void;
 type Kind = 'page' | 'open' | 'close';
 
@@ -49,6 +54,8 @@ let arrive: (() => void) | null = null;
 let entering: string | null = null;
 /** Which way it is going in the tab bar: 1 right, -1 left, 0 elsewhere. */
 let enterDir = 0;
+/** From one view of a screen to another. */
+let between = false;
 /** The old screen's way out, cancelled once the new one is in. */
 let leaving: { cancel(): void } | null = null;
 
@@ -58,6 +65,7 @@ const tabIndex = (path: string) => {
   if (path === '/') return 1;
   // The trades behind a number on your board (/stats/trades) belong to Analytics.
   if (path.startsWith('/stats')) return TAB_ORDER.indexOf('/analytics');
+  if (path === '/playbook') return TAB_ORDER.indexOf('/strategy');
   return TAB_ORDER.findIndex((t) => t !== '/' && (path === t || path.startsWith(`${t}/`)));
 };
 function direction(from: string, to: string): number {
@@ -81,13 +89,15 @@ function contentOf(path: string): HTMLElement | null {
 const GLASS = '[data-strip], [data-liquid], .lg, .bar-ctl';
 // A strip is a holder: its glass lies beside its buttons, so it is gone into like any other.
 const WHOLE = '.lg, .bar-ctl, .lg-card, [data-track], [data-liquid]:not([data-strip])';
-export function fadeParts(el: HTMLElement): HTMLElement[] {
+export function fadeParts(el: HTMLElement, keep?: string): HTMLElement[] {
   const go = (n: HTMLElement, depth: number): HTMLElement[] => {
+    if (keep && n.matches(keep)) return [];
+    if (keep && n.querySelector(keep)) return (Array.from(n.children) as HTMLElement[]).flatMap((c) => go(c, depth));
     if (depth > 6 || n.matches(WHOLE) || !Array.from(n.querySelectorAll(GLASS)).some((g) => !g.parentElement?.closest('.lg-card, [data-track]'))) return [n];
     return (Array.from(n.children) as HTMLElement[]).filter((c) => typeof c.animate === 'function').flatMap((c) => go(c, depth + 1));
   };
   const parts = go(el, 0);
-  return parts.length > 80 ? [el] : parts;
+  return parts.length > 80 && !keep ? [el] : parts;
 }
 
 /**
@@ -100,7 +110,7 @@ function exit(from: string, dir: number) {
   if (!el) return;
   leaving?.cancel();
   const o = { duration: 150, easing: EASE_IN, fill: 'forwards' as const };
-  const out = [el.animate([{ transform: 'none' }, { transform: dir ? `translateX(${-dir * 18}px)` : 'translateY(-4px)' }], o), ...fadeParts(el).map((p) => p.animate([{ opacity: 1 }, { opacity: 0 }], o))];
+  const out = [...(between ? [] : [el.animate([{ transform: 'none' }, { transform: dir ? `translateX(${-dir * 18}px)` : 'translateY(-4px)' }], o)]), ...fadeParts(el, between ? SWITCH : undefined).map((p) => p.animate([{ opacity: 1 }, { opacity: 0 }], o))];
   leaving = { cancel: () => { for (const x of out) x.cancel(); } };
   // If the move never lands (an error, a cancelled navigation), give the screen back.
   const mine = leaving;
@@ -237,7 +247,7 @@ export function navigate(href: string): void {
   if (kind === 'page') {
     const dir = direction(from, to);
     window.dispatchEvent(new CustomEvent(HEADING, { detail: to }));
-    entering = to; enterDir = dir;
+    entering = to; enterDir = dir; between = sameViews(from, to);
     restCardGlass(SWITCH_MS);
     exit(from, dir);
     /*
@@ -292,6 +302,7 @@ function enter(to: string, dir = 0) {
   // layer of every card and chart costs a redraw per frame. Opacity alone stays on the compositor.
   if (board) { content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: EASE_OUT }); return; }
   const o = { duration: 380, easing: EASE_BOUNCE };
+  if (between) { for (const p of fadeParts(content, SWITCH)) p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: EASE_OUT }); return; }
   content.animate([{ transform: dir ? `translateX(${dir * 26}px)` : 'translateY(10px)' }, { transform: 'none' }], o);
   for (const p of fadeParts(content)) p.animate([{ opacity: 0 }, { opacity: 1 }], o);
 }

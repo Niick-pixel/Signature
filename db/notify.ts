@@ -15,7 +15,7 @@ import { isReal } from '../lib/domain';
 import { prepProgress } from '../lib/prep';
 import { stopAfterFor } from '../lib/rules';
 import { DEFAULT_RULE_CONFIG } from '../lib/ruleBook';
-import { sessionNews } from '../lib/news';
+import { redOutside, sessionNews } from '../lib/news';
 import { nyMinutes } from '../lib/planMatch';
 import { mondayOf } from '../lib/study';
 import { consistencyWeek, getBreaks } from './consistency';
@@ -71,7 +71,8 @@ export function reminderSnapshot(now: Date = new Date()): ReminderSnapshot {
     // Journaled today: a page, or the day review written (the same as the Journal ring).
     journalPageToday: hasJournalPageOn(day) || (() => { const r = getDailyReview(day); return Boolean(r?.what_happened?.trim() || r?.notes?.trim()); })(),
     weeklyReviewDone: Boolean(getWeeklyReview(mondayOf(clock.nyDay))),
-    news: sessionNews(listNews(day, day), day, news.currencies, news.window, nyMinutes)
+    // The session's, and the day's red ones outside it: the Fed speaks at 2:00 pm New York, after most sessions here.
+    news: [...sessionNews(listNews(day, day), day, news.currencies, news.window, nyMinutes), ...redOutside(listNews(day, day), day, news.currencies, news.window, nyMinutes)]
       .map((e) => ({ id: String(e.id), at: e.at, title: e.title, currency: e.currency, impact: e.impact, forecast: e.forecast ?? null, previous: e.previous ?? null })),
     prop: prop.map(({ account: a, standing: s }) => ({
       id: a.id, label: a.label || `${a.firm} ${a.plan}`, dailyLeft: s.today.dailyLeft, dailyLimit: a.daily_loss,

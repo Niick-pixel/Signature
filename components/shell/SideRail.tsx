@@ -68,7 +68,7 @@ export function SideRail() {
       </motion.div>
       <nav className="mt-3 flex flex-col gap-1 overflow-hidden px-2" aria-label="Tabs" data-rail-tabs>
         {tabs.map((t) => {
-          const active = pathname === t.href || (t.href === '/prop' && pathname.startsWith('/prop/')) || (t.href === '/strategy' && pathname.startsWith('/strategy/')) || (t.href === '/analytics' && pathname.startsWith('/stats/'));
+          const active = pathname === t.href || (t.href === '/prop' && pathname.startsWith('/prop/')) || (t.href === '/strategy' && (pathname === '/playbook' || pathname.startsWith('/strategy/'))) || (t.href === '/analytics' && pathname.startsWith('/stats/'));
           return (
             <motion.div key={t.href} whileTap={press} transition={spring}>
               <Link href={t.href} prefetch={false} onMouseEnter={() => router.prefetch(t.href)} onFocus={() => router.prefetch(t.href)}

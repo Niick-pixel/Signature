@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { ExplanationField } from '@/components/capture/ExplanationField';
 import { useConfirm } from '@/components/ui/Confirm';
+import { StrategyHead, VIEW_ACTION } from '@/components/shell/PageViews';
 
 interface Entry { book: Playbook; stats: Aggregate }
 
@@ -48,8 +49,31 @@ export function PlaybookList({ entries }: { entries: Entry[] }) {
   const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
   const r = (v: number) => `${signed(v, 1)}R`;
 
-  return (
+  return (<>
+    <StrategyHead on="playbook" title="Playbook" sub="Name the setups you trade, then see which of them pay. Under twenty trades is a hypothesis, not an edge."
+      action={<Button size="small" variant={adding ? 'ghost' : 'primary'} className={VIEW_ACTION} onClick={() => setAdding((v) => !v)} data-new-setup>{adding ? 'Cancel' : '+ New setup'}</Button>} />
     <div className="space-y-3">
+      <AnimatePresence initial={false}>
+        {adding && (
+          <motion.div key="form"
+            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: exitQuick }}
+            transition={spring} className="glass lg-card space-y-5 rounded-[calc(18px*var(--rk))] p-5"
+          >
+            <Field label="Name"><Input autoFocus placeholder="London sweep into NY AM iFVG"
+              value={name} onChange={(e) => setName(e.target.value)} /></Field>
+            <Field label="Criteria" hint="What has to be true. Write it so a stranger could apply it.">
+              <ExplanationField value={criteria} onChange={setCriteria} required={false} minRows={3}
+                placeholder="Asia low swept before 03:00, displacement up through the gap, target the previous day high…" />
+            </Field>
+            <div className="flex gap-2">
+              <Button variant="primary" onClick={create} disabled={busy || !name.trim()}>
+                {busy ? 'Saving…' : 'Add'}
+              </Button>
+              <Button onClick={() => setAdding(false)}>Cancel</Button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {entries.map(({ book, stats }) => (
         <motion.div
           key={book.id}
@@ -100,25 +124,7 @@ export function PlaybookList({ entries }: { entries: Entry[] }) {
       ))}
 
       <AnimatePresence>
-        {adding ? (
-          <motion.div key="form"
-            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: exitQuick }}
-            transition={spring} className="glass lg-card space-y-5 rounded-[calc(18px*var(--rk))] p-5"
-          >
-            <Field label="Name"><Input autoFocus placeholder="London sweep into NY AM iFVG"
-              value={name} onChange={(e) => setName(e.target.value)} /></Field>
-            <Field label="Criteria" hint="What has to be true. Write it so a stranger could apply it.">
-              <ExplanationField value={criteria} onChange={setCriteria} required={false} minRows={3}
-                placeholder="Asia low swept before 03:00, displacement up through the gap, target the previous day high…" />
-            </Field>
-            <div className="flex gap-2">
-              <Button variant="primary" onClick={create} disabled={busy || !name.trim()}>
-                {busy ? 'Saving…' : 'Add'}
-              </Button>
-              <Button onClick={() => setAdding(false)}>Cancel</Button>
-            </div>
-          </motion.div>
-        ) : entries.length === 0 ? (
+        {!adding && entries.length === 0 && (
           // The empty page used to be a lone button in a sea of cream. It now
           // says what a playbook is for and offers the one thing to do.
           <motion.div key="empty" data-playbook-empty
@@ -137,10 +143,8 @@ export function PlaybookList({ entries }: { entries: Entry[] }) {
             </p>
             <div className="mt-5"><Button variant="primary" onClick={() => setAdding(true)}>+ Name your first setup</Button></div>
           </motion.div>
-        ) : (
-          <Button key="add" onClick={() => setAdding(true)}>+ Name a setup</Button>
         )}
       </AnimatePresence>
     </div>
-  );
+  </>);
 }

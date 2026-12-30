@@ -2,15 +2,16 @@
 import { MARKET_CHANGED, type MarketState } from '@/components/market/marketEvents';
 import { biggerPicture } from '@/lib/marketRead';
 import { askPicture } from '@/lib/glass/windowPicture';
+import { dropReshape } from '@/lib/glass/dropPlayer';
 import { BarGlyph } from '@/components/ui/BarButton';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PathSummary } from '@/lib/pathSummary';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Collapse } from '@/components/ui/Collapse';
 import { LensPill } from '@/components/glass/LensPill';
-import { press, spring, springSnappy, springSoft, exitQuick } from '@/lib/motion';
+import { press, spring, springSnappy, exitQuick } from '@/lib/motion';
 import { localDay } from '@/lib/day';
 import { BIAS_DIRECTIONS, NEWS_LEVELS, type BiasDirection, type NewsLevel } from '@/lib/domain';
 import type { DailyReview } from '@/lib/types';
@@ -21,9 +22,9 @@ import { Choice } from '@/components/ui/Choice';
 import { Scale } from '@/components/ui/Scale';
 import { usePreferences } from './PreferencesProvider';
 import { usePrepProgress } from '@/components/prep/ChartPrep';
-import { SessionPlanTab } from '@/components/prep/SessionPlanTab';
+import { SessionPlanTab, readPlan } from '@/components/prep/SessionPlanTab';
 import { DayPlanWindow, openDayPlan } from '@/components/prep/DayPlanWindow';
-import { figuresLine, isRedFolder } from '@/lib/news';
+import { clock12, figuresLine, isRedFolder } from '@/lib/news';
 import type { Readiness } from '@/lib/readiness';
 import { ReadinessPicker } from './ReadinessShape';
 import { INTENTIONS, hasIntention, toggleIntention } from '@/lib/intentions';
@@ -66,6 +67,9 @@ const NEWS_ACCENT: Record<NewsLevel, string> = {
 };
 const NEWS_LABEL: Record<NewsLevel, string> = { None: 'Nothing major', Medium: 'Medium', High: 'High impact' };
 
+/** Where the window's top edge lies: as high as the plan's does when it is centred, about 53rem tall. */
+const TOP = 'var(--checkin-top)';
+
 /** The plan in one line, for the chip and the confirmation. */
 export function planLine(r: Pick<DailyReview, 'bias_direction' | 'trades_planned' | 'news' | 'news_note'>): string {
   const parts: string[] = [];
@@ -90,6 +94,36 @@ export function MorningCheckIn() {
   const [day, setDay] = useState<string | null>(null);
   const [existing, setExisting] = useState<DailyReview | null>(null);
   const [tab, setTab] = useState<CheckInTab>('morning');
+  // Which half is in the window, and the one going, held where it was while it fades. The tab is lit as it is pressed; its half follows once it is read.
+  const [shown, setShown] = useState<CheckInTab>('morning');
+  const [going, setGoing] = useState<{ tab: CheckInTab; style: React.CSSProperties } | null>(null);
+  const halves = useRef<Partial<Record<CheckInTab, HTMLDivElement | null>>>({}), from = useRef<DOMRect | null>(null), asked = useRef<CheckInTab>('morning');
+  const start = (t: CheckInTab) => { asked.current = t; from.current = null; setTab(t); setShown(t); setGoing(null); };
+  const turn = async (t: CheckInTab) => {
+    if (t === asked.current) return;
+    asked.current = t; setTab(t);
+    if (t === 'chart' && day) await readPlan(day);
+    const half = halves.current[t === 'chart' ? 'morning' : 'chart'];
+    if (asked.current !== t || !half) return;
+    from.current = half.closest('[role="dialog"]')?.getBoundingClientRect() ?? null;
+    setGoing({ tab: t === 'chart' ? 'morning' : 'chart', style: { position: 'absolute', top: half.offsetTop, left: `calc(50% - ${half.offsetWidth / 2}px)`, width: half.offsetWidth, height: half.offsetHeight, pointerEvents: 'none' } });
+    setShown(t);
+  };
+  useLayoutEffect(() => {
+    const was = from.current, half = halves.current[shown], left = halves.current[shown === 'chart' ? 'morning' : 'chart'];
+    from.current = null;
+    if (!was || !half) return;
+    const panel = half.closest<HTMLElement>('[role="dialog"]');
+    const still = document.documentElement.dataset.reduceMotion === 'true';
+    // Turned back while it was still going: it comes back from as faded as it was.
+    const mid = half.getAnimations().filter((a) => a.id === 'half'), at = mid.length ? getComputedStyle(half).opacity : 0;
+    for (const a of mid) a.cancel();
+    if (panel && !still) dropReshape(panel, was);
+    half.animate([{ opacity: at }, { opacity: 1 }], { duration: still ? 0 : 200, delay: still || mid.length ? 0 : 80, easing: 'ease-out', fill: 'backwards', id: 'half' });
+    left?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: still ? 0 : 110, easing: 'ease-out', fill: 'forwards', id: 'half' });
+    const id = window.setTimeout(() => setGoing(null), still ? 0 : 110);
+    return () => window.clearTimeout(id);
+  }, [shown]);
   const prep = usePrepProgress();
 
   const [extras, setExtras] = useState<Extras>({ path: null, news: null, bigger: null });
@@ -120,7 +154,9 @@ export function MorningCheckIn() {
       setExtras({ path: res?.path ?? null, news: res?.news ?? null, bigger: res?.bigger ?? null });
       // Asked for by name, or wherever there is still something to do.
       const asked = (e as CustomEvent<CheckInTab | undefined>).detail;
-      setTab(asked ?? (res?.review?.checked_in_at ? 'chart' : 'morning'));
+      const t = asked ?? (res?.review?.checked_in_at ? 'chart' : 'morning');
+      if (t === 'chart') await readPlan(d);
+      start(t);
       setOpen(true);
     };
     window.addEventListener(OPEN, onOpen);
@@ -147,7 +183,7 @@ export function MorningCheckIn() {
       setDay(d);
       setExisting(res.review);
       setExtras({ path: res.path, news: res.news, bigger: res.bigger });
-      setTab('morning');
+      start('morning');
       setOpen(true);
     }, 900);
     return () => { cancelled = true; window.clearTimeout(t); };
@@ -157,74 +193,75 @@ export function MorningCheckIn() {
     if (day) writeAsked(day);
     setOpen(false);
   }, [day]);
-  // The old chart prep's closing summary shrank the window; the plan builder opens today's plan instead.
-  const small = false;
-
   return (<>
     {/* Today's plan, tappable: what the title bar chip opens once the morning is answered. */}
     <DayPlanWindow onEdit={(t) => openCheckIn(t)} />
-    {/* The chart prep is one fixed window, as the backtest plan builder: the same size on every page, never scrolled. */}
-    <Overlay open={open} onClose={close} className={`${tab === 'chart' && small ? 'flex w-[min(34rem,calc(100vw-2rem))] flex-col overflow-hidden px-6 pb-5 pt-5' : tab === 'chart' ? 'flex max-h-[calc(100dvh-2rem)] w-[min(86rem,calc(100vw-2rem))] flex-col overflow-hidden pt-3' : 'max-h-[calc(100dvh-2rem)] w-[min(66rem,calc(100vw-2rem))] overflow-y-auto px-7 py-6'} max-w-full rounded-[calc(24px*var(--rk))]`}
+    {/* The chart prep is one fixed window, as the backtest plan builder: the same size on every page, never scrolled. Its top edge is the
+        morning's too, where the plan's lies when centred, so from one to the other the window only grows to its sides and down. */}
+    <Overlay open={open} onClose={close} top={TOP} className={`flex max-h-[calc(100dvh-1rem-var(--checkin-top))] flex-col overflow-hidden rounded-[calc(24px*var(--rk))] pt-4 ${shown === 'chart' ? 'w-[min(86rem,calc(100vw-2rem))]' : 'w-[min(66rem,calc(100vw-2rem))]'}`}
       // Something to work through, not glance at: solid enough that the board behind stays behind.
       surface="color-mix(in srgb, var(--bg-raised) 94%, transparent)">
       {/* The two halves of the morning, in one window. */}
-      {/* No width transition between the two (544 → 1376px): it laid the whole plan builder out again on every
-          frame, and every lens in it resized with it — the switch stalled. The old half fades, the window takes
-          its new width in one step, and the new half fades in. */}
-      {!small && <div role="tablist" aria-label="Check-in" data-track className={`${tab === 'chart' ? 'mx-auto mb-1 w-full max-w-[34rem]' : 'mx-auto mb-4 w-full max-w-[34rem]'} flex shrink-0 gap-1 rounded-full p-1`} style={{ background: 'var(--glass-fill-strong)' }}>
+      {/* The width is never animated: it laid the whole plan builder out again on every frame, and every lens in it. The window has its
+          new size in one step, and the glass goes there from where it was (lib/glass/dropPlayer, dropReshape). */}
+      <div role="tablist" aria-label="Check-in" data-track className="mx-auto mb-3 flex w-[calc(100%-2rem)] max-w-[34rem] shrink-0 gap-1 rounded-full p-1" style={{ background: 'var(--glass-fill-strong)' }}>
         {(['morning', 'chart'] as const).map((t) => {
           const on = tab === t;
           const label = t === 'morning'
             ? `Morning${existing?.checked_in_at ? ' ✓' : ''}`
             : `Plan${prep?.planned ? ' ✓' : ''}`;
           return (
-            <button key={t} type="button" role="tab" aria-selected={on} data-checkin-tab={t} onClick={() => setTab(t)}
+            <button key={t} type="button" role="tab" aria-selected={on} data-checkin-tab={t} onClick={() => void turn(t)}
               className="relative flex-1 rounded-full px-3 py-1.5 text-[12px] font-medium" style={{ zIndex: on ? 1 : undefined }}>
               {on && <LensPill id="checkin-tab" transition={springSnappy} />}
               <span className="relative" style={{ color: on ? 'var(--text)' : 'var(--text-dim)' }}>{label}</span>
             </button>
           );
         })}
-      </div>}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={tab} className={tab === 'chart' ? 'flex min-h-0 flex-1 flex-col' : undefined} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={springSoft}>
-          {day && tab === 'morning' && (
+      </div>
+      {(['morning', 'chart'] as const).map((t) => (shown === t || going?.tab === t) && (
+        // Its own scroll, so the tabs above stay. The plan scrolls inside itself, above its foot.
+        <div key={t} ref={(el) => { halves.current[t] = el; }} data-checkin-half={t} aria-hidden={shown !== t || undefined} inert={shown !== t}
+          className={t === 'chart' ? 'flex min-h-0 flex-1 flex-col' : 'min-h-0 flex-1 overflow-y-auto px-7 pb-6 pt-1'} {...(t === 'morning' && { 'data-window-scroll': '' })} style={shown === t ? undefined : going?.style}>
+          {day && t === 'morning' && (
             // Keyed on the day only: saving hands the new review back up, and a
             // key that changed with it would remount the form and lose the
             // "done — now the chart" screen the save just showed.
             <CheckInForm key={day} day={day} existing={existing} path={extras.path} newsRead={extras.news} bigger={prefs.biggerPicture ? extras.bigger : null} onDone={close}
-              onSaved={setExisting} onChart={() => setTab('chart')} />
+              onSaved={setExisting} onChart={() => void turn('chart')} />
           )}
           {/* The plan: the backtest's plan builder, for the live session (components/prep/SessionPlanTab). */}
-          {day && tab === 'chart' && <SessionPlanTab day={day} onClose={close} />}
-        </motion.div>
-      </AnimatePresence>
+          {day && t === 'chart' && <SessionPlanTab day={day} onClose={close} />}
+        </div>
+      ))}
     </Overlay>
   </>);
 }
 
 /** Today's news as the check-in reads it: a level, the note, and where it came from. */
-interface NewsRead { level: NewsLevel | null; note: string; from: string | null }
+interface NewsRead { level: NewsLevel | null; note: string; from: string | null; /** The day's red releases outside your session, one line each. */ outside: string[] }
 interface Extras { path: PathSummary | null; news: NewsRead | null; bigger: string | null }
 interface Bundle { review: DailyReview | null; tradesToday: number; path: PathSummary | null; news: NewsRead | null; bigger: string | null; at: number }
 
-type NewsJson = { events?: Array<{ impact: string; title: string; at: string; currency: string; forecast?: string | null; previous?: string | null }>; syncedAt?: string | null; auto?: boolean; error?: string } | null;
+interface Release { impact: string; title: string; at: string; currency: string; forecast?: string | null; previous?: string | null }
+type NewsJson = { events?: Release[]; outside?: Array<Release & { ny: number; before: boolean }>; syncedAt?: string | null; auto?: boolean; error?: string } | null;
 /*
   News from the calendar, as chart prep does: the red and orange releases in your session (ForexFactory) set
-  the answer and the note — still yours to change.
+  the answer and the note — still yours to change. A red one before or after it is said on its own line, and the
+  day is then never answered "Nothing major".
 */
 function newsOf(j: NewsJson): NewsRead | null {
   if (!j) return null;
   // The pull failed and nothing is stored for today: say so rather than guess.
-  if (!j.events?.length && (j.error || !j.syncedAt)) return j.auto ? { level: null, note: '', from: 'Couldn’t reach ForexFactory just now — pick it by hand.' } : null;
-  const ev = j.events ?? [];
+  const ev = j.events ?? [], out = j.outside ?? [];
+  if (!ev.length && !out.length && (j.error || !j.syncedAt)) return j.auto ? { level: null, note: '', from: 'Couldn’t reach ForexFactory just now — pick it by hand.', outside: [] } : null;
   // "High" only for an FOMC meeting — the one no-trade day (lib/news FOMC_MEETING); CPI, PPI and the rest are "Medium".
-  const level: NewsLevel = ev.some((e) => isRedFolder(e as never)) ? 'High' : ev.length ? 'Medium' : 'None';
+  const level: NewsLevel = [...ev, ...out].some((e) => isRedFolder(e as never)) ? 'High' : ev.length || out.length ? 'Medium' : 'None';
   return {
     level,
-    note: ev.map((e) => `${e.currency} ${e.title} ${e.at.slice(11, 16)}${figuresLine(e, true) ? ` (${figuresLine(e, true)})` : ''}`).join(', '),
+    note: [...ev, ...out].sort((a, b) => a.at.localeCompare(b.at)).map((e) => `${e.currency} ${e.title} ${e.at.slice(11, 16)}${figuresLine(e, true) ? ` (${figuresLine(e, true)})` : ''}`).join(', '),
     from: ev.length ? `From ForexFactory: ${ev.length} release${ev.length === 1 ? '' : 's'} in your session.` : 'From ForexFactory: nothing red or orange in your session.',
+    outside: out.map((e) => `${e.before ? 'Before' : 'After'} your session: ${e.currency} ${e.title}, ${clock12(e.ny)} New York (${e.at.slice(11, 16)} your time)`),
   };
 }
 
@@ -246,9 +283,9 @@ function loadBundle(day: string, again = false): Promise<Bundle | null> {
     const [daily, path, market] = await Promise.all([json(`/api/daily?day=${day}&context=1`), json('/api/path?summary=1'), json('/api/market-reads')]);
     if (!daily) return null;
     const review = (daily as { review: DailyReview | null }).review ?? null;
-    // The news only matters while the day has no answer for it. A slow pull (ForexFactory unreachable) never
+    // A day already answered keeps its answer; what is red outside the session is said either way. A slow pull (ForexFactory unreachable) never
     // holds the window: it opens without it, and the next opening has it.
-    const pull = review?.news == null ? json(`/api/news/session?day=${day}`).then((j) => newsOf(j as NewsJson)) : Promise.resolve(null);
+    const pull = json(`/api/news/session?day=${day}`).then((j) => newsOf(j as NewsJson));
     const news = await Promise.race([pull, new Promise<undefined>((r) => setTimeout(() => r(undefined), 900))]);
     const b: Bundle = { review, tradesToday: (daily as { tradesToday: number }).tradesToday ?? 0, path: path as PathSummary | null, news: news ?? null, bigger: market ? biggerPicture((market as MarketState).reads, day) : null, at: Date.now() };
     if (news === undefined) void pull.then((n) => { if (settled.get(day) === b) b.news = n; });
@@ -403,6 +440,11 @@ function CheckInForm({ day, existing, path, newsRead, bigger, onDone, onSaved, o
                 <Choice name="News today" value={news} onChange={setNews} options={NEWS_LEVELS}
                   accentFor={(n) => NEWS_ACCENT[n]} labelFor={(n) => NEWS_LABEL[n]} />
                 {newsFrom && <p className="mt-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }} data-news-auto>{newsFrom}</p>}
+                {newsRead?.outside.map((line) => (
+                  <p key={line} className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium" data-news-outside>
+                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: 'rgb(var(--outcome-loss))' }} />{line}
+                  </p>
+                ))}
                 <AnimatePresence initial={false}>
                   {(news === 'Medium' || news === 'High') && (
                     <Collapse key="news-note">

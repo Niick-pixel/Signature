@@ -256,8 +256,10 @@ const RATE = 100;
   flight jump straight to a half-grown window. Only the corner and the rim's scale are main-thread
   animations; if those lag a frame the shape is off by a pixel, never the motion.
 */
+/** The glass alone is on its way: what lies in it is where it will be, and is uncovered or cut as the glass passes. */
+const CLEAR: Wash = [0, 0, 0, 0];
 /** A path through time: the window's pose at t seconds, and how long it runs. */
-interface Path { T: number; at: (t: number) => Pose; /** What was pressed grows into it (lib/glass/stretch): no droplet, and its ground comes with its words. */ stretched?: boolean; /** There was nothing pressed to grow out of. */ alone?: boolean; /** With a picture of the page: the colour laid over its glass at a pose, drawn with it on every frame. */ skin?: { at: (p: Pose) => Wash } }
+interface Path { /** Only the glass goes (dropReshape). */ pinned?: boolean; T: number; at: (t: number) => Pose; /** What was pressed grows into it (lib/glass/stretch): no droplet, and its ground comes with its words. */ stretched?: boolean; /** There was nothing pressed to grow out of. */ alone?: boolean; /** With a picture of the page: the colour laid over its glass at a pose, drawn with it on every frame. */ skin?: { at: (p: Pose) => Wash } }
 
 function frames(to: Box, home: Box, path: Path, opening: boolean, glass: boolean) {
   const T = path.T, n = Math.max(2, Math.ceil(T * RATE));
@@ -279,8 +281,8 @@ function frames(to: Box, home: Box, path: Path, opening: boolean, glass: boolean
     if (b > 0) { const k = b * b * (3 - 2 * b); pose = { x: pose.x + (exact.x - pose.x) * k, y: pose.y + (exact.y - pose.y) * k, w: pose.w + (exact.w - pose.w) * k, h: pose.h + (exact.h - pose.h) * k, r: pose.r + (exact.r - pose.r) * k, content: pose.content + (exact.content - pose.content) * k }; }
     const v = styleOf(home, pose);
     poses.push(pose);
-    if (path.skin) fill.push({ offset, opacity: fillShown(v.sx).toFixed(3) });
-    light.push({ offset, opacity: fillShown(Math.min(v.sx, v.sy)).toFixed(3) });
+    if (path.skin && !path.pinned) fill.push({ offset, opacity: fillShown(v.sx).toFixed(3) });
+    light.push({ offset, opacity: path.pinned ? 1 : fillShown(Math.min(v.sx, v.sy)).toFixed(3) });
     move.push({ offset, transform: v.transform });
     // The corner is painted, at the window's full size, each time it changes: a change nobody can see (a third of a pixel) waits.
     if (!held || i === n || Math.abs((held.r / held.v.sx) * v.sx - pose.r) > 0.35 || Math.abs((held.r / held.v.sy) * v.sy - pose.r) > 0.35 || v.droplet) held = { r: pose.r, v };
@@ -288,10 +290,11 @@ function frames(to: Box, home: Box, path: Path, opening: boolean, glass: boolean
     // drawn as a mask the size of the window, again each time it changes.
     const rx = held.r / held.v.sx, ry = held.r / held.v.sy, round = Math.abs(rx - ry) * Math.max(held.v.sx, held.v.sy) < 1;
     shape.push({ offset, borderRadius: round ? `${((rx + ry) / 2).toFixed(1)}px` : held.v.borderRadius, '--lg-ix': held.v.ix, '--lg-iy': held.v.iy, ...(path.stretched && { '--ground-in': pose.content.toFixed(3), '--fly-solid': solidAt(Math.min(v.sx, v.sy)).toFixed(3) }) } as Keyframe);
-    kids.push({ offset, transform: v.even, opacity: pose.content.toFixed(3) });
+    const lying = `scale(${(1 / v.sx).toFixed(5)}, ${(1 / v.sy).toFixed(5)}) translate(${(home.x - pose.x).toFixed(2)}px, ${(home.y - pose.y).toFixed(2)}px)`;
+    kids.push(path.pinned ? { offset, transform: lying } : { offset, transform: v.even, opacity: pose.content.toFixed(3) });
     fade.push({ offset, opacity: pose.content.toFixed(3) });
     if (glass) {
-      still.push({ offset, transform: `scale(${(1 / v.sx).toFixed(5)}, ${(1 / v.sy).toFixed(5)}) translate(${(home.x - pose.x).toFixed(2)}px, ${(home.y - pose.y).toFixed(2)}px)` });
+      still.push({ offset, transform: lying });
       rim.push({ offset, opacity: path.skin ? 1 : rimAt(Math.min(v.sx, v.sy)).toFixed(3) });
     }
     const drop = v.droplet && !path.stretched;
@@ -320,7 +323,7 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     play(glass.page, (g) => g.still); play(glass.rim, (g) => g.rim);
     // The window's own fill takes over from the one drawn with the glass once it is nearly there: small, it is not cut round.
     const box = glass.page.closest<HTMLElement>('[data-window-picture]')!;
-    if (path.skin) play(box, (g) => g.fill, { ...opts, pseudoElement: '::after' });
+    if (path.skin && !path.pinned) play(box, (g) => g.fill, { ...opts, pseudoElement: '::after' });
     // With nothing to come out of, it comes up as it grows, and goes the same way.
     if (path.alone) panel.dataset.alone = opening ? 'bare' : '';
     if (path.alone) anims.push(box.animate(opening ? [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], opts));
@@ -339,8 +342,8 @@ function run(panel: HTMLElement, to: Box, home: Box, path: Path, opening: boolea
     bending = requestAnimationFrame(bend);
   })();
   const timers: number[] = [];
-  const timed = opening && !glass && panel.offsetWidth >= 460 && carries('flight') ? timeRun('flight', 120) : null;
-  const noted = panel.offsetWidth >= 460 ? noteFlight(panel, opening) : null;
+  const timed = opening && !path.pinned && !glass && panel.offsetWidth >= 460 && carries('flight') ? timeRun('flight', 120) : null;
+  const noted = !path.pinned && panel.offsetWidth >= 460 ? noteFlight(panel, opening) : null;
   let over = false;
   const finish = () => {
     if (over) return; over = true;
@@ -514,6 +517,25 @@ export function unroll(panel: HTMLElement, row: Element | null, opening: boolean
       resolve();
     }));
   });
+}
+
+/** How long an open window takes to become another size (s, to first reach it). */
+const RESHAPE = 0.3;
+/**
+ * An open window has another size: its glass goes there from `from`, where it was a moment ago, and nothing in it moves. What it holds is laid
+ * out once, at its new size, and lies still while the glass passes over it: the window is never seen half empty or squashed.
+ */
+export function dropReshape(panel: HTMLElement, from: { left: number; top: number; width: number; height: number }) {
+  if (!dropsAllowed() || !from.width || !from.height) return;
+  flying.get(panel)?.stop();
+  const home = homeOf(panel), start = boxOf(from, home.r);
+  if (Math.abs(start.hw - home.hw) < 0.5 && Math.abs(start.hh - home.hh) < 0.5) return;
+  const path: Path = { T: openFor(RESHAPE), at: (t) => ({ ...stretchOpen(start, home, t, RESHAPE), content: 1 }), stretched: true, pinned: true, skin: pictureLayers(panel) ? { at: () => CLEAR } : undefined };
+  const rs = riders(panel, 'window');
+  lift(rs);
+  panel.dataset.lgRadius = String(home.r);
+  panel.dataset.glassDrop = 'open';
+  flying.set(panel, run(panel, home, home, path, true, rs, () => { rest(rs); land(panel); settlePicture(panel); flying.delete(panel); }));
 }
 
 /** How much more solid a stretched panel is while it is small: frost scaled down with it hides nothing, and draws the page behind it several times over. */

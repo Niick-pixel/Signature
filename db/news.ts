@@ -17,7 +17,8 @@ export function listNews(from?: string, to?: string): StoredNews[] {
  * Adds events; the same event (time, currency, title) twice is kept once.
  * An event already stored takes the newer forecast and previous figures,
  * when the new copy has them: the calendar revises its forecasts during
- * the week, and nothing else about a stored event is touched.
+ * the week. ForexFactory's own events take its newer colour too (a release
+ * can turn red the day before); nothing else about a stored event is touched.
  */
 export function addNews(events: NewsEvent[], source: string): { added: number; already: number } {
   const db = getDb();
@@ -25,12 +26,15 @@ export function addNews(events: NewsEvent[], source: string): { added: number; a
     VALUES (@id, @at, @all_day, @currency, @title, @impact, @source, @forecast, @previous)`);
   const figures = db.prepare(`UPDATE news_events SET forecast = COALESCE(@forecast, forecast), previous = COALESCE(@previous, previous)
     WHERE at = @at AND currency = @currency AND title = @title`);
+  const colour = db.prepare(`UPDATE news_events SET impact = @impact
+    WHERE at = @at AND currency = @currency AND title = @title AND source = 'forexfactory' AND impact <> @impact`);
   let added = 0;
   for (const e of events) {
     const row = { at: e.at, currency: e.currency.toUpperCase().slice(0, 3), title: e.title, forecast: figure(e.forecast), previous: figure(e.previous) };
     const n = Number(put.run({ ...row, id: crypto.randomUUID(), all_day: e.all_day ? 1 : 0, impact: e.impact, source }).changes);
     added += n;
     if (!n && (row.forecast || row.previous)) figures.run(row);
+    if (!n && source === 'forexfactory') colour.run({ at: row.at, currency: row.currency, title: row.title, impact: e.impact });
   }
   return { added, already: events.length - added };
 }

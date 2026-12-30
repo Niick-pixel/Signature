@@ -33,7 +33,7 @@ export interface ReminderSnapshot {
   unlinkedExecutions: number;
   journalPageToday: boolean;
   weeklyReviewDone: boolean;
-  /** Today's releases inside the session window, wall clock `at`. */
+  /** Today's releases inside the session window and the red ones outside it, wall clock `at`. */
   news: Array<{ id: string; at: string; title: string; currency: string; impact: string; forecast?: string | null; previous?: string | null }>;
   prop: Array<{ id: string; label: string; dailyLeft: number | null; dailyLimit: number | null; room: number; maxDrawdown: number; payoutAvailable: number | null; payoutSince: string | null }>;
   backup: { folder: string | null; lastError: string | null };
@@ -76,7 +76,7 @@ function candidates(s: ReminderSnapshot): Reminder[] {
     add({ id: `prep:${c.nyDay}`, kind: 'prep', title: `The open in ${NY_OPEN - c.nyMins} min (${localOpen(c.localDay)})`, body: `Not done yet: ${missing}.`, route: s.checkInDone ? 'checkin:chart' : 'checkin:morning', urgent: false });
   }
 
-  // 6. News heads-up, a few minutes before each release in the session.
+  // 6. News heads-up, a few minutes before each red release of the day.
   if (session) {
     const nowMs = wallMs(c.wall);
     for (const e of s.news) {

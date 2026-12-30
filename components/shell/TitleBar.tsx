@@ -3,12 +3,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useScreenPath } from './useScreenPath';
+import { useLitPath, useScreenPath } from './useScreenPath';
 import { motion } from 'framer-motion';
 import { press, spring } from '@/lib/motion';
 import { type Rect } from '@/lib/glass/slide';
 import { movePill } from '@/lib/glass/pill';
-import { CAPTURE_LEAVING, HEADING } from '@/lib/nav';
+import { CAPTURE_LEAVING } from '@/lib/nav';
 import { Wordmark } from './Wordmark';
 import { GlassStrip } from '@/components/glass/GlassStrip';
 import { CheckInChip } from './MorningCheckIn';
@@ -55,19 +55,7 @@ export function TitleBar() {
   const pathname = useScreenPath();
   const capturing = usePathname() === '/new';
   // A tab lights as it is pressed: the pill sets off then, not when the new screen has loaded.
-  const [heading, setHeading] = useState<{ to: string; from: string } | null>(null);
-  if (heading && heading.from !== pathname) setHeading(null);
-  const lit = heading?.to ?? pathname;
-  useEffect(() => {
-    let limit = 0;
-    const go = (e: Event) => {
-      setHeading({ to: (e as CustomEvent<string>).detail, from: window.location.pathname });
-      // The move never landed: back to where you are.
-      window.clearTimeout(limit); limit = window.setTimeout(() => setHeading(null), 4000);
-    };
-    window.addEventListener(HEADING, go);
-    return () => { window.removeEventListener(HEADING, go); window.clearTimeout(limit); };
-  }, []);
+  const lit = useLitPath();
   /*
     New trade is not one of these screens: while it is open no tab is lit and the capsule folds to its icons. It opens
     out again as the window sets off back to its button. `bending`: its width is animated only then, never on a tab switch.
@@ -87,7 +75,7 @@ export function TitleBar() {
     window.addEventListener(CAPTURE_LEAVING, go);
     return () => window.removeEventListener(CAPTURE_LEAVING, go);
   }, []);
-  // Its lens is drawn for one size: while the width moves it is plain frost, as the switches' strip is.
+  // Its lens is drawn for one size: while the width moves it is plain frost.
   useLayoutEffect(() => {
     const glass = navRef.current?.querySelector<HTMLElement>('[data-strip-glass]');
     if (!glass || !bending) return;
@@ -278,8 +266,8 @@ export function TitleBar() {
           <span aria-hidden data-liquid="" data-strip-glass />
           {TABS.filter((tab) => (tab.href !== '/prop' || prefs.propTab) && (tab.href !== '/study' || prefs.studyTab) && (tab.href !== '/strategy' || prefs.strategyTab)).map((tab) => {
             // A tab stays lit on its own sub-pages (/prop/<id>).
-            const active = lit === tab.href || (tab.href === '/prop' && lit.startsWith('/prop/')) || (tab.href === '/strategy' && lit.startsWith('/strategy/')) || (tab.href === '/analytics' && lit.startsWith('/stats/'));
-            const here = !folded && (tab.href === pathname || (tab.href !== '/' && pathname.startsWith(`${tab.href}/`)) || (tab.href === '/analytics' && pathname.startsWith('/stats/')));
+            const active = lit === tab.href || (tab.href === '/prop' && lit.startsWith('/prop/')) || (tab.href === '/strategy' && (lit === '/playbook' || lit.startsWith('/strategy/'))) || (tab.href === '/analytics' && lit.startsWith('/stats/'));
+            const here = !folded && (tab.href === pathname || (tab.href !== '/' && pathname.startsWith(`${tab.href}/`)) || (tab.href === '/strategy' && pathname === '/playbook') || (tab.href === '/analytics' && pathname.startsWith('/stats/')));
             return (
               <motion.div key={tab.href} whileTap={press} transition={spring}>
                 <Link
