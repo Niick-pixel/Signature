@@ -74,7 +74,7 @@ export function DropReveal({ open, card = '', inner = '', children, ...rest }: {
 export function SwapIn({ k, children, className = '', dir = 0 }: { k: string; children: React.ReactNode; className?: string; dir?: -1 | 0 | 1 }) {
   return (
     <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={k} className={className}
+      <motion.div key={k} className={className} data-swap={k}
         initial={{ opacity: 0, y: dir ? 0 : 8, x: dir * 14 }}
         animate={{ opacity: 1, y: 0, x: 0 }}
         exit={{ opacity: 0, y: dir ? 0 : -4, x: dir * -10, transition: exitQuick }}

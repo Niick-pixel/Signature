@@ -485,7 +485,6 @@ export function JournalBook({ months: firstMonths, rows: firstRows, loaded: firs
                     type="button"
                     onClick={() => void startPage(t.key)}
                     whileTap={press}
-                    whileHover={{ y: -1 }}
                     transition={spring}
                     data-template={t.key}
                     className="block w-full rounded-[calc(14px*var(--rk))] border px-3.5 py-2.5 text-left transition-colors hover:border-[rgb(var(--accent)/0.5)]"

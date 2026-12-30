@@ -269,6 +269,8 @@ export function TitleBar() {
                   // server at once — Analytics among them — would compete with the refresh you
                   // are waiting for. A hover is a few hundred ms ahead of the click.
                   prefetch={false}
+                  // The glass is what is dragged here (components/glass/HoldDrag), not the link.
+                  draggable={false}
                   onMouseEnter={() => router.prefetch(tab.href)}
                   onFocus={() => router.prefetch(tab.href)}
                   aria-label={tab.label}
@@ -317,7 +319,7 @@ export function TitleBar() {
         </GlassStrip>
         {/* New trade, here on every screen with the tabs on top (in the rail otherwise):
             last, so the chips that come and go never move it. */}
-        <motion.div whileTap={press} whileHover={{ y: -1 }} transition={spring} className="ml-2 flex items-center" data-titlebar-new>
+        <motion.div whileTap={press} transition={spring} className="ml-2 flex items-center" data-titlebar-new>
           <Link href="/new" prefetch={false} data-new-trade data-closes={capturing || undefined} aria-label={capturing ? 'Close New trade' : undefined} className="bar-ctl" data-bar="primary">
             {/* Drawn, not typed: a "+" glyph sits on the font's baseline, a little off the label's centre. */}
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0" data-new-plus>

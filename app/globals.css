@@ -960,9 +960,8 @@ header nav[data-tabs]::-webkit-scrollbar { display: none; }
 /* A soft tint on hover for rows that should not move (lists of pages). */
 [data-tint]:hover { background-color: var(--glass-fill); }
 
-/* Hover lift for list rows and tiles that are links. */
+/* List rows and tiles that are links: a press pushes them in. */
 [data-lift] { transition: transform 280ms var(--ease-bounce), box-shadow 240ms ease, background-color 180ms ease; }
-[data-lift]:hover { transform: translateY(-2px); }
 [data-lift]:active { transform: translateY(0) scale(0.985); transition-duration: 90ms; }
 
 }
@@ -1272,10 +1271,26 @@ html[data-rail='icons'] [data-inline-header], html[data-rail='labels'] [data-inl
   border: 1px solid var(--glass-stroke); background-color: var(--glass-fill); color: var(--text-dim); font-size: 12.5px; font-weight: 500; line-height: 1.2;
 }
 .ui-switch[aria-checked='true'] { color: var(--text); }
-.ui-switch .bar-switch { width: 26px; height: 15px; border: 0; opacity: 1; background: color-mix(in srgb, var(--text) 24%, transparent); transition: background-color .2s ease; }
-.ui-switch .bar-switch > span { top: 2px; left: 2px; width: 11px; height: 11px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
-.ui-switch .bar-switch[data-on] { background: rgb(var(--accent)); }
-.ui-switch .bar-switch[data-on] > span { transform: translateX(11px); }
+.ui-switch:active { color: var(--text); }
+/* The switch: a groove with a drop of glass in it (components/ui/TogglePill). It is placed with `left`; its transform is the move's. */
+.ui-track { position: relative; flex-shrink: 0; width: 38px; height: 20px; border-radius: 999px; background: color-mix(in srgb, var(--text) 22%, transparent); transition: background-color .32s ease; }
+.ui-track[data-on] { background: rgb(var(--accent)); }
+.ui-track > [data-pill='switch'] { position: absolute; top: 2px; left: 2px; width: 20px; height: 16px; border-radius: 999px; pointer-events: none; }
+.ui-track[data-on] > [data-pill='switch'] { left: 16px; }
+:root:root:root .ui-track > [data-pill='switch']:not(.lg) { border: 0; background: #fff !important; box-shadow: 0 1px 3px rgb(0 0 0 / .28), 0 0 0 .5px rgb(0 0 0 / .06) !important; }
+html .ui-track > [data-pill='switch'].lg[data-lg-sel]:not(.lg-tint) { --lg-fill: rgb(255 255 255 / .1); box-shadow: 0 3px 9px rgb(0 0 0 / .26), inset 0 0 5px rgb(255 255 255 / .3) !important; }
+/* In columns, so every switch starts under the one above it. */
+.ui-switches { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 8px 12px; }
+.ui-switches > .ui-switch.ui-switch { width: 100%; }
+/* A Settings page: a choice and its name, two abreast; what needs the room takes the row ([data-wide]). */
+.set-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; align-items: end; }
+.set-fields > [data-wide] { grid-column: 1 / -1; }
+/* One field to write in, and it is as tall as the button beside it. */
+[data-settings-options] input:not([type='range'], [type='color'], [type='file'], [type='checkbox'], [type='radio']), [data-settings-options] [role='combobox'] { min-height: 32px; border-radius: 999px; padding-left: 14px; padding-right: 14px; }
+[data-settings-options] .set-fields > label > input { min-height: 41px; }
+.set-colour { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; cursor: pointer; overflow: hidden; }
+.set-colour::-webkit-color-swatch-wrapper { padding: 0; }
+.set-colour::-webkit-color-swatch { border: 0; border-radius: 999px; }
 /* Buttons a page puts in the title bar take the same shape (components/shell/TitleSlot MergedHeader). */
 [data-merged-header] .ui-btn.ui-btn { min-height: 0; height: 28px; padding: 0 12px; font-size: 12px; font-weight: 500; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; box-shadow: none !important; }
 /* Top tabs chosen: the rail (drawn by the server for the default) is gone from the first paint. */
@@ -1398,10 +1413,10 @@ html[data-rail='off'] [data-side-rail] { display: none; }
     color-mix(in srgb, var(--bg-raised) 88%, var(--glass-fill));
 }
 
-/* The cards: the light under the pointer, and a lift. Only cards — a whole panel moving would read as a wobble. */
+/* The cards: the light under the pointer. Nothing moves under the mouse. */
 :root[data-glass='liquid'] :is(.glass[data-card], [data-lift]):where(:not(.lg-card)) {
   isolation: isolate;
-  transition: translate 420ms cubic-bezier(0.34, 1.28, 0.64, 1), box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 :root[data-glass='liquid'] :is(.glass[data-card], [data-lift]):where(:not(.lg-card))::after {
   content: '';
@@ -1419,14 +1434,11 @@ html[data-rail='off'] [data-side-rail] { display: none; }
 /* On a dark ground the edge light is dimmer to begin with: let the glow come up further. */
 :root[data-glass='liquid'][data-mode='dark'] { --glass-sheen-on: 0.34; }
 :root[data-glass='liquid'] :is(.glass[data-card], [data-lift]):where(:not(.lg-card)):hover {
-  /* translate, not transform: Framer owns the transform of these cards (their entrance). */
-  translate: 0 -2px;
   box-shadow:
     var(--shadow-card),
     inset 0 -1px 0 color-mix(in srgb, var(--glass-specular) 20%, transparent),
     0 22px 44px -22px rgb(0 0 0 / 0.38);
 }
-html[data-reduce-motion='true'][data-glass='liquid'] :is(.glass[data-card], [data-lift]):where(:not(.lg-card)):hover { translate: none; }
 
 :root[data-glass='solid'] {
   --glass-blur: none;
@@ -1854,6 +1866,12 @@ html[data-glass='liquid'] [data-pill][data-tone].lg:not(.lg-tint) { --lg-fill: r
 [data-tab-capsule][data-bending] .tab-item { transition: width .44s cubic-bezier(.22, 1, .36, 1), color .3s ease; }
 [data-tab-capsule][data-bending] :is([data-tab-in], [data-tab-name]) { transition: gap .44s cubic-bezier(.22, 1, .36, 1), max-width .44s cubic-bezier(.22, 1, .36, 1), opacity .24s ease; }
 [data-tab-capsule][data-bending] [data-pill] { transition: opacity .3s ease, scale .44s cubic-bezier(.22, 1, .36, 1); }
+/* Held (components/glass/HoldDrag): the glass is in hand, and the choice it is over is the one that is picked. */
+html[data-pill-held], html[data-pill-held] * { cursor: grabbing !important; user-select: none !important; }
+html[data-pill-held] [data-tab] { color: var(--text-dim) !important; }
+html[data-pill-held] [data-under-pill] { color: var(--text) !important; }
+/* The press-in of what was pressed would carry the glass off the pointer. */
+html[data-pill-held] :is([data-pill-home], [data-tab-capsule] > div) { transform: none !important; }
 [data-tab-capsule][data-folded] [data-tab-on] [data-tab-in] { gap: 0; }
 [data-tab-capsule][data-folded] [data-tab-name] { max-width: 0; opacity: 0; overflow: hidden; }
 [data-tab-capsule][data-folded] [data-pill] { opacity: 0; scale: .5; }
@@ -2157,8 +2175,8 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
   background-image: radial-gradient(4.5rem 3rem at var(--mx, 50%) var(--my, -60%), color-mix(in srgb, var(--glass-specular) 26%, transparent), transparent 70%) !important;
   backdrop-filter: none;
   box-shadow: var(--lq-rim), var(--lq-lift);
-  /* scale and translate, never transform: Framer owns the transform of the controls it animates. */
-  transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1), translate 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+  /* scale, never transform: Framer owns the transform of the controls it animates. */
+  transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 260ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 /* A toolbar control inside a widget's masked scroll box can't be a lens: the same rim, drawn. */
@@ -2170,13 +2188,11 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 /* A glass button's own top-edge line (.glass::before) is the rim's job now. */
 :root[data-glass='liquid'] :is(button, a, [role='button']).glass:not([data-lg-on])::before { display: none; }
 :root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):where(:not(.lg-card)):not([data-lg-on], .bar-ctl, [data-track], :disabled):hover {
-  translate: 0 -1px;
   box-shadow: var(--lq-rim), var(--lq-lift-hover);
 }
 :root[data-glass='liquid'] :is(button, a, [role='button'], [role='combobox'], [role='radio'], [role='tab']):is(.border, .ui-btn, .glass):where(:not(.lg-card)):not([data-lg-on], .bar-ctl, [data-track], :disabled):active {
   /* A press squeezes it like a drop pushed in, then it springs back (the transition's overshoot). */
   scale: 0.95;
-  translate: 0 0;
   transition-duration: 90ms;
 }
 /* A filter not picked lies flat in its row's groove: no rim, no fill of its own. */

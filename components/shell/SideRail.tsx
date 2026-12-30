@@ -58,7 +58,7 @@ export function SideRail() {
         <Wordmark />
       </div>
       {/* The primary action, in the same place on every screen. */}
-      <motion.div className="mx-2 mt-4" whileTap={press} whileHover={{ y: -1 }} transition={spring}>
+      <motion.div className="mx-2 mt-4" whileTap={press} transition={spring}>
         <Link href="/new" prefetch={false} aria-label="New trade" title={labels ? undefined : 'New trade'} data-new-trade
           className="flex h-10 items-center gap-3 overflow-hidden whitespace-nowrap rounded-[calc(14px*var(--rk))] px-[14px] text-[13px] font-semibold outline-none"
           style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)', boxShadow: '0 6px 18px -8px rgb(var(--accent) / 0.8)' }}>

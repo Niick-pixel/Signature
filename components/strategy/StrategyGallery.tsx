@@ -59,7 +59,7 @@ export function StrategyGallery({ cards }: { cards: StrategyCard[] }) {
           <p className="mt-0.5 max-w-[44rem] text-[12px] leading-snug" style={faint}>One page: the idea, where it works, the steps with your charts, the trade, and the test that decides if you keep it. The outlines are common definitions to rewrite in your own words, not advice.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {STRATEGY_STARTERS.map((s) => (
-              <motion.button key={s.id} type="button" disabled={busy} onClick={() => void start(s)} whileTap={press} whileHover={{ y: -2 }} transition={spring} data-strategy-starter={s.id}
+              <motion.button key={s.id} type="button" disabled={busy} onClick={() => void start(s)} whileTap={press} transition={spring} data-strategy-starter={s.id}
                 className="glass lg-card rounded-[calc(18px*var(--rk))] px-5 py-4 text-left">
                 <span className="block text-[13.5px] font-semibold">{s.name}</span>
                 <span className="mt-1 block text-[11.5px] leading-snug" style={faint}>{s.about}</span>
@@ -96,7 +96,7 @@ function Card({ c, menu, onMenu, onDuplicate, onDelete }: { c: StrategyCard; men
   const chip = 'rounded-full border px-2.5 py-1 text-[11.5px] font-medium';
   const chipStyle = { background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)' } as const;
   return (
-    <motion.div className="relative grid" whileHover={{ y: -2 }} transition={spring} style={tone ? { ['--accent' as string]: tone } : undefined}>
+    <motion.div className="relative grid" transition={spring} style={tone ? { ['--accent' as string]: tone } : undefined}>
     <div className="absolute right-3 top-3 z-10 flex gap-1.5" data-card-tools>
       {menu && <>
         <button type="button" onClick={onDuplicate} className={chip} style={chipStyle} data-card-duplicate>Duplicate</button>

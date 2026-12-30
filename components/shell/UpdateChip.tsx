@@ -27,7 +27,6 @@ export function UpdateChip() {
           data-update-ready
           onClick={() => window.signature?.updates.install()}
           whileTap={press}
-          whileHover={{ y: -1 }}
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4, transition: exitQuick }}

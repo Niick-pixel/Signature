@@ -53,10 +53,9 @@ function Tile({ theme: t, on, compact }: { theme: ThemeInfo; on: boolean; compac
       data-theme-tile={t.id}
       title={t.blurb}
       onClick={(e) => applyTheme(t.id, { x: e.clientX, y: e.clientY })}
-      whileHover={{ y: -2 }}
       whileTap={{ scale: 0.97 }}
       transition={spring}
-      className="group rounded-[calc(14px*var(--rk))] p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent)/0.5)]"
+      className="group flex flex-col justify-start rounded-[calc(14px*var(--rk))] p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent)/0.5)]"
       style={{
         border: `1px solid ${on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)'}`,
         background: on ? 'rgb(var(--accent) / 0.08)' : 'transparent',

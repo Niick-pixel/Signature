@@ -37,7 +37,7 @@ export const SOUND_LABEL: Record<SoundId, string> = {
 /** Each reminder's own sound, to start with (Settings → Notifications changes them). The cues themselves are in lib/sounds. */
 export const DEFAULT_SOUNDS: Record<string, SoundId> = {
   prep: 'rise', before: 'bell', redday: 'fall', weekend: 'chord', news: 'pings', stop: 'low', cooldown: 'bell', journal: 'ticks',
-  evening: 'fall', weekly: 'arpeggio', prop: 'alert', backup: 'blip', consistency: 'chord', market: 'arpeggio', test: 'bell',
+  evening: 'fall', weekly: 'arpeggio', prop: 'alert', backup: 'blip', consistency: 'chord', watch: 'bell', market: 'arpeggio', test: 'bell',
 };
 
 export interface NotifySettings {

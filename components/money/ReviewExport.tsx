@@ -45,7 +45,6 @@ export function ReviewExport({ month, label, options, title, blurb }: {
         data-review-export
         onClick={() => setOpen((o) => !o)}
         whileTap={press}
-        whileHover={{ y: -1 }}
         transition={spring}
         aria-expanded={open}
         {...barAttrs('menu', open)}

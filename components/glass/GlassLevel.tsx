@@ -27,7 +27,7 @@ export function GlassLevel({ onOpenLab }: { onOpenLab?: () => void }) {
     return onTierChange(sync);
   }, []);
   return (
-    <div className="mt-3 max-w-[30rem] space-y-2" data-glass-level={tier}>
+    <div className="mt-3 space-y-2" data-glass-level={tier}>
       <div className="flex items-center gap-3">
         <span className="text-[12px] font-medium">Refraction</span>
         <div className="flex gap-1 rounded-full p-1" data-track role="radiogroup" aria-label="Glass level" style={{ background: 'var(--glass-fill)' }}>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Segmented } from '@/components/ui/Segmented';
-import { TogglePill } from '@/components/ui/TogglePill';
+import { SwitchGrid, TogglePill } from '@/components/ui/TogglePill';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { hm } from '@/lib/study';
 
@@ -13,7 +13,7 @@ export function StudySettings({ Section }: { Section: SectionComp }) {
   const { prefs, update } = usePreferences();
   return (
     <Section title="Study room" hint="Notes, playbooks and video notes with their trades; the study timer and its streak; focus mode. Press 7 to open it.">
-      <div className="space-y-3" data-settings="study">
+      <div className="set-fields" data-settings="study">
         <div>
           <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Daily minimum — keeps the study streak</span>
           <Segmented<string> value={String(prefs.studyMin)} onChange={(v) => update({ studyMin: Number(v), studyMax: Math.max(prefs.studyMax, Number(v)) })}
@@ -39,12 +39,12 @@ export function StudySettings({ Section }: { Section: SectionComp }) {
           <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Timer length (a soft chime when it is reached; it keeps counting)</span>
           <Segmented<string> value={String(prefs.studyTimerLength)} onChange={(v) => update({ studyTimerLength: Number(v) })} options={['0', '25', '45', '60', '90']} labelFor={(v) => (v === '0' ? 'Just count up' : `${v} min`)} />
         </div>}
-        <div className="flex flex-wrap gap-2">
+        <SwitchGrid cols={3} data-wide>
           <TogglePill checked={prefs.studyChime} onChange={(studyChime) => update({ studyChime })} label="Chime" />
           <TogglePill checked={prefs.studyTab} onChange={(studyTab) => update({ studyTab })} label="Study tab in the title bar" hint="Off: still at key 7 and from here." />
           <TogglePill checked={prefs.strategyTab} onChange={(strategyTab) => update({ strategyTab })} label="Strategies tab in the title bar" hint="Off: still at key 9." />
-        </div>
-        <Link href="/study" className="inline-block rounded-full border px-3 py-1.5 text-[12px] font-medium" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>Open the study room →</Link>
+        </SwitchGrid>
+        <Link href="/study" className="ui-btn ui-raw justify-self-start" data-variant="ghost" data-wide>Open the study room →</Link>
       </div>
     </Section>
   );

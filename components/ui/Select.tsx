@@ -17,6 +17,8 @@ interface SelectProps<T extends string> {
   accentFor?: (option: T) => string | undefined;
   /** What an option reads as, when it should differ from the stored value. */
   labelFor?: (option: T) => string;
+  /** Said shorter while closed, in a narrow column; the open list keeps the whole of it and is as wide as it needs. */
+  closedFor?: (option: T) => string;
   /** A hover hint per option (drawn by the Tooltips layer). */
   titleFor?: (option: T) => string | undefined;
   disabled?: boolean;
@@ -31,7 +33,7 @@ interface SelectProps<T extends string> {
  * tinted per option.
  */
 export function Select<T extends string>({
-  value, onChange, options, placeholder = 'Select…', accent = 'var(--accent)', accentFor, labelFor, titleFor, disabled, id, compact = false,
+  value, onChange, options, placeholder = 'Select…', accent = 'var(--accent)', accentFor, labelFor, closedFor, titleFor, disabled, id, compact = false,
 }: SelectProps<T>) {
   const text = (o: T) => (labelFor ? labelFor(o) : o);
   const [open, setOpen] = useState(false);
@@ -175,7 +177,7 @@ export function Select<T extends string>({
       >
         <span ref={shownRef} className="truncate"
           title={clipped && value != null ? [text(value), titleFor?.(value)].filter(Boolean).join('\n\n') : undefined}>
-          {value != null ? text(value) : placeholder}
+          {value != null ? (closedFor ?? text)(value) : placeholder}
         </span>
         <motion.svg
           width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden
@@ -202,7 +204,7 @@ export function Select<T extends string>({
                 position: 'fixed',
                 left: rect.left,
                 top: rect.top,
-                width: rect.width,
+                width: closedFor ? Math.max(rect.width, 240) : rect.width,
                 transformOrigin: rect.flip ? 'bottom center' : 'top center',
                 boxShadow: 'var(--shadow-panel)',
                 background: 'color-mix(in srgb, var(--bg-raised) 92%, transparent)',

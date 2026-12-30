@@ -4,7 +4,7 @@ import { localOpen } from '@/lib/localTime';
 
 import { useEffect, useState } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
-import { TogglePill } from '@/components/ui/TogglePill';
+import { SwitchGrid, TogglePill } from '@/components/ui/TogglePill';
 import { DEFAULT_NOTIFY, REMINDER_KINDS, type NotifySettings } from '@/lib/notify';
 import { DEFAULT_SOUNDS, SOUND_IDS, SOUND_LABEL, playSound, type SoundId } from '@/lib/sounds';
 import { Select } from '@/components/ui/Select';
@@ -42,20 +42,20 @@ export function NotificationSettings({ Section }: { Section: SectionComp }) {
     <>
       <Section title="Notifications" hint="Reminders pop up as a Windows notification and wait in the bell (top right). They inform; nothing is ever blocked, and none of them suggests a trade.">
         <div className="space-y-3" data-settings="notifications">
-          <div className="flex flex-wrap gap-2">
+          <SwitchGrid cols={2}>
             <TogglePill checked={s.enabled} onChange={(enabled) => save({ enabled })} label="Reminders on" />
             <TogglePill checked={s.tradingDaysOnly} onChange={(tradingDaysOnly) => save({ tradingDaysOnly })} label="Session reminders on trading days only"
               hint="Weekends and US market holidays (Thanksgiving, Good Friday…) skip the prep, news, stop-rule and journal reminders." />
             <TogglePill checked={s.holdWhileLive} onChange={(holdWhileLive) => save({ holdWhileLive })} label="While a trade is Live, only the in-the-moment ones"
               hint="News, stop rules, cooldown and prop room still pop up. The rest wait until the trade is settled." />
-          </div>
+          </SwitchGrid>
           <div>
             <Label>Quiet hours — recorded in the bell, no pop-up</Label>
             <Segmented<string> value={(QUIET as readonly string[]).includes(quiet) ? quiet : 'off'} options={[...QUIET]} labelFor={quietLabel}
               onChange={(v) => save(v === 'off' ? { quietFrom: null, quietTo: null } : { quietFrom: v.slice(0, 5), quietTo: v.slice(6) })} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" data-notify-test className="ui-btn ui-raw" data-variant="ghost" data-size="small"
+            <button type="button" data-notify-test className="ui-btn ui-raw" data-variant="ghost"
               style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}
               onClick={async () => {
                 const ok = await enableDesktopNotifications();
@@ -68,11 +68,11 @@ export function NotificationSettings({ Section }: { Section: SectionComp }) {
       </Section>
 
       <Section title="What to remind" hint={`Times are your clock. The market opens at ${localOpen()} for you today; when the US changes its clocks, every reminder follows by itself.`}>
-        <div className="flex flex-wrap gap-2" data-settings="notify-kinds">
+        <SwitchGrid cols={3} data-settings="notify-kinds">
           {REMINDER_KINDS.map((k) => (
             <TogglePill key={k.kind} checked={s.kinds[k.kind]} onChange={(on) => save({ kinds: { ...s.kinds, [k.kind]: on } })} label={k.label} hint={k.hint} />
           ))}
-        </div>
+        </SwitchGrid>
       </Section>
 
       <Section title="Sounds" hint="Each reminder has its own short sound, made by the app — after a few days you know which one it is before you look. None play in quiet hours.">
@@ -90,14 +90,14 @@ export function NotificationSettings({ Section }: { Section: SectionComp }) {
             </label>
           </div>
           {s.sound && (
-            <ul className="grid gap-1.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 min-[1500px]:grid-cols-3">
               {REMINDER_KINDS.map((k) => {
                 const v = s.sounds[k.kind] ?? DEFAULT_SOUNDS[k.kind];
                 return (
-                  <li key={k.kind} className="flex items-center gap-2 rounded-[calc(14px*var(--rk))] px-2.5 py-1.5" style={{ background: 'var(--glass-fill)' }} data-notify-sound={k.kind}>
-                    <span className="w-28 shrink-0 text-[12px] leading-tight">{k.label}</span>
-                    <div className="min-w-0 flex-1">
-                      <Select<string> compact value={v} options={['off', ...SOUND_IDS]} labelFor={(o) => (o === 'off' ? 'No sound' : SOUND_LABEL[o as SoundId])}
+                  <li key={k.kind} className="flex items-center gap-2 rounded-[calc(14px*var(--rk))] px-2.5 py-1" style={{ background: 'var(--glass-fill)' }} data-notify-sound={k.kind}>
+                    <span className="min-w-0 flex-1 text-[12px] leading-tight">{k.label}</span>
+                    <div className="w-[7.25rem] shrink-0">
+                      <Select<string> compact value={v} options={['off', ...SOUND_IDS]} labelFor={(o) => (o === 'off' ? 'No sound' : SOUND_LABEL[o as SoundId])} closedFor={(o) => (o === 'off' ? 'No sound' : SOUND_LABEL[o as SoundId].split(' — ')[0])}
                         onChange={(o) => { save({ sounds: { ...s.sounds, [k.kind]: o as SoundId | 'off' } }); if (o !== 'off') playSound(o as SoundId, s.volume / 100); }} />
                     </div>
                     <button type="button" aria-label={`Play the ${k.label} sound`} title="Play it" disabled={v === 'off'} data-notify-play={k.kind}
@@ -113,7 +113,7 @@ export function NotificationSettings({ Section }: { Section: SectionComp }) {
       </Section>
 
       <Section title="Timing">
-        <div className="space-y-3">
+        <div className="set-fields">
           <div>
             <Label>Prep reminder, before the open ({localOpen()})</Label>
             <Segmented<string> value={String(s.prepLead)} options={['15', '30', '45', '60']} labelFor={(v) => `${v} min`} onChange={(v) => save({ prepLead: Number(v) })} />

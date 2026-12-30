@@ -11,6 +11,7 @@ import { BottomLeftControls } from '@/components/shell/SettingsPanel';
 import { DailyWelcome } from '@/components/shell/DailyWelcome';
 import { WhatsNew } from '@/components/shell/WhatsNew';
 import { GlassLight } from '@/components/shell/GlassLight';
+import { HoldDrag } from '@/components/glass/HoldDrag';
 import { LiquidEngine } from '@/components/glass/LiquidEngine';
 import { PayoutMoment } from '@/components/prop/PayoutMoment';
 import { ShareSheet } from '@/components/share/ShareSheet';
@@ -94,6 +95,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           <GlassLight />
           {/* Liquid glass: real refraction on the controls, at the level this machine can draw. */}
           <LiquidEngine />
+          <HoldDrag />
           {/* A day, week or month as a picture to save or copy (Share on the calendar, a day, Home). */}
           <ShareSheet />
           {/* A payout marked paid: one screen for it (Settings → Prop turns it off). */}

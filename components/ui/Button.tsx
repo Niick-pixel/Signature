@@ -39,7 +39,6 @@ export function Button({
       initial={false}
       type="button"
       whileTap={press}
-      whileHover={{ y: -1 }}
       onHoverStart={() => setLit(true)}
       onHoverEnd={() => setLit(false)}
       onFocus={() => setLit(true)}

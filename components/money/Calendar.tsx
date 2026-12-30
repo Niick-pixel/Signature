@@ -140,7 +140,7 @@ export function Calendar({
               data-cell-in data-cal-day={day} data-cal-r={cell.totalR} data-cal-pnl={cell.pnl ?? undefined}
               className="group min-h-[clamp(2.9rem,5.6vh,4.5rem)] rounded-[calc(14px*var(--rk))] border p-2
                 transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]
-                hover:-translate-y-[2px] hover:scale-[1.02] hover:[box-shadow:var(--shadow-card)]"
+                hover:scale-[1.02] hover:[box-shadow:var(--shadow-card)]"
               style={{
                 // A wave across the month, a few milliseconds a square.
                 animationDelay: `${Math.min(i, 41) * 7}ms`,

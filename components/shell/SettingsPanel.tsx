@@ -15,7 +15,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { press, spring, springSnappy, springSoft, exitQuick } from '@/lib/motion';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
-import { TogglePill } from '@/components/ui/TogglePill';
+import { SwitchGrid, TogglePill } from '@/components/ui/TogglePill';
+import { BarInner } from '@/components/ui/BarButton';
 import { RAIL_ROW, railRowStyle } from './railRow';
 import { usePreferences } from './PreferencesProvider';
 import { TEXT_SCALE, TEXT_SIZES, textSizeOf, type Preferences } from '@/lib/preferences';
@@ -345,10 +346,10 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             // With Liquid glass the window is one sheet of glass; the options are on a solid panel in it.
             data-liquid="" data-own-glass
             style={{ background: 'var(--bg-raised)', borderColor: 'var(--glass-stroke)', boxShadow: 'var(--shadow-panel)' }}
-            className="fixed inset-0 z-[70] m-auto flex h-[min(48rem,92vh)] w-[min(66rem,95vw)] overflow-hidden rounded-[calc(28px*var(--rk))] border"
+            className="fixed inset-0 z-[70] m-auto flex h-[min(56rem,92vh)] w-[min(76rem,95vw)] overflow-hidden rounded-[calc(28px*var(--rk))] border"
           >
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden" data-settings-panel style={{ background: 'var(--bg-raised)' }}>
-            <nav className="flex w-[13.5rem] shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} aria-label="Settings categories">
+            <nav data-drag-options="[data-settings-cat]" className="flex w-[13.5rem] shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-3" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} aria-label="Settings categories">
               <h2 className="px-2.5 pb-2 pt-1 text-[15px] font-semibold tracking-tight">Settings</h2>
               {/* Find a setting by what it is called: "backup", "sound", "font"… Enter opens the first match. */}
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search settings" aria-label="Search settings" data-settings-search
@@ -426,6 +427,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
             </>)}
             {cat === 'appearance' && (<>
+            <div className="set-fields items-start">
             <Section
               title="Navigation"
               hint="Where the tabs live. The top bar is a glass capsule: the tab you are on says its name, the rest are icons. The side rail frees the height of the title bar for boards that fit the window; labels make it wider."
@@ -448,12 +450,13 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                   labelFor={(v) => (v === 'full' ? 'Full width' : 'Centred')} />
               </div>
             </Section>
+            </div>
 
             <Section
               title="Theme"
               hint="Warm creams, cool grays and two darks. Each changes the surfaces, corners and headings, not only the colours."
             >
-              <ThemeGrid />
+              <ThemeGrid cols={5} />
               <div className="mt-3 flex items-center gap-3">
                 <Button opens="window" data-settings-studio onClick={() => { onClose(); openThemeStudio(); }}>Open the theme studio</Button>
                 <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>Theme, accent, glass, type and size side by side, with a sample and your saved looks. Or press L.</span>
@@ -503,6 +506,27 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 } as Record<string, string>)[size] ?? size}
               />
             </Section>
+            <div className="set-fields">
+            <Section
+              title="Motion"
+              hint="Turn this on if the animations are distracting or the app feels heavy on your machine."
+            >
+              <TogglePill
+                checked={prefs.reduceMotion}
+                onChange={(reduceMotion) => update({ reduceMotion })}
+                label="Reduce motion"
+                hint="Turns off the spring animations."
+              />
+            </Section>
+            <Section title="Logo" hint="The Signature mark, large and faint, at the centre of every screen — behind all the data.">
+              <TogglePill
+                checked={prefs.watermark}
+                onChange={(watermark) => update({ watermark })}
+                label="Logo behind the screens"
+                hint="Off for a completely plain background."
+              />
+            </Section>
+            </div>
 
             </>)}
             {cat === 'dashboard' && (<>
@@ -532,12 +556,12 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             </>)}
             {cat === 'cockpit' && (<>
             <Section title="Cockpit" hint="A small window above your charts during the session: the clock, the countdowns, today against your rules, nudges, and the plans a tap from a trade.">
-              <div className="flex flex-col items-start gap-2" data-cockpit-settings>
+              <SwitchGrid cols={2} data-cockpit-settings>
                 <TogglePill checked={prefs.cockpitAuto} onChange={(cockpitAuto) => update({ cockpitAuto })}
                   label={`Open it at ${nyToLocal(560)}, ten minutes before the open`} hint="Once a trading day, in the desktop app. Off, it opens only when you click Cockpit." />
                 <TogglePill checked={prefs.cockpitButton} onChange={(cockpitButton) => update({ cockpitButton, ...(cockpitButton ? {} : { cockpitAuto: false }) })}
                   label="Show the Cockpit button" hint="In the title bar and in Today's plan. Off (with the one above off too), the cockpit is turned off: it never opens and is never offered." />
-              </div>
+              </SwitchGrid>
             </Section>
             </>)}
             {cat === 'morning' && (<>
@@ -545,6 +569,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               title="Morning check-in"
               hint="Four questions before the session: sleep, state of mind, bias and news. It waits in the title bar (Morning check-in, or M). Switched on, it also opens by itself once on the first screen of a trading day — never while a trade is being written, never once the day has trades in it."
             >
+              <SwitchGrid cols={2}>
               <TogglePill
                 checked={prefs.checkInPopup}
                 onChange={(checkInPopup) => update({ checkInPopup })}
@@ -557,6 +582,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 label="Show the last market read"
                 hint="One quiet line at the top, such as “Bigger picture: accumulating, day 12”, from Study → Market. It never fills in your bias."
               />
+              </SwitchGrid>
             </Section>
 
             <Section
@@ -564,10 +590,11 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               hint="The plan half of the check-in: the same plan builder as the backtest — the context, Scenario A and B, C — for today's live session. Taps only. Press P to go straight to it."
             >
               {/* What Premium / EQ / Discount means in both plan builders; stored on each plan. */}
-              <div className="mb-3" data-open-ref-setting>
+              <div className="set-fields">
+              <div data-open-ref-setting>
                 <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Open location reference range</span>
                 <Segmented value={prefs.openRef} onChange={(openRef) => update({ openRef })} options={['pd', 'overnight', '4h'] as const}
-                  labelFor={(v) => (v === 'pd' ? "Previous day's range" : v === 'overnight' ? 'Overnight range' : '4H dealing range')} compact />
+                  labelFor={(v) => (v === 'pd' ? "Previous day's range" : v === 'overnight' ? 'Overnight range' : '4H dealing range')} />
               </div>
               <label className="block">
                 <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Order-book heatmap link</span>
@@ -581,6 +608,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                   style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }}
                 />
               </label>
+              </div>
             </Section>
 
             </>)}
@@ -596,23 +624,12 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
             </>)}
             {cat === 'appearance' && (<>
-            <Section
-              title="Motion"
-              hint="Turn this on if the animations are distracting or the app feels heavy on your machine."
-            >
-              <TogglePill
-                checked={prefs.reduceMotion}
-                onChange={(reduceMotion) => update({ reduceMotion })}
-                label="Reduce motion"
-                hint="Turns off the spring animations."
-              />
-            </Section>
             <Section title="Daily welcome" hint="Once a day, the first time Signature is the window in use: your P&L counting up from zero, the month and week, the last 30 days drawn, and Start trading or Start journaling.">
               <div className="flex flex-wrap items-center gap-2" data-welcome-setting>
                 <TogglePill checked={prefs.dailyWelcome} onChange={(dailyWelcome) => update({ dailyWelcome })} label="Welcome me once a day" hint="Off, the app opens straight on your screen." />
                 <Button onClick={() => { try { window.localStorage.removeItem('signature:welcome-day'); } catch { /* fine */ } window.location.reload(); }}>Show it again now</Button>
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="set-fields mt-3">
                 <div className="text-[12px]" style={{ color: 'var(--text-dim)' }}>
                   <span className="mb-1.5 block">Behind your figures, with RICH / RISK</span>
                   <Segmented<Preferences['welcomeStyle']> radio="Welcome style" value={prefs.welcomeStyle} onChange={(welcomeStyle) => update({ welcomeStyle })} options={['lens', 'still']}
@@ -621,18 +638,10 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 <label className="text-[12px]" style={{ color: 'var(--text-dim)' }}>
                   <span className="mb-1.5 block">The line under the logo as it opens</span>
                   <input value={prefs.welcomeSlogan} maxLength={80} onChange={(e) => update({ welcomeSlogan: e.target.value })} placeholder="Empty: the logo alone" data-welcome-slogan
-                    className="glass h-10 w-full rounded-full px-4 text-[12.5px] outline-none" style={{ color: 'var(--text)' }} />
+                    className="h-10 w-full border px-3 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
                 </label>
               </div>
               <WelcomeLog />
-            </Section>
-            <Section title="Logo" hint="The Signature mark, large and faint, at the centre of every screen — behind all the data.">
-              <TogglePill
-                checked={prefs.watermark}
-                onChange={(watermark) => update({ watermark })}
-                label="Logo behind the screens"
-                hint="Off for a completely plain background."
-              />
             </Section>
 
             </>)}
@@ -758,8 +767,8 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
               <div className="mt-3">
                 <button type="button" onClick={() => setShowPoints((v) => !v)} data-restore-toggle aria-expanded={showPoints}
-                  className="text-[11.5px] font-medium underline-offset-2 hover:underline" style={{ color: 'var(--text-dim)' }}>
-                  Restore a backup… {showPoints ? '▴' : '▾'}
+                  className="ui-btn ui-raw" data-variant="ghost">
+                  <BarInner kind="menu">Restore a backup…</BarInner>
                 </button>
                 {showPoints && (
                   <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1" data-restore-points>
@@ -891,7 +900,6 @@ export function BottomLeftControls({ children }: { children: React.ReactNode }) 
         type="button"
         onClick={() => setOpen((o) => !o)}
         whileTap={press}
-        whileHover={{ y: -1 }}
         transition={spring}
         aria-label="Settings"
         title="Settings"

@@ -104,7 +104,7 @@ export function HomeReview({ sheet = false }: { sheet?: boolean }) {
     return (
       <div data-home-column="minimized" className="relative">
         <motion.button type="button" onClick={() => { minimize(false); markSeen(); }} data-home-restore={fresh ? 'new' : 'seen'}
-          whileTap={press} whileHover={{ y: -1 }} transition={spring}
+          whileTap={press} transition={spring}
           className="flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11.5px] font-semibold"
           style={fresh
             ? { background: 'rgb(var(--accent))', borderColor: 'transparent', color: 'var(--on-accent)', boxShadow: 'var(--shadow-card), 0 0 22px -6px rgb(var(--accent) / 0.8)' }

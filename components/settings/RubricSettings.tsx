@@ -62,7 +62,7 @@ export function RubricSettings({ Section }: { Section: SectionComp }) {
         style={{ borderColor: on ? 'rgb(var(--accent) / 0.55)' : 'var(--glass-stroke)', background: on ? 'rgb(var(--accent) / 0.06)' : 'var(--glass-fill)' }}>
         <motion.button type="button" role="radio" aria-checked={on} whileTap={press} transition={spring} onClick={() => { if (!on) void send('/api/rubrics', 'PUT', { active: id }); }}
           className="flex min-w-0 flex-1 basis-[15rem] items-center gap-3 text-left" title="New trade opens with this one">
-          <span aria-hidden className="grid size-[18px] shrink-0 place-items-center rounded-full border" style={{ borderColor: on ? 'rgb(var(--accent))' : 'var(--glass-stroke)' }}>
+          <span aria-hidden className="grid size-[18px] shrink-0 place-items-center rounded-full border" style={{ borderColor: on ? 'rgb(var(--accent))' : 'color-mix(in srgb, var(--text) 38%, transparent)' }}>
             {on && <span className="size-2.5 rounded-full" style={{ background: 'rgb(var(--accent))' }} />}
           </span>
           <span className="min-w-0">

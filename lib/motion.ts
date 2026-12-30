@@ -49,9 +49,6 @@ export const EASE_BOUNCE = 'cubic-bezier(0.34, 1.28, 0.64, 1)';
 /** Buttons compress on press — a touch more than before, and spring back. */
 export const press = { scale: 0.96 } as const;
 
-/** Hover: a lift of a pixel or two. */
-export const lift = { y: -2 } as const;
-
 /** Standard entrance: rise and scale in, never a linear fade. */
 export const riseIn = {
   initial: { opacity: 0, y: 8, scale: 0.98 },

@@ -105,6 +105,7 @@ export function kitRole(el: HTMLElement): Role | null {
   if (el.matches('[data-welcome-lens]')) { const edge = Math.min(30, Math.round(el.offsetHeight * 0.105)); return { options: { blur: 0, bezel: edge, depth: edge, zoom: 0, fringe: 0 }, classes: ['lg-pane'] }; }
   // The one tinted piece on its screen.
   if (el.matches('[data-new-trade].bar-ctl, [data-welcome-trade], [data-payout-close]')) return { options: {}, classes: ['lg-tint'] };
+  if (el.matches('[data-pill="switch"]')) return { options: { blur: 0, bezel: 7, depth: 9, zoom: 0.1, fringe: 0.07 }, classes: [] };
   if (el.matches('[data-lg-sel]')) return { options: { blur: 0, bezel: 15, depth: 14, zoom: 0.12, fringe: 0.07 }, classes: [] };
   return { options: {}, classes: [] };
 }

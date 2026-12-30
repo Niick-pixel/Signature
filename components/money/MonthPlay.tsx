@@ -93,7 +93,7 @@ export function MonthPlay() {
 
   return (
     <div className="relative flex items-center" data-month-play>
-      <motion.button type="button" whileTap={press} whileHover={{ y: -1 }} transition={spring}
+      <motion.button type="button" whileTap={press} transition={spring}
         onClick={() => (playing ? stop() : play())} title={playing ? 'Stop (Esc)' : 'Replay the month day by day, its total counting as it goes'}
         aria-pressed={playing} data-month-play-button {...barAttrs('action', playing)}>
         <BarInner kind="action">

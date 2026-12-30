@@ -73,7 +73,7 @@ export function DayPlanWindow({ onEdit }: { onEdit: (tab: 'morning' | 'chart') =
     const dir = s(`plans.${k}Dir`); const tone = dirTone(dir); const ceiling = gradeCeiling(a, k);
     const named = targetsOf(a, k, 'TargetAt'); const types = targetsOf(a, k, 'Target');
     return (
-      <motion.button key={k} type="button" onClick={() => pick(k)} disabled={!has(k)} data-day-plan-pick={k} whileTap={press} whileHover={has(k) ? { y: -2 } : undefined} transition={springSoft}
+      <motion.button key={k} type="button" onClick={() => pick(k)} disabled={!has(k)} data-day-plan-pick={k} whileTap={press} transition={springSoft}
         title={has(k) ? `New trade on Scenario ${k.toUpperCase()}, on ${account}: its direction, target and planned R filled in — the rows are yours to score.` : 'Not written'}
         className="group block w-full rounded-[calc(14px*var(--rk))] border p-3 text-left disabled:cursor-default disabled:opacity-60"
         style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}

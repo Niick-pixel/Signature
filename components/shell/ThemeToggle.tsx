@@ -108,7 +108,6 @@ export function ThemeToggle() {
         // grid of six stays on T for switching from the keyboard.
         onClick={() => { setOpen(false); openThemeStudio(); }}
         whileTap={press}
-        whileHover={{ y: -1 }}
         transition={spring}
         aria-label="Open the theme studio"
         aria-haspopup="dialog"

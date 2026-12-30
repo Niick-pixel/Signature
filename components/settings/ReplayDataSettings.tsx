@@ -271,7 +271,7 @@ function LookAtADay({ days, start, label, Section }: { days: string[]; start: st
         <Choice value={day} onChange={(e) => setDay(e.target.value)} aria-label="Trading day" data-replay-day>
           {inYear.slice().reverse().map((d) => <option key={d} value={d}>{longDay(d)}</option>)}
         </Choice>
-        <Segmented value={tf} onChange={setTf} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} compact />
+        <Segmented value={tf} onChange={setTf} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} />
       </div>
       <div className="mt-2 rounded-[calc(14px*var(--rk))] border p-1.5" style={card}>
         {data && data.bars.length > 0

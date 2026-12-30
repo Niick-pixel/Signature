@@ -211,7 +211,7 @@ export function CockpitView() {
               <div className="mb-2"><Segmented value={account} onChange={setAccount} options={PLAN_ACCOUNTS} compact /></div>
               <div className="space-y-1.5">
                 {s.plans.map((p) => (
-                  <motion.button key={p.k} type="button" onClick={() => pick(p.k)} whileTap={press} whileHover={{ y: -1 }} transition={springSoft} data-cockpit-plan={p.k}
+                  <motion.button key={p.k} type="button" onClick={() => pick(p.k)} whileTap={press} transition={springSoft} data-cockpit-plan={p.k}
                     className="block w-full rounded-[calc(14px*var(--rk))] border px-2.5 py-2 text-left" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}
                     title={`New trade on Scenario ${p.k.toUpperCase()}, on ${account}, in the main window`}>
                     <div className="flex items-baseline justify-between gap-2">

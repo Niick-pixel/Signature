@@ -32,18 +32,18 @@ export function AnalyticsSettings({ Section }: { Section: SectionComp }) {
   };
   return (
     <Section title="Analytics" hint="Time of day, confluences that pay, psychology, the news week, and Ask your journal. Press A to open it.">
-      <div className="space-y-3" data-settings="analytics">
+      <div className="set-fields" data-settings="analytics">
         <L label="Reads">
           <Segmented<Preferences['analyticsWorld']> value={prefs.analyticsWorld} onChange={(analyticsWorld) => update({ analyticsWorld })}
             options={['real', 'backtest', 'all']} labelFor={(v) => ({ real: 'Real accounts', backtest: 'Backtests', all: 'Both' }[v])} />
         </L>
-        <L label="Breakeven: a trade from −0.10R up to this counts as breakeven, out of the win rate. Above it is a win; below −0.10R is always a loss">
+        <L label="Breakeven reaches up to — a trade from −0.10R up to this counts as breakeven, out of the win rate. Above it is a win; below −0.10R is always a loss.">
           <div data-breakeven-band={beUpTo.toFixed(2)}>
             <Segmented<string> value={beUpTo.toFixed(2)} onChange={(v) => void saveBand(Number(v))}
               options={BE_BANDS.map((b) => b.toFixed(2))} labelFor={(v) => `+${v}R`} />
           </div>
         </L>
-        <L label="Fewer trades than this is an early signal (shown faded, never ranked)">
+        <L label="Fewer trades than this is an early signal — shown faded, never ranked.">
           <Segmented<string> value={String(prefs.analyticsMinN)} onChange={(v) => update({ analyticsMinN: Number(v) })} options={['3', '5', '10', '20']} labelFor={(v) => v} />
         </L>
         <L label="Late trading starts at (my clock)">
@@ -56,7 +56,7 @@ export function AnalyticsSettings({ Section }: { Section: SectionComp }) {
         <L label="Ask quotes back this many of your sentences">
           <Segmented<string> value={String(prefs.askQuotes)} onChange={(v) => update({ askQuotes: Number(v) })} options={['0', '2', '3', '5']} labelFor={(v) => v} />
         </L>
-        <L label="Words looked for in your writing — by the Psychology card in the Analytics gallery. The start of a word is enough: “hesitat” finds hesitated and hesitation">
+        <div data-wide><L label="Words looked for in your writing — by the Psychology card in the Analytics gallery. The start of a word is enough: “hesitat” finds hesitated and hesitation">
           <div className="flex flex-wrap gap-1.5" data-settings-words>
             {prefs.analyticsWords.map((w) => (
               <span key={w} className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11.5px]" style={{ borderColor: 'var(--glass-stroke)' }}>
@@ -70,9 +70,9 @@ export function AnalyticsSettings({ Section }: { Section: SectionComp }) {
             <Button onClick={addWord}>Add</Button>
             <Button onClick={() => update({ analyticsWords: DEFAULT_WORDS })}>Back to the default</Button>
           </div>
-        </L>
-        <ThemeWords />
-        <Link href="/analytics?tab=news" className="text-[11px] underline-offset-2 hover:underline" style={{ color: 'var(--text-faint)' }}>News currencies and red-folder days →</Link>
+        </L></div>
+        <div data-wide><ThemeWords /></div>
+        <Link href="/analytics?tab=news" data-wide className="ui-btn ui-raw justify-self-start" data-variant="ghost">News currencies and red-folder days →</Link>
       </div>
     </Section>
   );

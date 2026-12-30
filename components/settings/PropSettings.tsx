@@ -4,7 +4,8 @@ import { nyToLocal } from '@/lib/localTime';
 import Link from 'next/link';
 import { Segmented } from '@/components/ui/Segmented';
 import { playSample } from '@/components/prop/PayoutMoment';
-import { TogglePill } from '@/components/ui/TogglePill';
+import { SwitchGrid, TogglePill } from '@/components/ui/TogglePill';
+import { Button } from '@/components/ui/Button';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import type { Preferences } from '@/lib/preferences';
 
@@ -15,7 +16,7 @@ export function PropSettings({ Section }: { Section: SectionComp }) {
   const { prefs, update } = usePreferences();
   return (
     <Section title="Prop firms" hint="The hub reads each account's rules against the trades logged on it. Every rule, per account, is edited on the account's Rules tab.">
-      <div className="space-y-3" data-settings="prop">
+      <div className="set-fields" data-settings="prop">
         <div>
           <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>A trading day is</span>
           <Segmented<Preferences['propDayBoundary']> value={prefs.propDayBoundary} onChange={(propDayBoundary) => update({ propDayBoundary })}
@@ -27,16 +28,17 @@ export function PropSettings({ Section }: { Section: SectionComp }) {
           <Segmented<string> value={String(prefs.propWarnPct)} onChange={(v) => update({ propWarnPct: Number(v) })}
             options={['10', '20', '25', '33', '50']} labelFor={(v) => `${v}%`} />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <SwitchGrid cols={2} data-wide>
           <TogglePill checked={prefs.propTab} onChange={(propTab) => update({ propTab })} label="Prop tab in the title bar" hint="Off (the default): the hub opens from the Path page (Prop accounts), with key 6, and from here." />
           <TogglePill checked={prefs.propShowEnded} onChange={(propShowEnded) => update({ propShowEnded })} label="Show passed, failed and archived accounts" />
           <TogglePill checked={prefs.sidebarSections.prop} onChange={(on) => update({ sidebarSections: { ...prefs.sidebarSections, prop: on } })} label="Room left in the Today panel" />
           <TogglePill checked={prefs.dashBlocks.prop} onChange={(on) => update({ dashBlocks: { ...prefs.dashBlocks, prop: on } })} label="Prop accounts on the Dashboard" />
           <TogglePill checked={prefs.payoutMoment} onChange={(payoutMoment) => update({ payoutMoment })} label="Celebrate a payout" hint="When a payout is marked paid: the amount counts up on a screen of its own. Reduce motion keeps it still." />
+        </SwitchGrid>
+        <div className="flex flex-wrap gap-2" data-wide>
+          <Button onClick={playSample} data-payout-sample>See the payout animation</Button>
+          <Link href="/prop" className="ui-btn ui-raw" data-variant="ghost">Open the hub →</Link>
         </div>
-        <button type="button" onClick={playSample} data-payout-sample className="text-[11.5px] underline underline-offset-2" style={{ color: 'rgb(var(--accent))' }}>See the payout animation</button>
-        <Link href="/prop" className="ui-btn ui-raw block w-fit" data-variant="ghost" data-size="small"
-          style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>Open the hub →</Link>
       </div>
     </Section>
   );

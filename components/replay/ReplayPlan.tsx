@@ -696,7 +696,7 @@ export function PlanBody({ context: c, scenarios: s, onPick, day }: { context: R
   const wrap = (k: 'a' | 'b', tone: string | null, children: ReactNode) => onPick ? (
     <button type="button" onClick={() => onPick(k)} data-plan-view-scenario={k} data-plan-pick={k}
       title={`New trade on Scenario ${k.toUpperCase()}: its direction, target and planned R filled in — the rows are yours to score.`}
-      className="group block w-full rounded-[calc(14px*var(--rk))] border p-3 text-left transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-0.5 active:scale-[0.985]"
+      className="group block w-full rounded-[calc(14px*var(--rk))] border p-3 text-left transition-[transform,box-shadow,border-color] duration-150 active:scale-[0.985]"
       style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', ['--pick' as string]: tone ?? 'var(--accent)' }}
       onMouseEnter={(e) => { e.currentTarget.style.borderColor = `rgb(${tone ?? 'var(--accent)'} / 0.55)`; e.currentTarget.style.boxShadow = `0 8px 22px -12px rgb(${tone ?? 'var(--accent)'} / 0.55)`; }}
       onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--glass-stroke)'; e.currentTarget.style.boxShadow = 'none'; }}>

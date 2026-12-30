@@ -4,7 +4,7 @@ import { RichRisk } from '@/components/shell/RichRisk';
 import { Labeled } from '@/components/ui/Help';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
-import { TogglePill } from '@/components/ui/TogglePill';
+import { SwitchGrid, TogglePill } from '@/components/ui/TogglePill';
 import { Button } from '@/components/ui/Button';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -60,6 +60,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
         <L label="Wallpaper — moving slowly behind every screen; the cards take its colour">
           <WallpaperPicker />
         </L>
+        <div className="set-fields !items-start">
         <L label="Your own background — a photo or a short video loop, kept on this computer. It shows instead of the wallpaper.">
           <input ref={file} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }} />
           <div className="flex flex-wrap gap-2" data-backgrounds={files.length}>
@@ -119,9 +120,9 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
               <span className="w-8 tabular-nums">{prefs.welcomeDim}%</span>
             </label>
           )}
-          <button type="button" onClick={() => { try { window.localStorage.removeItem('signature:welcome-day'); } catch { /* fine */ } window.location.reload(); }}
-            className="mt-2 text-[11.5px] underline underline-offset-2" style={{ color: 'rgb(var(--accent))' }}>See the welcome now</button>
+          <div className="mt-2.5"><Button onClick={() => { try { window.localStorage.removeItem('signature:welcome-day'); } catch { /* fine */ } window.location.reload(); }}>See the welcome now</Button></div>
         </L>
+        </div>
 
         <L label="Accent">
           <div className="flex flex-wrap items-center gap-2" data-accents>
@@ -132,7 +133,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
                 style={{ background: c, borderColor: prefs.accent === c ? 'var(--text)' : 'transparent' }} />
             ))}
             <label className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }}>Any
-              <input type="color" value={prefs.accent ?? '#8a5205'} onChange={(e) => update({ accent: e.target.value })} aria-label="Custom accent" className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent" /></label>
+              <input type="color" value={prefs.accent ?? '#8a5205'} onChange={(e) => update({ accent: e.target.value })} aria-label="Custom accent" className="set-colour" /></label>
           </div>
         </L>
 
@@ -169,10 +170,10 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
         <L label="Quote of the day">
           <Segmented<Preferences['quoteSource']> value={prefs.quoteSource} onChange={(quoteSource) => update({ quoteSource })} options={['traders', 'quotes', 'tips', 'mine', 'all', 'off']}
             labelFor={(v) => ({ traders: 'Quotes and tips', quotes: 'Trader quotes', tips: 'Tips', mine: 'My lessons', all: 'Everything', off: 'Off' }[v])} />
-          <div className="mt-2 flex flex-wrap gap-2">
+          <SwitchGrid cols={3} className="mt-2">
             <TogglePill checked={prefs.quoteOnDashboard} onChange={(quoteOnDashboard) => update({ quoteOnDashboard })} label="On the Dashboard" />
             <TogglePill checked={prefs.quoteInStudy} onChange={(quoteInStudy) => update({ quoteInStudy })} label="In the study room" />
-          </div>
+          </SwitchGrid>
           <ul className="mt-2 space-y-1">
             {prefs.customQuotes.map((q, i) => (
               <li key={i} className="flex items-start gap-2 text-[12px]"><span className="flex-1 italic">“{q}”</span>

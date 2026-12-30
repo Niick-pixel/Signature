@@ -5142,6 +5142,107 @@ await check('Every switch on a page is the tabs’ own glass: one bar, one pill,
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Settings: nothing moves under the mouse, no two controls touch, and switches stand in columns', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.locator('[aria-label="Settings"]:visible').first().click(); await page.waitForSelector('[data-settings-window]');
+  // A page has arrived once its place, height and controls are the same three looks running (some fill in after a read).
+  const still = () => page.waitForFunction(() => {
+    const b = document.querySelector('[data-settings-body]'), now = [...b.children].map((e) => e.getBoundingClientRect().top).join() + '|' + b.scrollHeight + '|' + b.querySelectorAll('button, a, input').length;
+    window.__same = window.__was === now ? (window.__same ?? 0) + 1 : 0; window.__was = now; return window.__same >= 3;
+  }, null, { polling: 120 });
+  const bad = [];
+  for (const cat of await page.evaluate(() => [...document.querySelectorAll('[data-settings-cat]')].map((e) => e.dataset.settingsCat))) {
+    await page.click(`[data-settings-cat="${cat}"]`); await page.waitForSelector(`[data-settings-body] > [data-swap="${cat}"]`); await still();
+    bad.push(...await page.evaluate((cat) => {
+      const out = [], name = (e) => `${cat}: ${(e.textContent.trim() || e.getAttribute('aria-label') || e.tagName).slice(0, 24)}`;
+      const all = [...document.querySelectorAll('[data-settings-body] :is(button, a, input, [role=combobox])')].filter((e) => e.offsetWidth && e.type !== 'file' && !e.closest('[data-track]') && !e.parentElement.closest('button, a')).map((e) => ({ e, r: e.getBoundingClientRect() }));
+      all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
+        const over = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top), gap = Math.max(a.r.left, b.r.left) - Math.min(a.r.right, b.r.right);
+        if (over > 8 && gap < 2 && gap > -20) out.push(`${name(a.e)} touches ${name(b.e)}`);
+      }));
+      for (const g of document.querySelectorAll('[data-settings-body] .ui-switches')) {
+        const lefts = new Set([...g.children].map((e) => Math.round(e.querySelector('.ui-track').getBoundingClientRect().left))), cols = getComputedStyle(g).gridTemplateColumns.split(' ').length;
+        if (lefts.size > cols) out.push(`${cat}: ${lefts.size} places for switches in ${cols} columns`);
+      }
+      return out;
+    }, cat));
+    // The pointer on the first few of each kind: not a pixel.
+    for (const kind of ['[role=switch]', '.ui-btn', '[data-track] button', '[role=combobox]']) {
+      const el = page.locator(`[data-settings-body] ${kind}:visible`).first();
+      if (!await el.count()) continue;
+      await el.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.mouse.move(3, 500); await page.waitForTimeout(60);
+      const was = await el.boundingBox(); await page.mouse.move(was.x + was.width / 2, was.y + was.height / 2); await page.waitForTimeout(260);
+      const now = await el.boundingBox();
+      if (Math.abs(now.y - was.y) > 0.1 || Math.abs(now.x - was.x) > 0.1 || Math.abs(now.width - was.width) > 0.1) bad.push(`${cat} ${kind} moved ${was.y} → ${now.y}`);
+    }
+  }
+  expect(!bad.length, bad.join(' · '));
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('A switch is a drop of the tabs’ glass: held it swells and turns clear, let go it crosses and frosts; with less motion it is simply over', async () => {
+  for (const reduceMotion of [false, true]) {
+    const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid', reduceMotion });
+    await page.locator('[aria-label="Settings"]:visible').first().click(); await page.waitForSelector('[data-settings-window]');
+    await page.click('[data-settings-cat="study"]'); await page.waitForTimeout(900);
+    const sw = page.locator('[data-settings-body] [role=switch]').first(), at = await sw.boundingBox(), on = await sw.getAttribute('aria-checked');
+    const knob = () => sw.evaluate((e) => { const k = e.querySelector('[data-pill="switch"]'), t = e.querySelector('.ui-track').getBoundingClientRect(), r = k.getBoundingClientRect(); return { clear: k.dataset.lgRest == null, side: r.left + r.width / 2 > t.left + t.width / 2, wide: r.width, moves: k.getAnimations().filter((a) => a.id === 'knob').length }; });
+    const rest = await knob();
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down();
+    if (!reduceMotion) await page.waitForFunction(() => { const k = document.querySelector('[data-settings-body] [data-pill="switch"]'); return k.dataset.lgRest == null && k.getBoundingClientRect().width > 26; }, null, { timeout: 5000 });
+    const held = await knob();
+    await page.mouse.up();
+    await page.waitForFunction((on) => { const e = document.querySelector('[data-settings-body] [role=switch]'), k = e.querySelector('[data-pill="switch"]'); return e.getAttribute('aria-checked') !== on && k.dataset.lgRest != null && !k.getAnimations().some((a) => a.id === 'knob'); }, on, { timeout: 6000 });
+    const after = await knob();
+    expect(!rest.clear && held.clear === !reduceMotion && after.side !== rest.side && Math.abs(after.wide - rest.wide) < 0.5, `reduceMotion ${reduceMotion}: ${JSON.stringify({ rest, held, after })}`);
+    await sw.click(); // as it was
+    await page.context().close();
+    expect(!errors.length, errors.join(' | '));
+  }
+});
+
+await check('Hold and drag: the glass follows the pointer along the tabs, a strip and a row of answers, and picks what it is let go over; Escape sends it home and a click is still a click', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid', dashWorld: 'all', dashAccounts: [] });
+  await page.goto(`${BASE}/dashboard`); await page.waitForSelector('[data-tab-capsule] .lg'); await page.waitForTimeout(900);
+  await page.evaluate(() => { window.__native = 0; window.addEventListener('dragstart', (e) => { if (!e.defaultPrevented) window.__native++; }); });
+  const mid = async (sel) => { const r = await page.locator(sel).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const carry = async (from, to) => {
+    const [x0, y0] = await mid(from), [x1, y1] = await mid(to);
+    await page.mouse.move(x0, y0); await page.mouse.down(); await page.mouse.move(x1, y1, { steps: 8 });
+    // Under the pointer (or as near as the row's end lets it), clear, and the one it is over is marked.
+    await page.waitForFunction(([x, to]) => {
+      const e = [...document.querySelectorAll('[data-pill]')].find((p) => /translate\(/.test(p.style.transform)); if (!e) return false;
+      const r = e.getBoundingClientRect(), t = document.querySelector(to).getBoundingClientRect();
+      return document.documentElement.dataset.pillHeld != null && e.dataset.lgRest == null && r.left <= x && r.right >= x && r.left < t.right && r.right > t.left && document.querySelector(to).dataset.underPill != null;
+    }, [x1, to], { timeout: 6000 });
+  };
+  const landed = () => page.waitForFunction(() => document.documentElement.dataset.pillHeld == null && [...document.querySelectorAll('[data-pill][data-lg-sel]')].every((p) => !/translate\([1-9-]/.test(p.style.transform) && p.dataset.lgRest != null), null, { timeout: 8000 });
+  // Escape first: nothing opens.
+  await carry('[data-tab="/dashboard"]', '[data-tab="/journal"]');
+  await page.keyboard.press('Escape'); await landed(); await page.mouse.up(); await page.waitForTimeout(300);
+  expect(new URL(page.url()).pathname === '/dashboard', 'Escape: still on Home');
+  // A strip in the bar.
+  await carry('[data-bar-world="all"]', '[data-bar-world="real"]'); await page.mouse.up(); await landed();
+  expect(await page.locator('[data-bar-world="real"]').getAttribute('aria-pressed') === 'true', 'the strip took it');
+  // The tabs.
+  await carry('[data-tab="/dashboard"]', '[data-tab="/journal"]'); await page.mouse.up();
+  await page.waitForFunction(() => location.pathname === '/journal', null, { timeout: 15000 }); await landed();
+  await page.click('[data-tab="/calendar"]'); await page.waitForFunction(() => location.pathname === '/calendar', null, { timeout: 15000 });
+  // A row of answers, and the names down the side of Settings.
+  await page.locator('[aria-label="Settings"]:visible').first().click(); await page.waitForSelector('[data-settings-window]'); await page.waitForTimeout(900);
+  await page.click('[data-settings-cat="study"]'); await page.waitForTimeout(900);
+  const row = '[data-settings="study"] > div:first-child ', was = await page.locator(`${row}[aria-pressed="true"]`).getAttribute('data-option'), other = was === '30' ? '180' : '30';
+  await carry(`${row}[data-option="${was}"]`, `${row}[data-option="${other}"]`); await page.mouse.up(); await landed();
+  expect(await page.locator(`${row}[data-option="${other}"]`).getAttribute('aria-pressed') === 'true', 'the row took it');
+  await page.click(`${row}[data-option="${was}"]`); await landed();
+  await carry('[data-settings-cat="study"]', '[data-settings-cat="cockpit"]'); await page.mouse.up(); await landed();
+  expect(await page.locator('[data-settings-cat="cockpit"]').getAttribute('aria-current') === 'true', 'the names took it');
+  expect(await page.evaluate(() => window.__native) === 0, 'no link or picture was dragged');
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 // A renamed check would quietly leave a part empty.
 if (at !== PART_STARTS.length + 1) { failures.push('parts'); console.log('FAIL A check named in PART_STARTS is gone or renamed: update e2e/run.mjs'); }
 await browser.close();

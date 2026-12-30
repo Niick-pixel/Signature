@@ -402,7 +402,7 @@ export function DailyWelcome() {
                   )}
                 </div>
                 {/* One way in: Home. Esc closes it too. */}
-                <motion.button type="button" onClick={() => start('/dashboard')} data-welcome-trade whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}
+                <motion.button type="button" onClick={() => start('/dashboard')} data-welcome-trade whileTap={{ scale: 0.97 }}
                   className="ml-auto shrink-0 rounded-full px-10 py-4 text-[17px] font-semibold"
                   // Plain on the pane: glass never lies on glass.
                   style={{ background: 'rgb(var(--accent))', color: 'var(--on-accent)', boxShadow: '0 14px 34px -12px rgb(var(--accent) / 0.7)' }}>

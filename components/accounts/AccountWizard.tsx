@@ -62,7 +62,7 @@ function Progress({ steps, at }: { steps: string[]; at: number }) {
 
 function Tile({ on, onClick, children, data }: { on?: boolean; onClick: () => void; children: React.ReactNode; data?: Record<string, string> }) {
   return (
-    <motion.button type="button" whileHover={{ y: -2 }} whileTap={press} transition={springSnappy} onClick={onClick} {...data}
+    <motion.button type="button" whileTap={press} transition={springSnappy} onClick={onClick} {...data}
       className="glass relative w-full rounded-[calc(18px*var(--rk))] p-4 text-left" data-lift
       style={on ? { outline: '1.5px solid rgb(var(--accent) / 0.7)', outlineOffset: -1 } : undefined}>
       {children}

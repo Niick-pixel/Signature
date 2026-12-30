@@ -99,7 +99,7 @@ export function TodayTab({ plan, waiting, go, writePlaybook, totals, reloadTotal
 
 function Tile({ title, value, sub, onClick, data }: { title: string; value: string; sub: string; onClick: () => void; data: string }) {
   return (
-    <motion.button type="button" onClick={onClick} whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} data-study-tile={data}
+    <motion.button type="button" onClick={onClick} whileTap={{ scale: 0.98 }} data-study-tile={data}
       className="glass lg-card block w-full rounded-[calc(18px*var(--rk))] px-5 py-4 text-left">
       <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-faint)' }}>{title}</div>
       <div className="mt-1 flex items-baseline gap-2">

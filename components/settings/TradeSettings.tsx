@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Labeled } from '@/components/ui/Help';
 import Link from 'next/link';
 import { Segmented } from '@/components/ui/Segmented';
-import { TogglePill } from '@/components/ui/TogglePill';
+import { SwitchGrid, TogglePill } from '@/components/ui/TogglePill';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { playChime } from '@/lib/chime';
 import { TRADE_SECTIONS, TRADE_SECTION_LABEL, type Preferences } from '@/lib/preferences';
@@ -22,55 +22,54 @@ export function TradeSettings({ Section }: { Section: SectionComp }) {
   return (
     <>
       <Section title="New trade: the decision" hint="Step 1 scores four rows and asks Take or Pass against a clock, to train deciding at the candle close. Untimed accounts get the same step without the clock (trades logged after they end).">
-        <div className="space-y-3" data-settings="decision">
+        <div className="set-fields" data-settings="decision">
           <Labeled label="Time to decide">
             <Segmented<string> value={String(prefs.decisionSeconds)} onChange={(v) => update({ decisionSeconds: Number(v) })}
               options={['20', '30', '40', '60', '90']} labelFor={(v) => `${v} s`} />
           </Labeled>
-          <Labeled label="Timed decision, per account">
-            <div className="flex flex-wrap gap-2">
+          <Labeled label="When time is up — the clock keeps counting; Take, Pass or Missed stays your call.">
+            <div className="flex min-h-[41px] flex-wrap items-center gap-2">
+              <TogglePill checked={prefs.decisionChime} label="Soft chime" onChange={(decisionChime) => update({ decisionChime })} />
+              <button type="button" onClick={() => playChime()} className="ui-btn ui-raw" data-variant="ghost"
+                style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>Play it</button>
+            </div>
+          </Labeled>
+          <div data-wide><Labeled label="Timed decision, per account">
+            <SwitchGrid cols={5}>
               {DECISION_ACCOUNTS.map((a) => (
                 <TogglePill key={a} checked={prefs.timedDecision[a] ?? false} label={accountLabel(a)}
                   onChange={(on) => update({ timedDecision: { ...prefs.timedDecision, [a]: on } })} />
               ))}
-            </div>
-          </Labeled>
-          <Labeled label="When time is up">
-            <div className="flex flex-wrap items-center gap-2">
-              <TogglePill checked={prefs.decisionChime} label="Soft chime" onChange={(decisionChime) => update({ decisionChime })} />
-              <button type="button" onClick={() => playChime()} className="ui-btn ui-raw" data-variant="ghost" data-size="small"
-                style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>Play it</button>
-              <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>The clock keeps counting; Take, Pass or Missed stays your call.</span>
-            </div>
-          </Labeled>
+            </SwitchGrid>
+          </Labeled></div>
         </div>
       </Section>
 
       <Section title="Trade page" hint="Every trade on its own page: the numbers, the plan and confluences, the fills, the chart and the screenshots. ← and → walk through trades; E edits.">
-        <div className="space-y-3" data-settings="trade-page">
+        <div className="set-fields" data-settings="trade-page">
           <Labeled label="Open a trade from the Dashboard and the Today panel on">
             <Segmented<Preferences['openTradeIn']> value={prefs.openTradeIn} onChange={(openTradeIn) => update({ openTradeIn })}
               options={['page', 'board']} labelFor={(v) => (v === 'page' ? 'Its own page' : 'The board')} />
           </Labeled>
-          <div className="flex flex-wrap gap-2">
-            {TRADE_SECTIONS.map((k) => (
-              <TogglePill key={k} checked={prefs.tradeSections[k]} label={TRADE_SECTION_LABEL[k]}
-                onChange={(on) => update({ tradeSections: { ...prefs.tradeSections, [k]: on } })} />
-            ))}
-          </div>
           <Labeled label="Chart: minutes shown before entry and after exit">
             <Segmented<string> value={String(prefs.chartPad)} onChange={(v) => update({ chartPad: Number(v) as Preferences['chartPad'] })}
               options={['15', '30', '60', '120']} labelFor={(v) => `${v} min`} />
           </Labeled>
+          <SwitchGrid cols={2} data-wide>
+            {TRADE_SECTIONS.map((k) => (
+              <TogglePill key={k} checked={prefs.tradeSections[k]} label={TRADE_SECTION_LABEL[k]}
+                onChange={(on) => update({ tradeSections: { ...prefs.tradeSections, [k]: on } })} />
+            ))}
+          </SwitchGrid>
         </div>
       </Section>
 
       <Section title="Executions import" hint="Your platform's exported trade file fills in exact entry, exit, times, size and fees. Nothing is ever refused: a round trip with no trade is listed so you can log it.">
-        <div className="space-y-3" data-settings="import">
-          <Labeled label="Platform">
+        <div className="set-fields" data-settings="import">
+          <div data-wide><Labeled label="Platform">
             <Segmented<Preferences['importPlatform']> value={prefs.importPlatform} onChange={(importPlatform) => update({ importPlatform })}
               options={[...PLATFORMS]} labelFor={(v) => PLATFORM_LABEL[v]} />
-          </Labeled>
+          </Labeled></div>
           <Labeled label="The clock its file is written in">
             <Segmented<Preferences['importZone']> value={prefs.importZone} onChange={(importZone) => update({ importZone })}
               options={[...SOURCE_ZONES]} labelFor={(v) => SOURCE_ZONE_LABEL[v]} />
@@ -89,17 +88,16 @@ export function TradeSettings({ Section }: { Section: SectionComp }) {
                 style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
             </div>
           </Labeled>
-          <div className="flex flex-wrap gap-2">
+          <SwitchGrid cols={3} data-wide>
             <TogglePill checked={!prefs.importOverwrite} onChange={(keep) => update({ importOverwrite: !keep })} label="Only fill empty fields"
               hint="Off: the platform's numbers replace what the trade holds (price, times, size, fees, P&L). The outcome, R and grade are never touched." />
             <TogglePill checked={prefs.importPnlAfterFees} onChange={(importPnlAfterFees) => update({ importPnlAfterFees })} label="P&L after fees"
               hint="The trade's P&L is written net of commissions. Off: gross." />
             <TogglePill checked={prefs.importAutoLink} onChange={(importAutoLink) => update({ importAutoLink })} label="Link trades logged later"
               hint="A trade logged from an imported execution (Log it) finds it on its own when its page opens." />
-          </div>
-          <WatchFolder platform={prefs.importPlatform} zone={prefs.importZone} window={prefs.importWindow} />
-          <Link href="/executions" className="inline-block rounded-full border px-3 py-1.5 text-[12px] font-medium"
-            style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>Open Executions →</Link>
+          </SwitchGrid>
+          <div data-wide><WatchFolder platform={prefs.importPlatform} zone={prefs.importZone} window={prefs.importWindow} /></div>
+          <Link href="/executions" className="ui-btn ui-raw justify-self-start" data-variant="ghost" data-wide>Open Executions →</Link>
         </div>
       </Section>
     </>
