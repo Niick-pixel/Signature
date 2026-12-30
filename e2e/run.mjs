@@ -2235,7 +2235,8 @@ await check('Journal: a template page closes its day\'s Journal ring, and the pa
 await check('Glass: Liquid by default — frosted cards that take the wallpaper colour, a card lights under the pointer without moving; Solid and Classic from Settings, kept on reload', async () => {
   const { page, errors } = await open({ width: 1600, height: 1000 }, { nav: 'side' });
   await page.goto(`${BASE}/dashboard`);
-  await page.waitForSelector('[data-dash-tile="pf"]');
+  // Its glass is drawn once the page is running: until then its rim is the plain one, always lit.
+  await page.waitForSelector('[data-dash-tile="pf"][data-rim]');
   expect(await page.evaluate(() => document.documentElement.dataset.glass) === 'liquid', 'Liquid unless chosen otherwise');
   const tile = page.locator('[data-dash-tile="pf"]');
   const box = await tile.boundingBox();
