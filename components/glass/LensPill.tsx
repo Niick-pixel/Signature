@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, type CSSProperties } from 'react';
 import { motion, type Transition } from 'framer-motion';
 import { liftPill } from '@/lib/glass/pill';
 
@@ -14,7 +14,7 @@ const LANDED_MS = 900;
 export function LensPill({ id, transition, style, className = 'rounded-full', drawn = 'window' }: { id: string; transition?: Transition; style?: CSSProperties; className?: string;
   /** Drawn as glass at rest (globals.css, "The chosen pill"): on the title bar in the cards' own colour, in a window lighter than it. */
   drawn?: 'bar' | 'window' }) {
-  const el = useRef<HTMLSpanElement>(null);
+  const el = useRef<HTMLSpanElement>(null), own = useId();
   const timer = useRef(0);
   // A slide cut short (a page opened meanwhile, a label that changed width) never says it is over: the pill lands by itself then, or it stays clear.
   const lift = (up: boolean) => {
@@ -25,7 +25,9 @@ export function LensPill({ id, transition, style, className = 'rounded-full', dr
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
-    <motion.span ref={el} layoutId={id} data-liquid="" data-lg-sel="" data-lg-rest="" aria-hidden data-pill={drawn} className={`absolute inset-0 ${className}`}
+    // It slides only when another is chosen (that one's pill takes over). Never because what it lies in opens, moves or is drawn again:
+    // the accounts' then went clear on the way to Home, going nowhere, and white long after the tab's.
+    <motion.span ref={el} layoutId={id} layoutDependency={own} data-liquid="" data-lg-sel="" data-lg-rest="" aria-hidden data-pill={drawn} className={`absolute inset-0 ${className}`}
       onLayoutAnimationStart={() => lift(true)} onLayoutAnimationComplete={() => lift(false)} transition={transition} style={style} />
   );
 }

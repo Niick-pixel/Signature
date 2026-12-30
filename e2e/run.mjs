@@ -4532,6 +4532,27 @@ await check('Which trades: a slide cut short still lands, never left clear; a ca
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Trades to Home: the accounts pill is there as it will stay, white with its shadow, never clear; it is as white as the tab’s, no later', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid', dashAccounts: ['Demo', 'Live'] });
+  await page.goto(`${BASE}/`); await page.waitForSelector('[data-tab-capsule] .lg'); await page.waitForTimeout(900);
+  const seen = await page.evaluate(async () => {
+    const q = (s) => [...document.querySelectorAll(s)].find((e) => e.offsetWidth), out = { clear: 0, faded: 0, cut: 0, frames: 0 };
+    q('[data-tab-capsule] a[href="/dashboard"]').click();
+    for (const end = performance.now() + 2500; performance.now() < end;) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const pill = q('[data-bar-accounts] [data-pill]');
+      if (!pill) continue;
+      const g = getComputedStyle(pill.closest('[data-bar-group]'));
+      out.frames += 1; out.clear += pill.dataset.lgRest == null || pill.classList.contains('lg') ? 1 : 0;
+      out.faded += Number(g.opacity) < 1 ? 1 : 0; out.cut += g.overflowY !== 'visible' ? 1 : 0;
+    }
+    return out;
+  });
+  expect(seen.frames > 5 && !seen.clear && !seen.faded && !seen.cut, `one look from its first frame: ${JSON.stringify(seen)}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Market read: nothing picked, saved with a chart, the next one asks how it turned out, and it fits', async () => {
   const { page, errors } = await open({ width: 1503, height: 951 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/study?tab=market`); await page.waitForSelector('[data-market-page="empty"]');

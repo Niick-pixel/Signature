@@ -21,14 +21,17 @@ const SCOPED = ['/dashboard', '/analytics', '/calendar'];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const MOVE_S = 0.36;
-/** A group that comes and goes with the screen: the strip opens to it and closes over it, instead of jumping. */
+/**
+ * A group that comes and goes with the screen: the strip opens to it and closes over it, instead of jumping. It is cut at its sides only and never
+ * faded: cut all round, its pill had no shadow until the end, and faded, no glass, so it came in three steps. The 6px at its left are for that shadow.
+ */
 function Comes({ children }: { children: ReactNode }) {
   return (
-    <motion.div className="flex shrink-0 items-center" data-bar-group=""
-      initial={{ width: 0, opacity: 0, overflow: 'hidden' }}
-      animate={{ width: 'auto', opacity: 1, overflow: 'hidden', transitionEnd: { overflow: 'visible' } }}
-      exit={{ width: 0, opacity: 0, overflow: 'hidden' }}
-      transition={{ width: { duration: MOVE_S, ease: EASE }, opacity: { duration: MOVE_S * 0.7, ease: 'easeOut' }, overflow: { duration: 0 } }}>
+    <motion.div className="-ml-1.5 flex shrink-0 items-center overflow-y-visible pl-1.5" data-bar-group=""
+      initial={{ width: 0, overflowX: 'clip' }}
+      animate={{ width: 'auto', overflowX: 'clip', transitionEnd: { overflowX: 'visible' } }}
+      exit={{ width: 0, overflowX: 'clip' }}
+      transition={{ width: { duration: MOVE_S, ease: EASE }, overflowX: { duration: 0 } }}>
       <div className="shrink-0 pr-1.5">{children}</div>
     </motion.div>
   );
