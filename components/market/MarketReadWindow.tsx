@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Overlay } from '@/components/ui/Overlay';
@@ -128,10 +129,12 @@ function Body({ edit, reads, onClose }: { edit: MarketRead | null; reads: Market
     return () => window.removeEventListener('keydown', onKey, true);
   }, [groups, focus, save]);
 
-  /** Last time's words go into the box, with the cursor after them. */
+  /** Last time's words go into the box, with the cursor after them: all within the tap, so not even the first letter typed next is lost. */
   const carry = (text: string) => {
-    set({ explain: carryOn(a.explain, text) });
-    requestAnimationFrame(() => { const el = words.current; if (!el) return; el.focus(); el.setSelectionRange(el.value.length, el.value.length); el.scrollTop = el.scrollHeight; });
+    flushSync(() => set({ explain: carryOn(a.explain, text) }));
+    const el = words.current;
+    if (!el) return;
+    el.focus(); el.setSelectionRange(el.value.length, el.value.length); el.scrollTop = el.scrollHeight;
   };
 
   // A pasted chart is this window's, whatever is open under it: the first space, then the second.
