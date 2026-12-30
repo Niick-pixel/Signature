@@ -58,7 +58,9 @@ const PUT_AWAY = '[data-board-layer][data-hidden]';
 interface Card { box: HTMLElement; ctx: CanvasRenderingContext2D; x: number; y: number; shown: boolean; sharp: CanvasRenderingContext2D | null; edges: string }
 /** The rim (glass-cards.css, .lg-card::before): this wide (px), and its edges for the stylesheet. */
 const RIM = 1.5;
-const EDGES = ['--ol', '--ot', '--or', '--ob', '--il', '--it', '--ir', '--ib', '--cl', '--ct', '--cx', '--cb'];
+const EDGES = ['--ol', '--ot', '--or', '--ob', '--wl', '--wt', '--wr', '--wb', '--cw', '--ch', '--k1', '--k2', '--k3', '--k4'];
+/** The kit's light, going round from the top left: how far, and how strong there (glass-cards.css, .lg-card::before). */
+const LIGHT = [[0, 1], [0.16, 0.35], [0.34, 0.12], [0.5, 0.85], [0.66, 0.12], [0.84, 0.35], [1, 1]];
 
 /**
  * The rim of a card at `r` as the kit's mask draws it, at `k` screen pixels to one of ours: its outer and its inner edge from the card's own on
@@ -70,6 +72,17 @@ export function rimOf(r: { left: number; top: number; right: number; bottom: num
   const outer = [snap(r.left) - r.left, snap(r.top) - r.top, r.right - snap(r.right), r.bottom - snap(r.bottom)];
   const inner = [snap(r.left + w) - r.left, snap(r.top + w) - r.top, r.right - snap(r.right - w), r.bottom - snap(r.bottom - w)];
   return [...outer, ...inner, ...inner.map((v, i) => { const wide = v - outer[i]; return whole ? RIM : wide > RIM ? RIM + 5 * (wide - RIM) : wide; })];
+}
+
+/** How strong that light is at each corner of a card this size (top left, top right, bottom right, bottom left): a corner is drawn in one shade. Pure: tests/card-glass. */
+export function cornerLight(w: number, h: number, r: number): number[] {
+  // The middle of each corner's curve, from the middle of the card.
+  const x = w / 2 - r * (1 - Math.SQRT1_2), y = h / 2 - r * (1 - Math.SQRT1_2);
+  return [[-x, -y], [x, -y], [x, y], [-x, y]].map(([dx, dy]) => {
+    const at = (((Math.atan2(dx, -dy) / (2 * Math.PI) + 0.125) % 1) + 1) % 1;
+    const i = Math.max(1, LIGHT.findIndex(([t]) => t >= at)), [a, b] = [LIGHT[i - 1], LIGHT[i]];
+    return a[1] + ((b[1] - a[1]) * (at - a[0])) / (b[0] - a[0]);
+  });
 }
 
 class CardGlass {
@@ -229,7 +242,9 @@ class CardGlass {
 
   /** Where the rim's outer and inner edges fall on the screen's own pixels: a card seldom starts on a whole one, and its rim would blur. */
   private edges(el: HTMLElement, card: Card, r: DOMRect) {
-    const all = rimOf(r, window.devicePixelRatio).map((v, i) => (i < 8 ? `${v.toFixed(2)}px` : `calc(var(--cr) - ${v.toFixed(2)}px)`));
+    const e = rimOf(r, window.devicePixelRatio), w = r.width - e[0] - e[2], h = r.height - e[1] - e[3];
+    const all = [...e.slice(0, 4), ...e.slice(4, 8).map((v, i) => v - e[i]), w, h].map((v) => `${v.toFixed(2)}px`)
+      .concat(cornerLight(w, h, parseFloat(el.style.getPropertyValue('--cr')) || 0).map((v) => v.toFixed(3)));
     if (all.join() === card.edges) return;
     card.edges = all.join();
     EDGES.forEach((name, i) => el.style.setProperty(name, all[i]));

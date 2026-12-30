@@ -4505,6 +4505,32 @@ await check('Accounts: the menu sits on whole pixels, so nothing in it moves as 
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Which trades: a slide cut short still lands, never left clear; a card has no light over it, only round it', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { nav: 'top', glassStyle: 'liquid' });
+  await page.goto(`${BASE}/calendar`); await page.waitForSelector('.lg-card[data-rim]'); await page.waitForTimeout(900);
+  const rests = () => page.evaluate(() => document.querySelector('[data-bar-switches] [data-pill]').dataset.lgRest != null);
+  // Accounts picked and the menu closed at once: the slide is dropped without a word.
+  await page.locator('[data-bar-accounts]:visible').click(); await page.waitForSelector('[data-filter-panel]'); await page.waitForTimeout(800);
+  const rows = page.locator('[data-filter-panel] button');
+  for (const n of [0, 1, 2]) { await rows.nth(n).click(); await page.waitForTimeout(400); }
+  await page.waitForTimeout(1200);
+  await rows.nth(2).click(); await page.waitForTimeout(80); await page.keyboard.press('Escape');
+  await page.locator('[data-tab-capsule] a[href="/dashboard"]').first().click(); await page.waitForTimeout(1800);
+  expect(await rests(), 'the pill landed all the same');
+  await page.goto(`${BASE}/calendar`); await page.waitForSelector('.lg-card[data-rim]'); await page.waitForTimeout(900);
+  // Lit under the pointer or not, the rim is thin pieces: nothing that covers the card and has to be cut away.
+  const card = page.locator('.lg-card[data-rim]').nth(1); await card.hover({ position: { x: 30, y: 8 } }); await page.waitForTimeout(500);
+  const rim = await card.evaluate((e) => ['::before', '::after'].map((w) => { const c = getComputedStyle(e, w); return { cut: c.clipPath + c.maskImage, sizes: c.backgroundSize, fill: c.backgroundColor, on: c.visibility + c.opacity }; }));
+  for (const r of rim) {
+    expect(r.cut === 'nonenone' && /, 0\)$/.test(r.fill), `not cut, not filled: ${JSON.stringify(r)}`);
+    const thin = r.sizes.split(/, (?![^(]*\))/).map((x) => Math.min(...(x.match(/(?:calc\([^)]*\)|[\d.]+px)/g) ?? ['999px']).map((v) => (v.startsWith('calc') ? 999 : parseFloat(v)))));
+    expect(thin.length === 8 && thin.every((v) => v < 40), `eight thin pieces: ${r.sizes}`);
+  }
+  expect(rim[0].on === 'visible1', `lit under the pointer: ${rim[0].on}`);
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 await check('Market read: nothing picked, saved with a chart, the next one asks how it turned out, and it fits', async () => {
   const { page, errors } = await open({ width: 1503, height: 951 }, { nav: 'top', glassStyle: 'liquid' });
   await page.goto(`${BASE}/study?tab=market`); await page.waitForSelector('[data-market-page="empty"]');

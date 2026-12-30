@@ -2051,34 +2051,35 @@ html[data-glass='liquid'] [data-scrim='glass'] { --lg-scrim: linear-gradient(rgb
 [data-card-glass] > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-card-glass]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--card-fill); box-shadow: var(--card-inner); }
 /*
-  A drawn card's rim is cut to a ring, not masked: the mask was worked out over the whole card again for every piece of it that is drawn,
-  so a row lit under the pointer cost the card with it. --cr is its corner, --ol to --ib its outer and inner edges
-  in whole pixels and --cl to --cb the inner corner on each side, where the mask had them (lib/glass/cardGlass); a card without them keeps the mask, and the kit's ::before.
+  A drawn card's rim is eight thin pieces, four edges and four corners, and nothing else: it was the light over the whole card cut to a ring,
+  and a graphics card that lost the cut laid all of that light over the card (the calendar, under the pointer).
+  Each edge is its own strip of the kit's light, which goes round the card's middle; a corner is short enough to be one shade of it.
+  --cr is the corner, --ol to --ob the edges on whole pixels, --wl to --wb how thick each is there, --cw and --ch the card's size,
+  --k1 to --k4 the corners' shade (lib/glass/cardGlass). A card without them keeps the mask, and the kit's ::before.
 */
-:root[data-glass='liquid'] .lg-card[data-rim] {
-  --ring: shape(evenodd from calc(var(--ol) + var(--cr)) var(--ot),
-    hline to calc(100% - var(--or) - var(--cr)), arc to calc(100% - var(--or)) calc(var(--ot) + var(--cr)) of var(--cr) cw, vline to calc(100% - var(--ob) - var(--cr)), arc to calc(100% - var(--or) - var(--cr)) calc(100% - var(--ob)) of var(--cr) cw,
-    hline to calc(var(--ol) + var(--cr)), arc to var(--ol) calc(100% - var(--ob) - var(--cr)) of var(--cr) cw, vline to calc(var(--ot) + var(--cr)), arc to calc(var(--ol) + var(--cr)) var(--ot) of var(--cr) cw, close,
-    move to calc(var(--il) + var(--cl)) var(--it),
-    hline to calc(100% - var(--ir) - var(--cx)), arc to calc(100% - var(--ir)) calc(var(--it) + var(--ct)) of var(--cx) var(--ct) cw, vline to calc(100% - var(--ib) - var(--cb)), arc to calc(100% - var(--ir) - var(--cx)) calc(100% - var(--ib)) of var(--cx) var(--cb) cw,
-    hline to calc(var(--il) + var(--cl)), arc to var(--il) calc(100% - var(--ib) - var(--cb)) of var(--cl) var(--cb) cw, vline to calc(var(--it) + var(--ct)), arc to calc(var(--il) + var(--cl)) var(--it) of var(--cl) var(--ct) cw, close);
-}
-:root[data-glass='liquid'] .lg-card[data-rim]::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: conic-gradient(from -45deg, #fff, rgb(255 255 255 / .35) 16%, rgb(255 255 255 / .12) 34%, rgb(255 255 255 / .85) 50%, rgb(255 255 255 / .12) 66%, rgb(255 255 255 / .35) 84%, #fff);
-  clip-path: var(--ring);
+:root[data-glass='liquid'] .lg-card[data-rim] { --rim: #fff, rgb(255 255 255 / .35) 16%, rgb(255 255 255 / .12) 34%, rgb(255 255 255 / .85) 50%, rgb(255 255 255 / .12) 66%, rgb(255 255 255 / .35) 84%, #fff; }
+:root[data-glass='liquid'] .lg-card[data-rim]::before, :root[data-glass='liquid'] .lg-card[data-rim]::after {
+  content: ''; position: absolute; inset: var(--ot) var(--or) var(--ob) var(--ol); padding: 0; border-radius: 0; pointer-events: none; mask: none;
+  background:
+    conic-gradient(from -45deg at 50% calc(var(--ch) / 2), var(--rim)) var(--cr) 0 / calc(100% - 2 * var(--cr)) var(--wt),
+    conic-gradient(from -45deg at 50% calc(var(--wb) - var(--ch) / 2), var(--rim)) var(--cr) 100% / calc(100% - 2 * var(--cr)) var(--wb),
+    conic-gradient(from -45deg at calc(var(--cw) / 2) 50%, var(--rim)) 0 var(--cr) / var(--wl) calc(100% - 2 * var(--cr)),
+    conic-gradient(from -45deg at calc(var(--wr) - var(--cw) / 2) 50%, var(--rim)) 100% var(--cr) / var(--wr) calc(100% - 2 * var(--cr)),
+    radial-gradient(circle at 100% 100%, transparent calc(var(--cr) - 2px), rgb(255 255 255 / var(--k1)) calc(var(--cr) - 1px) calc(var(--cr) - .5px), transparent calc(var(--cr) + .5px)) 0 0 / var(--cr) var(--cr),
+    radial-gradient(circle at 0 100%, transparent calc(var(--cr) - 2px), rgb(255 255 255 / var(--k2)) calc(var(--cr) - 1px) calc(var(--cr) - .5px), transparent calc(var(--cr) + .5px)) 100% 0 / var(--cr) var(--cr),
+    radial-gradient(circle at 0 0, transparent calc(var(--cr) - 2px), rgb(255 255 255 / var(--k3)) calc(var(--cr) - 1px) calc(var(--cr) - .5px), transparent calc(var(--cr) + .5px)) 100% 100% / var(--cr) var(--cr),
+    radial-gradient(circle at 100% 0, transparent calc(var(--cr) - 2px), rgb(255 255 255 / var(--k4)) calc(var(--cr) - 1px) calc(var(--cr) - .5px), transparent calc(var(--cr) + .5px)) 0 100% / var(--cr) var(--cr);
+  background-repeat: no-repeat;
 }
 :root[data-glass='liquid'][data-mode='dark'] .lg-card[data-rim]::after { opacity: .5; }
-/* The light the rim takes under the pointer: a ring of its own that fades, so the card is not drawn again for it. Away from the pointer it is hidden, not only clear: clear, each was still a layer the size of its card, joined again in every frame of a scroll. */
-:root[data-glass='liquid'] .lg-card[data-rim]::before { background: none; mask: none; clip-path: var(--ring); opacity: 0; visibility: hidden; z-index: 1; transition: opacity .3s, visibility 0s .3s, background-color 0s .3s; }
+/* The light the rim takes under the pointer: a rim of its own that fades, so the card is not drawn again for it. Away from the pointer it is hidden, not only clear: clear, each was still a layer the size of its card, joined again in every frame of a scroll. */
+:root[data-glass='liquid'] .lg-card[data-rim]::before { --rim: rgb(255 255 255 / .4), rgb(255 255 255 / .4); --k1: .4; --k2: .4; --k3: .4; --k4: .4; opacity: 0; visibility: hidden; z-index: 1; transition: opacity .3s, visibility 0s .3s; }
 /* On a dark theme the rim is at half strength, its light with it: least where the rim is already bright. */
 :root[data-glass='liquid'][data-mode='dark'] .lg-card[data-rim]::before {
-  background: conic-gradient(from -45deg, transparent, rgb(255 255 255 / .158) 16%, rgb(255 255 255 / .187) 34%, rgb(255 255 255 / .052) 50%, rgb(255 255 255 / .187) 66%, rgb(255 255 255 / .158) 84%, transparent);
+  --rim: transparent, rgb(255 255 255 / .158) 16%, rgb(255 255 255 / .187) 34%, rgb(255 255 255 / .052) 50%, rgb(255 255 255 / .187) 66%, rgb(255 255 255 / .158) 84%, transparent;
+  --k1: .08; --k2: .17; --k3: .11; --k4: .17;
 }
-@media (hover: hover) {
-  :root[data-glass='liquid'] .lg-card[data-rim]:hover::before { opacity: 1; visibility: visible; transition: opacity .3s; }
-  :root[data-glass='liquid']:not([data-mode='dark']) .lg-card[data-rim]:hover::before { background-color: rgb(255 255 255 / .4); }
-}
+@media (hover: hover) { :root[data-glass='liquid'] .lg-card[data-rim]:hover::before { opacity: 1; visibility: visible; transition: opacity .3s; } }
 .lg-card[data-quiet] > [data-card-glass]::after { box-shadow: none; }
 /* Pushed down by a panel opening above them (DropReveal): moved, not drawn again. */
 [data-pushing] ~ * .lg-card { will-change: transform; }

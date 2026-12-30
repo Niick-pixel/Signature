@@ -46,3 +46,11 @@ test('a finished step on one line says what it came to', () => {
     { label: 'Plan signed', value: 'not confirmed' }, { label: 'Took two months', value: null },
   ]);
 });
+
+test('a corner of the rim has the light the kit gives it there: even on both sides of a square, less on a wide card', async () => {
+  const { cornerLight } = await import('../lib/glass/cardGlass.ts');
+  const sq = cornerLight(200, 200, 24).map((v) => Math.round(v * 100) / 100);
+  assert.deepEqual(sq, [1, 0.24, 0.85, 0.24]);
+  const wide = cornerLight(1100, 590, 32);
+  assert.ok(wide[0] < 1 && wide[0] > 0.6 && wide[2] < 0.85 && wide[2] > 0.5, String(wide));
+});
