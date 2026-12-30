@@ -4284,10 +4284,13 @@ await check('The title bar switches open and close with the screen instead of ju
   await page.goto(`${BASE}/study`);
   await page.waitForSelector('[data-bar-switches]');
   const narrow = await page.evaluate(() => document.querySelector('[data-bar-switches]').offsetWidth);
-  await page.evaluate(() => { window.__between = 0; const o = new MutationObserver(() => { for (const g of document.querySelectorAll('[data-bar-group]')) if (g.style.width.endsWith('px') && parseFloat(g.style.width) > 1) window.__between += 1; }); o.observe(document.querySelector('header'), { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] }); });
+  // Its final size at once: no width in between, or the glass turned to frost and the buttons came one after the other.
+  await page.evaluate(() => { const strip = document.querySelector('[data-bar-switches]'); window.__widths = []; new ResizeObserver(() => window.__widths.push(strip.offsetWidth)).observe(strip); });
   await page.locator('[data-tab="/dashboard"]').first().click();
-  await page.waitForFunction((w) => { const g = [...document.querySelectorAll('[data-bar-group]')]; return g.length === 2 && g.every((e) => e.style.width === 'auto') && document.querySelector('[data-bar-switches]').offsetWidth > w + 150; }, narrow, { timeout: 10000 });
-  expect(await page.evaluate(() => window.__between) > 0, 'it passes through the widths between');
+  await page.waitForFunction((w) => document.querySelectorAll('[data-bar-group]').length === 2 && document.querySelector('[data-bar-switches]').offsetWidth > w + 150, narrow, { timeout: 10000 });
+  await page.waitForTimeout(700);
+  const widths = await page.evaluate(() => [...new Set(window.__widths)]);
+  expect(widths.length === 2 && widths[0] === narrow, `from one size to the other, nothing between: ${widths.join(', ')}`);
   await page.locator('[data-tab="/study"]').first().click();
   await page.waitForFunction((w) => Math.abs(document.querySelector('[data-bar-switches]').offsetWidth - w) < 2, narrow, { timeout: 10000 });
   await page.context().close();
