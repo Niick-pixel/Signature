@@ -5287,12 +5287,21 @@ await check('Hold and drag: the glass follows the pointer along the tabs, a stri
 
 await check('Settings: every page fits its window at a normal desktop size, down and across', async () => {
   const { page, errors } = await open({ width: 1870, height: 1000 });
+  // Replay data with years of bars in it and gaps to report: its longest.
+  await page.route('**/api/market-bars*', async (route) => {
+    if (route.request().url().includes('day=')) { await route.continue(); return; }
+    const res = await route.fetch(), j = await res.json();
+    await route.fulfill({ response: res, json: route.request().url().includes('check=')
+      ? { ...j, whole: 1650, expected: 1985, holidays: Array(61).fill('2024-12-25'), missing: Array(9).fill({ from: '2018-03-12', to: '2019-03-06', days: 259 }), short: Array(7).fill({ day: '2025-03-20', bars: 400, usual: 1380 }) }
+      : { ...j, files: 2210, tradingDays: 1843, holidays: 61, bars: 2543210, padding: 310233, bad: 3, first: '2018-03-07', last: '2025-10-31', days: ['2018-03-07', '2024-05-06', ...(j.days ?? [])], years: ['2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025'].map((year) => ({ year, files: 251 })) } });
+  });
   await page.goto(`${BASE}/dashboard`);
   await page.locator('[aria-label="Settings"]:visible').first().click(); await page.waitForSelector('[data-settings-window]'); await page.waitForTimeout(900);
   const over = [];
   for (const id of await page.locator('[data-settings-cat]').evaluateAll((l) => l.map((e) => e.dataset.settingsCat))) {
     await page.click(`[data-settings-cat="${id}"]`);
     await page.waitForFunction((id) => document.querySelector(`[data-settings-cat="${id}"]`)?.getAttribute('aria-current') === 'true', id);
+    if (id === 'replay') await page.waitForSelector('[data-replay-missing]');
     await page.waitForTimeout(500);
     const o = await page.evaluate(() => { const e = document.querySelector('[data-settings-body]'); return [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]; });
     if (o[0] > 0 || o[1] > 0) over.push(`${id} ${o}`);

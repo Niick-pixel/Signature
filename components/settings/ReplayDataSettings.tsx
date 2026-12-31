@@ -106,18 +106,17 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
           <p className="text-[11.5px] font-medium" style={{ color: 'var(--text)' }}>{s?.label ?? 'Loading…'}</p>
           <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-faint)' }}>No volume · no spread · close to NQ, not the same contract</p>
           {s && s.files > 0 && (
-            <div className="mt-2 grid grid-cols-[auto_auto_auto] gap-x-4 gap-y-1 text-[11.5px] tabular-nums" style={{ color: 'var(--text-dim)' }} data-replay-summary>
-              <span><b style={{ color: 'var(--text)' }}>{n(s.tradingDays)}</b> trading day{s.tradingDays === 1 ? '' : 's'} to replay</span>
-              <span>{s.first} → {s.last}</span>
-              <span>{n(s.bars)} bars</span>
-              <span data-replay-padding>{n(s.padding)} bars of padding left out</span>
-              <span>{n(s.files)} day file{s.files === 1 ? '' : 's'} · {formatBytes(s.bytes)}</span>
-              {s.holidays > 0 && <span>{n(s.holidays)} holiday{s.holidays === 1 ? '' : 's'} (no data)</span>}
-              {s.bad > 0 && <span style={{ color: 'rgb(var(--outcome-loss))' }}>{n(s.bad)} lines that weren&apos;t bars, skipped</span>}
+            // Two lines, however many years are in: the days in each year are on hover.
+            <div className="mt-2 space-y-1 text-[11.5px] tabular-nums" style={{ color: 'var(--text-dim)' }} data-replay-summary>
+              <p className="truncate" title={s.years.map((y) => `${y.year}: ${n(y.files)} days`).join('\n')}>
+                <b style={{ color: 'var(--text)' }}>{n(s.tradingDays)}</b> trading day{s.tradingDays === 1 ? '' : 's'} to replay · {s.first} → {s.last} · {n(s.bars)} bars
+              </p>
+              <p className="truncate" title={[`${n(s.padding)} bars of padding left out`, `${n(s.files)} day files, ${formatBytes(s.bytes)}`, `${n(s.holidays)} holidays with no data`, `${n(s.bad)} lines that weren't bars, skipped`].join('\n')}>
+                {s.bad > 0 && <span style={{ color: 'rgb(var(--outcome-loss))' }}>{n(s.bad)} lines that weren&apos;t bars · </span>}
+                <span data-replay-padding>{n(s.padding)} bars of padding left out</span> · {n(s.files)} day file{s.files === 1 ? '' : 's'}, {formatBytes(s.bytes)}
+                {s.holidays > 0 && ` · ${n(s.holidays)} holiday${s.holidays === 1 ? '' : 's'}`}
+              </p>
             </div>
-          )}
-          {s && s.years.length > 1 && (
-            <p className="mt-1 truncate text-[11.5px] tabular-nums" style={{ color: 'var(--text-dim)' }}>{s.years.map((y) => `${y.year}: ${n(y.files)} days`).join(' · ')}</p>
           )}
           {s && s.files === 0 && (
             <p className="mt-2 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-dim)' }}>
@@ -205,7 +204,8 @@ function Step({ n: num, title, children }: { n: number; title: string; children:
   );
 }
 
-const runs = (list: BarsCheck['missing']) => list.map((m) => (m.from === m.to ? longDay(m.from) : `${longDay(m.from)} to ${longDay(m.to)} (${n(m.days)} days)`));
+const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const runs = (list: BarsCheck['missing']) => list.map((m) => (m.from === m.to ? shortDay(m.from) : `${shortDay(m.from)} to ${shortDay(m.to)} (${n(m.days)} days)`));
 
 /** Step 3: is every market day here and whole. It reports; it never holds the Replay back. */
 function CheckBars({ days, onLook }: { days: string[]; onLook: (day: string) => void }) {
@@ -226,16 +226,16 @@ function CheckBars({ days, onLook }: { days: string[]; onLook: (day: string) => 
         <b style={strong}>{clean ? 'Nothing missing.' : `${n(gaps + c.short.length)} day${gaps + c.short.length === 1 ? '' : 's'} to look at.`}</b>{' '}
         {n(c.whole)} of {n(c.expected)} market days are here and whole{c.holidays.length ? `; ${n(c.holidays.length)} holiday${c.holidays.length === 1 ? '' : 's'} not counted` : ''}.
       </p>
-      {lines.length > 0 && <p className="mt-1" data-replay-missing>Missing: {lines.slice(0, 3).join(', ')}{lines.length > 3 ? `, and ${n(lines.length - 3)} more` : ''}. Download those dates and choose the file in step 2.</p>}
+      {lines.length > 0 && <p className="mt-1" title={lines.join('\n')} data-replay-missing>Missing: {lines.slice(0, 2).join(', ')}{lines.length > 2 ? `, and ${n(lines.length - 2)} more` : ''}. Download those, then step 2.</p>}
       {c.short.length > 0 && (
         <div className="mt-1 flex flex-wrap items-center gap-1.5" data-replay-short>
           <span title="Usually the first or last day of a file. A file that covers the whole day fills it in.">Short:</span>
-          {c.short.slice(0, 2).map((d) => (
+          {c.short.slice(0, 1).map((d) => (
             <button key={d.day} type="button" data-liquid="" disabled={!playable.has(d.day)} onClick={() => onLook(d.day)} title={`${n(d.bars)} bars, usually about ${n(d.usual)}`}
               className="ui-btn ui-raw tabular-nums disabled:opacity-60" data-variant="tone" data-size="small" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text)' }}>{longDay(d.day)}</button>
           ))}
-          {c.short.length > 2 && <span>and {n(c.short.length - 2)} more</span>}
-                  </div>
+          {c.short.length > 1 && <span title={c.short.slice(1).map((d) => longDay(d.day)).join('\n')}>and {n(c.short.length - 1)} more</span>}
+        </div>
       )}
     </div>
   );
