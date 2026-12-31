@@ -3904,7 +3904,7 @@ await check('On a real graphics card a menu opens as the glass it will be: its e
 });
 
 await check('On a real graphics card the Settings window stays liquid while it scrolls; every pill is a clear lens on the way and frosted where it lands', async () => {
-  const { page, errors } = await open({ width: 1600, height: 950 }, { nav: 'top', glassStyle: 'liquid' });
+  const { page, errors } = await open({ width: 1600, height: 700 }, { nav: 'top', glassStyle: 'liquid' });
   await page.evaluate(() => { localStorage.setItem('signature:glass-power', 'strong'); localStorage.setItem('signature:glass-tier', 'full'); });
   await page.goto(`${BASE}/study`);
   await page.waitForSelector('html[data-power~="scroll"]', { state: 'attached', timeout: 10000 });
