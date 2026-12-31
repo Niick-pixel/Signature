@@ -141,7 +141,7 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
       <Section title="File by file, from Dukascopy" hint="For years before the quick way starts, or a day it is missing. Download from Dukascopy in your browser, choose the files here, then check them. There is no folder to copy anything into: choose the files wherever they were saved.">
         <div className={`grid gap-2 ${s?.files ? 'grid-cols-3' : 'grid-cols-[1.35fr_1fr] [&>:first-child]:row-span-2'}`} data-replay-howto>
           <Step n={1} title="Download the CSV from Dukascopy">
-            <p>Start with one month to try it. After that, one year per file is comfortable; their limit is three.{s?.last ? <> Yours end on <b style={strong}>{longDay(s.last)}</b>: start the next file there.</> : null}</p>
+            <p>{s?.last ? 'One year per file is comfortable;' : 'Start with one month to try it. After that, one year per file is comfortable;'} their limit is three.{s?.last ? <> Yours end on <b style={strong}>{longDay(s.last)}</b>: start the next file there.</> : null}</p>
             <p className="mt-2"><a href={EXPORT_PAGE} target="_blank" rel="noreferrer" data-replay-page><Button variant="primary" tabIndex={-1}>Open the download page</Button></a></p>
             <details open={!s?.files} className="mt-2" data-replay-pick-list>
             <summary className="cursor-pointer" style={{ color: 'var(--text)' }}>What to pick on that page</summary>
@@ -226,7 +226,7 @@ function CheckBars({ days, onLook }: { days: string[]; onLook: (day: string) => 
         <b style={strong}>{clean ? 'Nothing missing.' : `${n(gaps + c.short.length)} day${gaps + c.short.length === 1 ? '' : 's'} to look at.`}</b>{' '}
         {n(c.whole)} of {n(c.expected)} market days are here and whole{c.holidays.length ? `; ${n(c.holidays.length)} holiday${c.holidays.length === 1 ? '' : 's'} not counted` : ''}.
       </p>
-      {lines.length > 0 && <p className="mt-1" title={lines.join('\n')} data-replay-missing>Missing: {lines.slice(0, 2).join(', ')}{lines.length > 2 ? `, and ${n(lines.length - 2)} more` : ''}. Download those, then step 2.</p>}
+      {lines.length > 0 && <p className="mt-1" title={lines.join('\n')} data-replay-missing>Missing: {lines.slice(0, lines.length > 2 ? 1 : 2).join(', ')}{lines.length > 2 ? `, and ${n(lines.length - 1)} more gaps` : ''}. Download those, then step 2.</p>}
       {c.short.length > 0 && (
         <div className="mt-1 flex flex-wrap items-center gap-1.5" data-replay-short>
           <span title="Usually the first or last day of a file. A file that covers the whole day fills it in.">Short:</span>

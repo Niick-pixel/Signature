@@ -5296,6 +5296,8 @@ await check('Settings: every page fits its window at a normal desktop size, down
       : { ...j, files: 2210, tradingDays: 1843, holidays: 61, bars: 2543210, padding: 310233, bad: 3, first: '2018-03-07', last: '2025-10-31', days: ['2018-03-07', '2024-05-06', ...(j.days ?? [])], years: ['2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025'].map((year) => ({ year, files: 251 })) } });
   });
   await page.goto(`${BASE}/dashboard`);
+  // The widest of the system fonts a machine may draw it in: what fits in this one fits in Windows' own.
+  await page.addStyleTag({ content: ":root { --font-sans: 'DejaVu Sans', Verdana, sans-serif !important; }" });
   await page.locator('[aria-label="Settings"]:visible').first().click(); await page.waitForSelector('[data-settings-window]'); await page.waitForTimeout(900);
   const over = [];
   for (const id of await page.locator('[data-settings-cat]').evaluateAll((l) => l.map((e) => e.dataset.settingsCat))) {
