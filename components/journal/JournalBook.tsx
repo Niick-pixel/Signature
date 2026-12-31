@@ -20,6 +20,8 @@ import { localDay } from '@/lib/day';
 import { Reveal } from '@/components/ui/Motion';
 import { mergeRows, monthOf, recount, rowOf, type JournalMonth, type JournalRow } from '@/lib/journalMonths';
 import { journalSaver, type SaveState } from '@/lib/journalSave';
+import { LensPill } from '@/components/glass/LensPill';
+import { springSnappy } from '@/lib/motion';
 
 // The local calendar day — the UTC date opened tomorrow's page after 6 pm in Costa Rica.
 const today = () => localDay();
@@ -542,9 +544,9 @@ function PageSide({ page, trades, onInsert }: { page: JournalPage; trades: numbe
         <div data-groove className="mt-2 grid grid-cols-2 gap-1" role="tablist">
           {Object.keys(PROMPTS).map((g) => (
             <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setGroup(g)}
-              className="ui-chip"
-              style={group === g ? { borderColor: 'rgb(var(--accent) / 0.6)', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.1)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
-              {g}
+              className="ui-chip relative" style={{ zIndex: group === g ? 1 : undefined }}>
+              {group === g && <LensPill id="page-prompts" transition={springSnappy} />}
+              <span className="relative">{g}</span>
             </button>
           ))}
         </div>

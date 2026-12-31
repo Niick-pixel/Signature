@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
 import { Button } from '@/components/ui/Button';
 import { PlanStrip, type PlanCard } from '@/components/replay/ReplayPlan';
+import { PickRow } from '@/components/ui/PickRow';
 import {
   clock, gradeV2, HTF_ORIGINS, LEG_LOCATIONS, needsOverride, OVERRIDE_PROMPT, PASS_REASONS, ROWS, SCENARIO_LABEL,
   V2_PLANNED_RS, V2_TARGETS, type HtfOrigin, type LegLocation, type RowKey, type Scenario, type TimedKey, type V2Grade,
@@ -148,15 +149,8 @@ export function DecisionPanel({ startedAt, limit, cards, planTitle, noBiasDay, o
         </div>
         <div>
           <p className="mb-1" style={faint}>Target</p>
-          <div data-groove className="flex flex-wrap gap-1">
-            {V2_TARGETS.map((t) => (
-              <button key={t.value} type="button" onClick={() => setTarget(t.value)} title={t.label} data-replay-target={t.value}
-                className="ui-chip" data-on={(target === t.value) || undefined}
-                style={{ borderColor: target === t.value ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: target === t.value ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
-                {t.label.replace(/\s*\(.*\)$/, '')}
-              </button>
-            ))}
-          </div>
+          <PickRow value={target} onPick={setTarget} options={V2_TARGETS.map((t) => t.value)} titleFor={(v) => V2_TARGETS.find((t) => t.value === v)?.label} mark="data-replay-target"
+            labelFor={(v) => V2_TARGETS.find((t) => t.value === v)!.label.replace(/\s*\(.*\)$/, '')} />
         </div>
         <div><p className="mb-1" style={faint}>Planned R</p><Segmented value={plannedR as typeof V2_PLANNED_RS[number] | null} onChange={setPlannedR} options={V2_PLANNED_RS} compact /></div>
       </div>

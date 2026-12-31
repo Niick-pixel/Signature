@@ -5,6 +5,7 @@ import { PRESETS, demoEvalOf, sizeLabel } from '@/lib/prop';
 import { localDay } from '@/lib/day';
 import { navigate } from '@/lib/nav';
 import { Bar, Chip, PillButton, STATE_COLOR, usd, tone, usePropFetch, type HubRow } from '@/components/prop/shared';
+import { PickRow } from '@/components/ui/PickRow';
 
 /** The Path's demo evaluation: run like the real thing — a firm's rules, read from every Demo trade. */
 export const DEMO_NOTE = 'The Path’s demo evaluation: every Demo trade from its start counts.';
@@ -127,15 +128,7 @@ function PresetPicker({ onPick, busy, error, onCancel, active }: { onPick: (i: n
       <p className="mt-1 text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }}>
         Pick the firm and the plan you mean to buy. From today every trade logged on Demo counts against its rules — target, drawdown, daily limit, consistency, size.
       </p>
-      <div data-groove className="mt-2.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Firm">
-        {firms.map((f) => (
-          <button key={f} type="button" role="radio" aria-checked={firm === f} onClick={() => setFirm(f)} data-demo-firm={f}
-            className="ui-chip"
-            style={firm === f ? { borderColor: 'rgb(var(--accent))', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.1)' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
-            {f}
-          </button>
-        ))}
-      </div>
+      <PickRow label="Firm" className="mt-2.5" value={firm} onPick={setFirm} options={firms} mark="data-demo-firm" />
       {firm && (
         <>
           <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2" data-demo-plans>

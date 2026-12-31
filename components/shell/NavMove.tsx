@@ -10,7 +10,7 @@ export const NAV_MOVE_KEY = 'signature:nav-capsule';
 
 /**
  * Once per machine, in the desktop app: the tabs move from the side rail to the new top bar, with a small note
- * that puts them back in one press. Settings → Appearance → Navigation has the same choice at any time.
+ * that puts them back in one press. Settings → Layout & welcome has the same choice at any time.
  */
 export function NavMove() {
   const { prefs, update } = usePreferences();

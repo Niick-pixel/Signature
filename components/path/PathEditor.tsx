@@ -13,6 +13,9 @@ import {
   type Budget, type Commitment, type Criterion, type CriterionKind, type Metric, type PathMeta, type StepView,
 } from '@/lib/path';
 import { KIND_HELP, KIND_ORDER, criterionSentence, stepHints, stepSummary, suggestLabel } from '@/lib/pathEditor';
+import { PickRow } from '@/components/ui/PickRow';
+import { LensPill } from '@/components/glass/LensPill';
+import { springSnappy } from '@/lib/motion';
 
 interface Draft {
   /** The editor's own key for the step (a new one has no id yet). */
@@ -211,10 +214,11 @@ export function PathEditor({ steps, path, onDone }: { steps: StepView[]; path?: 
                     const on = mode === m;
                     return (
                       <button key={m} type="button" role="radio" aria-checked={on} onClick={() => touch(setMode)(m)} data-path-mode={m}
-                        className="rounded-[calc(14px*var(--rk))] border px-3 py-2 text-left transition-colors"
-                        style={on ? { borderColor: 'rgb(var(--accent) / 0.6)', background: 'rgb(var(--accent) / 0.08)' } : { borderColor: 'var(--glass-stroke)' }}>
-                        <span className="block text-[12.5px] font-medium" style={{ color: on ? 'rgb(var(--accent))' : 'var(--text)' }}>{m === 'free' ? 'Any order' : 'One at a time'}</span>
-                        <span className="mt-0.5 block text-[10.5px] leading-snug" style={{ color: 'var(--text-faint)' }}>
+                        className="relative rounded-[calc(14px*var(--rk))] border px-3 py-2 text-left transition-colors"
+                        style={{ borderColor: 'var(--glass-stroke)', zIndex: on ? 1 : undefined }}>
+                        {on && <LensPill id="path-mode" className="rounded-[calc(14px*var(--rk))]" transition={springSnappy} />}
+                        <span className="relative block text-[12.5px] font-medium" style={{ color: on ? 'rgb(var(--accent))' : 'var(--text)' }}>{m === 'free' ? 'Any order' : 'One at a time'}</span>
+                        <span className="relative mt-0.5 block text-[10.5px] leading-snug" style={{ color: 'var(--text-faint)' }}>
                           {m === 'free' ? 'Every step is open at once.' : 'The next opens when this one is done.'}
                         </span>
                       </button>
@@ -522,11 +526,8 @@ function CriterionCard({ c, onChange, onRemove }: { c: Criterion; onChange: (c: 
         </div>
       ) : (
         <Row label="Before you can tick it">
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Proof">
-            {([['', 'nothing — a tick is enough'], ['note', 'a note'], ['screenshot_or_note', 'a screenshot or a note']] as const).map(([v, l]) => (
-              <Toggle key={v} on={(c.proof ?? '') === v} onChange={() => setC({ proof: (v || undefined) as Criterion['proof'] })} label={l} />
-            ))}
-          </div>
+          <PickRow label="Proof" value={c.proof ?? ''} onPick={(v) => setC({ proof: (v || undefined) as Criterion['proof'] })} options={['', 'note', 'screenshot_or_note']}
+            labelFor={(v) => (v === '' ? 'nothing — a tick is enough' : v === 'note' ? 'a note' : 'a screenshot or a note')} />
         </Row>
       )}
 

@@ -67,9 +67,9 @@ function Tile({ theme: t, on, compact }: { theme: ThemeInfo; on: boolean; compac
         style={{ background: p.bg, height: compact ? 54 : 64, borderRadius: Math.max(3, p.radius) }}>
         <div className="absolute left-2.5 top-2.5 right-6 bottom-2"
           style={{ background: p.raised, border: `1px solid ${p.stroke}`, borderRadius: p.radius }}>
-          <div className="ml-2 mt-2 h-[5px] w-[46%] rounded-full" style={{ background: p.text, opacity: 0.85 }} />
-          <div className="ml-2 mt-1.5 h-[4px] w-[64%] rounded-full" style={{ background: p.text, opacity: 0.35 }} />
-          <div className="ml-2 mt-2 h-[9px] w-[28%] rounded-full" style={{ background: p.accent }} />
+          <div className={`ml-2 h-[5px] ${compact ? 'mt-1.5' : 'mt-2'} w-[46%] rounded-full`} style={{ background: p.text, opacity: 0.85 }} />
+          <div className={`ml-2 h-[4px] w-[64%] rounded-full ${compact ? 'mt-1' : 'mt-1.5'}`} style={{ background: p.text, opacity: 0.35 }} />
+          <div className={`ml-2 h-[9px] w-[28%] rounded-full ${compact ? 'mt-1' : 'mt-2'}`} style={{ background: p.accent }} />
         </div>
         <span className="absolute right-2 top-2 size-2 rounded-full" style={{ background: p.accent }} />
       </div>

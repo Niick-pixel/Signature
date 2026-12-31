@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { scenarioLine, type SessionPrep } from '@/lib/prep';
+import { PickRow } from '@/components/ui/PickRow';
 
 export type PlanScenario = 'A' | 'B' | 'none';
 
@@ -32,27 +33,19 @@ export function PlanChip({ day, value, onChange }: {
   }, [day]);
   // No plan written that morning: nothing to set the trade against (a saved answer still shows, to be cleared).
   if (!plans && !value) return null;
-  const OPTIONS: { v: PlanScenario; label: string; line: string | null; tone: string }[] = [
-    { v: 'A', label: 'Scenario A', line: plans?.a ?? null, tone: '--accent' },
-    { v: 'B', label: 'Scenario B', line: plans?.b ?? null, tone: '--accent' },
-    { v: 'none', label: 'Neither', line: 'Not one of the plans written this morning.', tone: '--amber' },
+  const OPTIONS: { v: PlanScenario; label: string; line: string | null }[] = [
+    { v: 'A', label: 'Scenario A', line: plans?.a ?? null },
+    { v: 'B', label: 'Scenario B', line: plans?.b ?? null },
+    { v: 'none', label: 'Neither', line: 'Not one of the plans written this morning.' },
   ];
   return (
     <div className="rounded-[calc(14px*var(--rk))] border px-3 py-2" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }} data-plan-chip={value ?? 'unset'}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="min-w-0 flex-1 text-[12.5px]"><b className="font-semibold">This morning’s plan:</b> <span style={{ color: 'var(--text-dim)' }}>which one was this trade?</span></span>
-        <div data-groove role="radiogroup" aria-label="Which plan this trade was" className="flex gap-1">
-          {OPTIONS.filter((o) => o.v === 'none' || o.line || value === o.v).map((o) => {
-            const on = value === o.v; const c = `rgb(var(${o.tone}))`;
-            return (
-              <button key={o.v} type="button" role="radio" aria-checked={on} title={o.line ?? undefined} onClick={() => onChange(on ? null : o.v)}
-                className="ui-chip ui-tone"
-                style={on ? { borderColor: c, color: c, background: `rgb(var(${o.tone}) / 0.12)` } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
-                {o.label}
-              </button>
-            );
-          })}
-        </div>
+        <PickRow label="Which plan this trade was" value={value} onPick={(v) => onChange(value === v ? null : v)}
+          options={OPTIONS.filter((o) => o.v === 'none' || o.line || value === o.v).map((o) => o.v)}
+          labelFor={(v) => OPTIONS.find((o) => o.v === v)!.label} titleFor={(v) => OPTIONS.find((o) => o.v === v)!.line ?? undefined}
+          toneFor={(v) => (v === 'none' ? 'var(--amber)' : undefined)} />
       </div>
       {value && value !== 'none' && plans?.[value === 'A' ? 'a' : 'b'] && (
         <p className="mt-1 text-[11.5px] leading-snug" style={{ color: 'var(--text-dim)' }} data-plan-line>{plans[value === 'A' ? 'a' : 'b']}</p>

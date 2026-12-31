@@ -8,7 +8,6 @@ import { currentTier, onTierChange, readChoice, readMeasure, setChoice } from '@
 import { graphicsName, readGraphics } from '@/lib/glass/graphics';
 import { LensPill } from './LensPill';
 import { springSnappy } from '@/lib/motion';
-import { WallpaperPicker } from './WallpaperPicker';
 
 const CHOICES: { id: TierChoice; label: string }[] = [
   { id: 'auto', label: 'Auto' }, { id: 'full', label: 'Full' }, { id: 'lens', label: 'Lens' }, { id: 'frost', label: 'Frost' }, { id: 'solid', label: 'Solid' },
@@ -27,7 +26,7 @@ export function GlassLevel({ onOpenLab }: { onOpenLab?: () => void }) {
     return onTierChange(sync);
   }, []);
   return (
-    <div className="mt-3 space-y-2" data-glass-level={tier}>
+    <div className="space-y-2" data-glass-level={tier}>
       <div className="flex items-center gap-3">
         <span className="text-[12px] font-medium">Refraction</span>
         <div className="flex gap-1 rounded-full p-1" data-track role="radiogroup" aria-label="Glass level" style={{ background: 'var(--glass-fill)' }}>
@@ -52,10 +51,6 @@ export function GlassLevel({ onOpenLab }: { onOpenLab?: () => void }) {
           {gpu.soft ? <>Drawn by the processor, not a graphics card ({gpu.name}): that is slow at any level but Solid.</> : <>Drawn by: {gpu.name}.</>}
         </p>
       )}
-      <div className="space-y-1.5 pt-1">
-        <span className="text-[12px] font-medium">Wallpaper</span>
-        <WallpaperPicker />
-      </div>
       <Button data-open-glass-lab onClick={() => { onOpenLab?.(); navigate('/lab/glass'); }}>Open the Glass Lab</Button>
     </div>
   );

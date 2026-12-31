@@ -10,6 +10,8 @@ import {
   openTiming, paramsFor, parseLabState, type CloseStyle, type MotionDef, type MotionKind, type MotionLabState, type MotionParams, type ParamKey,
 } from '@/lib/glass/motions';
 import { APP_DEFAULTS, LAB_STORE } from '@/lib/glass/motionPrefs';
+import { LensPill } from '@/components/glass/LensPill';
+import { springSnappy } from '@/lib/motion';
 
 /**
  * Glass Lab → Motion: every way a big window, a small window, a drop-down menu and a notification could
@@ -157,8 +159,8 @@ export function MotionLab() {
       style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => on(o.id)} data-option={o.id}
-          className="flex-1 whitespace-nowrap rounded-full px-2 py-1 text-[11.5px] font-medium"
-          style={value === o.id ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { color: 'var(--text-dim)' }}>{o.label}</button>
+          className="relative flex-1 whitespace-nowrap rounded-full px-2 py-1 text-[11.5px] font-medium" style={{ color: value === o.id ? 'var(--text)' : 'var(--text-dim)', zIndex: value === o.id ? 1 : undefined }}>
+          {value === o.id && <LensPill id={`motion-${label}`} transition={springSnappy} />}<span className="relative">{o.label}</span></button>
       ))}
     </div>
   );
@@ -173,8 +175,8 @@ export function MotionLab() {
         <div className="grid grid-cols-2 gap-1" role="tablist" aria-label="What opens">
           {MOTION_KINDS.map((k) => (
             <button key={k} type="button" role="tab" aria-selected={kind === k} data-motion-kind={k} onClick={() => setKind(k)}
-              className="rounded-[calc(10px*var(--rk))] px-2 py-1.5 text-[11.5px] font-semibold"
-              style={kind === k ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>{KIND_LABEL[k]}</button>
+              className="relative rounded-[calc(10px*var(--rk))] px-2 py-1.5 text-[11.5px] font-semibold" style={{ color: kind === k ? 'var(--text)' : 'var(--text-dim)', zIndex: kind === k ? 1 : undefined }}>
+              {kind === k && <LensPill id="motion-kind" className="rounded-[calc(10px*var(--rk))]" transition={springSnappy} />}<span className="relative">{KIND_LABEL[k]}</span></button>
           ))}
         </div>
         <p className="px-1 text-[11px] leading-snug" style={{ color: 'var(--text-faint)' }}>{KIND_EXAMPLE[kind]}</p>

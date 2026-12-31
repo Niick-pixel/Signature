@@ -9,6 +9,8 @@ import { OPEN, droplet, poseAt } from '@/lib/glass/drop';
 import { TIER_LABEL, summarize, tierFor, type GlassTier, type TierChoice } from '@/lib/glass/tier';
 import { currentTier, onTierChange, readChoice, readMeasure, setChoice, setMeasure } from '@/lib/glass/tierStore';
 import { Slider } from '@/components/ui/Slider';
+import { LensPill } from '@/components/glass/LensPill';
+import { springSnappy } from '@/lib/motion';
 
 /**
  * The Glass Lab (Settings → Appearance → Glass): the four scenes the engine was proven on, live, with the
@@ -176,8 +178,8 @@ export function GlassLab() {
     <div className="flex gap-1 rounded-full p-0.5" role="radiogroup" aria-label={name} style={{ background: 'var(--glass-fill)', border: '1px solid var(--glass-stroke)' }}>
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => on(o.id)}
-          className="flex-1 rounded-full px-2 py-1 text-[11.5px] font-medium"
-          style={value === o.id ? { background: 'rgb(var(--accent))', color: 'var(--on-accent)' } : { color: 'var(--text-dim)' }}>{o.label}</button>
+          className="relative flex-1 rounded-full px-2 py-1 text-[11.5px] font-medium" style={{ color: value === o.id ? 'var(--text)' : 'var(--text-dim)', zIndex: value === o.id ? 1 : undefined }}>
+          {value === o.id && <LensPill id={`lab-${name}`} transition={springSnappy} />}<span className="relative">{o.label}</span></button>
       ))}
     </div>
   );

@@ -5,7 +5,7 @@ import { usePreferences } from '@/components/shell/PreferencesProvider';
 
 /**
  * The mark, large and very faint (2%), at the centre of every screen — behind all the
- * data (Settings → Appearance → Logo behind the screens).
+ * data (Settings → Layout & welcome → Logo behind the screens).
  *
  * Drawn in the theme's own mark colours, so it belongs to every theme, at a
  * few percent opacity so it never competes with a number. It sits on the same

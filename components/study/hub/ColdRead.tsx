@@ -11,6 +11,7 @@ import { coldLimit, rowsComplete, rowsLetter, type Rows } from '@/lib/coldRead';
 import { closeAt, PASS_R, READ_GOALS, type DayResult, type DayStats, type Tally } from '@/lib/coldDay';
 import { RING_COLOR, RING_LIGHT } from '@/components/consistency/Rings';
 import { TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bars/bars';
+import { PickRow } from '@/components/ui/PickRow';
 
 /*
   Study → Cold Read. A past decision seen cold: a Replay decision frozen at its decision candle, or a
@@ -428,12 +429,8 @@ function ItemView({ item, reveal, onReveal, onNext, onDone, onExit }: { onExit: 
                 <Segmented value={side} onChange={choose} options={['Long', 'Short'] as const} compact />
                 {side && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {(['stop', 'target'] as const).map((k) => (
-                      <button key={k} type="button" className="ui-chip tabular-nums" aria-pressed={placing === k} onClick={() => setPlacing(k)} data-cold-place={k}
-                        style={{ borderColor: placing === k ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: placing === k ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
-                        {k === 'stop' ? 'Stop' : 'Target'}{at[k] != null ? ` ${at[k]!.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : placing === k ? ': click the chart' : ''}
-                      </button>
-                    ))}
+                    <PickRow className="tabular-nums" value={placing} onPick={setPlacing} options={['stop', 'target'] as const} mark="data-cold-place"
+                      labelFor={(k) => `${k === 'stop' ? 'Stop' : 'Target'}${at[k] != null ? ` ${at[k]!.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : placing === k ? ': click the chart' : ''}`} />
                     {planned != null && <span className="tabular-nums" style={dim} data-cold-planned>{planned.toFixed(1)}R planned</span>}
                   </div>
                 )}
@@ -441,15 +438,7 @@ function ItemView({ item, reveal, onReveal, onNext, onDone, onExit }: { onExit: 
             ) : (
             <div>
               <p className="mb-1" style={faint}>Target (to take it)</p>
-              <div data-groove className="flex flex-wrap gap-1">
-                {V2_TARGETS.map((t) => (
-                  <button key={t.value} type="button" onClick={() => setTarget(t.value)} title={t.label} data-cold-target={t.value} aria-pressed={target === t.value}
-                    className="ui-chip"
-                    style={{ borderColor: target === t.value ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: target === t.value ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
-                    {targetLabel(t.value)}
-                  </button>
-                ))}
-              </div>
+              <PickRow value={target} onPick={setTarget} options={V2_TARGETS.map((t) => t.value)} labelFor={targetLabel} titleFor={(v) => V2_TARGETS.find((t) => t.value === v)?.label} mark="data-cold-target" />
             </div>
             )}
             <p className="tabular-nums" style={dim} data-cold-letter>{letter ? `The rows say ${letter}` : 'The rows give a letter once all four are graded.'}</p>

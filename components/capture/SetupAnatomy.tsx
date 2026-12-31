@@ -1,8 +1,6 @@
 'use client';
 
 import { signed } from '@/lib/signed';
-import { motion } from 'framer-motion';
-import { press, spring } from '@/lib/motion';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Help } from '@/components/ui/Help';
 import {
@@ -11,6 +9,7 @@ import {
 } from '@/lib/anatomy';
 import { TRADE_RULES } from '@/lib/ruleBook';
 import type { Trade } from '@/lib/types';
+import { PickRow } from '@/components/ui/PickRow';
 
 /**
  * The setup's anatomy, as taps (Edge Engine, migration 036). Nothing here is a
@@ -37,21 +36,7 @@ function Chips<T extends string | number>({ options, value, onChange, label, tes
   options: readonly T[]; value: T | null; onChange: (v: T | null) => void; label?: (v: T) => string; testid?: string;
 }) {
   return (
-    <div data-groove className="flex flex-wrap gap-1.5" data-chips={testid}>
-      {options.map((o) => {
-        const on = value === o;
-        return (
-          <motion.button key={String(o)} type="button" whileTap={press} transition={spring} aria-pressed={on}
-            onClick={() => onChange(on ? null : o)}
-            className="ui-chip"
-            style={on
-              ? { borderColor: 'rgb(var(--accent) / 0.6)', color: 'rgb(var(--accent))', background: 'rgb(var(--accent) / 0.12)', boxShadow: '0 0 14px rgb(var(--accent) / 0.22)' }
-              : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)', background: 'var(--glass-fill)' }}>
-            {label ? label(o) : String(o)}
-          </motion.button>
-        );
-      })}
-    </div>
+    <PickRow data-chips={testid} value={value} onPick={(o) => onChange(value === o ? null : o)} options={options} labelFor={label} />
   );
 }
 

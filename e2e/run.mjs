@@ -5285,6 +5285,39 @@ await check('Hold and drag: the glass follows the pointer along the tabs, a stri
   expect(!errors.length, errors.join(' | '));
 });
 
+await check('Settings: every page fits its window at a normal desktop size, down and across', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1000 });
+  await page.goto(`${BASE}/dashboard`);
+  await page.locator('[aria-label="Settings"]:visible').first().click(); await page.waitForSelector('[data-settings-window]'); await page.waitForTimeout(900);
+  const over = [];
+  for (const id of await page.locator('[data-settings-cat]').evaluateAll((l) => l.map((e) => e.dataset.settingsCat))) {
+    await page.click(`[data-settings-cat="${id}"]`);
+    await page.waitForFunction((id) => document.querySelector(`[data-settings-cat="${id}"]`)?.getAttribute('aria-current') === 'true', id);
+    await page.waitForTimeout(500);
+    const o = await page.evaluate(() => { const e = document.querySelector('[data-settings-body]'); return [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]; });
+    if (o[0] > 0 || o[1] > 0) over.push(`${id} ${o}`);
+  }
+  await page.context().close();
+  expect(!over.length, `too long or too wide: ${over.join(' | ')}`);
+  expect(!errors.length, errors.join(' | '));
+});
+
+await check('A row with one answer: the pill is held and dragged to another chip, which takes it, and a click still picks', async () => {
+  const { page, errors } = await open({ width: 1870, height: 1017 }, { glassStyle: 'liquid' });
+  await page.goto(`${BASE}/study?tab=lessons`);
+  const all = page.getByRole('button', { name: 'All', exact: true }).and(page.locator('[data-groove] > button')), losses = page.getByRole('button', { name: 'Losses only' });
+  await losses.waitFor(); await page.waitForTimeout(700);
+  const a = await all.boundingBox(), z = await losses.boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down(); await page.mouse.move(z.x + z.width / 2, z.y + z.height / 2, { steps: 8 });
+  await page.waitForFunction(() => document.documentElement.dataset.pillHeld != null && document.querySelector('[data-under-pill]')?.textContent === 'Losses only', null, { timeout: 6000 });
+  await page.mouse.up();
+  await page.waitForFunction(() => document.documentElement.dataset.pillHeld == null && document.querySelector('[data-groove] > [aria-pressed="true"]:has([data-pill])')?.textContent === 'Losses only', null, { timeout: 6000 });
+  await all.click();
+  await page.waitForFunction(() => document.querySelector('[data-groove] > [aria-pressed="true"]:has([data-pill])')?.textContent === 'All', null, { timeout: 6000 });
+  await page.context().close();
+  expect(!errors.length, errors.join(' | '));
+});
+
 // A renamed check would quietly leave a part empty.
 if (at !== PART_STARTS.length + 1) { failures.push('parts'); console.log('FAIL A check named in PART_STARTS is gone or renamed: update e2e/run.mjs'); }
 await browser.close();

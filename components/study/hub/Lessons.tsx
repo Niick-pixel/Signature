@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { openTrade } from '@/components/trade/openTrade';
 import type { LessonRow } from '@/db/studyHub';
 import { Card, Faint, Head, rTone, signedR } from './shared';
+import { PickRow } from '@/components/ui/PickRow';
 
 /** Every lesson you have written, searchable, grouped by the mistake theme found in it. */
 export function Lessons() {
@@ -35,10 +36,7 @@ export function Lessons() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your lessons" aria-label="Search lessons"
             className="min-w-[14rem] flex-1 rounded-[calc(10px*var(--rk))] border px-3 py-1.5 text-[12.5px] outline-none"
             style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
-          {(['all', 'losses'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => setOnly(k)} className="ui-chip" data-on={(only === k) || undefined}
-              style={only === k ? { background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' } : { color: 'var(--text-dim)' }}>{k === 'all' ? 'All' : 'Losses only'}</button>
-          ))}
+          <PickRow value={only} onPick={setOnly} options={['all', 'losses'] as const} labelFor={(k) => (k === 'all' ? 'All' : 'Losses only')} />
         </div>
         {data && !shown.length && <Faint>{data.lessons.length ? 'Nothing matches.' : 'No lessons yet — they are written on each trade.'}</Faint>}
         <ul className="divide-y" style={{ borderColor: 'var(--glass-stroke)' }}>

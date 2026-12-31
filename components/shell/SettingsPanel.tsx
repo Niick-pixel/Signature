@@ -4,6 +4,7 @@ import { GlassChoice } from './GlassChoice';
 import { openWhatsNew } from './WhatsNew';
 import { currentNote } from '@/lib/whatsNew';
 import { GlassLevel } from '@/components/glass/GlassLevel';
+import { WallpaperPicker } from '@/components/glass/WallpaperPicker';
 import { LensPill } from '@/components/glass/LensPill';
 import { nyToLocal } from '@/lib/localTime';
 
@@ -103,7 +104,8 @@ const CATEGORIES = [
   { id: 'trades', group: 'Trading', label: 'Trades & import', hint: 'What the trade page shows, and executions from your broker.', words: 'trade page sections executions import csv fees broker' },
   { id: 'rubric', group: 'Trading', label: 'Rubric', hint: 'What New trade asks, and how it turns into a grade. Build your own.', words: 'rubric grade grading steps checklist strategy custom score gate signature build own share' },
   { id: 'prop', group: 'Trading', label: 'Prop firms', hint: 'The trading day, warnings, and where the prop hub shows.', words: 'prop eval funded drawdown tab hub warnings day' },
-  { id: 'appearance', group: 'Screens', label: 'Appearance', hint: 'Theme, glass, size, motion and the logo.', words: 'glass liquid frosted solid blur theme dark light size text zoom fit screen motion animation logo watermark navigation tabs sidebar side rail left welcome splash greeting daily start' },
+  { id: 'appearance', group: 'Screens', label: 'Appearance', hint: 'Theme, glass and the wallpaper.', words: 'glass liquid frosted solid blur theme dark light refraction wallpaper graphics' },
+  { id: 'layout', group: 'Screens', label: 'Layout & welcome', hint: 'Where the tabs live, width, size, motion, the logo, and the daily welcome.', words: 'size text zoom fit screen motion animation logo watermark navigation tabs sidebar side rail left welcome splash greeting daily start' },
   { id: 'personal', group: 'Screens', label: 'Personalization', hint: 'Background, accent, type, saved looks, the quote of the day.', words: 'background photo video accent colour color font type looks quote' },
   { id: 'dashboard', group: 'Screens', label: 'Home & Today', hint: 'Which blocks show on Home, which accounts, and the Today panel.', words: 'home dashboard blocks cards today panel accounts phrases' },
   { id: 'analytics', group: 'Screens', label: 'Analytics', hint: 'How analytics read your trades, words and news.', words: 'analytics words emotions news reading theme dictionary breakeven win rate band' },
@@ -427,36 +429,12 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
             </>)}
             {cat === 'appearance' && (<>
-            <div className="set-fields items-start">
-            <Section
-              title="Navigation"
-              hint="Where the tabs live. The top bar is a glass capsule: the tab you are on says its name, the rest are icons. The side rail frees the height of the title bar for boards that fit the window; labels make it wider."
-            >
-              <div className="flex flex-wrap items-center gap-3" data-nav-setting>
-                <Segmented value={prefs.nav} onChange={(nav) => update({ nav })} options={['side', 'top'] as const}
-                  labelFor={(v) => (v === 'top' ? 'Top bar' : 'Side rail')} />
-                {prefs.nav === 'side' && (
-                  <TogglePill checked={prefs.railLabels} onChange={(railLabels) => update({ railLabels })} label="Show labels" hint="Off: icons only, the name on hover." />
-                )}
-              </div>
-            </Section>
-
-            <Section
-              title="Page width"
-              hint="Full width runs every page to the window's edges, the cards and charts growing with it. Centred keeps the older column in the middle, with margins either side on a wide screen."
-            >
-              <div data-width-setting>
-                <Segmented value={prefs.pageWidth} onChange={(pageWidth) => update({ pageWidth })} options={['full', 'centred'] as const}
-                  labelFor={(v) => (v === 'full' ? 'Full width' : 'Centred')} />
-              </div>
-            </Section>
-            </div>
 
             <Section
               title="Theme"
               hint="Warm creams, cool grays and two darks. Each changes the surfaces, corners and headings, not only the colours."
             >
-              <ThemeGrid cols={5} />
+              <ThemeGrid compact cols={5} />
               <div className="mt-3 flex items-center gap-3">
                 <Button opens="window" data-settings-studio onClick={() => { onClose(); openThemeStudio(); }}>Open the theme studio</Button>
                 <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>Theme, accent, glass, type and size side by side, with a sample and your saved looks. Or press L.</span>
@@ -467,66 +445,13 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               title="Glass"
               hint="How the panels are drawn, over any theme. Liquid bends what is behind the controls at their rim, lets the light follow your pointer and lifts a card as you hover it. Classic keeps each theme as it was drawn. Solid is flat and opaque: the calmest, and the lightest for the computer."
             >
-              <GlassChoice value={prefs.glassStyle} onChange={(glassStyle) => update({ glassStyle })} />
-              {prefs.glassStyle === 'liquid' && <GlassLevel onOpenLab={onClose} />}
+              <div className="set-fields !items-start">
+                <GlassChoice value={prefs.glassStyle} onChange={(glassStyle) => update({ glassStyle })} />
+                {prefs.glassStyle === 'liquid' && <GlassLevel onOpenLab={onClose} />}
+              </div>
             </Section>
+            {prefs.glassStyle === 'liquid' && <Section title="Wallpaper" hint="Moving slowly behind every screen; the cards take its colour."><WallpaperPicker /></Section>}
 
-            <Section
-              title="Size"
-              hint={desktop
-                ? 'Fit to screen scales the whole app with the window — larger on a 1440p monitor, tighter on a laptop. Text size adjusts on top. Ctrl = and Ctrl − step it too.'
-                : 'Scales every bit of text in the app.'}
-            >
-              {desktop && (
-                <div className="mb-2.5 flex items-center gap-3">
-                  <TogglePill
-                    checked={prefs.fitScreen}
-                    onChange={(fitScreen) => update({ fitScreen })}
-                    label="Fit to screen"
-                    hint="Scale the whole interface with the size of the window."
-                  />
-                  {zoom && (
-                    <span data-zoom className="text-[11px] tabular-nums leading-snug" style={{ color: 'var(--text-faint)' }}
-                      title="The scale this window is drawn at: fitting × text size">
-                      {Math.round(zoom.zoom * 100)}% in this window
-                      {prefs.fitScreen && zoom.fit !== 1 && <><br />{Math.round(zoom.fit * 100)}% from its size</>}
-                    </span>
-                  )}
-                </div>
-              )}
-              <Segmented
-                value={currentSize}
-                onChange={(size) => update({ textScale: TEXT_SCALE[size] })}
-                options={TEXT_SIZES}
-                titleFor={(size) => ({
-                  small: 'Smaller text everywhere — fits the most on screen',
-                  normal: 'The default',
-                  large: 'Larger text everywhere — easier on a big monitor',
-                  huge: 'Largest text everywhere',
-                } as Record<string, string>)[size] ?? size}
-              />
-            </Section>
-            <div className="set-fields">
-            <Section
-              title="Motion"
-              hint="Turn this on if the animations are distracting or the app feels heavy on your machine."
-            >
-              <TogglePill
-                checked={prefs.reduceMotion}
-                onChange={(reduceMotion) => update({ reduceMotion })}
-                label="Reduce motion"
-                hint="Turns off the spring animations."
-              />
-            </Section>
-            <Section title="Logo" hint="The Signature mark, large and faint, at the centre of every screen — behind all the data.">
-              <TogglePill
-                checked={prefs.watermark}
-                onChange={(watermark) => update({ watermark })}
-                label="Logo behind the screens"
-                hint="Off for a completely plain background."
-              />
-            </Section>
-            </div>
 
             </>)}
             {cat === 'dashboard' && (<>
@@ -623,7 +548,89 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             </Section>
 
             </>)}
-            {cat === 'appearance' && (<>
+            {cat === 'layout' && (<>
+            <div className="set-fields items-start">
+            <Section
+              title="Navigation"
+              hint="Where the tabs live. The top bar is a glass capsule: the tab you are on says its name, the rest are icons. The side rail frees the height of the title bar for boards that fit the window; labels make it wider."
+            >
+              <div className="flex flex-wrap items-center gap-3" data-nav-setting>
+                <Segmented value={prefs.nav} onChange={(nav) => update({ nav })} options={['side', 'top'] as const}
+                  labelFor={(v) => (v === 'top' ? 'Top bar' : 'Side rail')} />
+                {prefs.nav === 'side' && (
+                  <TogglePill checked={prefs.railLabels} onChange={(railLabels) => update({ railLabels })} label="Show labels" hint="Off: icons only, the name on hover." />
+                )}
+              </div>
+            </Section>
+
+            <Section
+              title="Page width"
+              hint="Full width runs every page to the window's edges, the cards and charts growing with it. Centred keeps the older column in the middle, with margins either side on a wide screen."
+            >
+              <div data-width-setting>
+                <Segmented value={prefs.pageWidth} onChange={(pageWidth) => update({ pageWidth })} options={['full', 'centred'] as const}
+                  labelFor={(v) => (v === 'full' ? 'Full width' : 'Centred')} />
+              </div>
+            </Section>
+            </div>
+
+            <Section
+              title="Size"
+              hint={desktop
+                ? 'Fit to screen scales the whole app with the window — larger on a 1440p monitor, tighter on a laptop. Text size adjusts on top. Ctrl = and Ctrl − step it too.'
+                : 'Scales every bit of text in the app.'}
+            >
+              {desktop && (
+                <div className="mb-2.5 flex items-center gap-3">
+                  <TogglePill
+                    checked={prefs.fitScreen}
+                    onChange={(fitScreen) => update({ fitScreen })}
+                    label="Fit to screen"
+                    hint="Scale the whole interface with the size of the window."
+                  />
+                  {zoom && (
+                    <span data-zoom className="text-[11px] tabular-nums leading-snug" style={{ color: 'var(--text-faint)' }}
+                      title="The scale this window is drawn at: fitting × text size">
+                      {Math.round(zoom.zoom * 100)}% in this window
+                      {prefs.fitScreen && zoom.fit !== 1 && <><br />{Math.round(zoom.fit * 100)}% from its size</>}
+                    </span>
+                  )}
+                </div>
+              )}
+              <Segmented
+                value={currentSize}
+                onChange={(size) => update({ textScale: TEXT_SCALE[size] })}
+                options={TEXT_SIZES}
+                titleFor={(size) => ({
+                  small: 'Smaller text everywhere — fits the most on screen',
+                  normal: 'The default',
+                  large: 'Larger text everywhere — easier on a big monitor',
+                  huge: 'Largest text everywhere',
+                } as Record<string, string>)[size] ?? size}
+              />
+            </Section>
+            <div className="set-fields">
+            <Section
+              title="Motion"
+              hint="Turn this on if the animations are distracting or the app feels heavy on your machine."
+            >
+              <TogglePill
+                checked={prefs.reduceMotion}
+                onChange={(reduceMotion) => update({ reduceMotion })}
+                label="Reduce motion"
+                hint="Turns off the spring animations."
+              />
+            </Section>
+            <Section title="Logo" hint="The Signature mark, large and faint, at the centre of every screen — behind all the data.">
+              <TogglePill
+                checked={prefs.watermark}
+                onChange={(watermark) => update({ watermark })}
+                label="Logo behind the screens"
+                hint="Off for a completely plain background."
+              />
+            </Section>
+            </div>
+
             <Section title="Daily welcome" hint="Once a day, the first time Signature is the window in use: your P&L counting up from zero, the month and week, the last 30 days drawn, and Start trading or Start journaling.">
               <div className="flex flex-wrap items-center gap-2" data-welcome-setting>
                 <TogglePill checked={prefs.dailyWelcome} onChange={(dailyWelcome) => update({ dailyWelcome })} label="Welcome me once a day" hint="Off, the app opens straight on your screen." />

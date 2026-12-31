@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { TOOL_FIELD_LABEL, type ToolChip, type ToolField, type TradeNow } from '@/lib/ocr/toolChips';
 import type { PositionRead } from '@/lib/ocr/tvPosition';
+import { PickRow } from '@/components/ui/PickRow';
 
 /*
   New, at the foot of the trade page: read TradingView's Long/Short Position tool
@@ -66,14 +67,8 @@ export function ToolReadSection({ id }: { id: string }) {
               Entry, stop and target from the TradingView Long/Short Position tool on this trade’s snapshot — read on this machine, offered as chips, saved only when tapped.
             </p>
           </div>
-          <div data-groove className="flex items-center gap-1.5">
-            {v.shots.length > 1 && v.shots.map((s, i) => (
-              <button key={s} type="button" onClick={() => setShot(s)} aria-pressed={(shot ?? v.shots[0]) === s} data-tool-shot={i}
-                className="ui-chip"
-                style={{ borderColor: (shot ?? v.shots[0]) === s ? 'rgb(var(--accent))' : 'var(--glass-stroke)', color: (shot ?? v.shots[0]) === s ? 'rgb(var(--accent))' : 'var(--text-dim)' }}>
-                Shot {i + 1}
-              </button>
-            ))}
+          <div className="flex items-center gap-1.5">
+            {v.shots.length > 1 && <PickRow value={shot ?? v.shots[0]} onPick={setShot} options={v.shots} mark="data-tool-shot" labelFor={(s) => `Shot ${v.shots.indexOf(s) + 1}`} />}
             <Button onClick={() => void read()} disabled={busy} data-tool-read-run>{busy ? 'Reading…' : res ? 'Read again' : 'Read'}</Button>
           </div>
         </div>

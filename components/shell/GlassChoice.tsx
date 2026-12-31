@@ -7,7 +7,7 @@ import type { Preferences } from '@/lib/preferences';
 type Glass = Preferences['glassStyle'];
 
 const CHOICES: { id: Glass; label: string; line: string }[] = [
-  { id: 'liquid', label: 'Liquid', line: 'Refracts, catches the light' },
+  { id: 'liquid', label: 'Liquid', line: 'Bends what is behind' },
   { id: 'classic', label: 'Classic', line: 'Each theme as drawn' },
   { id: 'solid', label: 'Solid', line: 'Flat and opaque' },
 ];
@@ -37,7 +37,7 @@ export function GlassChoice({ value, onChange }: { value: Glass; onChange: (v: G
         return (
           <motion.button key={c.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(c.id)}
             whileTap={press} transition={springSnappy} data-glass-choice={c.id}
-            className="relative rounded-[calc(14px*var(--rk))] p-1.5 text-left"
+            className="relative flex flex-col justify-start rounded-[calc(14px*var(--rk))] p-1.5 text-left"
             style={{ border: `1px solid ${on ? 'rgb(var(--accent) / 0.7)' : 'var(--glass-stroke)'}`, background: 'var(--glass-fill)', zIndex: on ? 1 : undefined }}>
             {on && <motion.span layoutId="glass-choice" data-liquid="" data-lg-sel transition={springSnappy} className="absolute inset-0 rounded-[calc(14px*var(--rk))]"
               style={{ boxShadow: '0 0 0 3px rgb(var(--accent) / 0.18)' }} />}

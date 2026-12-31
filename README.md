@@ -318,6 +318,8 @@ own.
 Espresso, Nightfall, Paper, Mist, Graphite, Smoke), with accent colours, fonts
 and text size in the **Theme studio**. Six ready-made looks combine them in one
 click. The choice is remembered per machine and does not follow the OS setting.
+Where the tabs sit, page width, text size, motion, the logo and the daily
+welcome are in Settings → Layout & welcome.
 
 **Glass.** Settings → Appearance → Glass is **Liquid**, **Classic** or **Solid**.
 Liquid is refracting glass: an SVG displacement bends what is behind a surface

@@ -18,7 +18,7 @@ import { WelcomeIntro } from './WelcomeIntro';
   screen. The logo signs itself (WelcomeIntro); then RICH / RISK stands clear over one pane: your P&L counting up
   from zero, the month and the week, the line of the last 30 days drawing itself — and one way in: Start trading,
   which opens Home. A glass lens moves between the two endings by itself: on RICH the pane reads your results, on RISK
-  the limits that protect them (Settings → Appearance: the lens, or the word at rest). Nothing to answer, nothing to
+  the limits that protect them (Settings → Layout & welcome: the lens, or the word at rest). Nothing to answer, nothing to
   click; Escape closes it too. On the first start of the day Home never shows before it (lib/welcomeCover).
 
   Everything here is deliberately slow (seconds, not the app's usual quarter-second): it is the one
@@ -28,7 +28,7 @@ import { WelcomeIntro } from './WelcomeIntro';
 export { WELCOME_KEY };
 export const WELCOME_LOG_KEY = 'signature:welcome-log';
 
-/** One line of the welcome's own log (Settings → Appearance → Daily welcome shows the last ones). */
+/** One line of the welcome's own log (Settings → Layout & welcome shows the last ones). */
 export interface WelcomeLogLine { at: string; why: string; where: string }
 
 /*
@@ -418,7 +418,7 @@ export function DailyWelcome() {
   );
 }
 
-/** Settings → Appearance → Daily welcome: today's answer, and the last decisions, newest first. */
+/** Settings → Layout & welcome: today's answer, and the last decisions, newest first. */
 export function WelcomeLog() {
   // Settings opens in the browser only: the log can be read as the panel is made.
   const [log] = useState<WelcomeLogLine[]>(() => (typeof window === 'undefined' ? [] : readWelcomeLog()));

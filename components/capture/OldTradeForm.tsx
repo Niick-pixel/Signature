@@ -60,6 +60,7 @@ import {
 import { BE_FROM_MANAGEMENT, MANAGEMENTS, type HtfGap, type Management, type StopPlacement } from '@/lib/domain';
 import { impliedMistakes, syncImplied } from '@/lib/targetCheck';
 import type { TradeOverride } from '@/lib/types';
+import { PickRow } from '@/components/ui/PickRow';
 
 /** `datetime-local` wants 'YYYY-MM-DDTHH:mm' in local time, not an ISO string. */
 function toLocalInput(date: Date): string {
@@ -1073,24 +1074,9 @@ export function OldTradeForm({ trade, pastLessons = {}, backtestLessons = {} }: 
             : 'Outside your control: the market, not you. Kept apart from your execution so Analytics can tell process from luck. Never a rule break.'}
           group
           badge={
-            <span data-groove data-tag-side className="flex shrink-0 gap-1 text-[10.5px] font-medium normal-case tracking-normal">
-              {(['me', 'market'] as const).map((side) => {
-                const on = tagSide === side;
-                const n = side === 'me' ? mistakeTags.length : marketTags.length;
-                return (
-                  <button key={side} type="button" data-side={side} aria-pressed={on} data-no-press
-                    onClick={() => setTagSide(side)}
-                    className="ui-chip ui-tone"
-                    style={{
-                      borderColor: on ? `rgb(var(${side === 'me' ? '--outcome-loss' : '--amber'}) / 0.5)` : 'var(--glass-stroke)',
-                      background: on ? `rgb(var(${side === 'me' ? '--outcome-loss' : '--amber'}) / 0.1)` : 'transparent',
-                      color: on ? `rgb(var(${side === 'me' ? '--outcome-loss' : '--amber'}))` : 'var(--text-faint)',
-                    }}>
-                    {side === 'me' ? 'Me' : 'Market'}{n > 0 ? ` · ${n}` : ''}
-                  </button>
-                );
-              })}
-            </span>
+            <PickRow data-tag-side="" className="shrink-0 normal-case tracking-normal" value={tagSide} onPick={setTagSide} options={['me', 'market'] as const} mark="data-side"
+              toneFor={(side) => (side === 'me' ? 'var(--outcome-loss)' : 'var(--amber)')}
+              labelFor={(side) => { const n = side === 'me' ? mistakeTags.length : marketTags.length; return `${side === 'me' ? 'Me' : 'Market'}${n > 0 ? ` · ${n}` : ''}`; }} />
           }
         >
           {tagSide === 'me'
@@ -1215,19 +1201,9 @@ function PropPicker({ account, label, onPick }: { account: string; label: string
   return (
     <div className="sm:col-span-2" data-prop-picker>
       <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Prop account — the trade counts toward its rules</span>
-      <div data-groove className="flex flex-wrap gap-1.5">
-        {mine.map((p) => {
-          const name = p.label || `${p.firm} ${p.plan}`;
-          const on = norm(label) === norm(p.label);
-          return (
-            <button key={p.id} type="button" data-prop-chip={p.id} onClick={() => onPick(on ? '' : p.label || '')}
-              className="ui-chip" data-on={(on) || undefined}
-              style={on ? { borderColor: 'rgb(var(--accent) / 0.5)', background: 'rgb(var(--accent) / 0.12)', color: 'rgb(var(--accent))' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
-              {on ? '✓ ' : ''}{name}
-            </button>
-          );
-        })}
-      </div>
+      <PickRow value={mine.find((p) => norm(label) === norm(p.label))?.id} options={mine.map((p) => p.id)} mark="data-prop-chip"
+        labelFor={(id) => { const p = mine.find((x) => x.id === id)!; return p.label || `${p.firm} ${p.plan}`; }}
+        onPick={(id) => { const p = mine.find((x) => x.id === id)!; onPick(norm(label) === norm(p.label) ? '' : p.label || ''); }} />
     </div>
   );
 }

@@ -1169,7 +1169,7 @@ html[data-rail='icons'], html[data-rail='labels'] { --journal-chrome: 5.25rem; }
    fresh form (which loads /new) never changes its width. */
 @media (min-width: 96rem) { :root { --page-form: 132rem; } }
 
-/* The side rail (components/shell/SideRail, Settings → Appearance → Navigation): the page moves over by its width. */
+/* The side rail (components/shell/SideRail, Settings → Layout & welcome): the page moves over by its width. */
 /* Typed, so a change of width transitions: the rail, the page's left padding
    and the board layer all follow the same value, frame by frame. */
 @property --rail-w { syntax: '<length>'; inherits: true; initial-value: 0px; }

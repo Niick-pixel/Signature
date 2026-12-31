@@ -30,6 +30,7 @@ import { Lessons } from './hub/Lessons';
 import { WatchLater } from './hub/WatchLater';
 import { DailySetup } from './hub/DailySetup';
 import { MarketReads } from './hub/MarketReads';
+import { PickRow } from '@/components/ui/PickRow';
 
 const TABS: HubTab[] = ['today', 'setup', 'review', 'question', 'lessons', 'notes', 'later', 'cold', 'market'];
 const TAB_LABEL: Record<HubTab, string> = { today: 'Today', setup: 'A+ setup', review: 'Trade review', question: 'Question', lessons: 'Lessons', notes: 'Notes', later: 'Watch later', cold: 'Cold Read', market: 'Market' };
@@ -194,12 +195,7 @@ export function StudyRoom() {
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
           <aside className="glass lg-card flex max-h-[calc(100dvh-14rem)] min-h-[24rem] flex-col rounded-[calc(18px*var(--rk))] p-3" data-card>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search notes" aria-label="Search notes" className={INPUT} style={ST} />
-            <div data-groove className="mt-2 flex flex-wrap gap-1">
-              {(['all', ...STUDY_KINDS] as const).map((k) => (
-                <button key={k} type="button" onClick={() => setFilter(k)} className="ui-chip" data-on={(filter === k) || undefined}
-                  style={filter === k ? { background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' } : { color: 'var(--text-faint)' }}>{k === 'all' ? 'All' : STUDY_KIND_LABEL[k]}</button>
-              ))}
-            </div>
+            <PickRow className="mt-2" value={filter} onPick={setFilter} options={['all', ...STUDY_KINDS] as const} labelFor={(k) => (k === 'all' ? 'All' : STUDY_KIND_LABEL[k])} />
             <ul className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto" data-study-list={shown.length}>
               {shown.map((n) => (
                 <li key={n.id}>
@@ -289,12 +285,7 @@ function Editor({ id, onChanged, onDeleted }: { id: string; onChanged: () => voi
   return (
     <section className="glass lg-card min-w-0 rounded-[calc(18px*var(--rk))] px-6 py-5" data-card data-study-editor={n.kind}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div data-groove className="flex gap-1">
-          {STUDY_KINDS.map((k) => (
-            <button key={k} type="button" onClick={() => void patch({ kind: k }).then(load)} className="ui-chip" data-on={(n.kind === k) || undefined}
-              style={n.kind === k ? { background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' } : { color: 'var(--text-faint)' }}>{STUDY_KIND_LABEL[k]}</button>
-          ))}
-        </div>
+        <PickRow value={n.kind} onPick={(k) => void patch({ kind: k }).then(load)} options={STUDY_KINDS} labelFor={(k) => STUDY_KIND_LABEL[k]} />
         <div className="flex items-center gap-2 text-[11px]">
           <span style={{ color: 'var(--text-faint)' }}>{saved === 'saving' ? 'Saving…' : saved === 'saved' ? 'Saved' : ''}</span>
           <button type="button" onClick={() => void patch({ pinned: !n.pinned }).then(load)} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={ST}>{n.pinned ? 'Unpin' : 'Pin'}</button>

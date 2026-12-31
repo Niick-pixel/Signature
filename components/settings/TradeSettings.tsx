@@ -55,9 +55,9 @@ export function TradeSettings({ Section }: { Section: SectionComp }) {
             <Segmented<string> value={String(prefs.chartPad)} onChange={(v) => update({ chartPad: Number(v) as Preferences['chartPad'] })}
               options={['15', '30', '60', '120']} labelFor={(v) => `${v} min`} />
           </Labeled>
-          <SwitchGrid cols={2} data-wide>
+          <SwitchGrid cols={3} data-wide>
             {TRADE_SECTIONS.map((k) => (
-              <TogglePill key={k} checked={prefs.tradeSections[k]} label={TRADE_SECTION_LABEL[k]}
+              <TogglePill key={k} checked={prefs.tradeSections[k]} label={TRADE_SECTION_LABEL[k].split(' (')[0]} hint={TRADE_SECTION_LABEL[k]}
                 onChange={(on) => update({ tradeSections: { ...prefs.tradeSections, [k]: on } })} />
             ))}
           </SwitchGrid>
@@ -66,20 +66,12 @@ export function TradeSettings({ Section }: { Section: SectionComp }) {
 
       <Section title="Executions import" hint="Your platform's exported trade file fills in exact entry, exit, times, size and fees. Nothing is ever refused: a round trip with no trade is listed so you can log it.">
         <div className="set-fields" data-settings="import">
-          <div data-wide><Labeled label="Platform">
+          <Labeled label="Platform">
             <Segmented<Preferences['importPlatform']> value={prefs.importPlatform} onChange={(importPlatform) => update({ importPlatform })}
-              options={[...PLATFORMS]} labelFor={(v) => PLATFORM_LABEL[v]} />
-          </Labeled></div>
-          <Labeled label="The clock its file is written in">
-            <Segmented<Preferences['importZone']> value={prefs.importZone} onChange={(importZone) => update({ importZone })}
-              options={[...SOURCE_ZONES]} labelFor={(v) => SOURCE_ZONE_LABEL[v]} />
+              options={[...PLATFORMS]} labelFor={(v) => PLATFORM_LABEL[v]} compact />
           </Labeled>
-          <Labeled label="A round trip matches a trade entered within">
-            <Segmented<string> value={String(prefs.importWindow)} onChange={(v) => update({ importWindow: Number(v) })}
-              options={['2', '5', '10', '15', '30', '60']} labelFor={(v) => `${v} min`} />
-          </Labeled>
-          <Labeled label="Commission per contract, round turn — only when the file has none">
-            <div className="flex items-center gap-2">
+          <Labeled label="Commission per contract — a round turn, only when the file has none">
+            <div className="flex min-h-[41px] items-center gap-2">
               <span className="text-[12px]" style={{ color: 'var(--text-faint)' }}>$</span>
               <input type="number" min={0} max={100} step={0.01} value={prefs.importFeePerContract || ''} placeholder="0.00"
                 onChange={(e) => update({ importFeePerContract: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })}
@@ -87,6 +79,14 @@ export function TradeSettings({ Section }: { Section: SectionComp }) {
                 className="w-24 rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[12px] tabular-nums outline-none"
                 style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
             </div>
+          </Labeled>
+          <Labeled label="The clock its file is written in">
+            <Segmented<Preferences['importZone']> value={prefs.importZone} onChange={(importZone) => update({ importZone })}
+              options={[...SOURCE_ZONES]} labelFor={(v) => SOURCE_ZONE_LABEL[v]} />
+          </Labeled>
+          <Labeled label="A round trip matches a trade entered within">
+            <Segmented<string> value={String(prefs.importWindow)} onChange={(v) => update({ importWindow: Number(v) })}
+              options={['2', '5', '10', '15', '30', '60']} labelFor={(v) => `${v} min`} />
           </Labeled>
           <SwitchGrid cols={3} data-wide>
             <TogglePill checked={!prefs.importOverwrite} onChange={(keep) => update({ importOverwrite: !keep })} label="Only fill empty fields"
@@ -97,7 +97,6 @@ export function TradeSettings({ Section }: { Section: SectionComp }) {
               hint="A trade logged from an imported execution (Log it) finds it on its own when its page opens." />
           </SwitchGrid>
           <div data-wide><WatchFolder platform={prefs.importPlatform} zone={prefs.importZone} window={prefs.importWindow} /></div>
-          <Link href="/executions" className="ui-btn ui-raw justify-self-start" data-variant="ghost" data-wide>Open Executions →</Link>
         </div>
       </Section>
     </>
@@ -147,6 +146,7 @@ function WatchFolder({ platform, zone, window: win }: { platform: string; zone: 
           {folder ? <span className="break-all">{folder}</span> : 'off — import files by hand on Executions'}
         </p>
         <div className="flex shrink-0 gap-1.5">
+          <Link href="/executions" className="ui-btn ui-raw" data-variant="ghost" data-size="small">Open Executions →</Link>
           {folder && <button type="button" onClick={() => void post({ action: 'scan' })} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)' }} data-exec-scan>Read now</button>}
           {folder && <button type="button" onClick={() => void post({ action: 'set', folder: null })} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'var(--glass-stroke)' }}>Stop</button>}
           <button type="button" onClick={() => void choose()} className="ui-btn ui-raw" data-variant="ghost" data-size="small" style={{ borderColor: 'rgb(var(--accent) / 0.45)', color: 'rgb(var(--accent))' }} data-exec-choose>{folder ? 'Change…' : 'Choose folder…'}</button>

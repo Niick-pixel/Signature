@@ -4,7 +4,7 @@ import { RichRisk } from '@/components/shell/RichRisk';
 import { Labeled } from '@/components/ui/Help';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
-import { SwitchGrid, TogglePill } from '@/components/ui/TogglePill';
+import { TogglePill } from '@/components/ui/TogglePill';
 import { Button } from '@/components/ui/Button';
 import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -113,6 +113,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
             <button type="button" disabled={busy} onClick={() => { target.current = 'welcome'; file.current?.click(); }} className="grid h-16 w-24 place-items-center rounded-[calc(10px*var(--rk))] border border-dashed text-[11px]" style={{ borderColor: 'var(--glass-stroke)' }} data-welcome-wallpaper-add>
               {busy ? 'Adding…' : '+ Add'}
             </button>
+            <div className="self-center"><Button onClick={() => { try { window.localStorage.removeItem('signature:welcome-day'); } catch { /* fine */ } window.location.reload(); }}>See it now</Button></div>
           </div>
           {prefs.welcomeWallpaper && (
             <label className="mt-3 flex items-center gap-3 text-[11px]" style={{ color: 'var(--text-faint)' }}>
@@ -120,16 +121,15 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
               <span className="w-8 tabular-nums">{prefs.welcomeDim}%</span>
             </label>
           )}
-          <div className="mt-2.5"><Button onClick={() => { try { window.localStorage.removeItem('signature:welcome-day'); } catch { /* fine */ } window.location.reload(); }}>See the welcome now</Button></div>
         </L>
         </div>
 
         <L label="Accent">
-          <div className="flex flex-wrap items-center gap-2" data-accents>
+          <div className="flex flex-wrap items-center gap-1.5" data-accents>
             <button type="button" onClick={() => update({ accent: null })} className="ui-chip" data-on={(!prefs.accent) || undefined}
               style={{ borderColor: !prefs.accent ? 'rgb(var(--accent))' : 'var(--glass-stroke)' }}>The theme&apos;s</button>
             {ACCENT_PRESETS.map((c) => (
-              <button key={c} type="button" onClick={() => update({ accent: c })} aria-label={`Accent ${ACCENT_NAMES[c] ?? c}`} title={ACCENT_NAMES[c]} className="size-7 rounded-full border-2"
+              <button key={c} type="button" onClick={() => update({ accent: c })} aria-label={`Accent ${ACCENT_NAMES[c] ?? c}`} title={ACCENT_NAMES[c]} className="size-6 rounded-full border-2"
                 style={{ background: c, borderColor: prefs.accent === c ? 'var(--text)' : 'transparent' }} />
             ))}
             <label className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }}>Any
@@ -149,7 +149,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
         </L>
 
         <L label="Saved looks — theme, accent, glass, type, background and size, together. The theme studio (L) shows them beside a sample.">
-          <ul className="space-y-1.5" data-looks={prefs.looks.length}>
+          <ul className={prefs.looks.length ? 'mb-2 grid grid-cols-2 gap-x-6 gap-y-1.5' : undefined} data-looks={prefs.looks.length}>
             {prefs.looks.map((l) => (
               <li key={l.id} className="flex items-center gap-2 text-[12px]">
                 <span className="size-4 rounded-full" style={{ background: l.accent ?? THEMES.find((t) => t.id === l.theme)?.preview.accent ?? 'gray' }} />
@@ -159,7 +159,7 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
               </li>
             ))}
           </ul>
-          <div className="mt-2 flex gap-2">
+          <div className="flex gap-2">
             <input value={lookName} onChange={(e) => setLookName(e.target.value)} placeholder="Name this look" aria-label="Look name"
               className="w-44 rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
             <Button onClick={saveLook}>Save this look</Button>
@@ -170,21 +170,19 @@ export function PersonalSettings({ Section }: { Section: SectionComp }) {
         <L label="Quote of the day">
           <Segmented<Preferences['quoteSource']> value={prefs.quoteSource} onChange={(quoteSource) => update({ quoteSource })} options={['traders', 'quotes', 'tips', 'mine', 'all', 'off']}
             labelFor={(v) => ({ traders: 'Quotes and tips', quotes: 'Trader quotes', tips: 'Tips', mine: 'My lessons', all: 'Everything', off: 'Off' }[v])} />
-          <SwitchGrid cols={3} className="mt-2">
+          <div className="mt-2 flex items-center gap-3">
             <TogglePill checked={prefs.quoteOnDashboard} onChange={(quoteOnDashboard) => update({ quoteOnDashboard })} label="On the Dashboard" />
             <TogglePill checked={prefs.quoteInStudy} onChange={(quoteInStudy) => update({ quoteInStudy })} label="In the study room" />
-          </SwitchGrid>
-          <ul className="mt-2 space-y-1">
+            <input value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="A line of your own" aria-label="Your own quote"
+              className="min-w-0 flex-1 rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
+            <Button onClick={() => { if (quote.trim()) update({ customQuotes: [...prefs.customQuotes, quote.trim().slice(0, 300)].slice(0, 20) }); setQuote(''); }}>Add</Button>
+          </div>
+          <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1">
             {prefs.customQuotes.map((q, i) => (
               <li key={i} className="flex items-start gap-2 text-[12px]"><span className="flex-1 italic">“{q}”</span>
                 <button type="button" aria-label="Remove" onClick={() => update({ customQuotes: prefs.customQuotes.filter((_, j) => j !== i) })} style={{ color: 'var(--text-faint)' }}>✕</button></li>
             ))}
           </ul>
-          <div className="mt-2 flex gap-2">
-            <input value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="A line of your own" aria-label="Your own quote"
-              className="min-w-0 flex-1 rounded-[calc(10px*var(--rk))] border px-2.5 py-1.5 text-[12px] outline-none" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text)' }} />
-            <Button onClick={() => { if (quote.trim()) update({ customQuotes: [...prefs.customQuotes, quote.trim().slice(0, 300)].slice(0, 20) }); setQuote(''); }}>Add</Button>
-          </div>
         </L>
       </div>
     </Section>

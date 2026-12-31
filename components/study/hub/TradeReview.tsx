@@ -9,6 +9,7 @@ import { openTrade } from '@/components/trade/openTrade';
 import type { Trade } from '@/lib/types';
 import type { ReviewQuestion, ReviewRow } from '@/lib/tradeReview';
 import { Card, Faint, Head, rTone, shotSrc, signedR } from './shared';
+import { PickRow } from '@/components/ui/PickRow';
 
 /*
   The daily trade review: one past trade a day, with everything written on it, looked at again.
@@ -199,15 +200,8 @@ function Ask({ q, value, onPick, locked, then }: { q: ReviewQuestion; value?: st
   return (
     <div data-review-q={q.id}>
       <div className="mb-1.5 text-[12.5px] font-medium leading-snug">{q.q}{q.hint && <span className="ml-1 text-[11px] font-normal" style={faint}>{q.hint}</span>}</div>
-      <div data-groove className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={q.q}>
-        {q.options.map((o) => (
-          <button key={o} type="button" role="radio" aria-checked={value === o} disabled={locked} onClick={() => onPick(o)} data-review-option={o}
-            className="ui-chip disabled:cursor-default"
-            style={value === o ? { borderColor: 'rgb(var(--accent) / 0.7)', background: 'rgb(var(--accent) / 0.16)', color: 'rgb(var(--accent))' } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)', opacity: locked ? 0.5 : 1 }}>
-            {o}{then === o && <span className="ml-1 text-[10px]" style={faint}>· then</span>}
-          </button>
-        ))}
-      </div>
+      <PickRow label={q.q} value={value} onPick={onPick} options={q.options} mark="data-review-option" disabled={locked}
+        labelFor={(o) => <>{o}{then === o && <span className="ml-1 text-[10px]" style={faint}>· then</span>}</>} />
     </div>
   );
 }

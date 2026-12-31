@@ -1,7 +1,7 @@
 'use client';
 
 import { signed } from '@/lib/signed';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { SizeKey, Tile as TileT } from '@/lib/dashboard/types';
@@ -14,6 +14,8 @@ import { Overlay } from '@/components/ui/Overlay';
 import { useRise } from '@/components/ui/useRise';
 import { WidgetBody } from './renderers';
 import { legacyLabel } from '@/lib/dashboard/registry';
+import { LensPill } from '@/components/glass/LensPill';
+import { springSnappy } from '@/lib/motion';
 
 /**
  * One grid slot: a widget, or a stack of them (the Smart Stack). The wheel
@@ -241,14 +243,16 @@ export function Tile({ tile, widgets, states, reduce, index, edit, rotate, tint 
 
 /** v2 | Legacy: which rubric family a rubric-dependent widget reads. One at a time, never both. */
 function FamilySwitch({ value, onPick, disabled }: { value: 'v2' | 'legacy'; onPick: (f: 'v2' | 'legacy') => void; disabled: boolean }) {
+  const slide = useId();
   return (
     <span role="radiogroup" aria-label="Rubric" className="flex rounded-full p-px text-[10px] font-semibold" style={{ background: 'var(--glass-fill)' }} data-family-switch={value}>
       {(['v2', 'legacy'] as const).map((f) => (
         <button key={f} type="button" role="radio" aria-checked={value === f} disabled={disabled} onClick={() => value !== f && onPick(f)} data-family={f}
           title={f === 'v2' ? 'Signature Grade trades only' : 'Legacy-rubric trades only (frozen)'}
-          className="rounded-full px-1.5 py-px transition-colors disabled:cursor-default"
-          style={value === f ? { background: 'var(--bg-raised)', color: 'var(--text)', boxShadow: 'var(--shadow-card)' } : { color: 'var(--text-faint)' }}>
-          {f === 'v2' ? 'Signature' : 'Legacy'}
+          className="relative rounded-full px-1.5 py-px transition-colors disabled:cursor-default"
+          style={{ color: value === f ? 'var(--text)' : 'var(--text-faint)', zIndex: value === f ? 1 : undefined }}>
+          {value === f && <LensPill id={slide} transition={springSnappy} />}
+          <span className="relative">{f === 'v2' ? 'Signature' : 'Legacy'}</span>
         </button>
       ))}
     </span>

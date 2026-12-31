@@ -8,6 +8,7 @@ import { usePreferences } from '@/components/shell/PreferencesProvider';
 import { openTrade } from '@/components/trade/openTrade';
 import { TILT_LABEL, WHAT_IF_RULES, type MistakeCost, type Tilt, type WhatIf, type WhatIfRule } from '@/lib/behaviour';
 import type { Preferences } from '@/lib/preferences';
+import { PickRow } from '@/components/ui/PickRow';
 
 const signedR = (v: number | null | undefined) => (v == null ? '—' : `${signed(v, 2)}R`);
 const usd = (v: number | null | undefined) => (v == null ? '—' : `${v < 0 ? '−' : v > 0 ? '+' : ''}$${Math.abs(Math.round(v)).toLocaleString()}`);
@@ -31,10 +32,7 @@ function Card({ title, note, children }: { title?: string; note?: React.ReactNod
 function SincePicker() {
   const { prefs, update } = usePreferences();
   return (
-    <div data-groove className="flex" style={{ borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)' }}>
-      {SINCE.map((o) => <button key={o.id} type="button" onClick={() => update({ behaviourSince: o.id })} className="ui-chip" data-on={(prefs.behaviourSince === o.id) || undefined}
-        style={prefs.behaviourSince === o.id ? { background: 'rgb(var(--accent) / 0.15)', color: 'rgb(var(--accent))' } : { color: 'var(--text-faint)' }}>{o.label}</button>)}
-    </div>
+    <PickRow value={prefs.behaviourSince} onPick={(behaviourSince) => update({ behaviourSince })} options={SINCE.map((o) => o.id)} labelFor={(id) => SINCE.find((o) => o.id === id)!.label} />
   );
 }
 function Big({ label, value, color, sub }: { label: string; value: string; color?: string; sub?: string }) {

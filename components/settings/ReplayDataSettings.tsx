@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { Choice } from '@/components/ui/Select';
+import { Help } from '@/components/ui/Help';
 import { BarsChart } from '@/components/bars/BarsChart';
 import { formatBytes, TIMEFRAMES, TIMEFRAME_LABEL, type Bar, type Timeframe } from '@/lib/bars/bars';
 import { HISTDATA_FIRST_YEAR } from '@/lib/bars/histdata';
@@ -100,11 +101,12 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
   return (
     <>
       <Section title="Replay data" hint="1-minute bars for the Replay, downloaded by you from Dukascopy. Signature itself never downloads anything. They are kept beside the journal but aren't part of it: not in the backups or the export, and they can always be downloaded again.">
-        <div className="rounded-[calc(14px*var(--rk))] border px-3 py-2.5" style={card} data-replay-data={s ? (s.files ? 'some' : 'none') : 'loading'}>
+        <div className="grid grid-cols-[1.35fr_1fr] gap-2">
+        <div className="min-w-0 rounded-[calc(14px*var(--rk))] border px-3 py-2.5" style={card} data-replay-data={s ? (s.files ? 'some' : 'none') : 'loading'}>
           <p className="text-[11.5px] font-medium" style={{ color: 'var(--text)' }}>{s?.label ?? 'Loading…'}</p>
           <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-faint)' }}>No volume · no spread · close to NQ, not the same contract</p>
           {s && s.files > 0 && (
-            <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11.5px] tabular-nums" style={{ color: 'var(--text-dim)' }} data-replay-summary>
+            <div className="mt-2 grid grid-cols-[auto_auto_auto] gap-x-4 gap-y-1 text-[11.5px] tabular-nums" style={{ color: 'var(--text-dim)' }} data-replay-summary>
               <span><b style={{ color: 'var(--text)' }}>{n(s.tradingDays)}</b> trading day{s.tradingDays === 1 ? '' : 's'} to replay</span>
               <span>{s.first} → {s.last}</span>
               <span>{n(s.bars)} bars</span>
@@ -114,12 +116,8 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
               {s.bad > 0 && <span style={{ color: 'rgb(var(--outcome-loss))' }}>{n(s.bad)} lines that weren&apos;t bars, skipped</span>}
             </div>
           )}
-          {s && s.years.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {s.years.map((y) => (
-                <span key={y.year} className="rounded-full border px-2 py-0.5 text-[10.5px] tabular-nums" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{y.year} · {n(y.files)} days</span>
-              ))}
-            </div>
+          {s && s.years.length > 1 && (
+            <p className="mt-1 truncate text-[11.5px] tabular-nums" style={{ color: 'var(--text-dim)' }}>{s.years.map((y) => `${y.year}: ${n(y.files)} days`).join(' · ')}</p>
           )}
           {s && s.files === 0 && (
             <p className="mt-2 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-dim)' }}>
@@ -132,21 +130,23 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
             {s && s.tradingDays > 10 && <Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))} data-replay-open><Button tabIndex={-1} title="Blind sessions on these bars">Open the Replay</Button></Link>}
           </div>
           {msg?.folder && <p className="mt-1.5 text-[11px]" role="status" style={{ color: msg.bad ? 'rgb(var(--outcome-loss))' : 'var(--text)' }} data-replay-msg>{msg.text}</p>}
-          {s && <p className="mt-1.5 break-all text-[10.5px]" style={{ color: 'var(--text-faint)' }}>Kept in {s.folder}{s.fetchedWith ? ` · fetched with ${s.fetchedWith}` : ''}</p>}
+          {s && <p className="mt-1.5 truncate text-[10.5px]" title={s.folder} style={{ color: 'var(--text-faint)' }}>Kept in {s.folder}{s.fetchedWith ? ` · fetched with ${s.fetchedWith}` : ''}</p>}
+        </div>
+          <div className="rounded-[calc(14px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)', borderColor: 'rgb(var(--accent) / 0.45)' }} data-replay-quick>
+            <p className="text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>The quick way: a whole year in one file</p>
+            <p className="mt-0.5">The Replay tab walks you through it: one click on HistData.com, then drop the zip on the page. Same prices as below, from {HISTDATA_FIRST_YEAR} on.</p>
+            <p className="mt-2"><Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))}><Button variant="primary" tabIndex={-1}>Go to the Replay tab</Button></Link></p>
+          </div>
         </div>
       </Section>
-      <Section title="Get the bars" hint="Download from Dukascopy in your browser, choose the files here, then check them. There is no folder to copy anything into: choose the files wherever they were saved.">
-        <div className="mb-3 rounded-[calc(14px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)', borderColor: 'rgb(var(--accent) / 0.45)' }} data-replay-quick>
-          <p className="text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>The quick way: a whole year in one file</p>
-          <p className="mt-0.5">The Replay tab walks you through it: one click on HistData.com, then drop the zip on the page. Same prices as below, from {HISTDATA_FIRST_YEAR} on.</p>
-          <p className="mt-2"><Link href="/replay" onClick={() => window.dispatchEvent(new Event(SETTINGS_TOGGLE))}><Button variant="primary" tabIndex={-1}>Go to the Replay tab</Button></Link></p>
-          <p className="mt-2">The three steps below are for years before {HISTDATA_FIRST_YEAR}, or a day HistData is missing.</p>
-        </div>
-        <div className="space-y-2" data-replay-howto>
+      <Section title="File by file, from Dukascopy" hint="For years before the quick way starts, or a day it is missing. Download from Dukascopy in your browser, choose the files here, then check them. There is no folder to copy anything into: choose the files wherever they were saved.">
+        <div className={`grid gap-2 ${s?.files ? 'grid-cols-3' : 'grid-cols-[1.35fr_1fr] [&>:first-child]:row-span-2'}`} data-replay-howto>
           <Step n={1} title="Download the CSV from Dukascopy">
             <p>Start with one month to try it. After that, one year per file is comfortable; their limit is three.{s?.last ? <> Yours end on <b style={strong}>{longDay(s.last)}</b>: start the next file there.</> : null}</p>
             <p className="mt-2"><a href={EXPORT_PAGE} target="_blank" rel="noreferrer" data-replay-page><Button variant="primary" tabIndex={-1}>Open the download page</Button></a></p>
-            <dl className="mt-2.5 grid grid-cols-[minmax(6.5rem,auto)_1fr] gap-x-3 gap-y-1" data-replay-picks>
+            <details open={!s?.files} className="mt-2" data-replay-pick-list>
+            <summary className="cursor-pointer" style={{ color: 'var(--text)' }}>What to pick on that page</summary>
+            <dl className="mt-1.5 grid grid-cols-[minmax(6.5rem,auto)_1fr] gap-x-3 gap-y-1" data-replay-picks>
               {PICKS.map(([k, v, why]) => (
                 <Fragment key={k}>
                   <dt style={{ color: 'var(--text-faint)' }}>{k}</dt>
@@ -155,6 +155,7 @@ export function ReplayDataSettings({ Section }: { Section: SectionT }) {
               ))}
             </dl>
             <p className="mt-2">Press <b style={strong}>Download</b>, wait for the bar to fill, then <b style={strong}>Save as .csv</b>.</p>
+            </details>
             <details className="mt-1.5">
               <summary className="cursor-pointer" style={{ color: 'var(--text)' }}>If that page won&apos;t load or gives an error</summary>
               <p className="mt-1">Wait a few minutes and ask for a shorter range: Dukascopy slows down anyone who asks for a lot at once. Or use <a href={EXPORT_PAGE_NEW} target="_blank" rel="noreferrer" className="underline" style={{ color: 'var(--text)' }}>their newer page</a>: search USATECH, press Export, then 1 Minute, BID, timezone UTC. It gives one day per file, so download the days you need and choose them all together in step 2.</p>
@@ -225,19 +226,17 @@ function CheckBars({ days, onLook }: { days: string[]; onLook: (day: string) => 
         <b style={strong}>{clean ? 'Nothing missing.' : `${n(gaps + c.short.length)} day${gaps + c.short.length === 1 ? '' : 's'} to look at.`}</b>{' '}
         {n(c.whole)} of {n(c.expected)} market days are here and whole{c.holidays.length ? `; ${n(c.holidays.length)} holiday${c.holidays.length === 1 ? '' : 's'} not counted` : ''}.
       </p>
-      {lines.length > 0 && <p className="mt-1" data-replay-missing>Missing: {lines.slice(0, 6).join(', ')}{lines.length > 6 ? `, and ${n(lines.length - 6)} more` : ''}. Download those dates and choose the file in step 2.</p>}
+      {lines.length > 0 && <p className="mt-1" data-replay-missing>Missing: {lines.slice(0, 3).join(', ')}{lines.length > 3 ? `, and ${n(lines.length - 3)} more` : ''}. Download those dates and choose the file in step 2.</p>}
       {c.short.length > 0 && (
         <div className="mt-1 flex flex-wrap items-center gap-1.5" data-replay-short>
-          <span>Short:</span>
-          {c.short.slice(0, 8).map((d) => (
+          <span title="Usually the first or last day of a file. A file that covers the whole day fills it in.">Short:</span>
+          {c.short.slice(0, 2).map((d) => (
             <button key={d.day} type="button" data-liquid="" disabled={!playable.has(d.day)} onClick={() => onLook(d.day)} title={`${n(d.bars)} bars, usually about ${n(d.usual)}`}
               className="ui-btn ui-raw tabular-nums disabled:opacity-60" data-variant="tone" data-size="small" style={{ borderColor: 'var(--glass-stroke)', color: 'var(--text)' }}>{longDay(d.day)}</button>
           ))}
-          {c.short.length > 8 && <span>and {n(c.short.length - 8)} more</span>}
-          <span className="w-full">Usually the first or last day of a file. A file that covers the whole day fills it in.</span>
-        </div>
+          {c.short.length > 2 && <span>and {n(c.short.length - 2)} more</span>}
+                  </div>
       )}
-      <p className="mt-1.5">Then compare one candle with TradingView: it is written under the chart in Look at a day.</p>
     </div>
   );
 }
@@ -272,20 +271,24 @@ function LookAtADay({ days, start, label, Section }: { days: string[]; start: st
           {inYear.slice().reverse().map((d) => <option key={d} value={d}>{longDay(d)}</option>)}
         </Choice>
         <Segmented value={tf} onChange={setTf} options={TIMEFRAMES} labelFor={(v) => TIMEFRAME_LABEL[v]} />
+      {data && (
+          <p className="min-w-0 flex-1 text-right text-[11px] tabular-nums" style={{ color: 'var(--text-faint)' }} data-replay-day-info>
+            {n(data.bars.length)} {TIMEFRAME_LABEL[data.tf]} candle{data.bars.length === 1 ? '' : 's'} · {n(data.padding)} padding bars left out · times on your clock · no spread
+            {data.missing.length > 0 && ` · missing ${data.missing.join(', ')}`}
+          </p>
+        )}
       </div>
-      <div className="mt-2 rounded-[calc(14px*var(--rk))] border p-1.5" style={card}>
+      <div className="mt-2 grid grid-cols-[2.1fr_1fr] gap-2">
+      <div className="rounded-[calc(14px*var(--rk))] border p-1.5" style={card}>
         {data && data.bars.length > 0
-          ? <BarsChart bars={data.bars} tf={data.tf} label={label} />
+          ? <BarsChart bars={data.bars} tf={data.tf} label={label} height={186} />
           : <p className="p-6 text-center text-[11.5px]" style={{ color: 'var(--text-faint)' }}>{data ? 'No bars in this trading day.' : 'Loading…'}</p>}
       </div>
-      {data && (
-        <p className="mt-1.5 text-[11px] tabular-nums" style={{ color: 'var(--text-faint)' }} data-replay-day-info>
-          {n(data.bars.length)} {TIMEFRAME_LABEL[data.tf]} candle{data.bars.length === 1 ? '' : 's'} · {n(data.padding)} padding bars left out · times on your clock · no spread
-          {data.missing.length > 0 && ` · missing ${data.missing.join(', ')}`}
-        </p>
-      )}
+      <div>
       {data?.open && <CompareCandle day={data.day} bar={data.open} />}
       {data && data.bars.length > 0 && !data.open && <p className="mt-1.5 text-[11px]" style={{ color: 'var(--text-faint)' }} data-replay-nobell>No candle at 09:30 New York on this day: pick another one to compare with TradingView.</p>}
+      </div>
+      </div>
     </Section>
   );
 }
@@ -295,12 +298,14 @@ function CompareCandle({ day, bar }: { day: string; bar: Bar }) {
   const here = utcToWall(nyWallToUtc(day, 9.5)).toISOString().slice(11, 16);
   const cells: [string, number][] = [['Open', bar.o], ['High', bar.h], ['Low', bar.l], ['Close', bar.c]];
   return (
-    <div className="mt-2 rounded-[calc(14px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)' }} data-replay-compare>
-      <p><b style={strong}>Compare with TradingView</b> · {longDay(day)}, 5-minute candle at 09:30 New York{here !== '09:30' ? ` (${here} on your clock)` : ''}</p>
-      <div className="mt-1.5 grid grid-cols-4 gap-2 tabular-nums">
+    <div className="rounded-[calc(14px*var(--rk))] border px-3 py-2.5 text-[11.5px] leading-relaxed" style={{ ...card, color: 'var(--text-dim)' }} data-replay-compare>
+      <p className="flex items-center gap-1.5"><b style={strong}>Compare with TradingView</b>
+        <Help side="left">Open a NAS100 CFD there (OANDA:NAS100USD, say), 5 minutes, and go to this date and time. The candle should have the same shape, within a few points: another broker, so not to the tick. NQ futures can sit much further away and still be right. A different shape means the clock is off: download again with GMT.</Help></p>
+      <p>{longDay(day)}, 09:30 New York{here !== '09:30' ? ` (${here} on your clock)` : ''}, on 5 minutes:</p>
+      <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 tabular-nums">
         {cells.map(([k, v]) => <span key={k}><span className="block text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{k}</span><b style={strong}>{v.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 2 })}</b></span>)}
       </div>
-      <p className="mt-1.5">Open a NAS100 CFD there (OANDA:NAS100USD, say), 5 minutes, and go to that date and time. The candle should have the same shape, within a few points: another broker, so not to the tick. NQ futures can sit much further away and still be right. A different shape means the clock is off: download again with GMT.</p>
+      <p className="mt-1.5">The same shape within a few points: your bars are right.</p>
     </div>
   );
 }

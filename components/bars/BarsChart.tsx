@@ -58,6 +58,8 @@ export function BarsChart({ bars, tf, height = 280, label, marks, focus }: {
       chart.setStyles({
         grid: { horizontal: { color: line }, vertical: { show: false } },
         candle: {
+          // A small chart has no room for the day's high and low beside the line that reads a candle out.
+          priceMark: { high: { show: height >= 240 }, low: { show: height >= 240 } },
           bar: { upColor: up, downColor: down, noChangeColor: faint, upBorderColor: up, downBorderColor: down, noChangeBorderColor: faint, upWickColor: up, downWickColor: down, noChangeWickColor: faint },
           tooltip: {
             title: { show: false },
@@ -85,7 +87,7 @@ export function BarsChart({ bars, tf, height = 280, label, marks, focus }: {
       const room = node.clientWidth - 90;
       chart.setOffsetRightDistance(12);
       const space = room / (shifted.length + 1);
-      chart.setBarSpace(Math.max(2, Math.min(28, space)));
+      chart.setBarSpace(Math.max(1.6, Math.min(28, space)));
       const decorate = () => {
       if (marks?.length) {
         const ink: Record<ChartMark['tone'], string> = {
@@ -101,12 +103,12 @@ export function BarsChart({ bars, tf, height = 280, label, marks, focus }: {
         }
       }
       // Only when the bars don't all fit: otherwise the whole window is already in view.
-      if (focus != null && space < 2) chart.scrollToTimestamp(focus + offsetMinutesAt(focus) * 60_000);
+      if (focus != null && space < 1.6) chart.scrollToTimestamp(focus + offsetMinutesAt(focus) * 60_000);
       };
       requestAnimationFrame(() => { if (!gone) setDrawMs(Math.round(performance.now() - t0)); });
     }).catch(() => setFailed(true));
     return () => { gone = true; if (kc) kc.dispose(node); };
-  }, [bars, tf, label, marks, focus]);
+  }, [bars, tf, label, marks, focus, height]);
 
   return (
     <div data-bars-chart data-draw-ms={drawMs ?? undefined}>

@@ -2,6 +2,7 @@
 
 import { DRAWDOWN_LABEL, type DrawdownType, type PropRules } from '@/lib/prop';
 import { INPUT, INPUT_STYLE } from './shared';
+import { PickRow } from '@/components/ui/PickRow';
 
 /** Every rule as a field: dollars, days, and percentages typed as whole numbers. Empty means "not a rule here". */
 export type RulesDraft = Record<keyof PropRules, string>;
@@ -38,14 +39,7 @@ export function RulesForm({ value, onChange, phase }: { value: RulesDraft; onCha
     <div className="space-y-4" data-rules-form>
       <div>
         <span className="mb-1.5 block text-[11px]" style={{ color: 'var(--text-faint)' }}>Drawdown type</span>
-        <div data-groove className="flex flex-wrap gap-1.5">
-          {(Object.keys(DRAWDOWN_LABEL) as DrawdownType[]).map((d) => (
-            <button key={d} type="button" onClick={() => set('drawdown_type', d)}
-              className="ui-chip" data-on={(value.drawdown_type === d) || undefined}
-              style={value.drawdown_type === d ? { background: 'rgb(var(--accent) / 0.15)', borderColor: 'rgb(var(--accent) / 0.5)', color: 'rgb(var(--accent))' }
-                : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>{DRAWDOWN_LABEL[d]}</button>
-          ))}
-        </div>
+        <PickRow<DrawdownType> value={value.drawdown_type as DrawdownType} onPick={(d) => set('drawdown_type', d)} options={Object.keys(DRAWDOWN_LABEL) as DrawdownType[]} labelFor={(d) => DRAWDOWN_LABEL[d]} />
         <p className="mt-1 text-[10.5px]" style={{ color: 'var(--text-faint)' }}>
           {value.drawdown_type === 'intraday_trailing' ? 'Follows the highest balance after each trade (the journal has no ticks, so open-trade peaks are not seen).'
             : value.drawdown_type === 'eod_trailing' ? 'Follows the highest end-of-day balance.' : 'A fixed floor: starting balance minus the max drawdown.'}

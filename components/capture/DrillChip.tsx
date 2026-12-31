@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { dataGroupOf, fillsGroup, groupFields, keptShare, type DrillInfo, type DrillKept } from '@/lib/drill';
 import type { Trade } from '@/lib/types';
 import { Help } from '@/components/ui/Help';
+import { PickRow } from '@/components/ui/PickRow';
 
 export type { DrillKept };
 
@@ -17,10 +18,10 @@ const FIELD_LABEL: Partial<Record<keyof Trade, string>> = {
   moved_to_be: 'Moved to BE', stop_placement: 'Stop placement', opposing_htf_gap: 'Opposing HTF gap',
 };
 
-const ANSWERS: { v: DrillKept; label: string; tone: string; means: string }[] = [
-  { v: 'kept', label: 'Kept', tone: 'rgb(var(--outcome-win))', means: 'You did what the drill says on this trade.' },
-  { v: 'broken', label: 'Broken', tone: 'rgb(var(--outcome-loss))', means: 'You did not.' },
-  { v: 'n/a', label: 'N/A', tone: 'var(--text-dim)', means: 'The drill had nothing to do with this trade; it is left out of the count.' },
+const ANSWERS: { v: DrillKept; label: string; tone?: string; means: string }[] = [
+  { v: 'kept', label: 'Kept', tone: 'var(--outcome-win)', means: 'You did what the drill says on this trade.' },
+  { v: 'broken', label: 'Broken', tone: 'var(--outcome-loss)', means: 'You did not.' },
+  { v: 'n/a', label: 'N/A', means: 'The drill had nothing to do with this trade; it is left out of the count.' },
 ];
 
 /**
@@ -117,19 +118,9 @@ export function DrillChip({ drillKey, value, onChange, draft, onJump, compact = 
         ) : (
           <span className="inline-flex flex-wrap items-center gap-1.5 align-middle">
             {/* Unanswered: the three answers glow until one is tapped (globals.css need-glow). */}
-            <span role="radiogroup" aria-label="The drill on this trade" className={`inline-flex gap-1 rounded-full ${draft && value == null ? 'need-glow' : ''}`} data-drill-need={draft && value == null ? '' : undefined}>
-              {ANSWERS.map((o) => {
-                const on = value === o.v;
-                return (
-                  <button key={o.v} type="button" role="radio" aria-checked={on} title={o.means}
-                    onClick={() => onChange(info.key, on ? null : o.v)}
-                    className="ui-chip ui-tone"
-                    style={on ? { borderColor: o.tone, color: o.tone, background: `color-mix(in srgb, ${o.tone} 12%, transparent)` } : { borderColor: 'var(--glass-stroke)', color: 'var(--text-dim)' }}>
-                    {o.label}
-                  </button>
-                );
-              })}
-            </span>
+            <PickRow label="The drill on this trade" className={draft && value == null ? 'need-glow' : ''} data-drill-need={draft && value == null ? '' : undefined}
+              value={value} onPick={(v) => onChange(info.key, value === v ? null : v)} options={ANSWERS.map((o) => o.v)}
+              labelFor={(v) => ANSWERS.find((o) => o.v === v)!.label} titleFor={(v) => ANSWERS.find((o) => o.v === v)!.means} toneFor={(v) => ANSWERS.find((o) => o.v === v)!.tone} />
             <span className="text-[10.5px]" style={{ color: 'var(--text-faint)' }}>{value ? ANSWERS.find((x) => x.v === value)!.means : 'Unanswered counts as not kept.'}</span>
           </span>
         )}

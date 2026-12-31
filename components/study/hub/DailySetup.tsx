@@ -10,6 +10,7 @@ import { MAX_QUESTIONS, SPOT_OPTIONS, SPOT_QUESTION } from '@/lib/dailySetup';
 import { spring } from '@/lib/motion';
 import type { SetupToday } from '@/db/dailySetup';
 import { Card, Faint, Head, rTone, signedR } from './shared';
+import { PickRow } from '@/components/ui/PickRow';
 
 /*
   Study → A+ setup: one of your own best charts a day. The chart and a few questions about it, then what you
@@ -145,18 +146,7 @@ function Ask({ id, q, options, value, onPick, className = '' }: { id: string; q:
   return (
     <div className={className} style={{ borderColor: 'var(--glass-stroke)' }} data-setup-q={id}>
       <p className="mb-1.5 text-[12.5px] font-medium leading-snug">{q}</p>
-      <div data-groove className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={q}>
-        {options.map((o) => {
-          const on = value === o;
-          return (
-            <button key={o} type="button" role="radio" aria-checked={on} onClick={() => onPick(o)} data-setup-option={o}
-              className="ui-chip"
-              style={on ? { borderColor: 'rgb(var(--accent) / 0.7)', background: 'rgb(var(--accent) / 0.18)', color: 'var(--text)' } : { borderColor: 'var(--glass-stroke)', background: 'var(--glass-fill)', color: 'var(--text-dim)' }}>
-              {o}
-            </button>
-          );
-        })}
-      </div>
+      <PickRow label={q} value={value} onPick={onPick} options={options} mark="data-setup-option" />
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { TAB_ICON as ICON } from './tabIcons';
 import { Wordmark } from './Wordmark';
 
 /**
- * The tabs as a slim rail down the left (Settings → Appearance → Navigation).
+ * The tabs as a slim rail down the left (Settings → Layout & welcome).
  * Icons only (64px, the name on hover) or with labels (184px). The page moves
  * over by its width (globals.css, html[data-rail]); the title bar keeps its
  * drag strip and the chips on the right, without the tab row. The theme and

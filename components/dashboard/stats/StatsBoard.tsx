@@ -474,7 +474,8 @@ export function StatsBoard({ page, startEditing = false }: { page: BoardPage; st
               {dives.some((d) => d.id === info.id) && (
                 <nav data-groove className="mt-3 flex flex-wrap" aria-label="Deep dives" data-dive-tabs>
                   {dives.map((d) => (
-                    <Link key={d.id} href={href({ open: d.id })} scroll={false} prefetch={false} className="ui-chip" aria-current={d.id === info.id ? 'page' : undefined} data-on={d.id === info.id || undefined}>{d.title}</Link>
+                    <Link key={d.id} href={href({ open: d.id })} scroll={false} prefetch={false} className="ui-chip relative" style={{ zIndex: d.id === info.id ? 1 : undefined }} aria-current={d.id === info.id ? 'page' : undefined} data-on={d.id === info.id || undefined}>
+                      {d.id === info.id && <LensPill id="dive-tab" transition={springSnappy} />}<span className="relative">{d.title}</span></Link>
                   ))}
                 </nav>
               )}

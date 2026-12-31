@@ -72,7 +72,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
         <PreferencesProvider>
           <ConfirmProvider>
           <Chrome before={<>
-          {/* The tabs down the left, when Settings → Appearance → Navigation says so. */}
+          {/* The tabs down the left, when Settings → Layout & welcome says so. */}
           <SideRail />
           {/* The title bar, pinned: drawn once for every screen, so switching tabs never rebuilds it. */}
           <Contained name="Title bar"><TitleBar /></Contained>
@@ -123,7 +123,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
           <Wallpaper />
           <NavMove />
           <HideMoney />
-          {/* The mark, faint, behind every screen (Settings → Appearance). */}
+          {/* The mark, faint, behind every screen (Settings → Layout & welcome). */}
           <Watermark />
           <StudyTimerWidget />
           <FocusMode />
